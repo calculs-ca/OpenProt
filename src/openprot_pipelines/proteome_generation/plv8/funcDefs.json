@@ -1,0 +1,358 @@
+{
+  "flip_ips" : {
+    "params" : [{"type" : "int"}, {"type" : "int"}],
+    "returns" : "text"
+  },
+  "flip_single_ip": {
+    "params" : [{"type" : "int"}],
+    "returns" : "text"
+  },
+  "test_tape": {
+    "params" : [],
+    "returns" : "text"
+  },
+  "test_code": {
+    "params" : [],
+    "returns" : "text"
+  },
+  "getTranscript": {
+    "params" : [{"type" : "int"}],
+    "returns" : "json"
+  },
+  "getConservationInfo": {
+    "params" : [{"type" : "int"},{"type" : "int"},{"type" : "int"}],
+    "returns" : "json"
+  },
+  "getConservationInfoReciprocal": {
+    "params" : [{"type" : "int"},{"type" : "int"},{"type" : "int"},{"type" : "int"},{"type" : "int"}],
+    "returns" : "json"
+  },
+  "conservationParalogHit": {
+    "params" : [{"type" : "int"},{"type" : "int"},{"type" : "int"},{"type" : "int"}],
+    "returns" : "json"
+  },
+  "conservationParalogHitIso": {
+    "params" : [{"type" : "int"},{"type" : "int"},{"type" : "int"},{"type" : "int"}],
+    "returns" : "json"
+  },
+
+
+  "priceDetailsForProtein": {
+    "params" : [{"type" : "int"},{"type" : "int"},{"type" : "int"}],
+    "returns" : "json"
+  },
+  "annotationGroupSignatures": {
+    "params" : [{"type" : "int"}],
+    "returns" : "json"
+  },
+  "speciesAssembliesAndAnnotationsInRelease": {
+    "params" : [{"type" : "int"}],
+    "returns" : "json"
+  },
+  "computeKosakAndHighEffTis": {
+    "params" : [{"type":"json"},{"type":"json"},{"type":"int"},{"type":"text"},{"type":"text"}],
+    "returns" : "json"
+  },
+  "processMSTrutnBatchNG": {
+    "params" : [{"type":"json"},{"type":"json"},{"type":"int"},{"type":"text"},{"type":"text"}],
+    "returns" : "json"
+  },
+  "hasOverlapingSegments": {
+    "params" : [{"type" : "int"}, {"type" : "json"}],
+    "returns" : "boolean"
+  },
+  "populateProtTypesInRelease": {
+    "params" : [{"type":"int"}],
+    "returns" : "int"
+  },
+  "populateMSOverviewInRelease": {
+    "params" : [{"type":"int"}],
+    "returns" : "int"
+  },
+  "msOverview": {
+    "params" : [{"type":"int"}],
+    "returns" : "json"
+  },
+  "msStudyOverview": {
+    "params" : [{"type":"int"},{"type":"text"}],
+    "returns" : "json"
+  },
+  "populateProtPeptideReport": {
+    "params" : [{"type":"int"}],
+    "returns" : "int"
+  },
+  "parseTranseqRawInTranscript": {
+    "params" : [{"type":"int"}],
+    "returns" : "json"
+  },
+  "getTTAccessionsForProtSeqs": {
+    "params" : [{"type":"int[]"},{"type":"int[]"}],
+    "returns" : "text"
+  },
+  "getTTAccessionsForProtSeqsAndSpecies": {
+    "params" : [{"type":"int[]"},{"type":"int"}],
+    "returns" : "text"
+  },
+  "updateTranscriptRawFrames": {
+    "params" : [{"type":"json"},{"type":"json"}],
+    "returns" : "json"
+  },
+  "updateTranscriptRawFrames2": {
+    "params" : [{"type":"json"},{"type":"json"}],
+    "returns" : "json"
+  },
+  "processMSTrutnBatchNG": {
+    "params" : [{"type":"json"},{"type":"json"}],
+    "returns" : "json"
+  },
+  "updateFastaInputForTasksInDataset": {
+    "params" : [{"type":"int"}],
+    "returns" : "int"
+  },
+  "setMSFasta": {
+    "params" : [{"type":"text[]"}, {"type": "text"}],
+    "returns" : "int"
+  },
+  "unpauseTasks": {
+    "params" : [{"type":"text[]"}],
+    "returns" : "int"
+  },
+  "restartTasks": {
+    "params" : [{"type":"text[]"}, {"type": "boolean"}],
+    "returns" : "int"
+  },
+  "pauseTasks": {
+    "params" : [{"type":"text[]"}],
+    "returns" : "int"
+  },
+  "fixTT": {
+    "params" : [{"type":"int"}],
+    "returns" : "int"
+  },
+  "fixTT2": {
+    "params" : [{"type":"int"}],
+    "returns" : "int"
+  },
+  "augStartStopCoordinates": {
+    "params" : [{"type":"json"},{"type":"json"},{"type":"int"},{"type":"boolean"}],
+    "returns" : "int[]"
+  },
+  "validateTTSegmentsAgainstTSegments": {
+    "params" : [{"type":"int"},{"type":"json"},{"type":"json"}],
+    "returns" : "json"
+  },
+  "specificityOfPeptide": {
+    "params" : [{"type":"int"}, {"type":"text"}],
+    "returns" : "setof altorf_test_result"
+  },
+  "specificityOfPeptide2": {
+    "params" : [{"type":"int"}, {"type":"text"}],
+    "returns" : "json"
+  },
+  "msTest2": {
+    "params" : [{"type":"json"}],
+    "returns" : "json"
+  },
+  "alignSeqOnLocations": {
+    "params" : [{"type":"json"},{"type":"int"},{"type":"int"},{"type":"int"}],
+    "returns" : "json"
+  },
+  "locStartEndLength": {
+    "params" : [{"type":"json"},{"type":"int"},{"type":"boolean"}],
+    "returns" : "setof altorf_start_end_len"
+  },
+  "locStartEndLength": {
+    "params" : [{"type":"json"},{"type":"int"},{"type":"boolean"},{"type":"int"}],
+    "returns" : "setof altorf_start_end_len"
+  },
+  "precalcCountsForSearchScreen": {
+    "params" : [{"type":"int"}],
+    "returns" : "json"
+  },
+  "getFlipInstructionForNonStartEndTT": {
+    "params" : [{"type":"int"}],
+    "returns" : "json"
+  },
+  "test_all": {
+    "params" : [],
+    "returns" : "setof altorf_test_result"
+  },
+  "flip_ips_start_end" : {
+    "params" : [{"type" : "int"}, {"type" : "int"}],
+    "returns" : "text"
+  },
+  "assign_same_start_end" : {
+    "params" : [{"type" : "int"}],
+    "returns" : "int"
+  },
+  "assign_same_uniprot": {
+    "params" : [{"type" : "int"}],
+    "returns" : "int"
+  },
+  "assign_same_and_other_annotation": {
+    "params" : [{"type" : "int"}, {"type" : "int"}],
+    "returns" : "int"
+  },
+  "flipIPsForSpeciesPhase1": {
+    "params" : [{"type" : "int"}],
+    "returns" : "int"
+  },
+  "flipIPsForSpeciesPhase2": {
+    "params" : [{"type" : "json"}, {"type" : "json"}],
+    "returns" : "json"
+  },
+  "flipIPsForSpeciesPhase3": {
+    "params" : [{"type" : "int"}],
+    "returns" : "int"
+  },
+  "apply_flips": {
+    "params" : [{"type" : "int"}],
+    "returns" : "int"
+  },
+  "get_flip_start_end_instruction": {
+    "params" : [{"type" : "int"}],
+    "returns" : "json"
+  },
+  "get_flip_start_end_instruction_pretty": {
+    "params" : [{"type" : "int"}],
+    "returns" : "text"
+  },
+  "validate_start_end_flips": {
+    "params" : [],
+    "returns" : "text"
+  },
+  "validate_flips" : {
+    "params" : [],
+    "returns" : "int"
+  },
+  "deleteMSDatasets" : {
+    "params" : [{"type" : "int[]"}],
+    "returns" : "json"
+  },
+  "aug_coordinates": {
+    "params" : [{"type" : "json"},{"type" : "json"},{"type" : "integer"}],
+    "returns" : "integer[]"
+  },
+  "gen_ip_accession": {
+    "params" : [{"type" : "bigint"}],
+    "returns" : "text"
+  },
+  "gen_ii_accession": {
+    "params" : [{"type" : "bigint"}],
+    "returns" : "text"
+  },
+  "process_ms_truth_batch": {
+    "params" : [
+      {"type" : "int"},
+      {"type" : "int"},
+      {"type" : "int"},
+      {"type" : "boolean"},
+      {"type" : "text"},
+      {"type" : "int"}
+    ],
+    "returns" : "int"
+  },
+  "specificity_of_peptide":{
+    "params" : [{"type" : "int"},{"type" : "text"}],
+    "returns" : "json"
+  },
+  "msStudySummary": {
+    "params" : [{"type" : "int"}],
+    "returns" : "json"
+  },
+  "msExperimentSummary": {
+    "params" : [{"type" : "int"}],
+    "returns" : "json"
+  },
+  "msExperimentSummary": {
+    "params" : [{"type" : "int"},{"type" : "boolean"}],
+    "returns" : "json"
+  },
+  "msAllStudiesSummary": {
+    "params" : [],
+    "returns" : "json"
+  },
+  "specificityOfPeptidePretty": {
+    "params" : [{"type" : "int"},{"type" : "text"}],
+    "returns" : "text"
+  },
+  "getDNASequenceForTranscriptId": {
+    "params" : [{"type" : "int"}],
+    "returns" : "text"
+  },
+  "getDNASequenceForTranscriptTranslationId": {
+    "params" : [{"type" : "int"}],
+    "returns" : "text"
+  },
+  "getDNASeq":{
+    "params" : [{"type" : "text"},{"type" : "text"},{"type" : "int"},{"type" : "json"},{"type" : "boolean"}],
+    "returns" : "text"
+  },
+  "insertTranscriptTranslation": {
+    "params" : [
+      {"type" : "text"}, {"type" : "text"},
+      {"type" : "int"}, {"type" : "int"}, {"type" : "int"}, {"type" : "int"},
+      {"type" : "text"},
+      {"type" : "json"},
+      {"type" : "text"}, {"type" : "text"},
+      {"type" : "boolean"}
+    ],
+    "returns" : "int"
+  },
+  "populateExperimentForPeptides": {
+    "params" : [{"type" : "int"}],
+    "returns" : "text"
+  },
+  "updateSpeedupColumnsPhase1": {
+    "params" : [{"type" : "int"}],
+    "returns" : "text"
+  },
+  "updateSpeedupColumnsPhase2": {
+    "params" : [{"type" : "int"}],
+    "returns" : "text"
+  },
+  "updateSpeedupColumnsAllPhases": {
+    "params" : [{"type" : "int"}],
+    "returns" : "text"
+  },
+  "generateTTsFromTranscriptId": {
+    "params" : [{"type" : "int"}],
+    "returns" : "json"
+  },
+  "deleteAnnotation": {
+    "params" : [{"type" : "int"}],
+    "returns" : "int"
+  },
+  "alignProteinSegmentOnDNALocations": {
+    "params" : [{"type" : "text"},{"type" : "json"},{"type" : "int"},{"type" : "int"},{"type" : "text"},{"type" : "json"}],
+    "returns" : "json"
+  },
+  "createNewTranscriptTranslations": {
+    "params" : [{"type" : "json"},{"type" : "json"}],
+    "returns" : "json"
+  },
+  "computeKosaks": {
+    "params" : [{"type" : "json"},{"type" : "json"}],
+    "returns" : "json"
+  },
+  "test_ms_truth_processing": {
+    "params" : [],
+    "returns" : "json"
+  },
+  "emboss_matcher": {
+    "params" : [{"type" : "text"},{"type" : "text"},{"type" : "text"}],
+    "returns" : "json"
+  },
+  "beautify_json": {
+    "params" : [{"type" : "json"}],
+    "returns" : "text"
+  },
+  "recalc_localizations": {
+    "params" : [{"type" : "int"}],
+    "returns" : "int"
+  },
+  "reset_localization": {
+    "params" : [{"type" : "int"}],
+    "returns" : "int"
+  }
+}

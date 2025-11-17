@@ -1,0 +1,29 @@
+
+
+CREATE OR REPLACE FUNCTION public.store_psm(_line int4, _experiment_id int4, _species_id int4, _sequence text, _is_altprot boolean)
+  RETURNS void
+AS
+$BODY$
+  DECLARE
+  psid integer;
+  crap_count integer DEFAULT 0;
+BEGIN
+
+  select count(*) into crap_count from crap_protein_seq cp where cp.sequence like ('%' || _sequence || '%');
+
+  BEGIN
+    SELECT peptide_sequence_id INTO STRICT psid FROM peptide_sequence ps WHERE ps.sequence = _sequence;
+  EXCEPTION
+    WHEN NO_DATA_FOUND THEN
+        Select nextval('peptide_sequence_peptide_sequence_id_seq') into psid;
+        insert into peptide_sequence (peptide_sequence_id, sequence, is_crap) VALUES (psid, _sequence, crap_count > 0);
+  END;
+
+  insert into peptide_match
+    (experiment_id, line, peptide_sequence_id, species_id)
+  VALUES
+    (_experiment_id, _line, psid, _species_id);
+
+END
+$BODY$
+LANGUAGE plpgsql VOLATILE;
