@@ -1,0 +1,81 @@
+BootStrap: docker
+From: ubuntu:24.04
+
+%environment
+    export PERL5LIB=
+    export PERL_BADLANG=0
+
+%post
+    apt-get -y update
+    apt-get -y install software-properties-common
+    add-apt-repository universe
+
+    apt-get -y install \
+        perl  \
+        git \
+        sqlite3 \
+        seqkit
+
+    apt-get install -y \
+        python3.12-dev \
+        python3-pip \
+        python3-psycopg2
+
+
+    apt-get install -y libpcre3-dev libpcre3 libsqlite3-dev
+
+    apt-get install -y openjdk-11-jre
+
+    apt-get install -y make build-essential
+
+    apt-get install -y libz-dev
+
+    apt-get install -y libexpat-dev
+
+    apt-get -y install libpq-dev
+    apt-get -y install libdbd-pg-perl
+    apt-get -y install libxml-libxml-perl
+    apt-get -y install postgresql-client
+    apt-get -y install wget
+
+    cd /
+    wget http://github.com/bbuchfink/diamond/releases/download/v2.1.15/diamond-linux64.tar.gz
+    tar xzf diamond-linux64.tar.gz
+
+    apt-get install -y python3.12-venv
+
+    python3 -m venv /venv
+    . /venv/bin/activate
+
+    pip3 install biopython==1.85
+    pip3 install sqlalchemy==1.4.36
+    pip3 install psycopg2==2.9.3
+    pip3 install pyfaidx==0.5.8
+    pip3 install slugify==0.0.1
+    pip3 install colour==0.1.5
+
+    apt-get -y install cpanminus
+
+    apt-get -y install \
+        emboss \
+        emboss-lib
+
+
+    cpanm DBI
+    cpanm DBD::Pg
+    cpanm Bio::SeqIO
+    cpanm JSON
+    cpanm Data::Dump
+    cpanm FindBin
+    cpanm Statistics::Basic
+    cpanm File::Util
+    cpanm Bio::Seq
+    cpanm Bio::Tools::SeqStats
+    cpanm Bio::Tools::pICalculator
+    cpanm Config::Record
+    cpanm Moose
+    cpanm MooseX::StrictConstructor
+    cpanm Term::ProgressBar
+    cpanm Text::Trim
+    cpanm Text::CSV::Hashify
+    cpanm HTML::Template

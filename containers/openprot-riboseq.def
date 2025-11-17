@@ -1,0 +1,68 @@
+# to build: sudo singularity build --force openprot-riboseq.sif openprot-riboseq.def
+
+BootStrap: library
+From: ubuntu:22.04
+
+%files
+  # in altorf repo. Unable to get from web anymore.
+  /storage/localhost/projet/site-altorf/altorf/containers/reaper-15-065.tar.gz /reaper-15-065.tar.gz
+
+%environment
+  export PATH=$PATH:/reaper-15-065/src
+  export PATH=/Gedi_1.0.5:$PATH
+
+%post
+  apt-get -y update
+  apt-get -y install software-properties-common
+  add-apt-repository universe
+
+  ln -fs /usr/share/zoneinfo/America/New_York /etc/localtime
+  DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends tzdata
+
+  apt-get -y install \
+    make \
+    build-essential \
+    wget \
+    git \
+    openjdk-8-jdk libopenjfx-java \
+    r-base r-cran-ggplot2 r-cran-reshape2 \
+    bowtie \
+    samtools \
+    perl cpanminus \
+    rsync
+
+  cd /
+  wget https://www.rforge.net/Rserve/snapshot/Rserve_1.8-12.tar.gz
+  R CMD INSTALL Rserve_1.8-12.tar.gz
+
+  apt-get install -y \
+    python3 \
+    python3-dev \
+    python3-pip \
+    python3-venv \
+    python3-psycopg2 \
+    ncbi-entrez-direct \
+    sra-toolkit
+
+  pip3 install parallel-fastq-dump==0.6.5
+
+  cd /
+  wget https://github.com/erhard-lab/gedi/releases/download/Gedi_1.0.5/Gedi_1.0.5.tar.gz
+  tar -xvzf Gedi_1.0.5.tar.gz
+
+  cd /Gedi_1.0.5
+  cp gedi gedi.old
+
+  # increase price max ram
+  sed -i 's/-Xmx16g/-Xmx30g/g' gedi
+
+  # install minion, reaper, r, samtools
+  cd /
+  tar -xvzf reaper-15-065.tar.gz
+
+  cpanm JSON
+  cpanm Data::Dump
+
+
+
+

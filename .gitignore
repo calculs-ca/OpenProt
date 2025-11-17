@@ -1,0 +1,17 @@
+
+.idea
+
+*.pyc
+
+DryPipe
+
+/venv
+/containers/*.sif
+/containers/*_.def
+/src/openprot_pipelines/site/_site/
+/containers/openprot-do-it-all-0.def
+
+/env-laptop-dev/.env
+/env-laptop-dev/genomes
+/env-laptop-dev/pipelines-dir
+/env-laptop-dev/tmp/
