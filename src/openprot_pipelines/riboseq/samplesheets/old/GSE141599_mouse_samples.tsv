@@ -1,0 +1,10 @@
+study_name	GSE141599
+specie	MM
+url	https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE141599
+citation	31999954
+accession	sample_type	drug
+GSM4209393	Cells_mESCs	pre-lysis cycloheximide
+GSM4209394	Cells_mESCs	pre-lysis cycloheximide
+GSM4209395	Cells_mESCs	pre-lysis cycloheximide
+GSM4209396	Cells_mESCs	pre-lysis cycloheximide
+

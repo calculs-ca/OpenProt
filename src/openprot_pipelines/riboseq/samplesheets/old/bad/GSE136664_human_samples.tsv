@@ -1,0 +1,9 @@
+study_name	GSE136664
+specie	HS
+url	https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE136664
+citation	32064749
+accession	sample_type	drug
+GSM4054749	Cells_HCT116	pre-lysis cycloheximide
+GSM4054750	Cells_HCT116	pre-lysis cycloheximide
+GSM4054751	Cells_HCT116	pre-lysis cycloheximide
+

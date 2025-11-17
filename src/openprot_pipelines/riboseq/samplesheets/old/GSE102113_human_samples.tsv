@@ -1,0 +1,10 @@
+study_name	GSE102113
+specie	HS
+url	https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE102113
+citation	30449621
+accession	sample_type	drug
+GSM2724036	Cells_HeLa	post-lysis cycloheximide
+GSM2724037	Cells_HeLa	post-lysis cycloheximide
+GSM2724038	Cells_HeLa	post-lysis cycloheximide
+GSM2724039	Cells_HeLa	post-lysis cycloheximide
+

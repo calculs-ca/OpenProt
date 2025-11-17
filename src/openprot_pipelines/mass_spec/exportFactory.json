@@ -1,0 +1,64 @@
+{
+  "userSchemes": {
+    "Extended PSM Annotation Report": {
+      "name": "Extended PSM Annotation Report",
+      "editable": true,
+      "sectionList": [
+        "Peptide Spectrum Matching Summary"
+      ],
+      "exportFeaturesMap": {
+        "Peptide Spectrum Matching Summary": [
+          "PsIdentificationAlgorithmMatchesFeature.total_spectrum_intensity.",
+          "PsIdentificationAlgorithmMatchesFeature.intensity_coverage",
+          "PsIdentificationAlgorithmMatchesFeature.max_intensity",
+          "PsIdentificationAlgorithmMatchesFeature.delta_confidence",
+          "PsPsmFeature.probabilistic_score",
+          "PsPsmFeature.d_score",
+          "PsPsmFeature.algorithm_score",
+          "PsPsmFeature.score",
+          "PsPsmFeature.confidence",
+          "PsPsmFeature.validated",
+          "PsIdentificationAlgorithmMatchesFeature.rank",
+          "PsIdentificationAlgorithmMatchesFeature.accessions",
+          "PsIdentificationAlgorithmMatchesFeature.sequence",
+          "PsIdentificationAlgorithmMatchesFeature.missed_cleavages",
+          "PsIdentificationAlgorithmMatchesFeature.modified_sequence",
+          "PsIdentificationAlgorithmMatchesFeature.variable_ptms",
+          "PsIdentificationAlgorithmMatchesFeature.fixed_ptms",
+          "PsIdentificationAlgorithmMatchesFeature.spectrum_file",
+          "PsIdentificationAlgorithmMatchesFeature.spectrum_title",
+          "PsIdentificationAlgorithmMatchesFeature.spectrum_scan_number",
+          "PsIdentificationAlgorithmMatchesFeature.rt",
+          "PsIdentificationAlgorithmMatchesFeature.mz",
+          "PsIdentificationAlgorithmMatchesFeature.spectrum_charge",
+          "PsIdentificationAlgorithmMatchesFeature.identification_charge",
+          "PsIdentificationAlgorithmMatchesFeature.theoretical_mass",
+          "PsIdentificationAlgorithmMatchesFeature.mz_error_ppm",
+          "PsIdentificationAlgorithmMatchesFeature.mz_error_da",
+          "PsIdentificationAlgorithmMatchesFeature.algorithm_score",
+          "PsIdentificationAlgorithmMatchesFeature.algorithm_confidence",
+          "PsIdentificationAlgorithmMatchesFeature.decoy",
+          "PsFragmentFeature.annotation",
+          "PsFragmentFeature.fragment_type",
+          "PsFragmentFeature.fragment_subType",
+          "PsFragmentFeature.fragment_number",
+          "PsFragmentFeature.fragment_losses",
+          "PsFragmentFeature.fragment_name",
+          "PsFragmentFeature.fragment_charge",
+          "PsFragmentFeature.theoretic_mz",
+          "PsFragmentFeature.mz",
+          "PsFragmentFeature.intensity",
+          "PsFragmentFeature.error_Da"
+        ]
+      },
+      "separator": "\t",
+      "indexes": true,
+      "header": true,
+      "separationLines": 0,
+      "includeSectionTitles": false,
+      "validatedOnly": false,
+      "includeDecoy": true,
+      "id": 0
+    }
+  }
+}

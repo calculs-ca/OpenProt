@@ -1,0 +1,27 @@
+name	chr_fasta_filename	chr_genbank_full_path	gff	fasta
+1	Danio_rerio.GRCz11.dna.chromosome.1.fa	Danio_rerio.GRCz11.106.chromosome.1.dat		
+2	Danio_rerio.GRCz11.dna.chromosome.2.fa	Danio_rerio.GRCz11.106.chromosome.2.dat		
+3	Danio_rerio.GRCz11.dna.chromosome.3.fa	Danio_rerio.GRCz11.106.chromosome.3.dat		
+4	Danio_rerio.GRCz11.dna.chromosome.4.fa	Danio_rerio.GRCz11.106.chromosome.4.dat		
+5	Danio_rerio.GRCz11.dna.chromosome.5.fa	Danio_rerio.GRCz11.106.chromosome.5.dat		
+6	Danio_rerio.GRCz11.dna.chromosome.6.fa	Danio_rerio.GRCz11.106.chromosome.6.dat		
+7	Danio_rerio.GRCz11.dna.chromosome.7.fa	Danio_rerio.GRCz11.106.chromosome.7.dat		
+8	Danio_rerio.GRCz11.dna.chromosome.8.fa	Danio_rerio.GRCz11.106.chromosome.8.dat		
+9	Danio_rerio.GRCz11.dna.chromosome.9.fa	Danio_rerio.GRCz11.106.chromosome.9.dat		
+10	Danio_rerio.GRCz11.dna.chromosome.10.fa	Danio_rerio.GRCz11.106.chromosome.10.dat		
+11	Danio_rerio.GRCz11.dna.chromosome.11.fa	Danio_rerio.GRCz11.106.chromosome.11.dat		
+12	Danio_rerio.GRCz11.dna.chromosome.12.fa	Danio_rerio.GRCz11.106.chromosome.12.dat		
+13	Danio_rerio.GRCz11.dna.chromosome.13.fa	Danio_rerio.GRCz11.106.chromosome.13.dat		
+14	Danio_rerio.GRCz11.dna.chromosome.14.fa	Danio_rerio.GRCz11.106.chromosome.14.dat		
+15	Danio_rerio.GRCz11.dna.chromosome.15.fa	Danio_rerio.GRCz11.106.chromosome.15.dat		
+16	Danio_rerio.GRCz11.dna.chromosome.16.fa	Danio_rerio.GRCz11.106.chromosome.16.dat		
+17	Danio_rerio.GRCz11.dna.chromosome.17.fa	Danio_rerio.GRCz11.106.chromosome.17.dat		
+18	Danio_rerio.GRCz11.dna.chromosome.18.fa	Danio_rerio.GRCz11.106.chromosome.18.dat		
+19	Danio_rerio.GRCz11.dna.chromosome.19.fa	Danio_rerio.GRCz11.106.chromosome.19.dat		
+20	Danio_rerio.GRCz11.dna.chromosome.20.fa	Danio_rerio.GRCz11.106.chromosome.20.dat		
+21	Danio_rerio.GRCz11.dna.chromosome.21.fa	Danio_rerio.GRCz11.106.chromosome.21.dat		
+22	Danio_rerio.GRCz11.dna.chromosome.22.fa	Danio_rerio.GRCz11.106.chromosome.22.dat		
+23	Danio_rerio.GRCz11.dna.chromosome.23.fa	Danio_rerio.GRCz11.106.chromosome.23.dat		
+24	Danio_rerio.GRCz11.dna.chromosome.24.fa	Danio_rerio.GRCz11.106.chromosome.24.dat		
+25	Danio_rerio.GRCz11.dna.chromosome.25.fa	Danio_rerio.GRCz11.106.chromosome.25.dat		
+MT	Danio_rerio.GRCz11.dna.chromosome.MT.fa	Danio_rerio.GRCz11.106.chromosome.MT.dat		

@@ -1,0 +1,8 @@
+name	chr_fasta_filename	chr_genbank_full_path
+I	Caenorhabditis_elegans.WBcel235.dna.chromosome.I.fa	Caenorhabditis_elegans.WBcel235.106.chromosome.I.dat
+II	Caenorhabditis_elegans.WBcel235.dna.chromosome.II.fa	Caenorhabditis_elegans.WBcel235.106.chromosome.II.dat
+III	Caenorhabditis_elegans.WBcel235.dna.chromosome.III.fa	Caenorhabditis_elegans.WBcel235.106.chromosome.III.dat
+IV	Caenorhabditis_elegans.WBcel235.dna.chromosome.IV.fa	Caenorhabditis_elegans.WBcel235.106.chromosome.IV.dat
+V	Caenorhabditis_elegans.WBcel235.dna.chromosome.V.fa	Caenorhabditis_elegans.WBcel235.106.chromosome.V.dat
+X	Caenorhabditis_elegans.WBcel235.dna.chromosome.X.fa	Caenorhabditis_elegans.WBcel235.106.chromosome.X.dat
+MT	Caenorhabditis_elegans.WBcel235.dna.chromosome.MT.fa	Caenorhabditis_elegans.WBcel235.106.chromosome.MT.dat

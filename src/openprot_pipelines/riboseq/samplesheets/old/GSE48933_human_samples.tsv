@@ -1,0 +1,12 @@
+study_name	GSE48933
+specie	HS
+url	https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE48933
+citation	24301020
+accession	sample_type	drug
+GSM1187134	Cells_BJ	pre-lysis chloramphenicol
+GSM1187135	Cells_BJ	pre-lysis chloramphenicol
+GSM1187138	Cells_Cybrid	pre-lysis chloramphenicol
+GSM1187139	Cells_Cybrid	pre-lysis chloramphenicol
+GSM1187140	Cells_Cybrid	pre-lysis chloramphenicol
+GSM1187141	Cells_Cybrid	pre-lysis chloramphenicol
+

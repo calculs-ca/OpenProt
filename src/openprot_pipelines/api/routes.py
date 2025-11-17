@@ -1,0 +1,788 @@
+import json
+import os
+from itertools import groupby
+import logging
+import pickle
+
+from starlette.responses import Response, PlainTextResponse, JSONResponse, FileResponse, HTMLResponse
+from fastapi import APIRouter
+from starlette.staticfiles import StaticFiles
+
+from openprot_pipelines import SPECIES_ID_BY_SN
+from openprot_pipelines.databases import Databases
+from openprot_pipelines.api.protein_search import ProtSearchQueryGenerator
+from openprot_pipelines.utils import get_file_block, sqlite_in_list
+
+pipelines_base_dir = os.environ["PIPELINES_BASE_DIR"]
+MS_MGF_DIR = os.environ["MS_MGF_DIR"]
+
+logger = logging.getLogger(__file__)
+
+class PrettyJSONResponse(Response):
+    media_type = "application/json"
+
+    def render(self, content) -> bytes:
+        return json.dumps(
+            content,
+            ensure_ascii=False,
+            allow_nan=False,
+            indent=2,
+            separators=(", ", ": "),
+        ).encode("utf-8")
+
+
+peak_ann_dtypes = {
+    'Peak Annotation':str,
+    'Type':str,
+    'Subtype':str,
+    'Number':lambda x: 0 if not x else int(x),
+    'Neutral losses':str,
+    'Name':str,
+    'Fragment Charge':int,
+    'Theoretic m/z':float,
+    'm/z':float,
+    'Intensity':float,
+    'm/z Error (Da)':float
+}
+psm_attr_dtypes = {
+    'Rank':int,
+    'Protein(s)':str,
+    'Sequence':str,
+    'Missed Cleavages':str,
+    'Modified Sequence':str,
+    'Variable Modifications':str,
+    'Fixed Modifications':str,
+    'Spectrum File':str,
+    'Spectrum Title':str,
+    'Spectrum Scan Number':str,
+    'RT':float,
+    'm/z':float,
+    'Measured Charge':lambda x: 'na' if not x else int(x[:-1]),
+    'Total Spectrum Intensity':float,
+    'Intensity Coverage [%]':float,
+    'Maximal Spectrum Intensity':float,
+    'Identification Charge':lambda x: int(x[:-1]),
+    'Theoretical Mass':float,
+    'Precursor m/z Error [ppm]':float,
+    'Precursor m/z Error [Da]':float,
+    'Algorithm Score':str,
+    'Algorithm Confidence [%]':float,
+    'Delta Confidence [%]':float,
+    'Decoy':int,
+    'Localization Confidence':str,
+    'Probabilistic PTM score':str,
+    'D-score':str,
+    'Confidently Localized Modification Sites':str,
+    '# Confidently Localized Modification Sites':str,
+    'Score':float,
+    'Raw score':float,
+    'Confidence [%]':float,
+    'Validation':str
+}
+
+
+def set_dtypes(df, dtypes):    
+    for field in df:
+        try:
+            df[field] = dtypes[field](df[field])
+        except ValueError as e:
+            print(field, e)
+    return df
+
+def sanitize_spectrum_title(st):
+    if 'scan=' in st:
+        return st.split('scan=')[-1]
+    return st
+
+def parse_mgf_block(mgf_block):
+    mgf_block = mgf_block.decode("utf-8").split('\n')
+    spectrum = {'m/z':[], 'intensity':[]}
+    for line in mgf_block:
+        line = line.split('=')
+        if len(line) == 2:
+            spectrum.update({line[0]:line[1]})
+        else:
+            line = line[0].split()
+            if len(line) < 2: # skip empty lines and other random non peak lines
+                continue
+            mz, intensity = [float(x) for x in line]
+            spectrum['m/z'].append(mz)
+            spectrum['intensity'].append(intensity)
+    if 'TITLE' in spectrum:
+        spectrum['TITLE'] = sanitize_spectrum_title(spectrum['TITLE'])
+    return spectrum
+
+
+def parse_report_block(report_block):
+    report_block = report_block.decode("utf-8").split('\n')
+    report_block = [x.split('\t') for x in report_block if x]
+    psm = set_dtypes(dict(zip(psm_attr_dtypes, report_block[0][1:])), psm_attr_dtypes)
+    peak_anns = []
+    for line in report_block[2:]:
+        line = line[1:-1]
+        peak_anns.append(
+            set_dtypes(dict(zip(peak_ann_dtypes, line)), peak_ann_dtypes)
+        )
+    psm.update({'peak_anns': peak_anns})
+    psm['Spectrum Title'] = sanitize_spectrum_title(psm['Spectrum Title'])
+    return psm
+
+
+def init_routes(prefix, app):
+
+    is_production = False
+
+    app.mount("/api/2.0/files", StaticFiles(directory=f"/{pipelines_base_dir}", html=True), name="files")
+
+    static_root = os.path.join(
+        os.path.dirname(os.path.dirname(__file__)), "site", "_site"
+    )
+
+    try:
+
+        p1 = os.path.join(pipelines_base_dir, 'alphaomega.pkl')
+        logger.info("will load pickle %s", p1)
+        with open(p1, 'rb') as p:
+            structure_alphaomega = pickle.load(p)
+
+    except Exception as ex:
+        logger.error("could not load pickle", ex)
+
+    static_file_router = APIRouter()
+
+    @static_file_router.get("/")
+    @static_file_router.get("/proteins/{s:path}")
+    @static_file_router.get("/downloads")
+    @static_file_router.get("/downloads/{s:path}")
+    @static_file_router.get("/documentation")
+    @static_file_router.get("/contact")
+    @static_file_router.get("/publications")
+    @static_file_router.get("/legal")
+    def html_index(s=""):
+        return FileResponse(os.path.join(
+            static_root, "index.html"
+        ))
+
+    @static_file_router.get("/jbrowse")
+    def all_other_files():
+        return FileResponse(os.path.join(
+            static_root, "jbrowse", "index.html"
+        ))
+
+    # https://api.openprot.org/api/2.0/files/iupred_idrs/057219.csv
+
+    @static_file_router.get("/static/{f:path}")
+    def all_other_files(f):
+        return FileResponse(os.path.join(
+            static_root, f
+        ))
+
+    @static_file_router.get("/img/{f:path}")
+    def all_other_files(f):
+        return FileResponse(os.path.join(
+            static_root, "img", f
+        ))
+
+
+    app.include_router(static_file_router)
+
+    router = APIRouter(prefix=prefix)
+
+    databases = Databases(pipelines_base_dir)
+
+    json_response_class = JSONResponse if is_production else PrettyJSONResponse
+
+    @router.get("/{species_sn}/search_proteins/{query:path}", response_class=json_response_class)
+    def search_proteins(species_sn: str, query: str):
+        return ProtSearchQueryGenerator.execute(databases, species_sn, query)
+
+    @router.get("/debug/{species_sn}/search_proteins/{query:path}", response_class=PlainTextResponse)
+    def search_proteins(species_sn: str, query: str):
+        return ProtSearchQueryGenerator.execute(databases, species_sn, query, is_debug=True)
+
+    @router.get("/{species_sn}/pre_search_by_accession/{query}", response_class=json_response_class)
+    def pre_search_by_accession(species_sn: str, query: str):
+
+        with databases.search_db(species_sn) as db:
+            q = f"""
+                select                
+                    p.protein_seq_id,
+                    s.searchable_accessions
+                from fts_protein_search s
+                join protein_search p
+                    on p.transcript_translation_id = s.transcript_translation_id
+                where         
+                    s.searchable_accessions like ?
+                order by protein_seq_id
+                limit 12
+            """
+
+            query = query.upper()
+
+            def gen():
+                for row in db.execute(q, (f"%{query}%",)):
+                    for a in row["searchable_accessions"].split(" "):
+                        type_prefix = a[0:1]
+                        accession = a[2:]
+                        if query in accession.upper():
+                            yield accession, type_prefix
+
+            return [list(t) for t in set(gen())]
+
+    def _assign_protein_accessions_to_blast_rows(db, list_of_blast_rows, species_sn, is_for):
+
+        if len(list_of_blast_rows) == 0:
+            return []
+
+        def gen_prot_ids():
+            for o in list_of_blast_rows:
+                yield o["qseqid"]
+                yield o["sseqid"]
+
+        protein_seq_ids = list(set(gen_prot_ids()))
+
+        # fetch all non uniprot accessions:
+
+        prot_seq_ids_to_accessions = {
+            row["protein_seq_id"]: row["accession"]
+            for row in db.execute(
+                f"""
+                    select protein_seq_id, accession 
+                    from am.protein_accession_map 
+                    where protein_seq_id in {sqlite_in_list(protein_seq_ids)}
+                """,
+                tuple(protein_seq_ids)
+            )
+        }
+
+        # missing accessions are assumed to be uniprot :
+        missing_uniprot_protein_seq_ids = []
+        uniprot_rows_by_tuple_protein_seq_id_species_id = {}
+
+        def accession_resolver_func(o, qseqid_or_sseqid, qseq_a_or_sseq_a):
+
+            def resolve_uniprot_accession_func(protein_seq_id, species_id):
+
+                missing_uniprot_protein_seq_ids.append(protein_seq_id)
+
+                def resolve_uniprot_accession():
+                    accession = uniprot_rows_by_tuple_protein_seq_id_species_id[(protein_seq_id, species_id)]
+                    if accession is None:
+                        raise Exception(f"no accession found for prot {protein_seq_id}, species {species_id}")
+                    return accession
+
+                return resolve_uniprot_accession
+
+            protein_seq_id = o[qseqid_or_sseqid]
+            a = prot_seq_ids_to_accessions.get(protein_seq_id)
+            if a is not None:
+                return lambda: a
+            else:
+                if is_for == "paralogs":
+                    species_id = SPECIES_ID_BY_SN[species_sn]
+                elif is_for == "orthologs":
+                    if qseqid_or_sseqid == "qseqid":
+                        species_id = SPECIES_ID_BY_SN[species_sn]
+                    elif qseqid_or_sseqid == "sseqid":
+                        species_id = o["subject_species_id"]
+                    else:
+                        raise Exception(f"invalid qseqid_or_sseqid arg: {qseqid_or_sseqid}")
+                else:
+                    raise Exception(f"invalid is_for arg: {is_for}")
+
+                return resolve_uniprot_accession_func(protein_seq_id, species_id)
+
+        for o in list_of_blast_rows:
+            o["qseq_a"] = accession_resolver_func(o, "qseqid", "qseq_a")
+            o["sseq_a"] = accession_resolver_func(o, "sseqid", "sseq_a")
+
+        # fetch all (missing / non resolved) uniprot accessions :
+        for uniprot_row in db.execute(
+            f"""
+                select protein_seq_id, species_id, accessions
+                from am.uniprot_protein_accession_map 
+                where protein_seq_id in {sqlite_in_list(missing_uniprot_protein_seq_ids)}
+            """,
+            tuple(missing_uniprot_protein_seq_ids)
+        ):
+            uniprot_rows_by_tuple_protein_seq_id_species_id[
+                (uniprot_row["protein_seq_id"], uniprot_row["species_id"])
+            ] = uniprot_row["accessions"]
+
+        # all funcs in qseq_a and sseq_a, are now resolvable, resove all:
+        for o in list_of_blast_rows:
+            o["qseq_a"] = o["qseq_a"]()
+            o["sseq_a"] = o["sseq_a"]()
+
+        return list_of_blast_rows
+
+    @router.get("/proteins/{protein_seq_id}/alphaomega", response_class=PlainTextResponse)
+    def alphaomega(protein_seq_id: int):
+        if protein_seq_id in structure_alphaomega:
+            return structure_alphaomega[protein_seq_id]
+        return 'NA'
+    
+    @router.get("/proteins/{protein_seq_id}/subcell_location", response_class=json_response_class)
+    def subcell_loc(protein_seq_id: int):
+        with databases.subcell_location() as db:
+            row = db.execute("select * from deeploc2 d where d.protein_seq_id = ?", (protein_seq_id,)).fetchone()
+            return dict(row)
+    
+
+    @router.get("/{species_sn}/proteins/{protein_seq_id}/orthologs", response_class=json_response_class)
+    def orthologs(species_sn: str, protein_seq_id: int):
+
+        with databases.conservation_orthologs_db(species_sn) as db:
+            return _assign_protein_accessions_to_blast_rows(db, [
+                dict(row)
+                for row in db.execute(
+                    "select o.* from orthologs o where o.qseqid = ?",
+                    (protein_seq_id,)
+                )
+            ], species_sn, is_for='orthologs')
+
+    @router.get("/{species_sn}/proteins/{protein_seq_id}/paralogs", response_class=json_response_class)
+    def paralogs(species_sn: str, protein_seq_id: int):
+
+        with databases.conservation_paralogs_db(species_sn) as db:
+            return _assign_protein_accessions_to_blast_rows(db, [
+                dict(row)
+                for row in db.execute(
+                    "select o.* from paralogs o where o.qseqid = ? order by o.bitscore desc",
+                    (protein_seq_id,)
+                )
+            ], species_sn, is_for='paralogs')
+
+    @router.get("/proteins/{protein_seq_id}/domains", response_class=json_response_class)
+    def domains(protein_seq_id: int):
+
+        with databases.domains_db() as db:
+            row = db.execute("select * from domains d where d.protein_seq_id = ?", (protein_seq_id,)).fetchone()
+            if row is None:
+                return []
+
+        block_number = row["block_number"]
+
+        r = get_file_block(
+            os.path.join(
+                pipelines_base_dir,
+                "dp",
+                "output",
+                f"dp_interpro.all-{block_number}",
+                "indexable_interpro_out.json"
+            ),
+            row["offset_start"],
+            row["offset_end"]
+        )
+
+        return Response(content=r, media_type="application/json")
+
+
+    @router.get("/proteins/{protein_seq_id}/slims", response_class=json_response_class)
+    def slims(protein_seq_id: int):
+        with databases.slims_db() as db:
+            rows = db.execute('''select
+                    s.protein_seq_id,
+                    s.slim_seq,
+                    s.slim_start,
+                    s.slim_end,
+                    e.regular_expression,
+                    e.elm_id,
+                    e.FunctionalSiteName,
+                    e.Description,
+                    e.Probability
+                    from slims s join elm_info e on s.elm_class_index=e.elm_class_index 
+                    where s.protein_seq_id= ? and s.is_valid='True';
+                              ''', (protein_seq_id,))
+            
+            if rows is None:
+                return []
+            return [dict(r) for r in rows]
+
+#modifying
+    @router.get("/{species_sn}/proteins/{protein_seq_id}/external_sources", response_class=json_response_class)
+    def ext_sources(species_sn: str, protein_seq_id: int):
+        with databases.external_sources() as db:
+            row = db.execute("""
+                SELECT uorfdb_id, smprot_id, sorf_id, nuorfdb_id
+                FROM ext_link  
+                WHERE ext_link.protein_seq_id = ? and ext_link.species_code = ?
+                """, (protein_seq_id, species_sn,)).fetchone()
+            if row is None:
+                return {}
+
+            return dict(row)
+
+
+
+    @router.get("/{species_sn}/proteins/{protein_seq_id}/ms_coverage", response_class=json_response_class)
+    def ms_coverage(species_sn: str, protein_seq_id: int):
+        try:
+            with databases.ms_db_coverage(species_sn) as db:
+                row = db.execute("""
+                    SELECT * 
+                    FROM coverage c 
+                    WHERE c.protein_seq_id = ?
+                    """, (protein_seq_id,)).fetchone()
+                if row is None:
+                    return {}
+
+                return dict(row)
+        except:
+            return {'n_studies':0, 'n_detected_unique_peps':0, 'theoretical_coverage':0, 'detected_coverage':0}
+
+
+    @router.get("/{species_sn}/proteins/{protein_seq_id}/evidence_summary", response_class=json_response_class)
+    def evidence_summary(species_sn: str, protein_seq_id: int):
+        with databases._sqlite_helper(databases.ui_db(species_sn)) as db:
+            row = db.execute("""
+                SELECT ps.ms_score, ps.rs_score, ps.domains_detected_count
+                FROM protein_search ps 
+                WHERE ps.protein_seq_id = ?
+                """, (protein_seq_id,)).fetchone()
+            if row is None:
+                return {}
+
+            return dict(row)
+
+
+    @router.get("/{species_sn}/proteins/{protein_seq_id}/prot_psms", response_class=json_response_class)
+    def prot_psms(species_sn: str, protein_seq_id: int):
+
+        with databases.ms_db(species_sn) as db: # TODO: remove limit of 1000 and optimise selection by psm_score
+            rows = db.execute("""
+                   SELECT psm.psm_id, psm.peptide_seq, psm.experiment_id, psm.study_id, psm.scan_number, psm.psm_score 
+                   FROM peptide_spectrum_matches psm 
+                   JOIN detection_per_prot dp ON dp.psm_id = psm.psm_id 
+                   WHERE dp.protein_seq_id = ? limit 1000
+                   """, (protein_seq_id,))
+            if rows is None:
+                return []
+
+            return list(rows)
+    
+
+    @router.get("/{species_sn}/psms/{psm_id}", response_class=json_response_class)
+    def psm(species_sn: str, psm_id: int):
+
+        with databases.ms_db(species_sn) as db:
+            row = db.execute("""
+                   SELECT  
+                       psm.study_id, psm.experiment_id, psm.psm_pep, psm.spectrum_block_start, psm.spectrum_block_end, 
+                       psm.spec_annotation_block_start, psm.spec_annotation_block_end, exp.dataset_path, exp.experiment_name
+                   FROM peptide_spectrum_matches psm
+                   JOIN meta_db.experiments exp ON psm.experiment_id = exp.experiment_name
+                   WHERE psm_id = ?
+                   """, (psm_id,)).fetchone()
+            if row is None:
+                return {'spectrum': 'psm not found'}
+
+            spectrum = get_file_block(
+                os.path.join(MS_MGF_DIR, row["dataset_path"]),
+                row["spectrum_block_start"],
+                row["spectrum_block_end"]
+            )
+
+            spec_ann = get_file_block(
+                os.path.join(
+                    databases.ms_output_dir,
+                    f"ms_analysis-{row['study_id']}-{row['experiment_id']}.{species_sn}",
+                    f"{row['experiment_name']}_Extended_PSM_Annotation_Report.txt"
+                ),
+                row["spec_annotation_block_start"],
+                row["spec_annotation_block_end"]
+            )
+
+            return {
+                'PEP': row['psm_pep'],
+                'spectrum' : parse_mgf_block(spectrum),
+                'spec_ann': parse_report_block(spec_ann)
+            }
+
+    @router.get("/{species_sn}/proteins/{protein_seq_id}/transcripts", response_class=json_response_class)
+    def transcripts(species_sn: str, protein_seq_id: int):
+
+        with databases.g_t_tt_db(species_sn) as db:
+            q = """
+                select                     
+                    t.transcript_id,
+                    t.accession,
+                    t.segments,
+                    t.strand,
+                    tt.frame,
+                    t.type,
+                    tt.as_kosak_motif,
+                    tt.high_eff_tis_motif,
+                    t.annotation_source                    
+                from transcript t
+                join transcript_translation tt on tt.transcript_id = t.transcript_id
+                where tt.protein_seq_id = ?                
+            """
+            rows = [dict(row) for row in db.execute(q, (protein_seq_id,))]
+
+        trxp_ids = [row['transcript_id'] for row in rows]
+        with databases.gtex_db() as db:
+            q = f"""
+                select t.transcript_id
+                from transcripts t
+                where t.transcript_id in {sqlite_in_list(trxp_ids)}
+            """
+            gtex_available = [row['transcript_id'] for row in db.execute(q, tuple(trxp_ids))]
+            for row in rows:
+                row.update({
+                    'gtex_available': row['transcript_id'] in gtex_available
+                })
+
+            return rows
+
+
+    @router.get("/{species_sn}/proteins/{protein_seq_id}/details", response_class=json_response_class)
+    def prot_details(species_sn: str, protein_seq_id: int):
+
+        with databases.g_t_tt_protseq_db(species_sn) as db:
+            q = """
+                select
+                    tt.accession,
+                    tt.type,
+                    tt.location_chr,
+                    tt.location_start,
+                    tt.location_end,
+                    tt.strand,
+                    g.symbol,
+                    g.accession as gene_accession,
+                    ps.sequence,
+                    ps.iep,
+                    ps.weight,
+                    u.accessions as uniprot_accessions,
+                    tt.segments
+                from transcript_translation tt
+                join transcript t on t.transcript_id = tt.transcript_id
+                join gene g on g.gene_id = t.gene_id
+                join sequences.protein_seq ps on ps.protein_seq_id = tt.protein_seq_id
+                left outer join uniprot_accession_mapping u on u.protein_seq_id = tt.protein_seq_id and u.accessions is not null
+                where tt.protein_seq_id = ?
+            """
+            rows = [dict(row) for row in db.execute(q, (protein_seq_id,))]
+
+            return rows
+        
+    @router.get("/{species_sn}/proteins/{protein_seq_id}/transcripts_proteins", response_class=json_response_class)
+    def transcripts_proteins(species_sn: str, protein_seq_id: int):
+
+        with databases._sqlite_helper(
+            databases.db_file_path_g_t_tt_db(species_sn), ui_db=databases.ui_db(species_sn)
+        ) as db:
+        
+            q = """
+                SELECT DISTINCT 
+                    tt.protein_seq_id as protein_seq_id, 
+                    tt.accession as prot_acc,
+                    tt.segments as prot_segments,
+                    tt.type as prot_type,
+                    ps.ms_score as ms_score, 
+                    ps.rs_score as rs_score, 
+                    ps.combined_evidence_score as combined_evidence_score,
+                    t.accession as trans_accession,
+                    t.transcript_id as transcript_id,
+                    t.segments as transcript_segments,
+                    tt.strand as strand
+                FROM transcript_translation tt
+                JOIN transcript t ON tt.transcript_id = t.transcript_id 
+                JOIN protein_search ps on ps.protein_seq_id = tt.protein_seq_id
+                WHERE t.transcript_id in (
+                    SELECT DISTINCT tt.transcript_id
+                    FROM transcript_translation tt
+                    WHERE tt.protein_seq_id = ?
+                )
+                ORDER BY ps.combined_evidence_score DESC;
+            """
+            rows = db.execute(q, (protein_seq_id,))
+            return [dict(x) for x in rows]
+
+
+    @router.get("/{species_sn}/proteins/{protein_seq_id}/related_proteins", response_class=json_response_class)
+    def related_proteins(species_sn: str, protein_seq_id: int):
+
+        with databases._sqlite_helper(
+            databases.db_file_path_g_t_tt_db(species_sn), ui_db=databases.ui_db(species_sn)
+        ) as db:
+            q = """
+                SELECT DISTINCT 
+                    tt.protein_seq_id, 
+                    tt.accession, 
+                    ps.ms_score, 
+                    ps.rs_score, 
+                    ps.combined_evidence_score
+                FROM transcript_translation tt
+                JOIN protein_search ps on ps.protein_seq_id = tt.protein_seq_id
+                WHERE tt.transcript_id in (
+                    SELECT DISTINCT tt.transcript_id
+                    FROM transcript_translation tt
+                    WHERE tt.protein_seq_id = ?
+                )
+                ORDER BY ps.combined_evidence_score DESC;              
+            """
+            rows = db.execute(q, (protein_seq_id,))
+            rows_trxps = [tuple(x) for x in rows if x[0] != protein_seq_id]
+        
+            q = """
+                SELECT DISTINCT 
+                    tt.protein_seq_id, 
+                    tt.accession, 
+                    ps.ms_score, 
+                    ps.rs_score, 
+                    ps.combined_evidence_score
+                FROM transcript_translation tt
+                JOIN transcript t ON tt.transcript_id = t.transcript_id 
+                JOIN protein_search ps on ps.protein_seq_id = tt.protein_seq_id
+                WHERE t.gene_id in (
+                    SELECT DISTINCT t.gene_id
+                    FROM transcript_translation tt
+                    JOIN transcript t ON tt.transcript_id = t.transcript_id 
+                    WHERE tt.protein_seq_id = ?
+                )
+                ORDER BY ps.combined_evidence_score DESC;
+            """
+            rows = db.execute(q, (protein_seq_id,))
+            rows_genes = [tuple(x) for x in rows if x[0] != protein_seq_id and x[0] not in [y[0] for y in rows_trxps]]
+
+            logger.debug("got %s rows", len(rows_trxps))
+
+            return {
+                'related_transcripts':rows_trxps,
+                'related_genes':rows_genes
+            }
+
+
+    @router.get("/{species_sn}/proteins/{protein_seq_id}/riboseq", response_class=json_response_class)
+    def riboseq(species_sn: str, protein_seq_id: int):
+
+        q = """
+            select
+                rpd.study_id,
+                ptt.transcript_translation_id,
+                rpd.transcript_id,
+                ptt.protein_seq_id,
+                ptt.annotation_source,
+                rpd.price_id,
+                rpd.codon,
+                rpd.type,
+                rpd.start_score,
+                rpd.range_score,
+                rpd.pvalue,
+                rpd.total_value,
+                ptt.r_price_data_id,                
+                ptt.percent                
+            from r_price_detected_tt ptt
+            join r_price_data rpd on ptt.r_price_data_id = rpd.r_price_data_id
+            where ptt.protein_seq_id = ? and ptt.percent >= 70
+            order by rpd.study_id
+        """
+
+        with databases.riboseq_db(species_sn) as db:
+
+            price_detected_tts = [
+                dict(row)
+                for row in db.execute(q, (protein_seq_id,))
+            ]
+
+            r_price_data_ids = list({o["r_price_data_id"] for o in price_detected_tts})
+            transcript_ids = list({o["transcript_id"] for o in price_detected_tts})
+            transcript_translation_ids = list({o["transcript_translation_id"] for o in price_detected_tts})
+            study_ids = list({o["study_id"] for o in price_detected_tts})
+
+            sample_data_by_price_data_id = {
+                r_price_data_id: [
+                    {
+                        "accession": row["accession"],
+                        "value": row["value"]
+                     }
+                    for row in rows
+                ]
+                for r_price_data_id, rows in groupby(
+                    db.execute(f"""        
+                        select rpsd.r_price_data_id, exp.accession, rpsd.value
+                        from r_price_sample_data rpsd 
+                        join sample_db.experiments exp on exp.id=rpsd.experiments_id                                    
+                        where rpsd.r_price_data_id in {sqlite_in_list(r_price_data_ids)}
+                        order by rpsd.r_price_data_id        
+                    """, tuple(r_price_data_ids)),
+                    key=lambda row: row['r_price_data_id']
+                )
+            }
+
+            transcript_accessions = {
+                row["transcript_id"]: row["accession"]
+                for row in db.execute(f"""        
+                        select t.transcript_id, t.accession
+                        from pg_db.transcript t                 
+                        where t.transcript_id in {sqlite_in_list(transcript_ids)}                               
+                """, tuple(transcript_ids))
+            }
+
+            transcript_translation_accessions = {
+                row["transcript_translation_id"]: row["accession"]
+                for row in db.execute(f"""        
+                        select tt.transcript_translation_id, tt.accession
+                        from pg_db.transcript_translation tt                 
+                        where tt.transcript_translation_id in {sqlite_in_list(transcript_translation_ids)}                               
+                """, tuple(transcript_translation_ids))
+            }
+
+            studies = {
+                row["id"]: dict(row)
+                for row in db.execute(f"""        
+                        select s.*
+                        from sample_db.studies s                 
+                        where id in {sqlite_in_list(study_ids)}                               
+                """, tuple(study_ids))
+            }
+
+            return {
+                "price_detected_tts": price_detected_tts,
+                "sample_data_by_price_data_id": sample_data_by_price_data_id,
+                "transcript_accessions": transcript_accessions,
+                "transcript_translation_accessions": transcript_translation_accessions,
+                "studies_by_id": studies
+            }
+
+    @router.get("/gtex/{transcript_id}", response_class=json_response_class)
+    def gtex(transcript_id: int):
+
+        with databases.gtex_db() as db:
+            q = """
+                SELECT t.transcript_acc, g.gtex_data
+                FROM gtex g
+                JOIN transcripts t ON t.transcript_acc = g.transcript_acc
+                WHERE t.transcript_id = ?
+            """
+
+            accession, gtex = db.execute(q, (transcript_id,)).fetchone()
+
+            return {
+                "accession": accession,
+                "gtex": gtex
+            }
+    @router.get("/{species_sn}/downloads", response_class=json_response_class)
+    def get_download_infos(species_sn):
+
+        metadata_json = os.path.join(
+            pipelines_base_dir, "rf", "output", f"rf_gen-tsvs-and-fastas.{species_sn}", "metadata.json"
+        )
+
+        with open(metadata_json) as mdj:
+            return Response(content=mdj.read(), media_type="application/json")
+
+    @router.get("/{species_sn}/downloads/{file_name}")
+    def download_release_file(species_sn, file_name):
+
+        f = os.path.join(
+            pipelines_base_dir, "rf", "output", f"rf_gen-tsvs-and-fastas.{species_sn}", file_name
+        )
+
+        if file_name.endswith(".html"):
+            return FileResponse(f, media_type="text/html")
+        else:
+            return FileResponse(f)
+
+    app.include_router(router)

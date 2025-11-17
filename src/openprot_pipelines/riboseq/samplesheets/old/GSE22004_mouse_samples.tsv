@@ -1,0 +1,8 @@
+study_name	GSE22004
+specie	MM
+url	https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE22004
+citation	20703300
+accession	sample_type	drug
+GSM546987	Cells_neutrophils	pre-lysis cycloheximide
+GSM546989	Cells_neutrophils	pre-lysis cycloheximide
+

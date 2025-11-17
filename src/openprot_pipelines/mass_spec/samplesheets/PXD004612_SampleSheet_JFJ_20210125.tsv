@@ -1,0 +1,9 @@
+#dataset_identifier	experiment_name	dataset_path	enzyme_list	fixmods_list	variable_mods_list	ms_type	download	citation	sample	sample_type	specie_name	replicate	note	msgf_fragmentation	msgf_protocol
+PXD004612	Female_1	PXD004612/mgf/Female_1.mgf	Trypsin	Carbamidomethylation of C	Oxidation of M	high	https://www.ebi.ac.uk/pride/archive/projects/PXD004612	28071813	Female_1	Tissue tendon	Mus musculus	1	none	3	5
+PXD004612	Female_2	PXD004612/mgf/Female_2.mgf	Trypsin	Carbamidomethylation of C	Oxidation of M	high	https://www.ebi.ac.uk/pride/archive/projects/PXD004612	28071813	Female_2	Tissue tendon	Mus musculus	1	none	3	5
+PXD004612	Female_3	PXD004612/mgf/Female_3.mgf	Trypsin	Carbamidomethylation of C	Oxidation of M	high	https://www.ebi.ac.uk/pride/archive/projects/PXD004612	28071813	Female_3	Tissue tendon	Mus musculus	1	none	3	5
+PXD004612	Female_4	PXD004612/mgf/Female_4.mgf	Trypsin	Carbamidomethylation of C	Oxidation of M	high	https://www.ebi.ac.uk/pride/archive/projects/PXD004612	28071813	Female_4	Tissue tendon	Mus musculus	1	none	3	5
+PXD004612	Male_1	PXD004612/mgf/Male_1.mgf	Trypsin	Carbamidomethylation of C	Oxidation of M	high	https://www.ebi.ac.uk/pride/archive/projects/PXD004612	28071813	Male_1	Tissue tendon	Mus musculus	1	none	3	5
+PXD004612	Male_2	PXD004612/mgf/Male_2.mgf	Trypsin	Carbamidomethylation of C	Oxidation of M	high	https://www.ebi.ac.uk/pride/archive/projects/PXD004612	28071813	Male_2	Tissue tendon	Mus musculus	1	none	3	5
+PXD004612	Male_3	PXD004612/mgf/Male_3.mgf	Trypsin	Carbamidomethylation of C	Oxidation of M	high	https://www.ebi.ac.uk/pride/archive/projects/PXD004612	28071813	Male_3	Tissue tendon	Mus musculus	1	none	3	5
+PXD004612	Male_4	PXD004612/mgf/Male_4.mgf	Trypsin	Carbamidomethylation of C	Oxidation of M	high	https://www.ebi.ac.uk/pride/archive/projects/PXD004612	28071813	Male_4	Tissue tendon	Mus musculus	1	none	3	5

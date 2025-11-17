@@ -1,0 +1,12 @@
+study_name	GSE39561
+specie	HS
+url	https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE39561
+citation	22879431
+accession	sample_type	drug
+GSM971688	Cells_THP1	pre-lysis cycloheximide
+GSM971689	Cells_THP1	pre-lysis cycloheximide
+GSM971690	Cells_THP1	pre-lysis cycloheximide
+GSM971691	Cells_THP1	pre-lysis puromycin
+GSM971692	Cells_THP1	pre-lysis puromycin
+GSM971693	Cells_THP1	pre-lysis puromycin
+

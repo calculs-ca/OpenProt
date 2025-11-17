@@ -1,0 +1,9 @@
+study_name	GSE37744
+specie	HS
+url	https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE37744
+citation	22836135
+accession	sample_type	drug
+GSM926674	Cells_HEK293	pre-lysis cycloheximide
+GSM926675	Cells_HEK293	pre-lysis cycloheximide
+GSM926676	Cells_HEK293	pre-lysis cycloheximide
+

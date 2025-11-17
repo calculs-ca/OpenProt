@@ -1,0 +1,10 @@
+study_name	GSE116983
+specie	MM
+url	https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE116983
+citation	30420357
+accession	sample_type	drug
+GSM3266818	Cells_MEF	pre-lysis harringtonine
+GSM3266819	Cells_MEF	pre-lysis harringtonine
+GSM3266820	Cells_MEF	pre-lysis harringtonine
+GSM3266821	Cells_MEF	pre-lysis harringtonine
+

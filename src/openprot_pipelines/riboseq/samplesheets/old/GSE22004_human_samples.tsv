@@ -1,0 +1,12 @@
+study_name	GSE22004
+specie	HS
+url	https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE22004
+citation	20703300
+accession	sample_type	drug
+GSM546920	Cells_HeLa	pre-lysis cycloheximide
+GSM546922	Cells_HeLa	pre-lysis cycloheximide
+GSM546924	Cells_HeLa	pre-lysis cycloheximide
+GSM546926	Cells_HeLa	pre-lysis cycloheximide
+GSM546928	Cells_HeLa	pre-lysis cycloheximide
+GSM546930	Cells_HeLa	pre-lysis cycloheximide
+

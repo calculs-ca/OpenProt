@@ -1,0 +1,10 @@
+study_name	GSE121391
+specie	HS
+url	https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE121391
+citation	30819820
+accession	sample_type	drug
+GSM3434466	Cells_U2OS	pre-lysis cycloheximide
+GSM3434468	Cells_U2OS	pre-lysis cycloheximide
+GSM3434470	Cells_U2OS	pre-lysis cycloheximide
+GSM3434472	Cells_U2OS	pre-lysis cycloheximide
+

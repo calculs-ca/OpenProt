@@ -1,0 +1,8 @@
+failed?	Name	Species	Study_accession	Project_link	PMID	Treatment_type	Drug	Sample_accession	Biological_type
+Ensembl & refseq	Machkovech_2019	HS	GSE114636	https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE114636	30673779	pre-lysis	cycloheximide	GSM3146275; GSM3146276; GSM3146277; GSM3146278	Cells_A549
+Ensembl & refseq	Machkovech_2019	HS	GSE114636	https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE114636	30673779	pre-lysis	lactimidomycin	GSM3146279; GSM3146280; GSM3146281; GSM3146282	Cells_A549
+ensembl	Ebright_2020	HS	GSE143623	https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE143623	32029688	pre-lysis	cycloheximide	GSM4263926; GSM4263927; GSM4263928; GSM4263929	Cells_CTC
+refseq	Hornstein_2016	MM	GSE78163	https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE78163	27380875	pre-lysis	cycloheximide	GSM2068579; GSM2068580; GSM2068581; GSM2068582	Tissue_Brain
+good	Mao_2019	HS	GSE129194	https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE129194	31767846	pre-lysis	cycloheximide	GSM3702258; GSM3702259; GSM3702260; GSM3702261; GSM3702262; GSM3702263	Cells_HEK293
+Ensembl & refseq	Mao_2019	MM	GSE129194	https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE129194	31767846	pre-lysis	cycloheximide	GSM3702256; GSM3702257	Cells_MEF
+Ensembl & refseq	Moore_2018	MM	GSE96052	https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE96052	29848443	pre-lysis	cycloheximide	GSM2528008; GSM2528009; GSM2528010; GSM2528011; GSM2528012; GSM2528013; GSM2528014; GSM2528015	Tissue_Spleen

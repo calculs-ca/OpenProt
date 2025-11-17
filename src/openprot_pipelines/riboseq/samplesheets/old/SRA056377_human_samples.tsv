@@ -1,0 +1,11 @@
+study_name	SRA056377
+specie	HS
+url	https://www.ncbi.nlm.nih.gov/sra/?term=SRA056377
+citation	22927429
+accession	sample_type	drug
+SRX172361	Cells_HEK293	pre-lysis cycloheximide
+SRX172315	Cells_HEK293	pre-lysis cycloheximide
+SRX172360	Cells_HEK293	pre-lysis lactimidomycin
+SRX172392	Cells_HEK293	pre-lysis lactimidomycin
+SRX344414	Cells_HEK293	pre-lysis harringtonine
+

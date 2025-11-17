@@ -1,0 +1,10 @@
+study_name	GSE132725
+specie	HS
+url	https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE132725
+citation	31340047
+accession	sample_type	drug
+GSM3890768	Cells_HEK293T	pre-lysis cycloheximide
+GSM3890769	Cells_HEK293T	pre-lysis cycloheximide
+GSM3890770	Cells_HEK293T	pre-lysis cycloheximide
+GSM3890771	Cells_HEK293T	pre-lysis cycloheximide
+

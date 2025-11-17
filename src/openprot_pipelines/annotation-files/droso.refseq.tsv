@@ -1,0 +1,9 @@
+name	chr_fasta_filename	chr_genbank_full_path
+2L	Drosophila_melanogaster.BDGP6.32.dna.primary_assembly.2L.fa	NT_033779.5.gb
+2R	Drosophila_melanogaster.BDGP6.32.dna.primary_assembly.2R.fa	NT_033778.4.gb
+3L	Drosophila_melanogaster.BDGP6.32.dna.primary_assembly.3L.fa	NT_037436.4.gb
+3R	Drosophila_melanogaster.BDGP6.32.dna.primary_assembly.3R.fa	NT_033777.3.gb
+4	Drosophila_melanogaster.BDGP6.32.dna.primary_assembly.4.fa	NC_004353.4.gb
+MT	Drosophila_melanogaster.BDGP6.32.dna.primary_assembly.MT.fa	NC_024511.2.gb
+X	Drosophila_melanogaster.BDGP6.32.dna.primary_assembly.X.fa	NC_004354.4.gb
+Y	Drosophila_melanogaster.BDGP6.32.dna.primary_assembly.Y.fa	NC_024512.1.gb

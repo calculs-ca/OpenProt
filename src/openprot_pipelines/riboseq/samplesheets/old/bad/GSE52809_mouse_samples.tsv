@@ -1,0 +1,8 @@
+study_name	GSE52809
+specie	MM
+url	https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE52809
+citation	24476825
+accession	sample_type	drug
+GSM1276540	Tissue_Liver	pre-lysis cycloheximide
+GSM1276544	Cells_3T3	pre-lysis cycloheximide
+

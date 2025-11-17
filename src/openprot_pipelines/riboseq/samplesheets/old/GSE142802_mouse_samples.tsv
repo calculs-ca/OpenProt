@@ -1,0 +1,9 @@
+study_name	GSE142802
+specie	MM
+url	https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE142802
+citation	
+accession	sample_type	drug
+GSM4240282	Cells_P19	pre-lysis cycloheximide
+GSM4240283	Cells_P19	pre-lysis cycloheximide
+GSM4240284	Cells_P19	pre-lysis cycloheximide
+

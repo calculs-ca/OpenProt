@@ -1,0 +1,51 @@
+study_name	GSE59821
+specie	HS
+url	https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE59821
+citation	26878238
+accession	sample_type	drug
+GSM1446832	Cells_SUM1315	pre-lysis cycloheximide
+GSM1446833	Cells_SUM1315	pre-lysis cycloheximide
+GSM1446834	Cells_MCF10A	pre-lysis cycloheximide
+GSM1446838	Cells_MCF10A	pre-lysis cycloheximide
+GSM1922007	Cells_MCF10A	pre-lysis cycloheximide
+GSM1921997	Cells_SUM159PT	pre-lysis cycloheximide
+GSM1921998	Cells_SUM159PT	pre-lysis cycloheximide
+GSM1921999	Cells_SUM159PT	pre-lysis cycloheximide
+GSM1922000	Cells_SUM159PT	pre-lysis cycloheximide
+GSM1922001	Cells_SUM159PT	pre-lysis cycloheximide
+GSM1922002	Cells_SUM159PT	pre-lysis cycloheximide
+GSM1922003	Cells_SUM159PT	pre-lysis cycloheximide
+GSM1922004	Cells_SUM159PT	pre-lysis cycloheximide
+GSM1921994	Cells_MCF7	pre-lysis cycloheximide
+GSM1921995	Cells_MCF7	pre-lysis cycloheximide
+GSM1921996	Cells_MCF7	pre-lysis cycloheximide
+GSM1712843	Cells_MCF7	pre-lysis cycloheximide
+GSM1712847	Cells_MCF7	pre-lysis cycloheximide
+GSM1921989	Cells_PC3	pre-lysis cycloheximide
+GSM1921990	Cells_PC3	pre-lysis cycloheximide
+GSM1921991	Cells_PC3	pre-lysis cycloheximide
+GSM1921992	Cells_PC3	pre-lysis cycloheximide
+GSM1921993	Cells_PC3	pre-lysis cycloheximide
+GSM1712846	Cells_Hs578t	pre-lysis cycloheximide
+GSM1712850	Cells_Hs578t	pre-lysis cycloheximide
+GSM1712845	Cells_MDAMB231	pre-lysis cycloheximide
+GSM1712849	Cells_MDAMB231	pre-lysis cycloheximide
+GSM1712844	Cells_T47D	pre-lysis cycloheximide
+GSM1712848	Cells_T47D	pre-lysis cycloheximide
+GSM1446876	Tissue_KidneyTumor	pre-lysis cycloheximide
+GSM1446877	Tissue_KidneyTumor	pre-lysis cycloheximide
+GSM1446878	Tissue_KidneyTumor	pre-lysis cycloheximide
+GSM1446879	Tissue_KidneyTumor	pre-lysis cycloheximide
+GSM1712833	Tissue_KidneyTumor	pre-lysis cycloheximide
+GSM1712834	Tissue_KidneyTumor	pre-lysis cycloheximide
+GSM1712835	Tissue_KidneyTumor	pre-lysis cycloheximide
+GSM1712836	Tissue_KidneyTumor	pre-lysis cycloheximide
+GSM1922047	Tissue_KidneyTumor	pre-lysis cycloheximide
+GSM1922049	Tissue_KidneyTumor	pre-lysis cycloheximide
+GSM1446874	Tissue_Kidney	pre-lysis cycloheximide
+GSM1446875	Tissue_Kidney	pre-lysis cycloheximide
+GSM1712831	Tissue_Kidney	pre-lysis cycloheximide
+GSM1712832	Tissue_Kidney	pre-lysis cycloheximide
+GSM1922046	Tissue_Kidney	pre-lysis cycloheximide
+GSM1922048	Tissue_Kidney	pre-lysis cycloheximide
+

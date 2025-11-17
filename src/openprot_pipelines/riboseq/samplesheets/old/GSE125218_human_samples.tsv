@@ -1,0 +1,31 @@
+study_name	GSE125218
+specie	HS
+url	https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE125218
+citation	31819274
+accession	sample_type	drug
+GSM3566410	Cells_K562	pre-lysis cycloheximide
+GSM3566411	Cells_K562	pre-lysis cycloheximide
+GSM3566412	Cells_K562	pre-lysis cycloheximide
+GSM3566420	Cells_K562	pre-lysis harringtonine
+GSM3566421	Cells_K562	pre-lysis harringtonine
+GSM3566406	Cells_HeLa-S3	pre-lysis cycloheximide
+GSM3566407	Cells_HeLa-S3	pre-lysis cycloheximide
+GSM3566408	Cells_HeLa-S3	pre-lysis cycloheximide
+GSM3566409	Cells_HeLa-S3	pre-lysis cycloheximide
+GSM3566416	Cells_HeLa-S3	pre-lysis harringtonine
+GSM3566417	Cells_HeLa-S3	pre-lysis harringtonine
+GSM3566418	Cells_HeLa-S3	pre-lysis lactimidomycin
+GSM3566419	Cells_HeLa-S3	pre-lysis lactimidomycin
+GSM3566397	Cells_HEK293	pre-lysis cycloheximide
+GSM3566398	Cells_HEK293	pre-lysis cycloheximide
+GSM3566399	Cells_HEK293	pre-lysis cycloheximide
+GSM3566400	Cells_HEK293	pre-lysis cycloheximide
+GSM3566401	Cells_HEK293	pre-lysis cycloheximide
+GSM3566402	Cells_HEK293	pre-lysis cycloheximide
+GSM3566403	Cells_HEK293	pre-lysis cycloheximide
+GSM3566404	Cells_HEK293	pre-lysis cycloheximide
+GSM3566405	Cells_HEK293	pre-lysis cycloheximide
+GSM3566413	Cells_HEK293	pre-lysis harringtonine
+GSM3566414	Cells_HEK293	pre-lysis lactimidomycin
+GSM3566415	Cells_HEK293	pre-lysis lactimidomycin
+

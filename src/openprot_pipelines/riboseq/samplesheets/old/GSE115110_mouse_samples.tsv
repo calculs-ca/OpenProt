@@ -1,0 +1,10 @@
+study_name	GSE115110
+specie	MM
+url	https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE115110
+citation	31296853
+accession	sample_type	drug
+GSM3165432	Cells_mESCs	pre-lysis cycloheximide
+GSM3165433	Cells_mESCs	pre-lysis cycloheximide
+GSM3165434	Cells_mESCs	pre-lysis cycloheximide
+GSM3165435	Cells_mESCs	pre-lysis cycloheximide
+

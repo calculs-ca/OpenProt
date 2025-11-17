@@ -1,0 +1,12 @@
+name	chr_fasta_filename	chr_genbank_full_path
+10	Xenopus_tropicalis.UCB_Xtro_10.0.dna.primary_assembly.10.fa	Xenopus_tropicalis.UCB_Xtro_10.0.107.primary_assembly.10.dat
+1	Xenopus_tropicalis.UCB_Xtro_10.0.dna.primary_assembly.1.fa	Xenopus_tropicalis.UCB_Xtro_10.0.107.primary_assembly.1.dat
+2	Xenopus_tropicalis.UCB_Xtro_10.0.dna.primary_assembly.2.fa	Xenopus_tropicalis.UCB_Xtro_10.0.107.primary_assembly.2.dat
+3	Xenopus_tropicalis.UCB_Xtro_10.0.dna.primary_assembly.3.fa	Xenopus_tropicalis.UCB_Xtro_10.0.107.primary_assembly.3.dat
+4	Xenopus_tropicalis.UCB_Xtro_10.0.dna.primary_assembly.4.fa	Xenopus_tropicalis.UCB_Xtro_10.0.107.primary_assembly.4.dat
+5	Xenopus_tropicalis.UCB_Xtro_10.0.dna.primary_assembly.5.fa	Xenopus_tropicalis.UCB_Xtro_10.0.107.primary_assembly.5.dat
+6	Xenopus_tropicalis.UCB_Xtro_10.0.dna.primary_assembly.6.fa	Xenopus_tropicalis.UCB_Xtro_10.0.107.primary_assembly.6.dat
+7	Xenopus_tropicalis.UCB_Xtro_10.0.dna.primary_assembly.7.fa	Xenopus_tropicalis.UCB_Xtro_10.0.107.primary_assembly.7.dat
+8	Xenopus_tropicalis.UCB_Xtro_10.0.dna.primary_assembly.8.fa	Xenopus_tropicalis.UCB_Xtro_10.0.107.primary_assembly.8.dat
+9	Xenopus_tropicalis.UCB_Xtro_10.0.dna.primary_assembly.9.fa	Xenopus_tropicalis.UCB_Xtro_10.0.107.primary_assembly.9.dat
+MT	Xenopus_tropicalis.UCB_Xtro_10.0.dna.primary_assembly.MT.fa	Xenopus_tropicalis.UCB_Xtro_10.0.107.primary_assembly.MT.dat

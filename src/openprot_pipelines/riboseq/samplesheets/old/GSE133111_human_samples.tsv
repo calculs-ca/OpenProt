@@ -1,0 +1,12 @@
+study_name	GSE133111
+specie	HS
+url	https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE133111
+citation	
+accession	sample_type	drug
+GSM3900208	Cells_A549	post-lysis cycloheximide
+GSM3900209	Cells_A549	post-lysis cycloheximide
+GSM3900210	Cells_A549	post-lysis cycloheximide
+GSM3900211	Cells_A549	post-lysis cycloheximide
+GSM3900212	Cells_A549	post-lysis cycloheximide
+GSM3900213	Cells_A549	post-lysis cycloheximide
+

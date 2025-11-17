@@ -1,0 +1,12 @@
+name	chr_fasta_filename	chr_genbank_full_path
+10	Xenopus_tropicalis.UCB_Xtro_10.0.dna.primary_assembly.10.fa	NC_030686.2.gb
+1	Xenopus_tropicalis.UCB_Xtro_10.0.dna.primary_assembly.1.fa	NC_030677.2.gb
+2	Xenopus_tropicalis.UCB_Xtro_10.0.dna.primary_assembly.2.fa	NC_030678.2.gb
+3	Xenopus_tropicalis.UCB_Xtro_10.0.dna.primary_assembly.3.fa	NC_030679.2.gb
+4	Xenopus_tropicalis.UCB_Xtro_10.0.dna.primary_assembly.4.fa	NC_030680.2.gb
+5	Xenopus_tropicalis.UCB_Xtro_10.0.dna.primary_assembly.5.fa	NC_030681.2.gb
+6	Xenopus_tropicalis.UCB_Xtro_10.0.dna.primary_assembly.6.fa	NC_030682.2.gb
+7	Xenopus_tropicalis.UCB_Xtro_10.0.dna.primary_assembly.7.fa	NC_030683.2.gb
+8	Xenopus_tropicalis.UCB_Xtro_10.0.dna.primary_assembly.8.fa	NC_030684.2.gb
+9	Xenopus_tropicalis.UCB_Xtro_10.0.dna.primary_assembly.9.fa	NC_030685.2.gb
+MT	Xenopus_tropicalis.UCB_Xtro_10.0.dna.primary_assembly.MT.fa	NC_006839.1.gb

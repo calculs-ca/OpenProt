@@ -1,0 +1,23 @@
+name	chr_fasta_filename	chr_genbank_full_path	gff	fasta
+1	Mus_musculus.GRCm39.dna.chromosome.1.fa	NC_000067.7.gb		
+2	Mus_musculus.GRCm39.dna.chromosome.2.fa	NC_000068.8.gb		
+3	Mus_musculus.GRCm39.dna.chromosome.3.fa	NC_000069.7.gb		
+4	Mus_musculus.GRCm39.dna.chromosome.4.fa	NC_000070.7.gb		
+5	Mus_musculus.GRCm39.dna.chromosome.5.fa	NC_000071.7.gb		
+6	Mus_musculus.GRCm39.dna.chromosome.6.fa	NC_000072.7.gb		
+7	Mus_musculus.GRCm39.dna.chromosome.7.fa	NC_000073.7.gb		
+8	Mus_musculus.GRCm39.dna.chromosome.8.fa	NC_000074.7.gb		
+9	Mus_musculus.GRCm39.dna.chromosome.9.fa	NC_000075.7.gb		
+10	Mus_musculus.GRCm39.dna.chromosome.10.fa	NC_000076.7.gb		
+11	Mus_musculus.GRCm39.dna.chromosome.11.fa	NC_000077.7.gb		
+12	Mus_musculus.GRCm39.dna.chromosome.12.fa	NC_000078.7.gb		
+13	Mus_musculus.GRCm39.dna.chromosome.13.fa	NC_000079.7.gb		
+14	Mus_musculus.GRCm39.dna.chromosome.14.fa	NC_000080.7.gb		
+15	Mus_musculus.GRCm39.dna.chromosome.15.fa	NC_000081.7.gb		
+16	Mus_musculus.GRCm39.dna.chromosome.16.fa	NC_000082.7.gb		
+17	Mus_musculus.GRCm39.dna.chromosome.17.fa	NC_000083.7.gb		
+18	Mus_musculus.GRCm39.dna.chromosome.18.fa	NC_000084.7.gb		
+19	Mus_musculus.GRCm39.dna.chromosome.19.fa	NC_000085.7.gb		
+MT	Mus_musculus.GRCm39.dna.chromosome.MT.fa	NC_005089.1.gb		
+X	Mus_musculus.GRCm39.dna.chromosome.X.fa	NC_000086.8.gb		
+Y	Mus_musculus.GRCm39.dna.chromosome.Y.fa	NC_000087.8.gb		

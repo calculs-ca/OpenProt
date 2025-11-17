@@ -1,0 +1,14 @@
+study_name	GSE114636
+specie	HS
+url	https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE114636
+citation	30673779
+accession	sample_type	drug
+GSM3146275	Cells_A549	pre-lysis cycloheximide
+GSM3146276	Cells_A549	pre-lysis cycloheximide
+GSM3146277	Cells_A549	pre-lysis cycloheximide
+GSM3146278	Cells_A549	pre-lysis cycloheximide
+GSM3146279	Cells_A549	pre-lysis lactimidomycin
+GSM3146280	Cells_A549	pre-lysis lactimidomycin
+GSM3146281	Cells_A549	pre-lysis lactimidomycin
+GSM3146282	Cells_A549	pre-lysis lactimidomycin
+

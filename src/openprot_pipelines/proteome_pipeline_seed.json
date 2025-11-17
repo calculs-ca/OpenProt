@@ -1,0 +1,293 @@
+[
+    {
+        "SPECIE_SCN": "Homo sapiens",
+        "SPECIE_CN": "Human",
+        "SPECIE_SN": "HS",
+        "SPECIE_READABLE_NAME": "human",
+        "SPECIE_TAXON": 9606,
+        "UNIPROT_ID": "UP000005640",
+        "ASSEMBLY_VERSION": "GRCh38.p14",
+        "ASSEMBLY_ACCESSION": "GCA_000001405.29",
+        "ASSEMBLY_SOURCE": "ensembl",
+        "ASSEMBLY_PATH": "human/GRCh38.p14/",
+        "TRANSLATION_TABLE": 0,
+        "MITO_TRANSLATION_TABLE": 2,
+        "ensembl": {
+            "ANNOTATION_NAME": "GRCh38.115",
+            "ANNOTATION_SOURCE": "Ensembl",
+            "URLs": {
+              "dna": "https://ftp.ensembl.org/pub/release-115/fasta/homo_sapiens/dna",
+              "rna": "https://ftp.ensembl.org/pub/release-115/embl/homo_sapiens"
+            }
+        },
+        "refseq": {
+            "ANNOTATION_NAME": "GRCh38.p14",
+            "ANNOTATION_SOURCE": "RefSeq",
+            "DIR_SUFFIX": "2025-08-06",
+            "URLs": {
+              "gbff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCA/000/001/405/GCA_000001405.29_GRCh38.p14/GCA_000001405.29_GRCh38.p14_genomic.gbff.gz",
+               "gff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCA/000/001/405/GCA_000001405.29_GRCh38.p14/GCA_000001405.29_GRCh38.p14_genomic.gff.gz",
+               "md5sums": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCA/000/001/405/GCA_000001405.29_GRCh38.p14/md5checksums.txt"
+            }
+        }
+    },
+    {
+        "SPECIE_SCN": "Saccharomyces cerevisiae S288c",
+        "SPECIE_CN": "Yeast S288c",
+        "SPECIE_SN": "SC",
+        "SPECIE_READABLE_NAME": "yeast",
+        "SPECIE_TAXON": 559292,
+        "UNIPROT_ID": "UP000002311",
+        "ASSEMBLY_VERSION": "R64-1-1",
+        "ASSEMBLY_ACCESSION": "GCA_000146045.2",
+        "ASSEMBLY_SOURCE": "ensembl",
+        "ASSEMBLY_PATH": "yeast/R64-1-1/",
+        "TRANSLATION_TABLE": 0,
+        "MITO_TRANSLATION_TABLE": 3,
+        "ensembl":{
+            "ANNOTATION_NAME": "R64-1-1.115",
+            "ANNOTATION_SOURCE": "Ensembl"
+        },
+        "refseq": {
+            "ANNOTATION_NAME": "R64-5-1",
+            "ANNOTATION_SOURCE": "RefSeq",
+            "DIR_SUFFIX": "2025-06-29",
+            "URLs": {
+              "gbff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/146/045/GCF_000146045.2_R64/GCF_000146045.2_R64_genomic.gbff.gz",
+               "gff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/146/045/GCF_000146045.2_R64/GCF_000146045.2_R64_genomic.gff.gz"
+            }
+        }
+    },
+    {
+        "SPECIE_SCN": "Arabidopsis thaliana",
+        "SPECIE_CN": "arabidopsis_thaliana",
+        "SPECIE_SN": "AT",
+        "SPECIE_READABLE_NAME": "arabidopsis_thaliana",
+        "SPECIE_TAXON": 3702,
+        "UNIPROT_ID": "UP000006548",
+        "ASSEMBLY_VERSION": "TAIR10",
+        "ASSEMBLY_ACCESSION": "GCA_000001735.1",
+        "ASSEMBLY_SOURCE": "ensembl",
+        "ASSEMBLY_PATH": "arabidopsis_thaliana/TAIR10/",
+        "TRANSLATION_TABLE": 0,
+        "COMMENT": "Mito translation table = 3 doesnt fit with genbank protein predictions. Table 11 seem to work. This is not documented in genbank.",
+        "MITO_TRANSLATION_TABLE": 11,
+        "PT_TRANSLATION_TABLE": 11,
+        "ensembl":{
+          "ANNOTATION_NAME": "TAIR10.54",
+          "ANNOTATION_SOURCE": "Ensembl"
+        },
+        "refseq": {
+          "ANNOTATION_NAME": "TAIR10",
+          "ANNOTATION_SOURCE": "RefSeq",
+          "DIR_SUFFIX": "2022-10-17"
+        }
+    },
+    {
+        "SPECIE_SCN": "Caenorhabditis elegans",
+        "SPECIE_CN": "Roundworm",
+        "SPECIE_SN": "CE",
+        "SPECIE_READABLE_NAME": "celegans",
+        "SPECIE_TAXON": 6239,
+        "UNIPROT_ID": "UP000001940",
+        "ASSEMBLY_VERSION": "WBcel235",
+        "ASSEMBLY_ACCESSION": "GCA_000002985.3",
+        "ASSEMBLY_SOURCE": "ensembl",
+        "ASSEMBLY_PATH": "celegans/WBcel235.v2/",
+        "TRANSLATION_TABLE": 0,
+        "MITO_TRANSLATION_TABLE": 5,
+        "ensembl":{
+            "ANNOTATION_NAME": "WBcel235.106",
+            "ANNOTATION_SOURCE": "Ensembl"
+        },
+        "refseq": {
+            "ANNOTATION_NAME": "WBcel235",
+            "ANNOTATION_SOURCE": "RefSeq",
+            "DIR_SUFFIX": "2022-10-17"
+        }
+    },
+    {
+        "SPECIE_SCN": "Drosophila melanogaster",
+        "SPECIE_CN": "Fruitfly",
+        "SPECIE_SN": "DM",
+        "SPECIE_READABLE_NAME": "droso",
+        "SPECIE_TAXON": 7227,
+        "UNIPROT_ID": "UP000000803",
+        "ASSEMBLY_VERSION": "Release 6 plus ISO1 MT",
+        "ASSEMBLY_ACCESSION": "GCA_000001215.4",
+        "ASSEMBLY_SOURCE": "ensembl",
+        "ASSEMBLY_PATH": "drosophila/BDGP6.32/",
+        "TRANSLATION_TABLE": 0,
+        "MITO_TRANSLATION_TABLE": 5,
+        "ensembl":{
+            "ANNOTATION_NAME": "BDGP6.32.106",
+            "ANNOTATION_SOURCE": "Ensembl"
+        },
+        "refseq": {
+            "ANNOTATION_NAME": "BDGP6.32",
+            "ANNOTATION_SOURCE": "RefSeq",
+            "DIR_SUFFIX": "2022-10-17"
+        }
+    },
+    {
+        "SPECIE_SCN": "Xenopus tropicalis",
+        "SPECIE_CN": "Xenopus",
+        "SPECIE_SN": "XT",
+        "SPECIE_READABLE_NAME": "xenopus",
+        "SPECIE_TAXON": 8364,
+        "UNIPROT_ID": "UP000008143",
+        "ASSEMBLY_VERSION": "UCB_Xtro_10.0",
+        "ASSEMBLY_ACCESSION": "GCA_000004195.4",
+        "ASSEMBLY_SOURCE": "ensembl",
+        "ASSEMBLY_PATH": "xenopus/UCB_Xtro_10.0/",
+        "TRANSLATION_TABLE": 0,
+        "MITO_TRANSLATION_TABLE": 2,
+        "ensembl":{
+            "ANNOTATION_NAME": "UCB_Xtro_10.0.107",
+            "ANNOTATION_SOURCE": "Ensembl"
+        },
+        "refseq": {
+            "ANNOTATION_NAME": "UCB_Xtro_10.0",
+            "ANNOTATION_SOURCE": "RefSeq",
+            "DIR_SUFFIX": "2022-10-17"
+        }
+    },
+    {
+        "SPECIE_SCN": "Mus musculus",
+        "SPECIE_CN": "Mouse",
+        "SPECIE_SN": "MM",
+        "SPECIE_READABLE_NAME": "mouse",
+        "SPECIE_TAXON": 10090,
+        "UNIPROT_ID": "UP000000589",
+        "ASSEMBLY_VERSION": "GRCm39",
+        "ASSEMBLY_ACCESSION": "GCA_000001635.9",
+        "ASSEMBLY_SOURCE": "ensembl",
+        "ASSEMBLY_PATH": "mouse/GRCm39/",
+        "TRANSLATION_TABLE": 0,
+        "MITO_TRANSLATION_TABLE": 2,
+        "ensembl":{
+            "ANNOTATION_NAME": "GRCm39.106",
+            "ANNOTATION_SOURCE": "Ensembl"
+        },
+        "refseq": {
+            "ANNOTATION_NAME": "GRCm39",
+            "ANNOTATION_SOURCE": "RefSeq",
+            "DIR_SUFFIX": "2022-10-17"
+        }
+    },
+    {
+        "SPECIE_SCN": "Rattus norvegicus",
+        "SPECIE_CN": "Rat",
+        "SPECIE_SN": "RN",
+        "SPECIE_READABLE_NAME": "rat",
+        "SPECIE_TAXON": 10116,
+        "UNIPROT_ID": "UP000002494",
+        "ASSEMBLY_VERSION": "mRatBN7.2",
+        "ASSEMBLY_ACCESSION": "GCA_015227675.2",
+        "ASSEMBLY_SOURCE": "ensembl",
+        "ASSEMBLY_PATH": "rat/mRatBN7.2/",
+        "TRANSLATION_TABLE": 0,
+        "MITO_TRANSLATION_TABLE": 2,
+        "ensembl":{
+            "ANNOTATION_NAME": "mRatBN7.2.106",
+            "ANNOTATION_SOURCE": "Ensembl"
+        },
+        "refseq": {
+            "ANNOTATION_NAME": "mRatBN7.2",
+            "ANNOTATION_SOURCE": "RefSeq",
+            "DIR_SUFFIX": "2022-10-17"
+        }
+    },
+    {
+        "SPECIE_SCN": "Danio rerio",
+        "SPECIE_CN": "Zebrafish",
+        "SPECIE_SN": "DR",
+        "SPECIE_READABLE_NAME": "zebra",
+        "SPECIE_TAXON": 7955,
+        "UNIPROT_ID": "UP000000437",
+        "ASSEMBLY_VERSION": "GRCz11",
+        "ASSEMBLY_ACCESSION": "GCA_000002035.4",
+        "ASSEMBLY_SOURCE": "ensembl",
+        "ASSEMBLY_PATH": "zebrafish/GRCz11/",
+        "TRANSLATION_TABLE": 0,
+        "MITO_TRANSLATION_TABLE": 2,
+        "ensembl":{
+            "ANNOTATION_NAME": "GRCz11.106",
+            "ANNOTATION_SOURCE": "Ensembl"
+        },
+        "refseq": {
+            "ANNOTATION_NAME": "GRCz11",
+            "ANNOTATION_SOURCE": "RefSeq",
+            "DIR_SUFFIX": "2022-10-17"
+        }
+    },
+    {
+        "SPECIE_SCN": "Pan troglodytes",
+        "SPECIE_CN": "Chimp",
+        "SPECIE_SN": "PT",
+        "SPECIE_READABLE_NAME": "chimp",
+        "SPECIE_TAXON": 9598,
+        "UNIPROT_ID": "UP000002277",
+        "ASSEMBLY_VERSION": "Pan_tro_3.0",
+        "ASSEMBLY_ACCESSION": "GCA_000001515.5",
+        "ASSEMBLY_SOURCE": "ensembl",
+        "ASSEMBLY_PATH": "pan_troglodyte/Pan_tro_3.0/",
+        "TRANSLATION_TABLE": 0,
+        "MITO_TRANSLATION_TABLE": 2,
+        "ensembl":{
+            "ANNOTATION_NAME": "Pan_tro_3.0.106",
+            "ANNOTATION_SOURCE": "Ensembl"
+        },
+        "refseq": {
+            "ANNOTATION_NAME": "Pan_tro_3.0",
+            "ANNOTATION_SOURCE": "RefSeq",
+            "DIR_SUFFIX": "2022-10-17"
+        }
+    },
+    {
+        "SPECIE_SCN": "Bos taurus",
+        "SPECIE_CN": "Cow",
+        "SPECIE_SN": "BT",
+        "SPECIE_READABLE_NAME": "cow",
+        "SPECIE_TAXON": 9913,
+        "UNIPROT_ID":"UP000009136",
+        "ASSEMBLY_VERSION": "ARS-UCD1.2",
+        "ASSEMBLY_ACCESSION": "GCA_002263795.2",
+        "ASSEMBLY_SOURCE": "ensembl",
+        "ASSEMBLY_PATH": "cow/ARS-UCD1.2/",
+        "TRANSLATION_TABLE": 0,
+        "MITO_TRANSLATION_TABLE": 2,
+        "ensembl":{
+            "ANNOTATION_NAME": "ARS-UCD1.2.106",
+            "ANNOTATION_SOURCE": "Ensembl"
+        },
+        "refseq": {
+            "ANNOTATION_NAME": "ARS-UCD1.2",
+            "ANNOTATION_SOURCE": "RefSeq",
+            "DIR_SUFFIX": "2022-10-17"
+        }
+    },
+    {
+        "SPECIE_SCN": "Ovis aries",
+        "SPECIE_CN": "Sheep",
+        "SPECIE_SN": "OA",
+        "SPECIE_READABLE_NAME": "sheep",
+        "SPECIE_TAXON": 9940,
+        "UNIPROT_ID": "UP000002356",
+        "ASSEMBLY_VERSION": "Oar_v3.1",
+        "ASSEMBLY_ACCESSION": "GCA_000298735.1",
+        "ASSEMBLY_SOURCE": "ensembl",
+        "ASSEMBLY_PATH": "sheep/Oar_v3.1/",
+        "TRANSLATION_TABLE": 0,
+        "MITO_TRANSLATION_TABLE": 2,
+        "ensembl":{
+            "ANNOTATION_NAME": "Oar_v3.1.106",
+            "ANNOTATION_SOURCE": "Ensembl"
+        },
+        "refseq": {
+            "ANNOTATION_NAME": "Oar_v3.1",
+            "ANNOTATION_SOURCE": "RefSeq",
+            "DIR_SUFFIX": "2022-10-17"
+        }
+    }
+]

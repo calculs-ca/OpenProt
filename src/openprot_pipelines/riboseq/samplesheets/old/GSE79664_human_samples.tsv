@@ -1,0 +1,13 @@
+study_name	GSE79664
+specie	HS
+url	https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE79664
+citation	27153541
+accession	sample_type	drug
+GSM2100596	Cells_HeLa	pre-lysis cycloheximide
+GSM2100597	Cells_HeLa	pre-lysis cycloheximide
+GSM2100598	Cells_HeLa	pre-lysis cycloheximide
+GSM2100599	Cells_HeLa	pre-lysis cycloheximide
+GSM2100600	Cells_HeLa	pre-lysis cycloheximide
+GSM2100601	Cells_HeLa	pre-lysis cycloheximide
+GSM2100602	Cells_HeLa	pre-lysis cycloheximide
+

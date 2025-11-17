@@ -1,0 +1,11 @@
+study_name	GSE60426
+specie	HS
+url	https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE60426
+citation	25263593
+accession	sample_type	drug
+GSM1479598	Cells_HEK293T	pre-lysis cycloheximide
+GSM1479600	Cells_HEK293T	pre-lysis cycloheximide
+GSM1479588	Cells_U2OS	pre-lysis cycloheximide
+GSM1479592	Cells_U2OS	pre-lysis cycloheximide
+GSM1479596	Cells_U2OS	pre-lysis cycloheximide
+

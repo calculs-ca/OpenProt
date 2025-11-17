@@ -1,0 +1,8 @@
+study_name	GSE129194
+specie	MM
+url	https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE129194
+citation	31767846
+accession	sample_type	drug
+GSM3702256	Cells_MEF	pre-lysis cycloheximide
+GSM3702257	Cells_MEF	pre-lysis cycloheximide
+

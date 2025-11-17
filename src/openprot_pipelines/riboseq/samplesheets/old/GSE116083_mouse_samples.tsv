@@ -1,0 +1,11 @@
+study_name	GSE116083
+specie	MM
+url	https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE116083
+citation	31366581
+accession	sample_type	drug
+GSM3208711	Tissue_Prostate	pre-lysis cycloheximide
+GSM3208713	Tissue_Prostate	pre-lysis cycloheximide
+GSM3208715	Tissue_Prostate	pre-lysis cycloheximide
+GSM3208717	Tissue_Prostate	pre-lysis cycloheximide
+GSM3208719	Tissue_Prostate	pre-lysis cycloheximide
+

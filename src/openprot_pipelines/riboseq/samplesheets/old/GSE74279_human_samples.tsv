@@ -1,0 +1,8 @@
+study_name	GSE74279
+specie	HS
+url	https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE74279
+citation	26893308
+accession	sample_type	drug
+SRX1356474	Cells_Jurkat	pre-lysis lactimidomycin
+SRX1356478	Cells_Jurkat	pre-lysis cycloheximide
+

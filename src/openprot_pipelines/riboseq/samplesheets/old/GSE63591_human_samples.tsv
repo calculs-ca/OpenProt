@@ -1,0 +1,12 @@
+study_name	GSE63591
+specie	HS
+url	https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE63591
+citation	26046440
+accession	sample_type	drug
+GSM1553248	Cells_HeLa	pre-lysis cycloheximide
+GSM1553250	Cells_HeLa	pre-lysis cycloheximide
+GSM1553252	Cells_HeLa	pre-lysis cycloheximide
+GSM1553254	Cells_HeLa	pre-lysis cycloheximide
+GSM1717890	Cells_HeLa	pre-lysis cycloheximide
+GSM1717892	Cells_HeLa	pre-lysis cycloheximide
+
