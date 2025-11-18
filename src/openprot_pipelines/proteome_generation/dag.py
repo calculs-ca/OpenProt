@@ -123,7 +123,7 @@ def gen_dag(dsl):
             ).calls("""
                 #!/usr/bin/env bash                
                 set -e                
-                perl $__pipeline_code_dir/scripts/db_generation/005_load_annotation.drypipe.pl                            
+                perl $__pipeline_code_dir/src/openprot_pipelines/proteome_generation/perl/005_load_annotation.drypipe.pl                            
             """).calls(
                 funcs.insert_genes_and_transcripts
             ).calls(
@@ -138,13 +138,13 @@ def gen_dag(dsl):
                 #!/usr/bin/env bash                
                 set -e                
                 annot_lower="${ANNOTATION_SOURCE,,}"
-                perl $__pipeline_code_dir/scripts/db_generation/020_assign_reference_accession.$annot_lower.drypipe.pl            
+                perl $__pipeline_code_dir/src/openprot_pipelines/proteome_generation/perl/020_assign_reference_accession.$annot_lower.drypipe.pl            
             """).calls(
                 funcs.update_speedup_columns_phase_2
             ).calls("""
                 #!/usr/bin/env bash
                 set -e
-                perl $__pipeline_code_dir/scripts/db_generation/015_calculate_protseq_stats.drypipe.pl            
+                perl $__pipeline_code_dir/src/openprot_pipelines/proteome_generation/perl/015_calculate_protseq_stats.drypipe.pl            
             """).calls(
                 funcs.recalc_localizations
             ).calls(
