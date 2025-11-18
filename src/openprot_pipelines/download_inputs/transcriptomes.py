@@ -94,15 +94,15 @@ def download_refseq_and_ensembl_inputs(dsl):
             
             cd $resolved_assembly_path
             
-            gunzip *.gz
+            gunzip -f *.gz
             
             cd $ensembl_path
             
-            gunzip *.gz
+            gunzip -f *.gz
             
             cd $refseq_path
             
-            gunzip *.gz
+            gunzip -f *.gz
             
         """).calls("""
             #!/usr/bin/env bash
