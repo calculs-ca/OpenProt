@@ -18,11 +18,11 @@ if [ -f "$overrides_file" ]; then
   . $overrides_file
 fi
 
-export PYTHONPATH=$SCRIPT_DIR/python-lib:$DRYPIPE_HOME
+export PYTHONPATH=$SCRIPT_DIR/src:$DRYPIPE_HOME
 export APPTAINER_BIND=$GENOMES_FOLDER,$OPENPROT_PIPELINES_HOME
 
 opcli () {
-   python3 $SCRIPT_DIR/python-lib/openprot_pipeline/genomic_files_utlis_cli.py "$@";
+   python3 $SCRIPT_DIR/src/openprot_pipelines/genomic_files_utlis_cli.py "$@";
 }
 
 dp () {
