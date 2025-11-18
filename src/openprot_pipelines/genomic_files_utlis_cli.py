@@ -178,6 +178,7 @@ class Cli:
 
         except Exception as e:
             self.logger.exception(e)
+            raise e
 
 
     def species_for(self, sn):
@@ -351,8 +352,8 @@ class Cli:
 
 
     def resolved_species(self, sn):
-        for s in OpenProtEnv.resolved_species_tree():
-            if s.specie_sn.lower() != sn.lower():
+        for specie_sn, s in OpenProtEnv.resolved_species_tree().items():
+            if specie_sn.lower() != sn.lower():
                 continue
             return s
 

@@ -84,9 +84,11 @@ class OpenProtEnv:
 
                     annot_meta = {
                         **annot_meta,
+                        **lower_keys(annot_meta),
                         "resolved_path": annot_path
                     }
                     s[annot_key] = SimpleNamespace(**annot_meta)
+
                 yield s["specie_sn"], SimpleNamespace(**s)
 
         return dict(g())

@@ -15,7 +15,7 @@ from dry_pipe import DryPipe
 
 from openprot_pipelines.utils import env_var, get_session, SqliteHelper, TimeLogger
 from openprot_pipelines.fasta_utils import split_into_fasta_sequence_lines
-from altorf.parsers import price_parser
+from openprot_pipelines.riboseq import price_parser
 
 GENOMES_FOLDER = env_var("GENOMES_FOLDER", "/shared-genomes-folder")
 

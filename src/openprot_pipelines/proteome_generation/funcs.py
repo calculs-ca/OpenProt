@@ -12,8 +12,7 @@ import psycopg2
 from psycopg2 import extras as psycopg2_extras
 
 from altorf import AltorfDbSession
-from altorf.bed_generation.bed_utils import start_end_from_segments_zero_based, block_sizes, block_starts, \
-    generate_bigbed_file, color_for_score
+from openprot_pipelines.bed_utils import start_end_from_segments_zero_based, block_sizes, block_starts
 from altorf.formaters.gene_trees_as_gtf import generate_gtf
 from dry_pipe import DryPipe
 
@@ -21,8 +20,11 @@ from openprot_pipelines.proteome_pipeline_seed_parser import species_by_name, an
     annotation_tsv_rows_for_species_refseq
 from openprot_pipelines.utils import env_var, get_session
 from openprot_pipelines.fasta_utils import split_into_fasta_sequence_lines
-from pipeline_utils.call_multithreaded_db_func import update_transcript_frames_with_transeq, \
+from openprot_pipelines.proteome_generation.call_multithreaded_db_func import update_transcript_frames_with_transeq, \
     update_kosaks, flip_ips_phase_2, create_new_transcript_translations
+
+
+
 
 GENOMES_FOLDER = env_var("GENOMES_FOLDER", "/shared-genomes-folder")
 

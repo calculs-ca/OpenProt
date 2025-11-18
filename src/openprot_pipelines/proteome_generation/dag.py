@@ -79,7 +79,7 @@ def gen_dag(dsl):
                 return f"{GENOMES_FOLDER}/{assembly_path}{annotation_name}{dir_suffix}"
 
             def annot_file(annotation_source_name):
-                return "$__pipeline_code_dir/python-lib/openprot_pipeline/annotation-files/" + \
+                return "$__pipeline_code_dir/src/openprot_pipelines/annotation-files/" + \
                        f"{species_readable_name}.{annotation_source_name}.tsv"
 
             def pt_translation_table():

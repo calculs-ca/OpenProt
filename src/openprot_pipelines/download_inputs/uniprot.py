@@ -1,4 +1,4 @@
-from altorf import AltorfDbSession
+#from altorf import AltorfDbSession
 from dry_pipe import DryPipe
 from openprot_pipelines import OpenProtEnv
 from openprot_pipelines.proteome_generation.dag import check_env_vars_and_get_db_args

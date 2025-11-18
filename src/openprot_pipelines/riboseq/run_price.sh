@@ -64,7 +64,7 @@ cp ${rrna_oml_file} $__task_output_dir/.gedi/genomic
 rm ${__pipeline_instance_dir}/.throttle/throttle.price.start.${ann_name}.${study_acc}.txt
 
 #echo "Will generate $tmp/${study_acc}.cit.metadata.json"
-#perl $__pipeline_code_dir/python-lib/openprot_pipeline/riboseq/price_combine_metadata.pl $TMP_CIT_LIST > $tmp/${study_acc}.cit.metadata.json
+#perl $__pipeline_code_dir/src/openprot_pipelines/riboseq/price_combine_metadata.pl $TMP_CIT_LIST > $tmp/${study_acc}.cit.metadata.json
 
 export cit_nbr=$(ls $cit_out_paths | wc -l)
 if [ $cit_nbr -gt 1 ]; then
@@ -194,7 +194,7 @@ echo "" >> $tmp/cit_orf_id_list
 cd $tmp/price_fdr_1per/
 #cp $tmp/cit_orf_id_list $__task_output_dir/
 #cp $tmp/price_fdr_1per/${study_acc}.orfs.tsv $__task_output_dir/
-python3 $__pipeline_code_dir/python-lib/openprot_pipeline/riboseq/get_FDR_ORF.py $tmp/cit_orf_id_list $tmp/price_fdr_1per/${study_acc}.orfs.tsv
+python3 $__pipeline_code_dir/src/openprot_pipelines/riboseq/get_FDR_ORF.py $tmp/cit_orf_id_list $tmp/price_fdr_1per/${study_acc}.orfs.tsv
 
 cd $tmp/
 

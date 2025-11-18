@@ -182,7 +182,7 @@ export MS_MEM=15
         JAVA_USER_HOME=$__scratch_dir/compomics
                 
         mkdir -p $JAVA_USER_HOME/.peptideshaker
-        cp $__pipeline_code_dir/python-lib/openprot_pipeline/mass_spec/exportFactory.json $JAVA_USER_HOME/.peptideshaker
+        cp $__pipeline_code_dir/src/openprot_pipelines/mass_spec/exportFactory.json $JAVA_USER_HOME/.peptideshaker
             
         java -Duser.home=$JAVA_USER_HOME -cp {peptideshaker_jar_path} eu.isas.peptideshaker.cmd.ReportCLI \\
             -in $peptideshaker_out \\

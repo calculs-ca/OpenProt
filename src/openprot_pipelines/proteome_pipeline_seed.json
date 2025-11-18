@@ -15,7 +15,7 @@
         "ensembl": {
             "ANNOTATION_NAME": "GRCh38.115",
             "ANNOTATION_SOURCE": "Ensembl",
-            "URLs": {
+            "urls": {
               "dna": "https://ftp.ensembl.org/pub/release-115/fasta/homo_sapiens/dna",
               "rna": "https://ftp.ensembl.org/pub/release-115/embl/homo_sapiens"
             }
@@ -24,7 +24,7 @@
             "ANNOTATION_NAME": "GRCh38.p14",
             "ANNOTATION_SOURCE": "RefSeq",
             "DIR_SUFFIX": "2025-08-06",
-            "URLs": {
+            "urls": {
               "gbff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCA/000/001/405/GCA_000001405.29_GRCh38.p14/GCA_000001405.29_GRCh38.p14_genomic.gbff.gz",
                "gff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCA/000/001/405/GCA_000001405.29_GRCh38.p14/GCA_000001405.29_GRCh38.p14_genomic.gff.gz",
                "md5sums": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCA/000/001/405/GCA_000001405.29_GRCh38.p14/md5checksums.txt"
@@ -45,6 +45,10 @@
         "TRANSLATION_TABLE": 0,
         "MITO_TRANSLATION_TABLE": 3,
         "ensembl":{
+            "urls": {
+              "dna": "https://ftp.ensembl.org/pub/release-115/fasta/saccharomyces_cerevisiae/dna",
+              "rna": "https://ftp.ensembl.org/pub/release-115/embl/saccharomyces_cerevisiae"
+            },
             "ANNOTATION_NAME": "R64-1-1.115",
             "ANNOTATION_SOURCE": "Ensembl"
         },
@@ -52,9 +56,10 @@
             "ANNOTATION_NAME": "R64-5-1",
             "ANNOTATION_SOURCE": "RefSeq",
             "DIR_SUFFIX": "2025-06-29",
-            "URLs": {
-              "gbff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/146/045/GCF_000146045.2_R64/GCF_000146045.2_R64_genomic.gbff.gz",
-               "gff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/146/045/GCF_000146045.2_R64/GCF_000146045.2_R64_genomic.gff.gz"
+            "urls": {
+               "gbff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/146/045/GCF_000146045.2_R64/GCF_000146045.2_R64_genomic.gbff.gz",
+               "gff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/146/045/GCF_000146045.2_R64/GCF_000146045.2_R64_genomic.gff.gz",
+               "md5sums": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/146/045/GCF_000146045.2_R64/md5checksums.txt"
             }
         }
     },
