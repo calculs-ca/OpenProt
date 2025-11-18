@@ -143,7 +143,10 @@ def parse_all_genes_ensembl(genebank_file, exception_feature_func=lambda feature
 
         genes_by_id = {}
 
-        stream_chunk_1 = next(SeqIO.parse(genebank_file, "genbank"))
+        try:
+            stream_chunk_1 = next(SeqIO.parse(genebank_file, "genbank"))
+        except StopIteration as ex:
+            raise Exception(f"failed while parsing {genebank_file}\n{ex}")
 
         accession = [
             a for a in stream_chunk_1.annotations["accessions"] if a.count(":") == 5
