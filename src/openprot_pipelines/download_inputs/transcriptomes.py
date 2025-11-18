@@ -1,5 +1,8 @@
 import os
+import urllib
+from pathlib import Path
 
+from dry_pipe import DryPipe
 from openprot_pipelines import OpenProtEnv
 
 
@@ -11,62 +14,79 @@ def download_refseq_and_ensembl_inputs(dsl):
         if OpenProtEnv.skip_species(species_sn):
             continue
 
+        def refseq_file_from_url(url):
+            parsed_url = urllib.parse.urlsplit(url)
+            path = parsed_url.path
+            filename = os.path.basename(path)
+            return os.path.join(s.refseq.resolved_path, filename)
+
+        dsl.logger().info("species: %s", species_sn)
+
         yield dsl.task(
             key=f"download-{species_sn}"
         ).inputs(
             resolved_assembly_path=s.resolved_assembly_path,
             refseq_path=s.refseq.resolved_path,
             ensembl_path=s.ensembl.resolved_path,
-            assembly_fasta_url=s.urls['dna'],
-            embl_url=s.urls['rna'],
-            species_readable_name=s.species_readable_name,
+            assembly_fasta_url=s.ensembl.urls['dna'],
+            embl_url=s.ensembl.urls['rna'],
+            species_readable_name=s.specie_readable_name,
             refseq_gbff=s.refseq.urls['gbff'],
             refseq_gff=s.refseq.urls['gff'],
+            refseq_gbff_file=refseq_file_from_url(s.refseq.urls['gbff']),
+            refseq_gff_file=refseq_file_from_url(s.refseq.urls['gff']),
             refseq_md5sums=s.refseq.urls['md5sums'],
             GENOMES_FOLDER=os.environ['GENOMES_FOLDER'],
             species_sn=species_sn
         ).calls("""
             #!/usr/bin/env bash
             set -ex
-            cd $resolved_assembly_path
             
-            dnas=$__pipeline_code_dir/python-lib/openprot_pipeline/annotation-files/${species_readable_name}.ensembl.tsv
-                        
-            wget -O src.CHECKSUMS $assembly_fasta_url/CHECKSUMS
+            mkdir -p $resolved_assembly_path
+            cd $resolved_assembly_path        
+            
+            dnas=$__pipeline_code_dir/src/openprot_pipelines/annotation-files/${species_readable_name}.ensembl.tsv
+                                    
+            curl $assembly_fasta_url/CHECKSUMS -o src.CHECKSUMS
         
             awk 'NR > 1 {print $2}' $dnas | while IFS= read -r f; do
                # ex: Homo_sapiens.GRCh38.dna.chromosome.3.fa 
-               wget -nv $assembly_fasta_url/$f   
-               sum $f >> CHECKSUM                                                      
-            done             
+               #wget -nv $assembly_fasta_url/${f}.gz               
+               curl $assembly_fasta_url/${f}.gz -o ${f}.gz
+               sum ${f}.gz >> CHECKSUMS
+            done
+            
         """).calls("""
             #!/usr/bin/env bash
             set -ex
+            mkdir -p $ensembl_path 
             cd $ensembl_path
             
-            wget -O src.CHECKSUMS $embl_url/CHECKSUMS
+            curl $embl_url/CHECKSUMS -o src.CHECKSUMS
                     
-            embls=$__pipeline_code_dir/python-lib/openprot_pipeline/annotation-files/${species_readable_name}.ensembl.tsv
+            embls=$__pipeline_code_dir/src/openprot_pipelines/annotation-files/${species_readable_name}.ensembl.tsv
         
-            awk 'NR > 1 {print $3}' $dnas | while IFS= read -r f; do
+            awk 'NR > 1 {print $3}' $embls | while IFS= read -r f; do
                # Homo_sapiens.GRCh38.115.chromosome.3.dat
-               wget -nv $embl_url/$f               
-               sum $f >> CHECKSUM                
+               curl $embl_url/${f}.gz -o ${f}.gz
+               sum ${f}.gz >> CHECKSUMS                               
             done
         """).calls("""
             #!/usr/bin/env bash
             set -ex
+            
+            mkdir -p $refseq_path 
             cd $refseq_path
             
-            wget -O src.md5sums $refseq_md5sums
+            curl $refseq_md5sums -o src.CHECKSUMS
                                 
-            wget -nv $refseq_gbff
+            curl $refseq_gbff --remote-name                        
             
-            sum $refseq_gbff >> CHECKSUM
+            md5sum $refseq_gbff_file >> CHECKSUMS
             
-            wget -nv $refseq_gff
+            curl $refseq_gff --remote-name                        
             
-            sum $refseq_gff >> CHECKSUM
+            md5sum $refseq_gff_file >> CHECKSUMS
             
         """).calls("""
             #!/usr/bin/env bash
@@ -88,18 +108,50 @@ def download_refseq_and_ensembl_inputs(dsl):
             #!/usr/bin/env bash
             set -ex
             
-            python3 $__pipeline_code_dir/python-lib/openprot_pipeline/genomic_files_utlis_cli.py \\
+            python3 $__pipeline_code_dir/src/openprot_pipelines/genomic_files_utlis_cli.py \\
                split-genbank-into-chromosomes \\
-               $refseq_gbff \\
-               --species-sn = $species_sn
+               ${refseq_gbff_file%.*} \\
+               --species-sn=$species_sn
                               
-            python3 $__pipeline_code_dir/python-lib/openprot_pipeline/genomic_files_utlis_cli.py \\
+            python3 $__pipeline_code_dir/src/openprot_pipelines/genomic_files_utlis_cli.py \\
                split-gff-into-chromosomes \\
-               $refseq_gff \\
-               --species-sn = $species_sn
+               ${refseq_gff_file%.*} \\
+               --species-sn=$species_sn
                
-            python3 $__pipeline_code_dir/python-lib/openprot_pipeline/genomic_files_utlis_cli.py \\
-               create-species-faidx \\               
-               --species-sn = $species_sn
+            python3 $__pipeline_code_dir/src/openprot_pipelines/genomic_files_utlis_cli.py \\
+               create-species-faidx \\
+               --species-sn=$species_sn
                            
-        """)()
+        """).calls(
+            validate_checksums
+        )()
+
+@DryPipe.python_call()
+def validate_checksums(resolved_assembly_path, refseq_path, ensembl_path):
+
+    def check(d):
+        def g(f):
+            with open(f) as _f:
+                for line in _f:
+                    row = line.strip().split()
+                    yield row[0].strip(), line
+
+        src_checksums = Path(d, "src.CHECKSUMS")
+        assembly_src = dict(g(src_checksums))
+
+        for s, line in g(Path(d, "CHECKSUMS")):
+            if s not in assembly_src:
+                yield f"checksum failed: '{s}', not found in {src_checksums}"
+
+    def gen_checksum_fails():
+        yield from check(resolved_assembly_path)
+        yield from check(refseq_path)
+        yield from check(ensembl_path)
+
+    fails = list(gen_checksum_fails())
+
+    if len(fails) > 0:
+        z = '\n'.join(fails)
+        msg = f"one or more checksum failed:\n {z}"
+        print(msg)
+        raise Exception(msg)
