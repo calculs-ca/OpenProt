@@ -410,7 +410,7 @@ def gen_dag(dsl):
                     )()
 
                     # could report on multiple previous releases: [66, 79]
-                    for prev_releases_id_to_report_against in [79]:
+                    for prev_releases_id_to_report_against in [81]:
                         yield dsl.task(
                             key=f"pg_end-report.{species_sn}-vs-{prev_releases_id_to_report_against}",
                             task_conf=main_task_conf()
