@@ -1,5 +1,6 @@
 import os
 
+from dry_pipe import TaskConf
 from openprot_pipelines.proteome_generation import funcs
 from openprot_pipelines.proteome_pipeline_seed_parser import load_species_tree
 from openprot_pipelines.task_confs import main_task_conf, create_local_blast_task_conf, rorqual_task_conf
@@ -168,8 +169,7 @@ def gen_dag(dsl):
             ASSEMBLY_ID=ensembl_annotation_task.outputs.ASSEMBLY_ID,
             species_sn=species_sn,
             refseq_annotation_id=refseq_annotation_task.outputs.ANNOTATION_ID,
-            ensembl_annotation_id=ensembl_annotation_task.outputs.ANNOTATION_ID,
-            prepare_for_slurm="True", # if is_slurm_4_blast else "False"
+            ensembl_annotation_id=ensembl_annotation_task.outputs.ANNOTATION_ID
         ).outputs(
             all_alts=dsl.file("all_alts.fa"),
             out_ref_ensembl=dsl.file("out_ref_ensembl.fa"),
@@ -229,15 +229,19 @@ def gen_dag(dsl):
 
             def define_blast_task(blast_db, prot_count_in_blast_db, prot_source):
                 number_of_nodes = int(prot_count_in_blast_db / 7000) or 1
-                return dsl.task(
-                    key=f"pg_blast_alts_vs_refs.{species_sn}-{prot_source}",
+                if is_slurm_4_blast:
                     # 7000 est arrangé pour que ls bds levure (aprox 6k) donnent un node slurm
-                    task_conf=
-                    rorqual_task_conf([
+                    tc = rorqual_task_conf([
                         "--time=3:00:00",
                         "--mem=30G", "--ntasks-per-node=1", "--ntasks-per-core=2", "--cpus-per-task=24",
                         f"--nodes={number_of_nodes}"
                     ])
+                else:
+                    tc = main_task_conf()
+
+                return dsl.task(
+                    key=f"pg_blast_alts_vs_refs.{species_sn}-{prot_source}",
+                    task_conf=tc
                 ).inputs(
                     all_alts=gen_prots_for_blast.outputs.all_alts,
                     all_task_outputs=gen_prots_for_blast.outputs.all_task_outputs,
