@@ -951,7 +951,7 @@ def digest_alt_vs_ref_blasts(__pipeline_instance_dir, SPECIES_ID, SPECIES_SN, re
 
             blast_out = os.path.join(
                 __pipeline_instance_dir,
-                "publish",
+                "output",
                 f"blast_alts_vs_refs.{SPECIES_SN}-{annotation_source}",
                 "blast-out.tsv*"
             )
