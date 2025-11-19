@@ -1,4 +1,5 @@
 import csv
+import os
 import sys, getopt
 
 
@@ -27,6 +28,8 @@ def tsv_to_dict(filepath, openprot_release):
 
 def output_release_info(r_prev_res, r0_res, output):
 
+    prev_release_id = os.environ['PREV_OPENPROT_RELID']
+
     all_keys = set(list(r0_res.keys()) + list(r_prev_res.keys()))
     with open(output, "w") as fout:
         header = dict(r0_res[list(r0_res.keys())[0]], **r_prev_res[list(r_prev_res.keys())[0]]);
@@ -38,7 +41,12 @@ def output_release_info(r_prev_res, r0_res, output):
                 writer.writerow(new_dict)
             else:
                 if key in r0_res:
-                    new_dict = dict(r0_res[key], **{'r_prev_protseq': '', 'r_prev_type': '', 'r_prev_sp': '', 'r_prev_ann': ''})
+                    new_dict = dict(r0_res[key], **{
+                        f'r_{prev_release_id}_protseq': '',
+                        f'r_{prev_release_id}_type': '',
+                        f'r_{prev_release_id}_sp': '',
+                        f'r_{prev_release_id}_ann': ''
+                    })
                     writer.writerow(new_dict)
                 else:
                     new_dict = dict({'r0_protseq': '', 'r0_type': '', 'r0_sp': '', 'r0_ann': ''}, **r_prev_res[key])
