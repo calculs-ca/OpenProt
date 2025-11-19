@@ -430,7 +430,11 @@ def gen_dag(dsl):
                             PREV_UNIPROT_RELDATE="2019-03-01",
                             PREV_OPENPROT_RELID=prev_releases_id_to_report_against
                         ).calls(
-                            "perl $__pipeline_code_dir/src/openprot_pipelines/proteome_generation/validation_report.sh"
+                            """
+                            #!/usr/bin/env bash
+                            set -e
+                            perl $__pipeline_code_dir/src/openprot_pipelines/proteome_generation/validation_report.sh
+                            """
                         )()
 
     if os.environ.get("OPENPROT_PG_SKIP_PROT_GEN") == "True":
