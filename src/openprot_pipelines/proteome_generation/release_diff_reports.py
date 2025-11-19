@@ -2,8 +2,6 @@ import csv
 import os
 import sys, getopt
 
-from openprot_pipelines.mass_spec.digest_ms_results import psm_fields
-
 
 def tsv_to_dict(filepath, openprot_release):
     count = 0
