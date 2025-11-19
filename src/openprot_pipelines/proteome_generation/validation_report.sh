@@ -403,7 +403,7 @@ else
 
   #release_diff_reports.py -r <prev_openprot_release_nbr> -p <prev_openprot_release_path> -n <openprot_release_path> -o <output>
   echo "merging prev release with new release prots"
-  python3 ${__pipeline_code_dir}/scripts/db_generation/release_diff_reports.py -r ${PREV_OPENPROT_RELID} \
+  python3 ${__pipeline_code_dir}/src/openprot_pipelines/proteome_generation/release_diff_reports.py -r ${PREV_OPENPROT_RELID} \
   -p $__task_output_dir/prot_r${PREV_OPENPROT_RELID}_release.tsv \
   -n $__task_output_dir/prot_r0_release.tsv \
   -o $__task_output_dir/tmp_rel_comparison_${SPECIE_SN}_r${PREV_OPENPROT_RELID}_vs_r0.tsv
