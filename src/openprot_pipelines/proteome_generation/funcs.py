@@ -1281,7 +1281,7 @@ def gen_protein_fasta_for_species(protein_fasta, protein_genes_tsv, species_sn, 
 
         species_id, annotation_ids = fetch_species_id_and_active_annotation_ids(session, species_sn)
 
-        latest_uniprot_release_id = latest_uniprot_release_id(session, species_id)
+        _latest_uniprot_release_id = latest_uniprot_release_id(session, species_id)
 
         with open(protein_fasta, 'w') as _protein_fasta:
 
@@ -1325,7 +1325,7 @@ def gen_protein_fasta_for_species(protein_fasta, protein_genes_tsv, species_sn, 
                 q2_args = {
                     "species_id": species_id,
                     "annotation_ids": tuple(annotation_ids),
-                    "uniprot_release_id": latest_uniprot_release_id
+                    "uniprot_release_id": _latest_uniprot_release_id
                 }
 
                 for prot in session.execute(q2, q2_args).fetchall():
