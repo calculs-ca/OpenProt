@@ -410,7 +410,10 @@ def gen_dag(dsl):
                     )()
 
                     # could report on multiple previous releases: [66, 79]
-                    for prev_releases_id_to_report_against in [79]:
+                    for prev_releases_id_to_report_against, uniprot_reldate in [
+                        (79, "2019-03-01"),
+                        (81, "2022-06-01")
+                    ]:
                         yield dsl.task(
                             key=f"pg_end-report.{species_sn}-vs-{prev_releases_id_to_report_against}",
                             task_conf=main_task_conf()
@@ -427,7 +430,7 @@ def gen_dag(dsl):
                             SPECIE_SCN=species_spec["SPECIE_SCN"],
                             SPECIE_TAXON=species_spec["SPECIE_TAXON"],
                             ASSEMBLY_ID=ensembl_annotation_task.outputs.ASSEMBLY_ID,
-                            PREV_UNIPROT_RELDATE="2019-03-01",
+                            PREV_UNIPROT_RELDATE=uniprot_reldate,
                             PREV_OPENPROT_RELID=prev_releases_id_to_report_against
                         ).calls(
                             """
