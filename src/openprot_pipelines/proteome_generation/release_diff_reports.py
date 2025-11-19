@@ -2,6 +2,8 @@ import csv
 import os
 import sys, getopt
 
+from openprot_pipelines.mass_spec.digest_ms_results import psm_fields
+
 
 def tsv_to_dict(filepath, openprot_release):
     count = 0
@@ -30,9 +32,14 @@ def output_release_info(r_prev_res, r0_res, output):
 
     prev_release_id = os.environ['PREV_OPENPROT_RELID']
 
+    print(f"PREV_OPENPROT_RELID: {prev_release_id}")
+
     all_keys = set(list(r0_res.keys()) + list(r_prev_res.keys()))
     with open(output, "w") as fout:
-        header = dict(r0_res[list(r0_res.keys())[0]], **r_prev_res[list(r_prev_res.keys())[0]]);
+        header = dict(r0_res[list(r0_res.keys())[0]], **r_prev_res[list(r_prev_res.keys())[0]])
+
+        print(f"fields: {header.keys()}")
+
         writer = csv.DictWriter(fout, header.keys(), delimiter='\t')
         writer.writeheader()
         for key in all_keys:
