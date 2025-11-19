@@ -417,10 +417,10 @@ else
   r0_type text,
   r0_sp integer,
   r0_ann integer[],
-  r_${PREV_OPENPROT_RELID}_protseq integer,
-  r_${PREV_OPENPROT_RELID}_type text,
-  r_${PREV_OPENPROT_RELID}_sp integer,
-  r_${PREV_OPENPROT_RELID}_ann integer[]
+  r${PREV_OPENPROT_RELID}_protseq integer,
+  r${PREV_OPENPROT_RELID}_type text,
+  r${PREV_OPENPROT_RELID}_sp integer,
+  r${PREV_OPENPROT_RELID}_ann integer[]
   );
   "
 

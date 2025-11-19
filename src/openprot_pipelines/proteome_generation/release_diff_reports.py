@@ -47,10 +47,10 @@ def output_release_info(r_prev_res, r0_res, output):
             else:
                 if key in r0_res:
                     new_dict = dict(r0_res[key], **{
-                        f'r_{prev_release_id}_protseq': '',
-                        f'r_{prev_release_id}_type': '',
-                        f'r_{prev_release_id}_sp': '',
-                        f'r_{prev_release_id}_ann': ''
+                        f'r{prev_release_id}_protseq': '',
+                        f'r{prev_release_id}_type': '',
+                        f'r{prev_release_id}_sp': '',
+                        f'r{prev_release_id}_ann': ''
                     })
                     writer.writerow(new_dict)
                 else:
