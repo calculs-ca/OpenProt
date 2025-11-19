@@ -409,10 +409,9 @@ def gen_dag(dsl):
                         funcs.gen_t_tt_gene_for_species
                     )()
 
-                    # could report on multiple previous releases: [66, 79]
                     for prev_releases_id_to_report_against, uniprot_reldate in [
-                        (79, "2019-03-01"),
-                        (81, "2022-06-01")
+                        (79, "2019-03-01")
+                        #(81, "2022-06-01")
                     ]:
                         yield dsl.task(
                             key=f"pg_end-report.{species_sn}-vs-{prev_releases_id_to_report_against}",
