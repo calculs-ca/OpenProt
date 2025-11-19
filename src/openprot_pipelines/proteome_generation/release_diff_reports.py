@@ -25,23 +25,23 @@ def tsv_to_dict(filepath, openprot_release):
     return result1
 
 
-def output_release_info(r79_res, r0_res, output):
+def output_release_info(r_prev_res, r0_res, output):
 
-    all_keys = set(list(r0_res.keys()) + list(r79_res.keys()))
+    all_keys = set(list(r0_res.keys()) + list(r_prev_res.keys()))
     with open(output, "w") as fout:
-        header = dict(r0_res[list(r0_res.keys())[0]], **r79_res[list(r79_res.keys())[0]]);
+        header = dict(r0_res[list(r0_res.keys())[0]], **r_prev_res[list(r_prev_res.keys())[0]]);
         writer = csv.DictWriter(fout, header.keys(), delimiter='\t')
         writer.writeheader()
         for key in all_keys:
-            if key in r0_res and key in r79_res:
-                new_dict = dict(r0_res[key], **r79_res[key])
+            if key in r0_res and key in r_prev_res:
+                new_dict = dict(r0_res[key], **r_prev_res[key])
                 writer.writerow(new_dict)
             else:
                 if key in r0_res:
-                    new_dict = dict(r0_res[key], **{'r79_protseq': '', 'r79_type': '', 'r79_sp': '', 'r79_ann': ''})
+                    new_dict = dict(r0_res[key], **{'r_prev_protseq': '', 'r_prev_type': '', 'r_prev_sp': '', 'r_prev_ann': ''})
                     writer.writerow(new_dict)
                 else:
-                    new_dict = dict({'r0_protseq': '', 'r0_type': '', 'r0_sp': '', 'r0_ann': ''}, **r79_res[key])
+                    new_dict = dict({'r0_protseq': '', 'r0_type': '', 'r0_sp': '', 'r0_ann': ''}, **r_prev_res[key])
                     writer.writerow(new_dict)
 
 
@@ -77,9 +77,9 @@ if __name__ == "__main__":
     r0_res = tsv_to_dict(r0_release_tsv, 0)
 
     sys.stderr.write("loopin through prev release prots\n")
-    r79_res = tsv_to_dict(prev_release_tsv, prev_release_nbr)
+    r_prev_res = tsv_to_dict(prev_release_tsv, prev_release_nbr)
 
     sys.stderr.write("outputting prots in " + output + "\n")
-    output_release_info(r79_res, r0_res, output)
+    output_release_info(r_prev_res, r0_res, output)
 
     sys.stderr.write("done\n")
