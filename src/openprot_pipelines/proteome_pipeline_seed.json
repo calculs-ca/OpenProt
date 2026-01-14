@@ -103,7 +103,11 @@
         "MITO_TRANSLATION_TABLE": 5,
         "ensembl":{
             "ANNOTATION_NAME": "WBcel235.106",
-            "ANNOTATION_SOURCE": "Ensembl"
+            "ANNOTATION_SOURCE": "Ensembl",
+            "urls": {
+              "dna": "https://ftp.ensembl.org/pub/release-115/fasta/caenorhabditis_elegans/dna/",
+              "rna": "https://ftp.ensembl.org/pub/release-115/embl/caenorhabditis_elegans/"
+            }
         },
         "refseq": {
             "ANNOTATION_NAME": "WBcel235",
@@ -126,7 +130,11 @@
         "MITO_TRANSLATION_TABLE": 5,
         "ensembl":{
             "ANNOTATION_NAME": "BDGP6.32.106",
-            "ANNOTATION_SOURCE": "Ensembl"
+            "ANNOTATION_SOURCE": "Ensembl",
+            "urls": {
+              "dna": "https://ftp.ensembl.org/pub/release-115/fasta/drosophila_melanogaster/dna/",
+              "rna": "https://ftp.ensembl.org/pub/release-115/embl/drosophila_melanogaster/"
+            }
         },
         "refseq": {
             "ANNOTATION_NAME": "BDGP6.32",
@@ -149,7 +157,11 @@
         "MITO_TRANSLATION_TABLE": 2,
         "ensembl":{
             "ANNOTATION_NAME": "UCB_Xtro_10.0.107",
-            "ANNOTATION_SOURCE": "Ensembl"
+            "ANNOTATION_SOURCE": "Ensembl",
+            "urls": {
+              "dna": "https://ftp.ensembl.org/pub/release-115/fasta/xenopus_tropicalis/dna/",
+              "rna": "https://ftp.ensembl.org/pub/release-115/embl/xenopus_tropicalis/"
+            }
         },
         "refseq": {
             "ANNOTATION_NAME": "UCB_Xtro_10.0",
@@ -172,7 +184,11 @@
         "MITO_TRANSLATION_TABLE": 2,
         "ensembl":{
             "ANNOTATION_NAME": "GRCm39.106",
-            "ANNOTATION_SOURCE": "Ensembl"
+            "ANNOTATION_SOURCE": "Ensembl",
+            "urls": {
+              "dna": "https://ftp.ensembl.org/pub/release-115/fasta/mus_musculus/dna/",
+              "rna": "https://ftp.ensembl.org/pub/release-115/embl/mus_musculus/"
+            }
         },
         "refseq": {
             "ANNOTATION_NAME": "GRCm39",
@@ -195,7 +211,11 @@
         "MITO_TRANSLATION_TABLE": 2,
         "ensembl":{
             "ANNOTATION_NAME": "mRatBN7.2.106",
-            "ANNOTATION_SOURCE": "Ensembl"
+            "ANNOTATION_SOURCE": "Ensembl",
+            "urls": {
+              "dna": "https://ftp.ensembl.org/pub/release-115/fasta/rattus_norvegicus/dna/",
+              "rna": "https://ftp.ensembl.org/pub/release-115/embl/rattus_norvegicus/"
+            }
         },
         "refseq": {
             "ANNOTATION_NAME": "mRatBN7.2",
@@ -218,7 +238,11 @@
         "MITO_TRANSLATION_TABLE": 2,
         "ensembl":{
             "ANNOTATION_NAME": "GRCz11.106",
-            "ANNOTATION_SOURCE": "Ensembl"
+            "ANNOTATION_SOURCE": "Ensembl",
+            "urls": {
+              "dna": "https://ftp.ensembl.org/pub/release-115/fasta/danio_rerio/dna/",
+              "rna": "https://ftp.ensembl.org/pub/release-115/embl/danio_rerio/"
+            }
         },
         "refseq": {
             "ANNOTATION_NAME": "GRCz11",
@@ -241,7 +265,11 @@
         "MITO_TRANSLATION_TABLE": 2,
         "ensembl":{
             "ANNOTATION_NAME": "Pan_tro_3.0.106",
-            "ANNOTATION_SOURCE": "Ensembl"
+            "ANNOTATION_SOURCE": "Ensembl",
+            "urls": {
+              "dna": "https://ftp.ensembl.org/pub/release-115/fasta/pan_troglodytes/dna/",
+              "rna": "https://ftp.ensembl.org/pub/release-115/embl/pan_troglodytes/"
+            }
         },
         "refseq": {
             "ANNOTATION_NAME": "Pan_tro_3.0",
@@ -264,7 +292,11 @@
         "MITO_TRANSLATION_TABLE": 2,
         "ensembl":{
             "ANNOTATION_NAME": "ARS-UCD1.2.106",
-            "ANNOTATION_SOURCE": "Ensembl"
+            "ANNOTATION_SOURCE": "Ensembl",
+            "urls": {
+              "dna": "https://ftp.ensembl.org/pub/release-115/fasta/bos_taurus/dna/",
+              "rna": "https://ftp.ensembl.org/pub/release-115/embl/bos_taurus/"
+            }
         },
         "refseq": {
             "ANNOTATION_NAME": "ARS-UCD1.2",
@@ -287,7 +319,11 @@
         "MITO_TRANSLATION_TABLE": 2,
         "ensembl":{
             "ANNOTATION_NAME": "Oar_v3.1.106",
-            "ANNOTATION_SOURCE": "Ensembl"
+            "ANNOTATION_SOURCE": "Ensembl",
+            "urls": {
+              "dna": "https://ftp.ensembl.org/pub/release-115/fasta/ovis_aries/dna/",
+              "rna": "https://ftp.ensembl.org/pub/release-115/embl/ovis_aries/"
+            }
         },
         "refseq": {
             "ANNOTATION_NAME": "Oar_v3.1",
