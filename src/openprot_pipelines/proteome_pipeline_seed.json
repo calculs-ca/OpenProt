@@ -79,13 +79,22 @@
         "MITO_TRANSLATION_TABLE": 11,
         "PT_TRANSLATION_TABLE": 11,
         "ensembl":{
-          "ANNOTATION_NAME": "TAIR10.54",
-          "ANNOTATION_SOURCE": "Ensembl"
+          "ANNOTATION_NAME": "TAIR10.62",
+          "ANNOTATION_SOURCE": "Ensembl",
+        "urls": {
+              "dna": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-62/fasta/arabidopsis_thaliana/dna/",
+              "rna": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-62/genbank/arabidopsis_thaliana/"
+            }
         },
         "refseq": {
           "ANNOTATION_NAME": "TAIR10",
           "ANNOTATION_SOURCE": "RefSeq",
-          "DIR_SUFFIX": "2022-10-17"
+          "DIR_SUFFIX": "2022-10-17",
+        "urls": {
+              "gbff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/001/735/GCF_000001735.4_TAIR10.1/GCF_000001735.4_TAIR10.1_genomic.gbff.gz",
+               "gff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/001/735/GCF_000001735.4_TAIR10.1/GCF_000001735.4_TAIR10.1_genomic.gff.gz",
+               "md5sums": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/001/735/GCF_000001735.4_TAIR10.1/md5checksums.txt"
+            }
         }
     },
     {
