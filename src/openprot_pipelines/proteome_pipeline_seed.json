@@ -238,9 +238,14 @@
             }
         },
         "refseq": {
-            "ANNOTATION_NAME": "mRatBN7.2",
+            "ANNOTATION_NAME": "GRCr8",
             "ANNOTATION_SOURCE": "RefSeq",
-            "DIR_SUFFIX": "2022-10-17"
+            "DIR_SUFFIX": "2022-10-17",
+            "urls": {
+              "gbff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/036/323/735/GCF_036323735.1_GRCr8/GCF_036323735.1_GRCr8_genomic.gbff.gz",
+               "gff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/036/323/735/GCF_036323735.1_GRCr8/GCF_036323735.1_GRCr8_genomic.gff.gz",
+               "md5sums": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/036/323/735/GCF_036323735.1_GRCr8/md5checksums.txt"
+            }
         }
     },
     {
@@ -265,9 +270,14 @@
             }
         },
         "refseq": {
-            "ANNOTATION_NAME": "GRCz11",
+            "ANNOTATION_NAME": "GRCz12tu",
             "ANNOTATION_SOURCE": "RefSeq",
-            "DIR_SUFFIX": "2022-10-17"
+            "DIR_SUFFIX": "2022-10-17",
+            "urls": {
+              "gbff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/049/306/965/GCF_049306965.1_GRCz12tu/GCF_049306965.1_GRCz12tu_genomic.gbff.gz",
+               "gff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/049/306/965/GCF_049306965.1_GRCz12tu/GCF_049306965.1_GRCz12tu_genomic.gff.gz",
+               "md5sums": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/049/306/965/GCF_049306965.1_GRCz12tu/md5checksums.txt"
+            }
         }
     },
     {
