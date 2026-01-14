@@ -144,7 +144,12 @@
         "refseq": {
             "ANNOTATION_NAME": "BDGP6.32",
             "ANNOTATION_SOURCE": "RefSeq",
-            "DIR_SUFFIX": "2022-10-17"
+            "DIR_SUFFIX": "2022-10-17",
+            "urls": {
+              "gbff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/001/215/GCF_000001215.4_Release_6_plus_ISO1_MT/GCF_000001215.4_Release_6_plus_ISO1_MT_genomic.gbff.gz",
+               "gff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/001/215/GCF_000001215.4_Release_6_plus_ISO1_MT/GCF_000001215.4_Release_6_plus_ISO1_MT_genomic.gff.gz",
+               "md5sums": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/001/215/GCF_000001215.4_Release_6_plus_ISO1_MT/md5checksums.txt"
+            }
         }
     },
     {
@@ -171,7 +176,12 @@
         "refseq": {
             "ANNOTATION_NAME": "UCB_Xtro_10.0",
             "ANNOTATION_SOURCE": "RefSeq",
-            "DIR_SUFFIX": "2022-10-17"
+            "DIR_SUFFIX": "2022-10-17",
+            "urls": {
+              "gbff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/004/195/GCF_000004195.4_UCB_Xtro_10.0/GCF_000004195.4_UCB_Xtro_10.0_genomic.gbff.gz",
+               "gff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/004/195/GCF_000004195.4_UCB_Xtro_10.0/GCF_000004195.4_UCB_Xtro_10.0_genomic.gff.gz",
+               "md5sums": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/004/195/GCF_000004195.4_UCB_Xtro_10.0/md5checksums.txt"
+            }
         }
     },
     {
@@ -198,7 +208,12 @@
         "refseq": {
             "ANNOTATION_NAME": "GRCm39",
             "ANNOTATION_SOURCE": "RefSeq",
-            "DIR_SUFFIX": "2022-10-17"
+            "DIR_SUFFIX": "2022-10-17",
+            "urls": {
+              "gbff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/001/635/GCF_000001635.27_GRCm39/GCF_000001635.27_GRCm39_genomic.gbff.gz",
+               "gff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/001/635/GCF_000001635.27_GRCm39/GCF_000001635.27_GRCm39_genomic.gff.gz",
+               "md5sums": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/001/635/GCF_000001635.27_GRCm39/md5checksums.txt"
+            }
         }
     },
     {
