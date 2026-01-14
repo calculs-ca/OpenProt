@@ -112,7 +112,12 @@
         "refseq": {
             "ANNOTATION_NAME": "WBcel235",
             "ANNOTATION_SOURCE": "RefSeq",
-            "DIR_SUFFIX": "2022-10-17"
+            "DIR_SUFFIX": "2022-10-17",
+            "urls": {
+              "gbff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/002/985/GCF_000002985.6_WBcel235/GCF_000002985.6_WBcel235_genomic.gbff.gz",
+               "gff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/002/985/GCF_000002985.6_WBcel235/GCF_000002985.6_WBcel235_genomic.gff.gz",
+               "md5sums": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/002/985/GCF_000002985.6_WBcel235/md5checksums.txt"
+            }
         }
     },
     {
