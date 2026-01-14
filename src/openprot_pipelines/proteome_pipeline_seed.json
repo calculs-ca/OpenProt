@@ -304,7 +304,12 @@
         "refseq": {
             "ANNOTATION_NAME": "Pan_tro_3.0",
             "ANNOTATION_SOURCE": "RefSeq",
-            "DIR_SUFFIX": "2022-10-17"
+            "DIR_SUFFIX": "2022-10-17",
+            "urls": {
+              "gbff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/028/858/775/GCF_028858775.2_NHGRI_mPanTro3-v2.0_pri/GCF_028858775.2_NHGRI_mPanTro3-v2.0_pri_genomic.gbff.gz",
+               "gff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/028/858/775/GCF_028858775.2_NHGRI_mPanTro3-v2.0_pri/GCF_028858775.2_NHGRI_mPanTro3-v2.0_pri_genomic.gff.gz",
+               "md5sums": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/028/858/775/GCF_028858775.2_NHGRI_mPanTro3-v2.0_pri/md5checksums.txt"
+            }
         }
     },
     {
@@ -331,7 +336,12 @@
         "refseq": {
             "ANNOTATION_NAME": "ARS-UCD1.2",
             "ANNOTATION_SOURCE": "RefSeq",
-            "DIR_SUFFIX": "2022-10-17"
+            "DIR_SUFFIX": "2022-10-17",
+            "urls": {
+              "gbff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/002/263/795/GCF_002263795.3_ARS-UCD2.0/GCF_002263795.3_ARS-UCD2.0_genomic.gbff.gz",
+               "gff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/002/263/795/GCF_002263795.3_ARS-UCD2.0/GCF_002263795.3_ARS-UCD2.0_genomic.gff.gz",
+               "md5sums": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/002/263/795/GCF_002263795.3_ARS-UCD2.0/md5checksums.txt"
+            }
         }
     },
     {
@@ -358,7 +368,12 @@
         "refseq": {
             "ANNOTATION_NAME": "Oar_v3.1",
             "ANNOTATION_SOURCE": "RefSeq",
-            "DIR_SUFFIX": "2022-10-17"
+            "DIR_SUFFIX": "2022-10-17",
+            "urls": {
+              "gbff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCA/017/524/585/GCA_017524585.1_CAU_O.aries_1.0/GCA_017524585.1_CAU_O.aries_1.0_genomic.gbff.gz",
+               "gff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCA/017/524/585/GCA_017524585.1_CAU_O.aries_1.0/GCA_017524585.1_CAU_O.aries_1.0_genomic.gff.gz",
+               "md5sums": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCA/017/524/585/GCA_017524585.1_CAU_O.aries_1.0/md5checksums.txt"
+            }
         }
     }
 ]
