@@ -79,14 +79,14 @@ def uniprot_download_dag(dsl):
             zgrep --color -P '\\t'$taxon'\\t' $download_folder/idmapping_selected.tab.gz > ${taxon}.idmapping_selected.tab            
             
             echo "creating merged temp report"
-                perl $__pipeline_code_dir/scripts/uniprot_release/generate_uniprot_release_temp_report.pl \\
+                perl $__pipeline_code_dir/src/openprot_pipelines/proteome_generation/perl/generate_uniprot_release_temp_report.pl \\
                 ${taxon} \\
                 ${taxon}.combo.fasta \\
                 ${taxon}.idmapping_selected.tab > ${taxon}.mappings.tsv    
         
             echo "inserting to db"
             
-            perl $__pipeline_code_dir/scripts/uniprot_release/load_uniprot_release.pl \\
+            perl $__pipeline_code_dir/src/openprot_pipelines/proteome_generation/perl/load_uniprot_release.pl \\
                 taxon=${taxon} \\
                 uniprot_release_date=$uniprot_release_date \\
                 uniprot_fasta_filepath=${taxon}.combo.fasta \\
@@ -126,14 +126,14 @@ def uniprot_download_dag(dsl):
                 echo "unzipping idmapping for $taxon"
                 zcat ${UNIPROT_ID}_${taxon}.idmapping.gz > ${UNIPROT_ID}_${taxon}.idmapping
                 echo "creating merged temp report for $taxon"
-                perl $__pipeline_code_dir/scripts/uniprot_release/generate_uniprot_release_temp_report.pl ${taxon} ${UNIPROT_ID}_${taxon}_combo.fasta ${UNIPROT_ID}_${taxon}.idmapping > ${UNIPROT_ID}_${taxon}.mappings.tsv
+                perl $__pipeline_code_dir/src/openprot_pipelines/proteome_generation/perl/generate_uniprot_release_temp_report.pl ${taxon} ${UNIPROT_ID}_${taxon}_combo.fasta ${UNIPROT_ID}_${taxon}.idmapping > ${UNIPROT_ID}_${taxon}.mappings.tsv
         
                 echo "unzipping fastas for $taxon"
                 zcat ${UNIPROT_ID}_${taxon}.fasta.gz > ${UNIPROT_ID}_${taxon}.fasta
                 zcat ${UNIPROT_ID}_${taxon}_additional.fasta.gz > ${UNIPROT_ID}_${taxon}_additional.fasta
         
                 echo "inserting release for $taxon"
-                perl $__pipeline_code_dir/scripts/uniprot_release/load_uniprot_release.pl \\
+                perl $__pipeline_code_dir/src/openprot_pipelines/proteome_generation/perl/load_uniprot_release.pl \\
                     taxon=${taxon} \\
                     uniprot_release_date=$uniprot_release_date \\
                     uniprot_fasta_filepath=${UNIPROT_ID}_${taxon}.fasta \\
