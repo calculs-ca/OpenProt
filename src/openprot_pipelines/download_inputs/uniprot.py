@@ -54,7 +54,7 @@ def uniprot_download_dag(dsl):
             PORT=db_port,
         ).calls("""
             #!/usr/bin/env bash
-            set -ex
+            set -ex            
             cd $__task_output_dir
             
             echo "### running taxon $taxon, $species_sn"
@@ -73,6 +73,7 @@ def uniprot_download_dag(dsl):
         """).calls("""
             #!/usr/bin/env bash
             set -ex
+            export PERL5LIB=$__pipeline_code_dir/src/openprot_pipelines/proteome_generation/perl
             cd $__task_output_dir
         
             echo "filtering idmapping for $taxon"
@@ -108,6 +109,8 @@ def uniprot_download_dag(dsl):
             """
             #!/usr/bin/env bash
             set -ex 
+            
+            export PERL5LIB=$__pipeline_code_dir/src/openprot_pipelines/proteome_generation/perl
 
             cd $__task_output_dir            
         

@@ -1,0 +1,65 @@
+[%- DEFAULT
+    border = '1'
+    cellspacing = '0'
+    cellpading = '0'
+    align = 'center'
+    span = '0'
+    result_array = '0'
+    BLACK = '#000000'   # black
+    WHITE = '#FFFFFF'   # white
+    GREY = '#DDDDDD'    # some tone of grey RGB(221,221,221)
+    DATA_IN_ROWS = '0'
+-%]
+[%- # X_fields_ref - X_table_ref - X_spans_ref - data_hash_ref- data_sets_ref -%]
+<table border="$border" cellspacing="$cellspacing" cellpadding="$cellpading" align="$align">
+[%- # process columns -%]
+[%- FOREACH col_spans IN col_spans_ref %][% last_index = "$loop.index" - 1 %][% loop_index = "$loop.index" %]
+    [%- IF loop.first %]
+    <tr>[% double_rows_names = "$row_fields_ref.size"*2 %][% double_cols_names = "$col_fields_ref.size"*2 %]
+        [%- PROCESS tableCell content="&nbsp" colspan="$double_rows_names" rowspan="$double_cols_names" cellcolor="$WHITE" %]
+        [%- PROCESS tableCell content="$col_fields_ref.0" colspan="$col_table_ref.size" rowspan="1" cellcolor="$WHITE" %]
+    [%- ELSE %][% last_column = col_spans_ref.$last_index %]
+    <tr>
+        [%- FOREACH col_span IN last_column %][% content = col_fields_ref.$loop_index %]
+            [%- PROCESS tableCell content="$content" colspan="$col_span" rowspan="1" cellcolor="$WHITE" %]
+        [%- END %]
+    [%- END %]
+    </tr>
+    <tr>[% col_offset = 0 %]
+    [%- FOREACH col_span IN col_spans %][% content = col_table_ref.$col_offset.$loop_index %]
+        [%- PROCESS tableCell content="$content" colspan="$col_span" rowspan="1" cellcolor="$WHITE" %][% col_offset = "$col_offset" + "$col_span" %]
+    [%- END %]
+    </tr>
+[%- END %]
+[%- # process rows and data %]
+[%- FOREACH row_spans IN row_spans_ref %][% loop_index = "$loop.index" %][% row_key = row_table_ref.$loop_index %]
+    <tr>
+    [%- IF loop.first %]
+        [%- PROCESS tableCell content="$row_fields_ref.0" colspan="1" rowspan="$row_spans_ref.size" cellcolor="$WHITE" %]
+    [%- END %]
+    [%- FOREACH cell IN row_spans %]
+        [%- data_index = "$cell.level" %][% name_index = "$data_index" + 1 %]
+        [%- data = row_table_ref.$loop_index.$data_index %]
+        [%- PROCESS tableCell content="$data" colspan="1" rowspan="$cell.span" cellcolor="$WHITE" %]
+        [%- UNLESS loop.last %][% name = row_fields_ref.$name_index %]
+            [%- PROCESS tableCell content="$name" colspan="1" rowspan="$cell.span" cellcolor="$WHITE" %][%#49%]
+        [%- END %]
+    [%- END %]
+    [%- FOREACH column IN col_table_ref %]
+        [%- ref = data_hash_ref.$row_key.$column %]
+        [%- IF ref.size == 1 %]
+            [%- PROCESS tableCell content="$ref" colspan="1" rowspan="1" cellcolor="$WHITE" %]
+        [%- ELSE %]
+            [%- PROCESS tableCell content="&nbsp" colspan="1" rowspan="1" cellcolor="$WHITE" %]
+        [%- END %]
+    [%- END %]
+    </tr>
+[%- END %]
+</table>
+[%- BLOCK tableCell -%]
+    [%- IF colspan > 1 or rowspan > 1 %]
+        <td bgcolor="[% cellcolor %]" colspan="[% colspan %]" rowspan="[% rowspan %]"><div align="[% align %]"><font color="[% BLACK %]">[% content %]</font></div></td>
+    [%- ELSE %]
+        <td bgcolor="[% cellcolor %]"><div align="[% align %]"><font color="[% BLACK %]">[% content %]</font></div></td>
+    [%- END -%]
+[%- END -%]

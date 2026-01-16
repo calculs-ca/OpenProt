@@ -1,0 +1,36 @@
+Provides:
+
+    Util::Apophenia::fisher_exact_test (SCALAR, SCALAR, SCALAR, SCALAR)
+
+    Util::Apophenia::t_test (ARRAY_REF, ARRAY_REF)
+      Returns the p-value of an unpaired, two-tailed, unequal variance (Welch) t-test on two arrays
+
+    Util::Apophenia::t_test_sufficient (
+        SCALAR n_x, SCALAR mean_x, SCALAR var_x,
+        SCALAR n_y, SCALAR mean_y, SCALAR var_y
+    )
+      Returns the p-value of an unpaired, two-tailed, unequal variance (Welch) t-test on summary (
+      number of elements, mean and variance (divided by n-1)) of two poulations
+
+Requires:
+
+    Apophenia
+        Available from http://apophenia.sourceforge.net/
+        It requires the GNU Scientific and SQLite libraries to compile
+
+
+To install:
+
+    perl Makefile.PL
+    make
+    make test
+    sudo make install
+
+
+Note:
+
+    Apophenia.pm and Apophenia_wrap.c were generated with:
+        swig -perl5 Apophenia.i
+    
+    Use perl Makefile.PL PREFIX=/your/inst/path to modify default 
+    installation directory.

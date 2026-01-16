@@ -1,0 +1,8 @@
+[Dolphin]
+Timestamp=2015,7,8,11,25,31
+Version=3
+ViewMode=1
+VisibleRoles=Details_text,Details_size,Details_date,Details_type,CustomizedDetails
+
+[Settings]
+HiddenFilesShown=true
