@@ -1,9 +1,9 @@
-#from altorf import AltorfDbSession
+
 from dry_pipe import DryPipe
 from openprot_pipelines import OpenProtEnv
 from openprot_pipelines.proteome_generation.dag import check_env_vars_and_get_db_args
 from openprot_pipelines.task_confs import main_task_conf
-
+from openprot_pipelines.pg_utils import AltorfDbSession
 
 
 def uniprot_download_dag(dsl):
