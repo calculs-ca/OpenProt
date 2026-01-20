@@ -81,7 +81,7 @@
         "ensembl":{
           "ANNOTATION_NAME": "TAIR10.62",
           "ANNOTATION_SOURCE": "Ensembl",
-        "urls": {
+            "urls": {
               "dna": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-62/fasta/arabidopsis_thaliana/dna/",
               "rna": "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-62/genbank/arabidopsis_thaliana/"
             }
@@ -89,7 +89,7 @@
         "refseq": {
           "ANNOTATION_NAME": "TAIR10",
           "ANNOTATION_SOURCE": "RefSeq",
-          "DIR_SUFFIX": "2022-10-17",
+          "DIR_SUFFIX": "2024-08-27",
         "urls": {
               "gbff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/001/735/GCF_000001735.4_TAIR10.1/GCF_000001735.4_TAIR10.1_genomic.gbff.gz",
                "gff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/001/735/GCF_000001735.4_TAIR10.1/GCF_000001735.4_TAIR10.1_genomic.gff.gz",
@@ -111,7 +111,7 @@
         "TRANSLATION_TABLE": 0,
         "MITO_TRANSLATION_TABLE": 5,
         "ensembl":{
-            "ANNOTATION_NAME": "WBcel235.106",
+            "ANNOTATION_NAME": "WBcel235.115",
             "ANNOTATION_SOURCE": "Ensembl",
             "urls": {
               "dna": "https://ftp.ensembl.org/pub/release-115/fasta/caenorhabditis_elegans/dna/",
@@ -121,7 +121,7 @@
         "refseq": {
             "ANNOTATION_NAME": "WBcel235",
             "ANNOTATION_SOURCE": "RefSeq",
-            "DIR_SUFFIX": "2022-10-17",
+            "DIR_SUFFIX": "2024-08-27",
             "urls": {
               "gbff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/002/985/GCF_000002985.6_WBcel235/GCF_000002985.6_WBcel235_genomic.gbff.gz",
                "gff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/002/985/GCF_000002985.6_WBcel235/GCF_000002985.6_WBcel235_genomic.gff.gz",
@@ -143,7 +143,7 @@
         "TRANSLATION_TABLE": 0,
         "MITO_TRANSLATION_TABLE": 5,
         "ensembl":{
-            "ANNOTATION_NAME": "BDGP6.32.106",
+            "ANNOTATION_NAME": "BDGP6.54.115",
             "ANNOTATION_SOURCE": "Ensembl",
             "urls": {
               "dna": "https://ftp.ensembl.org/pub/release-115/fasta/drosophila_melanogaster/dna/",
@@ -151,9 +151,9 @@
             }
         },
         "refseq": {
-            "ANNOTATION_NAME": "BDGP6.32",
+            "ANNOTATION_NAME": "BDGP6.54",
             "ANNOTATION_SOURCE": "RefSeq",
-            "DIR_SUFFIX": "2022-10-17",
+            "DIR_SUFFIX": "2024-08-27",
             "urls": {
               "gbff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/001/215/GCF_000001215.4_Release_6_plus_ISO1_MT/GCF_000001215.4_Release_6_plus_ISO1_MT_genomic.gbff.gz",
                "gff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/001/215/GCF_000001215.4_Release_6_plus_ISO1_MT/GCF_000001215.4_Release_6_plus_ISO1_MT_genomic.gff.gz",
@@ -175,7 +175,7 @@
         "TRANSLATION_TABLE": 0,
         "MITO_TRANSLATION_TABLE": 2,
         "ensembl":{
-            "ANNOTATION_NAME": "UCB_Xtro_10.0.107",
+            "ANNOTATION_NAME": "UCB_Xtro_10.0.115",
             "ANNOTATION_SOURCE": "Ensembl",
             "urls": {
               "dna": "https://ftp.ensembl.org/pub/release-115/fasta/xenopus_tropicalis/dna/",
@@ -185,7 +185,7 @@
         "refseq": {
             "ANNOTATION_NAME": "UCB_Xtro_10.0",
             "ANNOTATION_SOURCE": "RefSeq",
-            "DIR_SUFFIX": "2022-10-17",
+            "DIR_SUFFIX": "2019-12-06",
             "urls": {
               "gbff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/004/195/GCF_000004195.4_UCB_Xtro_10.0/GCF_000004195.4_UCB_Xtro_10.0_genomic.gbff.gz",
                "gff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/004/195/GCF_000004195.4_UCB_Xtro_10.0/GCF_000004195.4_UCB_Xtro_10.0_genomic.gff.gz",
@@ -207,7 +207,7 @@
         "TRANSLATION_TABLE": 0,
         "MITO_TRANSLATION_TABLE": 2,
         "ensembl":{
-            "ANNOTATION_NAME": "GRCm39.106",
+            "ANNOTATION_NAME": "GRCm39.115",
             "ANNOTATION_SOURCE": "Ensembl",
             "urls": {
               "dna": "https://ftp.ensembl.org/pub/release-115/fasta/mus_musculus/dna/",
@@ -217,7 +217,7 @@
         "refseq": {
             "ANNOTATION_NAME": "GRCm39",
             "ANNOTATION_SOURCE": "RefSeq",
-            "DIR_SUFFIX": "2022-10-17",
+            "DIR_SUFFIX": "2024-02-01",
             "urls": {
               "gbff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/001/635/GCF_000001635.27_GRCm39/GCF_000001635.27_GRCm39_genomic.gbff.gz",
                "gff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/001/635/GCF_000001635.27_GRCm39/GCF_000001635.27_GRCm39_genomic.gff.gz",
@@ -232,14 +232,14 @@
         "SPECIE_READABLE_NAME": "rat",
         "SPECIE_TAXON": 10116,
         "UNIPROT_ID": "UP000002494",
-        "ASSEMBLY_VERSION": "mRatBN7.2",
+        "ASSEMBLY_VERSION": "GRCr8",
         "ASSEMBLY_ACCESSION": "GCA_015227675.2",
         "ASSEMBLY_SOURCE": "ensembl",
-        "ASSEMBLY_PATH": "rat/mRatBN7.2/",
+        "ASSEMBLY_PATH": "rat/GRCr8/",
         "TRANSLATION_TABLE": 0,
         "MITO_TRANSLATION_TABLE": 2,
         "ensembl":{
-            "ANNOTATION_NAME": "mRatBN7.2.106",
+            "ANNOTATION_NAME": "GRCr8.115",
             "ANNOTATION_SOURCE": "Ensembl",
             "urls": {
               "dna": "https://ftp.ensembl.org/pub/release-115/fasta/rattus_norvegicus/dna/",
@@ -249,7 +249,7 @@
         "refseq": {
             "ANNOTATION_NAME": "GRCr8",
             "ANNOTATION_SOURCE": "RefSeq",
-            "DIR_SUFFIX": "2022-10-17",
+            "DIR_SUFFIX": "2024-02-22",
             "urls": {
               "gbff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/036/323/735/GCF_036323735.1_GRCr8/GCF_036323735.1_GRCr8_genomic.gbff.gz",
                "gff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/036/323/735/GCF_036323735.1_GRCr8/GCF_036323735.1_GRCr8_genomic.gff.gz",
@@ -271,7 +271,7 @@
         "TRANSLATION_TABLE": 0,
         "MITO_TRANSLATION_TABLE": 2,
         "ensembl":{
-            "ANNOTATION_NAME": "GRCz11.106",
+            "ANNOTATION_NAME": "GRCz11.115",
             "ANNOTATION_SOURCE": "Ensembl",
             "urls": {
               "dna": "https://ftp.ensembl.org/pub/release-115/fasta/danio_rerio/dna/",
@@ -281,7 +281,7 @@
         "refseq": {
             "ANNOTATION_NAME": "GRCz12tu",
             "ANNOTATION_SOURCE": "RefSeq",
-            "DIR_SUFFIX": "2022-10-17",
+            "DIR_SUFFIX": "2025-05-12",
             "urls": {
               "gbff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/049/306/965/GCF_049306965.1_GRCz12tu/GCF_049306965.1_GRCz12tu_genomic.gbff.gz",
                "gff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/049/306/965/GCF_049306965.1_GRCz12tu/GCF_049306965.1_GRCz12tu_genomic.gff.gz",
@@ -303,7 +303,7 @@
         "TRANSLATION_TABLE": 0,
         "MITO_TRANSLATION_TABLE": 2,
         "ensembl":{
-            "ANNOTATION_NAME": "Pan_tro_3.0.106",
+            "ANNOTATION_NAME": "Pan_tro_3.0.115",
             "ANNOTATION_SOURCE": "Ensembl",
             "urls": {
               "dna": "https://ftp.ensembl.org/pub/release-115/fasta/pan_troglodytes/dna/",
@@ -313,7 +313,7 @@
         "refseq": {
             "ANNOTATION_NAME": "Pan_tro_3.0",
             "ANNOTATION_SOURCE": "RefSeq",
-            "DIR_SUFFIX": "2022-10-17",
+            "DIR_SUFFIX": "2024-03-13",
             "urls": {
               "gbff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/028/858/775/GCF_028858775.2_NHGRI_mPanTro3-v2.0_pri/GCF_028858775.2_NHGRI_mPanTro3-v2.0_pri_genomic.gbff.gz",
                "gff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/028/858/775/GCF_028858775.2_NHGRI_mPanTro3-v2.0_pri/GCF_028858775.2_NHGRI_mPanTro3-v2.0_pri_genomic.gff.gz",
@@ -345,7 +345,7 @@
         "refseq": {
             "ANNOTATION_NAME": "ARS-UCD1.2",
             "ANNOTATION_SOURCE": "RefSeq",
-            "DIR_SUFFIX": "2022-10-17",
+            "DIR_SUFFIX": "2024-12-22",
             "urls": {
               "gbff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/002/263/795/GCF_002263795.3_ARS-UCD2.0/GCF_002263795.3_ARS-UCD2.0_genomic.gbff.gz",
                "gff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/002/263/795/GCF_002263795.3_ARS-UCD2.0/GCF_002263795.3_ARS-UCD2.0_genomic.gff.gz",
@@ -377,7 +377,7 @@
         "refseq": {
             "ANNOTATION_NAME": "Oar_v3.1",
             "ANNOTATION_SOURCE": "RefSeq",
-            "DIR_SUFFIX": "2022-10-17",
+            "DIR_SUFFIX": "2024-08-27",
             "urls": {
               "gbff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCA/017/524/585/GCA_017524585.1_CAU_O.aries_1.0/GCA_017524585.1_CAU_O.aries_1.0_genomic.gbff.gz",
                "gff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCA/017/524/585/GCA_017524585.1_CAU_O.aries_1.0/GCA_017524585.1_CAU_O.aries_1.0_genomic.gff.gz",

@@ -1,9 +1,9 @@
 name	chr_fasta_filename	chr_genbank_full_path
-2L	Drosophila_melanogaster.BDGP6.32.dna.primary_assembly.2L.fa	Drosophila_melanogaster.BDGP6.32.106.primary_assembly.2L.dat
-2R	Drosophila_melanogaster.BDGP6.32.dna.primary_assembly.2R.fa	Drosophila_melanogaster.BDGP6.32.106.primary_assembly.2R.dat
-3L	Drosophila_melanogaster.BDGP6.32.dna.primary_assembly.3L.fa	Drosophila_melanogaster.BDGP6.32.106.primary_assembly.3L.dat
-3R	Drosophila_melanogaster.BDGP6.32.dna.primary_assembly.3R.fa	Drosophila_melanogaster.BDGP6.32.106.primary_assembly.3R.dat
-4	Drosophila_melanogaster.BDGP6.32.dna.primary_assembly.4.fa	Drosophila_melanogaster.BDGP6.32.106.primary_assembly.4.dat
-MT	Drosophila_melanogaster.BDGP6.32.dna.primary_assembly.MT.fa	Drosophila_melanogaster.BDGP6.32.106.primary_assembly.MT.dat
-X	Drosophila_melanogaster.BDGP6.32.dna.primary_assembly.X.fa	Drosophila_melanogaster.BDGP6.32.106.primary_assembly.X.dat
-Y	Drosophila_melanogaster.BDGP6.32.dna.primary_assembly.Y.fa	Drosophila_melanogaster.BDGP6.32.106.primary_assembly.Y.dat
+2L	Drosophila_melanogaster.BDGP6.54.dna.primary_assembly.2L.fa	Drosophila_melanogaster.BDGP6.54.115.primary_assembly.2L.dat
+2R	Drosophila_melanogaster.BDGP6.54.dna.primary_assembly.2R.fa	Drosophila_melanogaster.BDGP6.54.115.primary_assembly.2R.dat
+3L	Drosophila_melanogaster.BDGP6.54.dna.primary_assembly.3L.fa	Drosophila_melanogaster.BDGP6.54.115.primary_assembly.3L.dat
+3R	Drosophila_melanogaster.BDGP6.54.dna.primary_assembly.3R.fa	Drosophila_melanogaster.BDGP6.54.115.primary_assembly.3R.dat
+4	Drosophila_melanogaster.BDGP6.54.dna.primary_assembly.4.fa	Drosophila_melanogaster.BDGP6.54.115.primary_assembly.4.dat
+MT	Drosophila_melanogaster.BDGP6.54.dna.primary_assembly.MT.fa	Drosophila_melanogaster.BDGP6.54.115.primary_assembly.MT.dat
+X	Drosophila_melanogaster.BDGP6.54.dna.primary_assembly.X.fa	Drosophila_melanogaster.BDGP6.54.115.primary_assembly.X.dat
+Y	Drosophila_melanogaster.BDGP6.54.dna.primary_assembly.Y.fa	Drosophila_melanogaster.BDGP6.54.115.primary_assembly.Y.dat
