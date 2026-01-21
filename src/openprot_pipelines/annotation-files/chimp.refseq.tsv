@@ -1,7 +1,7 @@
 name	chr_fasta_filename	chr_genbank_full_path	gff	fasta
 1	Pan_troglodytes.Pan_tro_3.0.dna.chromosome.1.fa	NC_072398.2.gb
-2A	Pan_troglodytes.Pan_tro_3.0.dna.chromosome.2A.fa	NC_086015.1.2.gb
-2B	Pan_troglodytes.Pan_tro_3.0.dna.chromosome.2B.fa	NC_086016.1.2.gb
+2A	Pan_troglodytes.Pan_tro_3.0.dna.chromosome.2A.fa	NC_086015.1.gb
+2B	Pan_troglodytes.Pan_tro_3.0.dna.chromosome.2B.fa	NC_086016.1.gb
 3	Pan_troglodytes.Pan_tro_3.0.dna.chromosome.3.fa	NC_072401.2.gb
 4	Pan_troglodytes.Pan_tro_3.0.dna.chromosome.4.fa	NC_072402.2.gb
 5	Pan_troglodytes.Pan_tro_3.0.dna.chromosome.5.fa	NC_072403.2.gb
