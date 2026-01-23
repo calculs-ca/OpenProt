@@ -115,7 +115,7 @@
             "ANNOTATION_SOURCE": "Ensembl",
             "urls": {
               "dna": "https://ftp.ensembl.org/pub/release-115/fasta/caenorhabditis_elegans/dna/",
-              "rna": "https://ftp.ensembl.org/pub/release-115/embl/caenorhabditis_elegans/"
+              "rna": "https://ftp.ensembl.org/pub/release-115/genbank/caenorhabditis_elegans/"
             }
         },
         "refseq": {
@@ -139,7 +139,7 @@
         "ASSEMBLY_VERSION": "Release 6 plus ISO1 MT",
         "ASSEMBLY_ACCESSION": "GCA_000001215.4",
         "ASSEMBLY_SOURCE": "ensembl",
-        "ASSEMBLY_PATH": "drosophila/BDGP6.32/",
+        "ASSEMBLY_PATH": "drosophila/BDGP6.54/",
         "TRANSLATION_TABLE": 0,
         "MITO_TRANSLATION_TABLE": 5,
         "ensembl":{
@@ -147,7 +147,7 @@
             "ANNOTATION_SOURCE": "Ensembl",
             "urls": {
               "dna": "https://ftp.ensembl.org/pub/release-115/fasta/drosophila_melanogaster/dna/",
-              "rna": "https://ftp.ensembl.org/pub/release-115/embl/drosophila_melanogaster/"
+              "rna": "https://ftp.ensembl.org/pub/release-115/genbank/drosophila_melanogaster/"
             }
         },
         "refseq": {
@@ -211,7 +211,7 @@
             "ANNOTATION_SOURCE": "Ensembl",
             "urls": {
               "dna": "https://ftp.ensembl.org/pub/release-115/fasta/mus_musculus/dna/",
-              "rna": "https://ftp.ensembl.org/pub/release-115/embl/mus_musculus/"
+              "rna": "https://ftp.ensembl.org/pub/release-115/genbank/mus_musculus/"
             }
         },
         "refseq": {
@@ -243,7 +243,7 @@
             "ANNOTATION_SOURCE": "Ensembl",
             "urls": {
               "dna": "https://ftp.ensembl.org/pub/release-115/fasta/rattus_norvegicus/dna/",
-              "rna": "https://ftp.ensembl.org/pub/release-115/embl/rattus_norvegicus/"
+              "rna": "https://ftp.ensembl.org/pub/release-115/genbank/rattus_norvegicus/"
             }
         },
         "refseq": {
@@ -275,7 +275,7 @@
             "ANNOTATION_SOURCE": "Ensembl",
             "urls": {
               "dna": "https://ftp.ensembl.org/pub/release-115/fasta/danio_rerio/dna/",
-              "rna": "https://ftp.ensembl.org/pub/release-115/embl/danio_rerio/"
+              "rna": "https://ftp.ensembl.org/pub/release-115/genbank/danio_rerio/"
             }
         },
         "refseq": {
