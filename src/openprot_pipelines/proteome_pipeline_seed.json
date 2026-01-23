@@ -179,7 +179,7 @@
             "ANNOTATION_SOURCE": "Ensembl",
             "urls": {
               "dna": "https://ftp.ensembl.org/pub/release-115/fasta/xenopus_tropicalis/dna/",
-              "rna": "https://ftp.ensembl.org/pub/release-115/embl/xenopus_tropicalis/"
+              "rna": "https://ftp.ensembl.org/pub/release-115/genbank/xenopus_tropicalis/"
             }
         },
         "refseq": {
@@ -307,7 +307,7 @@
             "ANNOTATION_SOURCE": "Ensembl",
             "urls": {
               "dna": "https://ftp.ensembl.org/pub/release-115/fasta/pan_troglodytes/dna/",
-              "rna": "https://ftp.ensembl.org/pub/release-115/embl/pan_troglodytes/"
+              "rna": "https://ftp.ensembl.org/pub/release-115/genbank/pan_troglodytes/"
             }
         },
         "refseq": {
@@ -339,7 +339,7 @@
             "ANNOTATION_SOURCE": "Ensembl",
             "urls": {
               "dna": "https://ftp.ensembl.org/pub/release-115/fasta/bos_taurus/dna/",
-              "rna": "https://ftp.ensembl.org/pub/release-115/embl/bos_taurus/"
+              "rna": "https://ftp.ensembl.org/pub/release-115/genbank/bos_taurus/"
             }
         },
         "refseq": {
@@ -371,7 +371,7 @@
             "ANNOTATION_SOURCE": "Ensembl",
             "urls": {
               "dna": "https://ftp.ensembl.org/pub/release-115/fasta/ovis_aries/dna/",
-              "rna": "https://ftp.ensembl.org/pub/release-115/embl/ovis_aries/"
+              "rna": "https://ftp.ensembl.org/pub/release-115/genbank/ovis_aries/"
             }
         },
         "refseq": {
