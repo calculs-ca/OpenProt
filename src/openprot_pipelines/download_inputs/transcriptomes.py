@@ -48,6 +48,8 @@ def download_refseq_and_ensembl_inputs(dsl):
             dnas=$__pipeline_code_dir/src/openprot_pipelines/annotation-files/${species_readable_name}.ensembl.tsv
                                     
             curl $assembly_fasta_url/CHECKSUMS -o src.CHECKSUMS
+            
+            echo "" > CHECKSUMS
         
             awk 'NR > 1 {print $2}' $dnas | while IFS= read -r f; do
                # ex: Homo_sapiens.GRCh38.dna.chromosome.3.fa 
@@ -63,6 +65,8 @@ def download_refseq_and_ensembl_inputs(dsl):
             cd $ensembl_path
             
             curl $embl_url/CHECKSUMS -o src.CHECKSUMS
+            
+            echo "" > CHECKSUMS
                     
             embls=$__pipeline_code_dir/src/openprot_pipelines/annotation-files/${species_readable_name}.ensembl.tsv
         
