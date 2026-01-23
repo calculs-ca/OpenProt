@@ -66,12 +66,16 @@ def _annotation_tsv_rows_for_species(species_readable_name, return_absolute_genb
             suffix_dir = ""
         else:
             suffix_dir = f".{suffix_dir}"
-        row[2] = os.path.join(
-            genome_folder,
-            species["ASSEMBLY_PATH"],
-            f"{annot_name}{suffix_dir}",
-            row[2]
-        )
+
+        try:
+            row[2] = os.path.join(
+                genome_folder,
+                species["ASSEMBLY_PATH"],
+                f"{annot_name}{suffix_dir}",
+                row[2]
+            )
+        except IndexError as e:
+            raise Exception(f"error in row {str(row)} {e}") from e
         return row
 
     return make_genebank_path_absolute
