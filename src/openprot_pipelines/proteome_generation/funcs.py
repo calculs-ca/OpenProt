@@ -18,7 +18,7 @@ from dry_pipe import DryPipe
 
 from openprot_pipelines.proteome_pipeline_seed_parser import species_by_name, annotation_tsv_rows_for_species_ensembl,\
     annotation_tsv_rows_for_species_refseq
-from openprot_pipelines.utils import env_var, get_session
+from openprot_pipelines.utils import env_var
 from openprot_pipelines.fasta_utils import split_into_fasta_sequence_lines
 from openprot_pipelines.proteome_generation.call_multithreaded_db_func import update_transcript_frames_with_transeq, \
     update_kosaks, flip_ips_phase_2, create_new_transcript_translations
@@ -70,28 +70,20 @@ def fetch_species_id_and_active_annotation_ids(session, species_sn):
     ]
 
 
-def __exec_func_in_session(func):
-    session = get_session()
-
-    try:
-        return func(session)
-        session.commit()
-    except:
-        session.rollback()
-    finally:
-        session.close()
-
-
 def __create_tmp_tables_for_test(annot_type, species_name):
-    session = get_session()
 
-    session.execute(f"drop table if exists tmp_{annot_type}_{species_name}_genes")
-    session.execute(f"create table tmp_{annot_type}_{species_name}_genes as select * from gene where false")
+    with AltorfDbSession() as session:
 
-    session.execute(f"drop table if exists tmp_{annot_type}_{species_name}_transcripts")
-    session.execute(f"create table tmp_{annot_type}_{species_name}_transcripts as select * from transcript where false")
-    session.commit()
-    session.close()
+        t1 = f"tmp_{annot_type}_{species_name}_genes"
+        session.execute(f"drop table if exists {t1}")
+        session.execute(f"create table {t1} as select * from gene where false")
+        print(f"created table {t1}")
+
+        t2 = f"tmp_{annot_type}_{species_name}_transcripts"
+        session.execute(text(f"drop table if exists {t2}"))
+        session.execute(text(f"create table {t2} as select * from transcript where false"))
+        print(f"created table {t2}")
+        session.commit()
 
 
 def _gene_tmp_insert(annot_type, species_name):
@@ -150,13 +142,20 @@ insert_genes_and_transcripts_sheep_refseq_test_args = _test_args_for_insert_gene
     "NC_001941.1.gb"
 )
 
+insert_genes_and_transcripts_pt_refseq_test_args = _test_args_for_insert_genes_and_transcripts(
+    "RefSeq",
+    "chimp",
+    "NC_072416.2.gb"
+)
+
 
 @DryPipe.python_call(tests=[
     insert_genes_and_transcripts_yeast_refseq_test_args,
     insert_genes_and_transcripts_human_refseq_test_args,
     insert_genes_and_transcripts_arabidopsis_thaliana_refseq_test_args,
     insert_genes_and_transcripts_human_ensembl_test_args,
-    insert_genes_and_transcripts_sheep_refseq_test_args
+    insert_genes_and_transcripts_sheep_refseq_test_args,
+    insert_genes_and_transcripts_pt_refseq_test_args
 ])
 def insert_genes_and_transcripts(SPECIE_READABLE_NAME, ANNOTATION_SOURCE, exceptions, test=None):
     with AltorfDbSession() as session:
@@ -324,6 +323,8 @@ def init_test_extract_accession_mappings_from_genebanks(work_dir):
 
 this_dir = Path(__file__).parent
 
+repo_root = this_dir.parent.parent.parent
+
 def test_output_dirs(sub_dir):
     d = Path("/home/maxl/dev/altorf/env-laptop-dev", sub_dir)
     d.mkdir(parents=True, exist_ok=True)
@@ -406,6 +407,23 @@ test_extract_accession_mappings_from_genebanks_args_ovis_aries_mt = {
 }
 
 
+test_extract_accession_mappings_from_genebanks_args_pt = {
+    "args": [
+        Path(repo_root, "tmp/test_extract_accession_mappings_from_genebanks_args_pt").absolute(),
+        "chimp",
+        "RefSeq",
+        f"{GENOMES_FOLDER}/pan_troglodyte/Pan_tro_3.0/Pan_tro_3.0.2024-03-13",
+        Path(repo_root,f"src/openprot_pipelines/annotation-files/sheep.refseq.tsv").absolute().__str__(),
+        "Pan_tro_3.0"
+    ],
+    "init_func": lambda: init_test_extract_accession_mappings_from_genebanks(
+        "./test_extract_accession_mappings_from_genebanks_args_pt"
+    ),
+    "single_genebank": "NC_072416.2.gb"
+}
+
+
+
 @DryPipe.python_call(tests=[
     test_extract_accession_mappings_from_genebanks_args_yeast,
     test_extract_accession_mappings_from_genebanks_args_arabidopsis_thaliana,
@@ -422,8 +440,7 @@ def extract_accession_mappings_from_genebanks(
 
     if os.environ.get("RENAME_EXISTING_ANNOTATION") == "True":
 
-        session = get_session()
-        try:
+        with AltorfDbSession() as session:
             row = session.execute(
                 "select a.annotation_id from annotation a where a.name = :name",
                 {"name": ANNOTATION_NAME}
@@ -437,10 +454,8 @@ def extract_accession_mappings_from_genebanks(
                     "update annotation set name = :new_name where annotation_id = :annotation_id",
                     {"new_name": new_name, "annotation_id": annotation_id}
                 )
-
                 session.commit()
-        finally:
-            session.close()
+
 
     if ANNOTATION_SOURCE != "RefSeq":
         return
@@ -623,6 +638,10 @@ def extract_accession_mappings_from_genebanks(
 
                     protein_id = prot_bundle.get("protein_id")
 
+                    if protein_id is None:
+                        _exceptions_file.write(f"protein_id == None, line{line_count} \n")
+                        continue
+
                     gene_id_raw = gene_bundle.get("ID")
                     gene_id = gene_id_raw[5:]
 
@@ -672,9 +691,7 @@ def extract_accession_mappings_from_genebanks(
 
 @DryPipe.python_call()
 def update_speedup_columns_phase_2(SPECIE_SN, ANNOTATION_NAME):
-    session = get_session()
-
-    try:
+    with AltorfDbSession() as session:
 
         species_id, annotation_id, assembly_id = __fetch_species_and_annotation_id(session, SPECIE_SN, ANNOTATION_NAME)
 
@@ -683,8 +700,7 @@ def update_speedup_columns_phase_2(SPECIE_SN, ANNOTATION_NAME):
         session.commit()
 
         print(f"altorf_updateSpeedupColumnsPhase2 {annotation_id} completed, and committed")
-    finally:
-        session.close()
+
 
 
 @DryPipe.python_call()
@@ -704,9 +720,7 @@ def kozacs(SPECIE_SN, ANNOTATION_NAME):
 
 @DryPipe.python_call()
 def prepare_annot_last_phase(SPECIE_SN, ANNOTATION_NAME):
-    session = get_session()
-
-    try:
+    with AltorfDbSession() as session:
 
         species_id, annotation_id, assembly_id = __fetch_species_and_annotation_id(session, SPECIE_SN, ANNOTATION_NAME)
 
@@ -780,8 +794,6 @@ def prepare_annot_last_phase(SPECIE_SN, ANNOTATION_NAME):
             "ANNOTATION_ID": annotation_id,
             "ASSEMBLY_ID": assembly_id
         }
-    finally:
-        session.close()
 
 def latest_uniprot_release_id(session, species_id):
 
@@ -813,105 +825,104 @@ def gen_cryptic_and_ref_prots_for_species(
         ASSEMBLY_ID, SPECIES_ID, __task_output_dir, out_ref_ensembl, out_ref_refseq, out_ref_uniprot, all_alts,
         refseq_annotation_id, ensembl_annotation_id
 ):
-    session = get_session()
+    with AltorfDbSession() as session:
 
-    # sanity checks:
-    SPECIES_ID = int(SPECIES_ID)
-    ASSEMBLY_ID = int(ASSEMBLY_ID)
-    refseq_annotation_id = int(refseq_annotation_id)
-    ensembl_annotation_id = int(ensembl_annotation_id)
+        # sanity checks:
+        SPECIES_ID = int(SPECIES_ID)
+        ASSEMBLY_ID = int(ASSEMBLY_ID)
+        refseq_annotation_id = int(refseq_annotation_id)
+        ensembl_annotation_id = int(ensembl_annotation_id)
 
-    print(f"SPECIES_ID: {SPECIES_ID}")
-    print(f"ASSEMBLY_ID: {ASSEMBLY_ID}")
-    print(f"refseq_annotation_id: {refseq_annotation_id}")
-    print(f"ensembl_annotation_id: {ensembl_annotation_id}")
+        print(f"SPECIES_ID: {SPECIES_ID}")
+        print(f"ASSEMBLY_ID: {ASSEMBLY_ID}")
+        print(f"refseq_annotation_id: {refseq_annotation_id}")
+        print(f"ensembl_annotation_id: {ensembl_annotation_id}")
 
-    q_alts = f"""
-        select
-            protein_seq.protein_seq_id,
-            protein_seq.sequence
-        from protein_seq
-        join transcript_translation tt on tt.protein_seq_id=protein_seq.protein_seq_id            
-        where
-            tt.annotation_id in ({refseq_annotation_id}, {ensembl_annotation_id}) 
-            and tt.type='cryptic'
-    """
-
-    with open(all_alts, 'w') as file_slice:
-        for prot in session.execute(q_alts, {"ASSEMBLY_ID": ASSEMBLY_ID}).fetchall():
-            file_slice.write(f">{prot.protein_seq_id}\n")
-
-            for line in split_into_fasta_sequence_lines(prot.sequence):
-                file_slice.write(line)
-
-    if file_slice is not None:
-        file_slice.close()
-
-    def q_refs_in_annotation(annotation_id):
-        q = f"""
+        q_alts = f"""
             select
                 protein_seq.protein_seq_id,
                 protein_seq.sequence
-            from
-                protein_seq
-                join transcript_translation on transcript_translation.protein_seq_id=protein_seq.protein_seq_id                
-            where                
-                transcript_translation.annotation_id = {annotation_id}                
-                and transcript_translation.type='reference'"""
+            from protein_seq
+            join transcript_translation tt on tt.protein_seq_id=protein_seq.protein_seq_id            
+            where
+                tt.annotation_id in ({refseq_annotation_id}, {ensembl_annotation_id}) 
+                and tt.type='cryptic'
+        """
 
-        return session.execute(q, {"ASSEMBLY_ID": ASSEMBLY_ID})
+        with open(all_alts, 'w') as file_slice:
+            for prot in session.execute(q_alts, {"ASSEMBLY_ID": ASSEMBLY_ID}).fetchall():
+                file_slice.write(f">{prot.protein_seq_id}\n")
 
-    def gen_fasta_ref(resultset, out_fasta_file):
-        c = 0
-        with open(os.path.join(out_fasta_file), "w") as _f:
-            for prot in resultset.fetchall():
-                c += 1
-                _f.write(f">{prot.protein_seq_id}\n")
                 for line in split_into_fasta_sequence_lines(prot.sequence):
-                    _f.write(line)
+                    file_slice.write(line)
 
-        if c == 0:
-            raise Exception(f"zero prots in  {out_fasta_file}")
-        return c
+        if file_slice is not None:
+            file_slice.close()
 
-    prot_count_ensembl = gen_fasta_ref(q_refs_in_annotation(ensembl_annotation_id), out_ref_ensembl)
+        def q_refs_in_annotation(annotation_id):
+            q = f"""
+                select
+                    protein_seq.protein_seq_id,
+                    protein_seq.sequence
+                from
+                    protein_seq
+                    join transcript_translation on transcript_translation.protein_seq_id=protein_seq.protein_seq_id                
+                where                
+                    transcript_translation.annotation_id = {annotation_id}                
+                    and transcript_translation.type='reference'"""
 
-    prot_count_refseq = gen_fasta_ref(q_refs_in_annotation(refseq_annotation_id), out_ref_refseq)
+            return session.execute(q, {"ASSEMBLY_ID": ASSEMBLY_ID})
 
-    _latest_uniprot_release_id = latest_uniprot_release_id(session, SPECIES_ID)
+        def gen_fasta_ref(resultset, out_fasta_file):
+            c = 0
+            with open(os.path.join(out_fasta_file), "w") as _f:
+                for prot in resultset.fetchall():
+                    c += 1
+                    _f.write(f">{prot.protein_seq_id}\n")
+                    for line in split_into_fasta_sequence_lines(prot.sequence):
+                        _f.write(line)
 
-    print(f"latest_uniprot_release_id: {_latest_uniprot_release_id}")
+            if c == 0:
+                raise Exception(f"zero prots in  {out_fasta_file}")
+            return c
 
-    unip_q = """
-        SELECT
-            pseq.protein_seq_id,
-            pseq.sequence
-        FROM
-            uniprot_accession_mapping m
-            join protein_seq pseq on pseq.protein_seq_id=m.protein_seq_id
-        where
-            m.uniprot_release_id = :latest_uniprot_release_id    
-    """
+        prot_count_ensembl = gen_fasta_ref(q_refs_in_annotation(ensembl_annotation_id), out_ref_ensembl)
 
-    prot_count_uniprot = gen_fasta_ref(
-        session.execute(unip_q, {"latest_uniprot_release_id": _latest_uniprot_release_id}), out_ref_uniprot
-    )
+        prot_count_refseq = gen_fasta_ref(q_refs_in_annotation(refseq_annotation_id), out_ref_refseq)
 
-    res = {
-        "latest_uniprot_release_id": _latest_uniprot_release_id,
-        "prot_count_ensembl": prot_count_ensembl,
-        "prot_count_refseq": prot_count_refseq,
-        "prot_count_uniprot": prot_count_uniprot
-    }
+        _latest_uniprot_release_id = latest_uniprot_release_id(session, SPECIES_ID)
 
-    print(json.dumps(res, indent=2))
-    return res
+        print(f"latest_uniprot_release_id: {_latest_uniprot_release_id}")
+
+        unip_q = """
+            SELECT
+                pseq.protein_seq_id,
+                pseq.sequence
+            FROM
+                uniprot_accession_mapping m
+                join protein_seq pseq on pseq.protein_seq_id=m.protein_seq_id
+            where
+                m.uniprot_release_id = :latest_uniprot_release_id    
+        """
+
+        prot_count_uniprot = gen_fasta_ref(
+            session.execute(unip_q, {"latest_uniprot_release_id": _latest_uniprot_release_id}), out_ref_uniprot
+        )
+
+        res = {
+            "latest_uniprot_release_id": _latest_uniprot_release_id,
+            "prot_count_ensembl": prot_count_ensembl,
+            "prot_count_refseq": prot_count_refseq,
+            "prot_count_uniprot": prot_count_uniprot
+        }
+
+        print(json.dumps(res, indent=2))
+        return res
 
 
 @DryPipe.python_call()
 def digest_alt_vs_ref_blasts(__pipeline_instance_dir, SPECIES_ID, SPECIES_SN, report,
                              refseq_annotation_id, ensembl_annotation_id):
-    session = get_session()
 
     stats = {
         "ensembl": 0,
@@ -919,7 +930,7 @@ def digest_alt_vs_ref_blasts(__pipeline_instance_dir, SPECIES_ID, SPECIES_SN, re
         "uniprot": 0
     }
 
-    try:
+    with AltorfDbSession() as session:
 
         def unflip():
             revert_flip_call = session.execute(f"""
@@ -1019,190 +1030,188 @@ def digest_alt_vs_ref_blasts(__pipeline_instance_dir, SPECIES_ID, SPECIES_SN, re
         with open(report, "w") as _report:
             _report.write(json.dumps(stats, indent=2))
 
-    finally:
-        session.close()
 
 
 @DryPipe.python_call()
 def update_same_blast_cols(
         SPECIES_ID, latest_uniprot_release_id, refseq_annotation_id, ensembl_annotation_id
 ):
-    session = get_session()
+    with AltorfDbSession() as session:
 
-    session.execute("drop table if exists tmp_blast_info_to_update")
+        session.execute("drop table if exists tmp_blast_info_to_update")
 
-    session.execute(f"""
-        create table tmp_blast_info_to_update as
-        with tmp_blast_flip_q as (
-            select
-                tt.transcript_translation_id,
-                tt.type,
-                tt.annotation_id,
-                tt.annotation_source_id,
-                tt.protein_seq_id,
-                tt.gene_symbol,
-                (tt.blast_info_refseq->>'sseqid')::int sseqid_r,
-                (tt.blast_info_ensembl->>'sseqid')::int sseqid_e,
-                (tt.blast_info_uniprot->>'sseqid')::int sseqid_u
-            from transcript_translation tt
-            join annotation a on tt.annotation_id = a.annotation_id
-            join assembly a2 on a2.assembly_id = a.assembly_id
+        session.execute(f"""
+            create table tmp_blast_info_to_update as
+            with tmp_blast_flip_q as (
+                select
+                    tt.transcript_translation_id,
+                    tt.type,
+                    tt.annotation_id,
+                    tt.annotation_source_id,
+                    tt.protein_seq_id,
+                    tt.gene_symbol,
+                    (tt.blast_info_refseq->>'sseqid')::int sseqid_r,
+                    (tt.blast_info_ensembl->>'sseqid')::int sseqid_e,
+                    (tt.blast_info_uniprot->>'sseqid')::int sseqid_u
+                from transcript_translation tt
+                join annotation a on tt.annotation_id = a.annotation_id
+                join assembly a2 on a2.assembly_id = a.assembly_id
+                where
+                   tt.annotation_id in ({refseq_annotation_id}, {ensembl_annotation_id}) and (
+                   blast_info_ensembl is not null OR
+                   blast_info_refseq is not null OR
+                   blast_info_uniprot is not null
+                   )
+            )
+            select b.transcript_translation_id,
+                   same_blast_refseq.transcript_translation_id as same_blast_refseq,
+                   same_blast_ensembl.transcript_translation_id as same_blast_ensembl,
+                   uniprot.uniprot_accession_mapping_id as same_blast_uniprot
+            from tmp_blast_flip_q b
+            left outer join transcript_translation same_blast_refseq on
+                b.sseqid_r = same_blast_refseq.protein_seq_id and
+                same_blast_refseq.annotation_source_id = 1 and
+                b.gene_symbol = same_blast_refseq.gene_symbol and
+                same_blast_refseq.annotation_id in ({refseq_annotation_id}, {ensembl_annotation_id})
+            left outer join transcript_translation same_blast_ensembl on
+                b.sseqid_e = same_blast_ensembl.protein_seq_id and
+                same_blast_ensembl.annotation_source_id = 3 and
+                b.gene_symbol = same_blast_ensembl.gene_symbol and
+                same_blast_ensembl.annotation_id in ({refseq_annotation_id}, {ensembl_annotation_id})
+            left outer join uniprot_accession_mapping uniprot on
+                b.sseqid_u = uniprot.protein_seq_id and
+                array[b.gene_symbol] <@ uniprot.openprot_gene_symbols  and
+                uniprot.species_id = {SPECIES_ID} and
+                uniprot.uniprot_release_id = {latest_uniprot_release_id}    
+        """)
+
+        session.execute("""        
+            update transcript_translation set
+              same_blast_refseq = q.same_blast_refseq,
+              same_blast_ensembl = q.same_blast_ensembl,
+              same_blast_uniprot = q.same_blast_uniprot
+            from tmp_blast_info_to_update q
             where
-               tt.annotation_id in ({refseq_annotation_id}, {ensembl_annotation_id}) and (
-               blast_info_ensembl is not null OR
-               blast_info_refseq is not null OR
-               blast_info_uniprot is not null
-               )
-        )
-        select b.transcript_translation_id,
-               same_blast_refseq.transcript_translation_id as same_blast_refseq,
-               same_blast_ensembl.transcript_translation_id as same_blast_ensembl,
-               uniprot.uniprot_accession_mapping_id as same_blast_uniprot
-        from tmp_blast_flip_q b
-        left outer join transcript_translation same_blast_refseq on
-            b.sseqid_r = same_blast_refseq.protein_seq_id and
-            same_blast_refseq.annotation_source_id = 1 and
-            b.gene_symbol = same_blast_refseq.gene_symbol and
-            same_blast_refseq.annotation_id in ({refseq_annotation_id}, {ensembl_annotation_id})
-        left outer join transcript_translation same_blast_ensembl on
-            b.sseqid_e = same_blast_ensembl.protein_seq_id and
-            same_blast_ensembl.annotation_source_id = 3 and
-            b.gene_symbol = same_blast_ensembl.gene_symbol and
-            same_blast_ensembl.annotation_id in ({refseq_annotation_id}, {ensembl_annotation_id})
-        left outer join uniprot_accession_mapping uniprot on
-            b.sseqid_u = uniprot.protein_seq_id and
-            array[b.gene_symbol] <@ uniprot.openprot_gene_symbols  and
-            uniprot.species_id = {SPECIES_ID} and
-            uniprot.uniprot_release_id = {latest_uniprot_release_id}    
-    """)
+             transcript_translation.transcript_translation_id = q.transcript_translation_id    
+        """)
 
-    session.execute("""        
-        update transcript_translation set
-          same_blast_refseq = q.same_blast_refseq,
-          same_blast_ensembl = q.same_blast_ensembl,
-          same_blast_uniprot = q.same_blast_uniprot
-        from tmp_blast_info_to_update q
-        where
-         transcript_translation.transcript_translation_id = q.transcript_translation_id    
-    """)
+        session.execute(f"""
+            update annotation
+            set
+              is_valid = FALSE
+            from
+                assembly ass
+            where
+              ass.species_id = {SPECIES_ID}
+              and ass.assembly_id=annotation.assembly_id    
+        """)
 
-    session.execute(f"""
-        update annotation
-        set
-          is_valid = FALSE
-        from
-            assembly ass
-        where
-          ass.species_id = {SPECIES_ID}
-          and ass.assembly_id=annotation.assembly_id    
-    """)
+        session.execute(f"""
+            update annotation
+            set          
+              is_valid = TRUE
+            where
+              annotation_id in ({refseq_annotation_id}, {ensembl_annotation_id})    
+        """)
 
-    session.execute(f"""
-        update annotation
-        set          
-          is_valid = TRUE
-        where
-          annotation_id in ({refseq_annotation_id}, {ensembl_annotation_id})    
-    """)
-
-    session.commit()
+        session.commit()
 
 
 @DryPipe.python_call()
 def flip(SPECIES_ID, ASSEMBLY_ID, refseq_annotation_id, ensembl_annotation_id):
-    session = get_session()
+    with AltorfDbSession() as session:
 
-    session.execute(f"""
-        UPDATE transcript_translation set
-             initial_accession = accession,
-             initial_type = type
-        WHERE 
-          annotation_id in ({refseq_annotation_id}, {ensembl_annotation_id})    
-    """)
+        session.execute(f"""
+            UPDATE transcript_translation set
+                 initial_accession = accession,
+                 initial_type = type
+            WHERE 
+              annotation_id in ({refseq_annotation_id}, {ensembl_annotation_id})    
+        """)
 
-    session.execute(f"""
-        UPDATE transcript_translation set
-             same_prot_same_annot = null,
-             same_prot_other_annot = null,
-             same_uniprot = null,
-             same_start = null,
-             same_end = null,
-             flip_instruction = null,
-             accession = initial_accession,
-             type = initial_type
-           WHERE
-            (flip_instruction is not null or type = 'isoform')
-            and annotation_id in ({refseq_annotation_id}, {ensembl_annotation_id})             
-    """)
+        session.execute(f"""
+            UPDATE transcript_translation set
+                 same_prot_same_annot = null,
+                 same_prot_other_annot = null,
+                 same_uniprot = null,
+                 same_start = null,
+                 same_end = null,
+                 flip_instruction = null,
+                 accession = initial_accession,
+                 type = initial_type
+               WHERE
+                (flip_instruction is not null or type = 'isoform')
+                and annotation_id in ({refseq_annotation_id}, {ensembl_annotation_id})             
+        """)
 
-    session.execute(f"select altorf_flipIPsForSpeciesPhase1({SPECIES_ID})")
-    session.commit()
+        session.execute(f"select altorf_flipIPsForSpeciesPhase1({SPECIES_ID})")
+        session.commit()
 
-    flip_ips_phase_2(SPECIES_ID, 1)
+        flip_ips_phase_2(SPECIES_ID, 1)
 
-    session.execute(f"select altorf_flipIPsForSpeciesPhase3({SPECIES_ID})")
-    session.commit()
+        session.execute(f"select altorf_flipIPsForSpeciesPhase3({SPECIES_ID})")
+        session.commit()
 
-    session.execute(f"""
-        with q0 as (
-            select
-            tt.transcript_translation_id,
-            tt.transcript_id,
-            ps.sequence seq,
-            ps.protein_seq_id seqid
-            from transcript_translation tt
-            join annotation ann on ann.annotation_id=tt.annotation_id
-            join protein_seq ps on tt.protein_seq_id = ps.protein_seq_id
-            where tt.frame = 0 and ann.assembly_id = {ASSEMBLY_ID} and ann.is_valid = TRUE and tt.type='reference'
-        ),
-        q1 as (
-            select
-            tt.transcript_translation_id,
-            tt.transcript_id,
-            ps.sequence seq,
-            ps.protein_seq_id seqid
-            from transcript_translation tt
-            join annotation ann on ann.annotation_id=tt.annotation_id
-            join protein_seq ps on tt.protein_seq_id = ps.protein_seq_id
-            where ann.assembly_id = {ASSEMBLY_ID} and ann.is_valid = TRUE and tt.type='isoform'
-        )
-        update transcript t
-        set
-            assembly_trasncript_seq_diff_exception = TRUE
-        from q0
-        join q1 on q1.transcript_id=q0.transcript_id and length(q0.seq)=length(q1.seq) and q0.seqid != q1.seqid
-        where t.transcript_id=q0.transcript_id
-    """)
+        session.execute(f"""
+            with q0 as (
+                select
+                tt.transcript_translation_id,
+                tt.transcript_id,
+                ps.sequence seq,
+                ps.protein_seq_id seqid
+                from transcript_translation tt
+                join annotation ann on ann.annotation_id=tt.annotation_id
+                join protein_seq ps on tt.protein_seq_id = ps.protein_seq_id
+                where tt.frame = 0 and ann.assembly_id = {ASSEMBLY_ID} and ann.is_valid = TRUE and tt.type='reference'
+            ),
+            q1 as (
+                select
+                tt.transcript_translation_id,
+                tt.transcript_id,
+                ps.sequence seq,
+                ps.protein_seq_id seqid
+                from transcript_translation tt
+                join annotation ann on ann.annotation_id=tt.annotation_id
+                join protein_seq ps on tt.protein_seq_id = ps.protein_seq_id
+                where ann.assembly_id = {ASSEMBLY_ID} and ann.is_valid = TRUE and tt.type='isoform'
+            )
+            update transcript t
+            set
+                assembly_trasncript_seq_diff_exception = TRUE
+            from q0
+            join q1 on q1.transcript_id=q0.transcript_id and length(q0.seq)=length(q1.seq) and q0.seqid != q1.seqid
+            where t.transcript_id=q0.transcript_id
+        """)
 
-    session.commit()
+        session.commit()
 
-    session.execute(f"""
-        update transcript_translation
-        set
-            ref_based_location = 'multiple'
-        where
-            transcript_id in (select transcript_id
-                              from transcript_translation
-                              where type = 'reference'
-                                and annotation_id in ({refseq_annotation_id}, {ensembl_annotation_id})
-                                and ref_based_location is null
-                              group by 1
-                              having count(transcript_translation_id) > 1)
-            and type = 'cryptic'
-    """)
+        session.execute(f"""
+            update transcript_translation
+            set
+                ref_based_location = 'multiple'
+            where
+                transcript_id in (select transcript_id
+                                  from transcript_translation
+                                  where type = 'reference'
+                                    and annotation_id in ({refseq_annotation_id}, {ensembl_annotation_id})
+                                    and ref_based_location is null
+                                  group by 1
+                                  having count(transcript_translation_id) > 1)
+                and type = 'cryptic'
+        """)
 
-    session.commit()
-    session.execute("select altorf_recalc_localizations(:annotation_id)", {"annotation_id": refseq_annotation_id})
-    session.execute("select altorf_recalc_localizations(:annotation_id)", {"annotation_id": ensembl_annotation_id})
-    session.commit()
+        session.commit()
+        session.execute("select altorf_recalc_localizations(:annotation_id)", {"annotation_id": refseq_annotation_id})
+        session.execute("select altorf_recalc_localizations(:annotation_id)", {"annotation_id": ensembl_annotation_id})
+        session.commit()
 
-    (previous_openprot_release_id,) = session.execute(
-        "select max(openprot_release_id) from openprot_releases where openprot_release >= 0"
-    ).fetchone()
+        (previous_openprot_release_id,) = session.execute(
+            "select max(openprot_release_id) from openprot_releases where openprot_release >= 0"
+        ).fetchone()
 
-    return {
-        "previous_openprot_release_id": previous_openprot_release_id
-    }
+        return {
+            "previous_openprot_release_id": previous_openprot_release_id
+        }
 
 @DryPipe.python_call()
 def to_gtf(gtf_out, species_sn, ann_source, ann_id):
@@ -1481,13 +1490,31 @@ def gen_t_tt_beds(annotation_id, t_bed, tt_bed, t_bb, tt_bb, species_sn):
             f.write("\n")
 
 
-
 if __name__ == "__main__":
 
-    os.environ["GENOMES_FOLDER"] = "/home/maxl/dev/altorf/env-laptop-dev/genomes-0"
+    #os.environ["GENOMES_FOLDER"] = "/home/maxl/dev/altorf/env-laptop-dev/genomes-0"
+    #Path("/home/maxl/dev/altorf/python-lib/openprot_pipeline/proteome_generation/test_extract_accession_mappings_from_genebanks_work_dir").mkdir(parents=True, exist_ok=True)
+    #extract_accession_mappings_from_genebanks.func(
+    #    *test_extract_accession_mappings_from_genebanks_args_yeast["args"],
+    #    test=test_extract_accession_mappings_from_genebanks_args_yeast
+    #)
 
-    Path("/home/maxl/dev/altorf/python-lib/openprot_pipeline/proteome_generation/test_extract_accession_mappings_from_genebanks_work_dir").mkdir(parents=True, exist_ok=True)
-    extract_accession_mappings_from_genebanks.func(
-        *test_extract_accession_mappings_from_genebanks_args_yeast["args"],
-        test=test_extract_accession_mappings_from_genebanks_args_yeast
-    )
+
+
+
+    def step1():
+        extract_accession_mappings_from_genebanks.func(
+            *test_extract_accession_mappings_from_genebanks_args_pt["args"],
+            test=test_extract_accession_mappings_from_genebanks_args_pt
+        )
+
+
+    def step2():
+        insert_genes_and_transcripts_pt_refseq_test_args["init_func"]()
+
+        insert_genes_and_transcripts.func(
+            *insert_genes_and_transcripts_pt_refseq_test_args["args"],
+            test=insert_genes_and_transcripts_pt_refseq_test_args
+        )
+
+    step2()
