@@ -41,6 +41,8 @@ def annotation_tsv_rows(species_readable_name, annot_source):
         it = csv.reader(_f, delimiter="\t")
         next(it)
         for row in it:
+            if len(row) == 0:
+                continue
             yield row
 
 
