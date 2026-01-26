@@ -5,4 +5,4 @@ name	chr_fasta_filename	chr_genbank_full_path
 4	Arabidopsis_thaliana.TAIR10.dna.chromosome.4.fa	NC_003075.7.gb
 5	Arabidopsis_thaliana.TAIR10.dna.chromosome.5.fa	NC_003076.8.gb
 PT	Arabidopsis_thaliana.TAIR10.dna.chromosome.Pt.fa	NC_000932.1.gb
-MT	Arabidopsis_thaliana.TAIR10.dna.chromosome.Mt.fa	NC_001284.2.gb
+MT	Arabidopsis_thaliana.TAIR10.dna.chromosome.Mt.fa	NC_037304.1
