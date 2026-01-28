@@ -86,7 +86,12 @@ class Cli:
 
         def diff_only(parser):
             parser.add_argument(
-                "--diff-only", action="store_true"
+                "--diff-only", action="store_true", default="NC_"
+            )
+
+        def chromo_accession_prefix(parser):
+            parser.add_argument(
+                "--chromo-accession-prefix", action="store_true"
             )
 
         self.add_subparser(
@@ -102,7 +107,8 @@ class Cli:
         self.add_subparser(
             'split-gff-into-chromosomes',
             optional_positional_file_arg,
-            species_sn
+            species_sn,
+            chromo_accession_prefix
         )
 
         self.add_subparser(
@@ -275,6 +281,7 @@ class Cli:
 
         newly_produced_nc_files = set()
 
+        chromo_accession_prefix = self.parsed_args.chromo_accession_prefix
 
         if not self.parsed_args.diff_only:
             self.logger.info("will split %s, write chromosome files into %s", input_file.name, parent_dir)
@@ -282,7 +289,7 @@ class Cli:
             written = 0
             for record in SeqIO.parse(input_file, "genbank"):
                 total += 1
-                if not record.id.startswith('NC_'):
+                if not record.id.startswith(chromo_accession_prefix):
                     self.logger.debug("will skip %s", record.id)
                     continue
 
