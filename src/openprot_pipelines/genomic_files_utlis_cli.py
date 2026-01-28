@@ -101,14 +101,14 @@ class Cli:
             dry_run,
             species_sn,
             diff_only,
+            chromo_accession_prefix,
             help="Split a genbank a file for each chromosomes"
         )
 
         self.add_subparser(
             'split-gff-into-chromosomes',
             optional_positional_file_arg,
-            species_sn,
-            chromo_accession_prefix
+            species_sn
         )
 
         self.add_subparser(
