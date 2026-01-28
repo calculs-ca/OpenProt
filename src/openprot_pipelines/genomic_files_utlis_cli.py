@@ -116,6 +116,7 @@ class Cli:
             dry_run,
             genomic_repo_dir,
             species_sn,
+            chromo_accession_prefix,
             help="Creates the directory structure of the genomic files repo"
         )
 
