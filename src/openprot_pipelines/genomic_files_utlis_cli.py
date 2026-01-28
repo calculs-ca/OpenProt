@@ -86,12 +86,12 @@ class Cli:
 
         def diff_only(parser):
             parser.add_argument(
-                "--diff-only", action="store_true", default="NC_"
+                "--diff-only", action="store_true"
             )
 
         def chromo_accession_prefix(parser):
             parser.add_argument(
-                "--chromo-accession-prefix", action="store_true"
+                "--chromo-accession-prefix", default="NC_"
             )
 
         self.add_subparser(
@@ -116,7 +116,6 @@ class Cli:
             dry_run,
             genomic_repo_dir,
             species_sn,
-            chromo_accession_prefix,
             help="Creates the directory structure of the genomic files repo"
         )
 
