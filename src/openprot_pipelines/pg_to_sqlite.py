@@ -219,7 +219,7 @@ def populate_t_tt_gene_for_species(species_sn, ensembl_annot_id, refseq_annot_id
 
 def populate_protein_seq(db_file, limit=None):
 
-    with TimeLogger() as tl:
+    with TimeLogger("building all prots db") as tl:
 
         if os.path.exists(db_file):
             os.remove(db_file)
