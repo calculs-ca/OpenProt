@@ -19,6 +19,6 @@ name	chr_fasta_filename	chr_genbank_full_path	gff	fasta
 18	Rattus_norvegicus.GRCr8.dna.primary_assembly.18.fa	CM070408.1.gb
 19	Rattus_norvegicus.GRCr8.dna.primary_assembly.19.fa	CM070409.1.gb
 20	Rattus_norvegicus.GRCr8.dna.primary_assembly.20.fa	CM070410.1.gb
-MT	Rattus_norvegicus.GRCr8.dna.primary_assembly.MT.fa  CM070413.1.gb
+MT	Rattus_norvegicus.GRCr8.dna.primary_assembly.MT.fa	CM070413.1.gb
 X	Rattus_norvegicus.GRCr8.dna.primary_assembly.X.fa	CM070411.1.gb
 Y	Rattus_norvegicus.GRCr8.dna.primary_assembly.Y.fa	CM070412.1.gb
