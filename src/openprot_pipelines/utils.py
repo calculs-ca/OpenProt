@@ -1,5 +1,6 @@
 import base64
 import json
+from sqlalchemy.sql import text
 import os
 import re
 import shutil
@@ -333,7 +334,7 @@ def get_session():
 
     session, connection, _ = open_db_session_and_connection()
 
-    session.execute("select altorf_init()")
+    connection.execute(text("select altorf_init()"))
 
     return session
 
@@ -391,7 +392,7 @@ def test_pack_func():
 
 
 class Counter:
-    def __init__(self, c):
+    def __init__(self, c=0):
         self.c = c
 
     def next(self):
