@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from altorf import AltorfDbSession
 from sqlalchemy.sql import text
 from openprot_pipelines.proteome_generation.funcs import latest_uniprot_release_id, \
@@ -88,3 +90,33 @@ def dag_gen(dsl):
         ).calls(
             gen_tsvs_and_fastas
         )()
+
+
+def gen_pre_release(__pipeline_instance_dir, openprot_release_version, species_sn='HS'):
+
+    ensembl_annotation_id, ensembl_name, refseq_annotation_id, refseq_name, \
+        uniprot_release_date, species_name, common_name, taxon, scientific_name = \
+        info_for_species(species_sn)
+
+    uniprot_version = "uniprot{0}".format(uniprot_release_date.strftime('%Y_%m_%d'))
+
+    __task_output_dir = Path(__pipeline_instance_dir,  "output")
+    metadata_on_files_json = __task_output_dir.joinpath('metadata.json')
+
+    gen_tsvs_and_fastas.func(
+        __pipeline_instance_dir,
+        __task_output_dir.__str__(),
+        openprot_release_version,
+        species_name,
+        ensembl_name,
+        refseq_name,
+        uniprot_version,
+        species_sn,
+        taxon,
+        common_name,
+        scientific_name,
+        metadata_on_files_json.__str__())
+
+
+if __name__ == "__main__":
+    gen_pre_release('/home/maxl/dev/OpenProt/tmp/zaz/rf', "3_a")
