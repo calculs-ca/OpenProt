@@ -136,6 +136,13 @@ insert_genes_and_transcripts_human_ensembl_test_args = _test_args_for_insert_gen
     "Homo_sapiens.GRCh38.106.chromosome.Y.dat"
 )
 
+insert_genes_and_transcripts_celegans_ensembl_test_args = _test_args_for_insert_genes_and_transcripts(
+    "Ensembl",
+    "celegans",
+    "Caenorhabditis_elegans.WBcel235.115.chromosome.I.dat"
+)
+
+
 insert_genes_and_transcripts_sheep_refseq_test_args = _test_args_for_insert_genes_and_transcripts(
     "RefSeq",
     "sheep",
@@ -155,7 +162,8 @@ insert_genes_and_transcripts_pt_refseq_test_args = _test_args_for_insert_genes_a
     insert_genes_and_transcripts_arabidopsis_thaliana_refseq_test_args,
     insert_genes_and_transcripts_human_ensembl_test_args,
     insert_genes_and_transcripts_sheep_refseq_test_args,
-    insert_genes_and_transcripts_pt_refseq_test_args
+    insert_genes_and_transcripts_pt_refseq_test_args,
+    insert_genes_and_transcripts_celegans_ensembl_test_args
 ])
 def insert_genes_and_transcripts(SPECIE_READABLE_NAME, ANNOTATION_SOURCE, exceptions, test=None):
     with AltorfDbSession() as session:
@@ -1517,4 +1525,13 @@ if __name__ == "__main__":
             test=insert_genes_and_transcripts_pt_refseq_test_args
         )
 
-    step2()
+
+    def t3():
+        insert_genes_and_transcripts_celegans_ensembl_test_args["init_func"]()
+        insert_genes_and_transcripts.func(
+            *insert_genes_and_transcripts_celegans_ensembl_test_args["args"],
+            test=insert_genes_and_transcripts_celegans_ensembl_test_args
+        )
+
+
+    t3()
