@@ -662,7 +662,7 @@ def extract_accession_mappings_from_genebanks(
                             #raise Exception(f"mrna_bundle.get('Parent') != gene_id_raw, line: {line_count}")
 
                         if transcript_id is None:
-                            raise Exception(f"transcript_id is None, bundle: {json.dumps(gene_bundle)} \n")
+                            raise Exception(f"transcript_id is None, gff_file={gff_file} line={line} bundle: {json.dumps(gene_bundle)} \n")
                     else:
                         transcript_id = prot_bundle.get("locus_tag")
                         if transcript_id is None:
