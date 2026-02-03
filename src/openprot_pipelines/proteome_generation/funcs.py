@@ -660,6 +660,9 @@ def extract_accession_mappings_from_genebanks(
                             write_line(orphans, [str(line_count), "gene_id_raw != mrna_parent", line.strip()])
                             continue
                             #raise Exception(f"mrna_bundle.get('Parent') != gene_id_raw, line: {line_count}")
+
+                        if transcript_id is None:
+                            raise Exception(f"transcript_id is None, bundle: {json.dumps(gene_bundle)} \n")
                     else:
                         transcript_id = prot_bundle.get("locus_tag")
                         if transcript_id is None:
