@@ -399,6 +399,19 @@ test_extract_accession_mappings_from_genebanks_args_ovis_aries = {
     "single_genebank": "NC_019462.1.gb"
 }
 
+test_extract_accession_mappings_from_genebanks_args_ovis_aries2 = {
+    "args": [
+        Path("/home/maxl/dev/OpenProt/tmp/instance-dir/pg/output/pg_insert_annot.OA-Oar_v3.0").absolute(),
+        "sheep",
+        "RefSeq",
+        f"{GENOMES_FOLDER}/sheep/Oar_v3.0/Oar_v3.0.2024-08-27",
+        f"{repo_root}/src/openprot_pipelines/annotation-files/sheep.refseq.tsv",
+        "Oar_v3.0"
+    ],
+    "init_func": lambda: None,
+    "single_genebank": "CM029819.1.gb"
+}
+
 test_extract_accession_mappings_from_genebanks_args_ovis_aries_mt = {
     "args": [
         Path("./test_extract_accession_mappings_from_genebanks_args_ovis_aries_mt").absolute(),
@@ -525,27 +538,6 @@ def extract_accession_mappings_from_genebanks(
 
     print("will extract accession mappings from genebank files")
 
-    def run_bp_genbank2gff3(genbank_file_path):
-        gff_file_path = f"{genbank_file_path[-3]}.manual.gff"
-        s = "singularity exec /home/maxou/dev/site-altorf/altorf/containers/openprot-do-it-all.sif"
-        genbank_file = os.path.basename(genbank_file_path)
-        tsv_output = f"{__task_output_dir}/{genbank_file}.gff3"
-        cmd = f"{s} bp_genbank2gff3 --filter misc_feature --CDS {genbank_file_path} " + \
-              f"--outdir stdout > {gff_file_path}"
-
-        with subprocess.Popen(
-                cmd,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                shell=True,
-                text=True
-        ) as p:
-            p.communicate()
-            if p.returncode != 0:
-                err = p.stderr.read().strip()
-                raise Exception(f"call to bp_genbank2gff3 failed: {cmd}\n {err}")
-            return tsv_output
-
     def gff_files():
         with open(ANNOTATION_FILE) as f:
             it = csv.reader(f, delimiter="\t")
@@ -660,6 +652,9 @@ def extract_accession_mappings_from_genebanks(
                             write_line(orphans, [str(line_count), "gene_id_raw != mrna_parent", line.strip()])
                             continue
                             #raise Exception(f"mrna_bundle.get('Parent') != gene_id_raw, line: {line_count}")
+
+                        if transcript_id is None:
+                            transcript_id = prot_bundle.get("locus_tag")
 
                         if transcript_id is None:
                             raise Exception(f"transcript_id is None, gff_file={gff_file} line={line} bundle: {json.dumps(gene_bundle)} \n")
@@ -1536,5 +1531,10 @@ if __name__ == "__main__":
             test=insert_genes_and_transcripts_celegans_ensembl_test_args
         )
 
+    def t4():
+        extract_accession_mappings_from_genebanks.func(
+            *test_extract_accession_mappings_from_genebanks_args_ovis_aries2["args"],
+            test=test_extract_accession_mappings_from_genebanks_args_ovis_aries2
+        )
 
-    t3()
+    t4()
