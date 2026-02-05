@@ -3,6 +3,7 @@ import os
 from itertools import groupby
 import logging
 import pickle
+from pathlib import Path
 
 from starlette.responses import Response, PlainTextResponse, JSONResponse, FileResponse, HTMLResponse
 from fastapi import APIRouter
@@ -134,9 +135,7 @@ def init_routes(prefix, app):
 
     app.mount("/api/2.0/files", StaticFiles(directory=f"/{pipelines_base_dir}", html=True), name="files")
 
-    static_root = os.path.join(
-        os.path.dirname(os.path.dirname(__file__)), "site", "_site"
-    )
+    static_root = Path(__file__).parent.parent.parent.parent.joinpath("site")
 
     try:
 
