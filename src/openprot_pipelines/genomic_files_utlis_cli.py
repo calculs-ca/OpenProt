@@ -87,6 +87,9 @@ class Cli:
         def strand(parser):
             parser.add_argument("--strand", type=int, required=True)
 
+        def fasta(parser):
+            parser.add_argument("--fasta", type=Path)
+
         def segments(parser):
             parser.add_argument("--segments", type=str, required=True)
 
@@ -153,6 +156,7 @@ class Cli:
             species_sn,
             contig_accession,
             strand,
+            fasta,
             segments
         )
 
@@ -458,6 +462,8 @@ class Cli:
         strand = self.parsed_args.strand
         segments = json.loads(self.parsed_args.segments)
 
+        fasta = self.parsed_args.fasta
+
         # validate:
 
         if strand not in (1 , -1):
@@ -465,8 +471,13 @@ class Cli:
 
         species.resolved_assembly_path.mkdir(parents=True, exist_ok=True)
 
-        complete_gennome_file_name = species.resolved_assembly_path.joinpath("complete-genome.fa").__str__()
-        faidx_for_assembly = Fasta(complete_gennome_file_name, key_function=self._faidx_match_record, rebuild=False)
+        if fasta is not None:
+            fasta_file = fasta.__str__()
+        else:
+            fasta_file = species.resolved_assembly_path.joinpath("complete-genome.fa").__str__()
+
+        faidx_for_assembly = Fasta(fasta_file, key_function=self._faidx_match_record, rebuild=False)
+
         record = faidx_for_assembly[contig_accession]
 
         apply_bioperl_fix = True
@@ -573,6 +584,15 @@ class Cli:
             '-ca=1'
         ]).invoke()
 
+    def test5(self):
+        Cli([
+            'faidx-coordinates-to-seq',
+            '--species-sn=pt',
+            '--segments=[[40617402,40618094]]',
+            '--strand=-1',
+            '--fasta=/home/maxl/dev/OpenProt/env-laptop-dev/genomes/pan_troglodyte/Pan_tro_3.0/Pan_troglodytes.Pan_tro_3.0.dna.chromosome.1.fa',
+            '-ca=1'
+        ]).invoke()
 
 def run(args):
     Cli(args).invoke()
