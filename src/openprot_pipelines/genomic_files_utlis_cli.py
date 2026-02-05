@@ -598,5 +598,5 @@ def run(args):
     Cli(args).invoke()
 
 if __name__ == '__main__':
-    run(['test4'])
-    #run(sys.argv[1:])
+    #run(['test4'])
+    run(sys.argv[1:])
