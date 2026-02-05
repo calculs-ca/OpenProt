@@ -84,6 +84,12 @@ class Cli:
                 "--species-sn", "-sn", type=str, help="two letter code for species, ex: hs, sc, rn, mm"
             )
 
+        def strand(parser):
+            parser.add_argument("--strand", type=int, required=True)
+
+        def segments(parser):
+            parser.add_argument("--segments", type=str, required=True)
+
         def diff_only(parser):
             parser.add_argument(
                 "--diff-only", action="store_true"
@@ -92,6 +98,13 @@ class Cli:
         def chromo_accession_prefix(parser):
             parser.add_argument(
                 "--chromo-accession-prefix", default="NC_"
+            )
+
+        def contig_accession(parser):
+            parser.add_argument(
+                "--contig-accession", "-ca",
+                required=True,
+                type=str, help="contig accession, chromosome symbol (or MT if mitochondria)"
             )
 
         self.add_subparser(
@@ -134,6 +147,14 @@ class Cli:
             species_sn
         )
 
+        self.add_subparser(
+            'faidx-coordinates-to-seq',
+            genomic_repo_dir,
+            species_sn,
+            contig_accession,
+            strand,
+            segments
+        )
 
         for a in dir(self):
             if a.startswith("test"):
@@ -236,7 +257,6 @@ class Cli:
         input_file = self.parsed_args.file
         parent_dir = Path(input_file.name).parent
 
-
         self.logger.info("will split %s, write chromosome files into %s", input_file.name, parent_dir)
 
         def iterate_chromo_groups():
@@ -245,16 +265,27 @@ class Cli:
                     if line.startswith("#"):
                         continue
                     row = line.rstrip().split("\t")
+
+                    if len(row) < 3:
+                        continue
+
+                    if row[2] not in ("gene", "mRNA", "CDS"):
+                        continue
+
                     chr = row[0]
 
                     yield chr, line
 
-
+        c = 0
         for chr, lines in groupby(iterate_chromo_groups(), key=lambda t: t[0]):
-            with open(Path(parent_dir, f"{chr}.gff"), "w") as out_chr:
+            gff_file = Path(parent_dir, f"{chr}.gff")
+            with open(gff_file, "w") as out_chr:
                 for line in lines:
                     out_chr.write(line[1])
+            self.logger.info(f"wrote {gff_file.__str__()}")
+            c += 1
 
+        self.logger.info(f"{c} gff files created")
 
     def split_genbank_into_chromosomes(self):
         input_file = self.parsed_args.file
@@ -391,30 +422,75 @@ class Cli:
 
         self.build_faidx(str(cfa))
 
+    def _faidx_match_record(self, name):
+
+        if name.startswith("gi"):
+            # ici on s'attend a ce format :
+            # gi|330443543|ref|NC_001138.5|	270161	3518961	70	71
+
+            parts = name.split("|")
+            i = parts.index("gi")
+            assert i != -1
+            k = parts[3]
+            return k
+
+        # ici on s'attend a ce format :
+        # 10	133797422	58	60	61
+
+        parts = name.split(" ")
+        k = parts[0]
+        return k
+
     def build_faidx(self, fasta_file):
 
         from pyfaidx import Fasta
 
-        def match_record(name):
+        return Fasta(fasta_file, key_function=self._faidx_match_record)
 
-            if name.startswith("gi"):
-                # ici on s'attend a ce format :
-                # gi|330443543|ref|NC_001138.5|	270161	3518961	70	71
+    def faidx_coordinates_to_seq(self):
 
-                parts = name.split("|")
-                i = parts.index("gi")
-                assert i != -1
-                k = parts[3]
-                return k
+        from pyfaidx import Fasta
 
-            # ici on s'attend a ce format :
-            # 10	133797422	58	60	61
+        sn = self.parsed_args.species_sn.lower()
 
-            parts = name.split(" ")
-            k = parts[0]
-            return k
+        species = self.resolved_species(sn)
+        contig_accession = self.parsed_args.contig_accession
+        strand = self.parsed_args.strand
+        segments = json.loads(self.parsed_args.segments)
 
-        return Fasta(fasta_file, key_function=match_record)
+        # validate:
+
+        if strand not in (1 , -1):
+            raise Exception(f"strand must be 1 or -1, got {strand}")
+
+        species.resolved_assembly_path.mkdir(parents=True, exist_ok=True)
+
+        complete_gennome_file_name = species.resolved_assembly_path.joinpath("complete-genome.fa").__str__()
+        faidx_for_assembly = Fasta(complete_gennome_file_name, key_function=self._faidx_match_record, rebuild=False)
+        record = faidx_for_assembly[contig_accession]
+
+        apply_bioperl_fix = True
+
+        def extract():
+            for start, end in segments:
+
+                if start is None or end is None:
+                    raise Exception("altorf_dna_seqence given a segment with null coordinate")
+
+                # HACK POUR COMPATIBILITE AVEC BIOPERL:
+                if apply_bioperl_fix:
+                    end = end + 1
+
+                s = record[start:end]
+                if strand == -1:
+                    yield s.reverse.complement.seq
+                else:
+                    yield s.seq
+
+        res = "".join(extract())
+
+        print(f"Seq: '{res}'")
+
 
 
     def create_genomic_repo_dir_structure(self):
@@ -488,9 +564,19 @@ class Cli:
         ]).invoke()
 
 
+    def test4(self):
+        Cli([
+            'faidx-coordinates-to-seq',
+            '--species-sn=oa',
+            '--segments=[[280295552,280295714],[280317242,280317393],[280317703,280317825],[280319740,280319833],[280323378,280323493]]',
+            '--strand=1',
+            '-ca=1'
+        ]).invoke()
+
+
 def run(args):
     Cli(args).invoke()
 
 if __name__ == '__main__':
-    #run(['test3'])
-    run(sys.argv[1:])
+    run(['test4'])
+    #run(sys.argv[1:])
