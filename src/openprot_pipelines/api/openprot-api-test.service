@@ -11,7 +11,7 @@ Group=openprot
 WorkingDirectory=/home/openprot
 EnvironmentFile=/openprot-test/python-lib/openprot_pipeline/api/openprot-api-test.service.env
 
-ExecStart=/openprot-venv-test/bin/uvicorn openprot_pipeline.api:app --port=8001 --host=0.0.0.0 --log-config=/openprot-test/python-lib/openprot_pipeline/api/log-conf-test.json
+ExecStart=/openprot-venv-test/bin/uvicorn openprot_pipelines.api:app --port=8001 --host=0.0.0.0 --log-config=/openprot-test/src/openprot_pipelines/api/log-conf-test.json
 
 [Install]
 WantedBy=multi-user.target
