@@ -15,6 +15,10 @@ def find_by_name_or_locus_tag(name, feature):
     return get_qualifier_with_priority_from_feature(feature, name, "locus_tag")
 
 
+class GenbankParseFailException(Exception):
+    pass
+
+
 class Gene:
     def __init__(self, gene_feature, gene_id, chromo_offset=0):
         self.gene_feature = gene_feature
@@ -68,7 +72,7 @@ def parse_all_genes_refseq(species_readable_name, genebank_file, feature_set=Non
                 k = gene_key_func(q)
                 g = genes_by_id.get(k)
                 if g is None:
-                    raise Exception(f"gene not found: {k}, {q}")
+                    raise GenbankParseFailException()
                 return g
 
             if q.type == "gene":
@@ -113,7 +117,10 @@ def parse_all_genes_refseq(species_readable_name, genebank_file, feature_set=Non
             elif q.type == "ncRNA":
                 get_gene().nc_rnas.append(q)
             elif q.type == "tRNA":
-                get_gene().t_rnas.append(q)
+                try:
+                    get_gene().t_rnas.append(q)
+                except Exception as ex:
+                    exception_feature_func(q)
             elif q.type == "rRNA":
                 get_gene().r_rnas.append(q)
             elif q.type == "tmRNA":
