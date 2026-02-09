@@ -75,58 +75,59 @@ def parse_all_genes_refseq(species_readable_name, genebank_file, feature_set=Non
                     raise GenbankParseFailException()
                 return g
 
-            if q.type == "gene":
-                k = gene_key_func(q)
-                g = genes_by_id.get(k)
-                if g is not None:
-                    dup_genes.append(g)
-                gene_id = find_by_name_or_locus_tag("gene", q)
-                gene = Gene(q, gene_id)
-                genes_by_id[k] = gene
-            elif q.type == "mRNA":
-                get_gene().mrnas.append(q)
-            elif q.type == "misc_RNA":
-                get_gene().misc_rnas.append(q)
-            elif q.type == "CDS":
+            try:
 
-                if species_readable_name not in ["celegans"]:
-                    protein_id = find_by_name_or_locus_tag("protein_id", q)
-                    if protein_id is not None:
-                        get_gene().cdss.append(q)
-                else:
-                    protein_id = get_qualifier_with_priority_from_feature(q, "protein_id")
-                    if protein_id is not None:
-                        get_gene().cdss.append(q)
+                if q.type == "gene":
+                    k = gene_key_func(q)
+                    g = genes_by_id.get(k)
+                    if g is not None:
+                        dup_genes.append(g)
+                    gene_id = find_by_name_or_locus_tag("gene", q)
+                    gene = Gene(q, gene_id)
+                    genes_by_id[k] = gene
+                elif q.type == "mRNA":
+                    get_gene().mrnas.append(q)
+                elif q.type == "misc_RNA":
+                    get_gene().misc_rnas.append(q)
+                elif q.type == "CDS":
+
+                    if species_readable_name not in ["celegans"]:
+                        protein_id = find_by_name_or_locus_tag("protein_id", q)
+                        if protein_id is not None:
+                            get_gene().cdss.append(q)
                     else:
-                        pseudogene = q.qualifiers.get("pseudogene")
-                        if pseudogene is not None and len(pseudogene) > 0:
-                            get_gene().misc_rnas.append(q)
+                        protein_id = get_qualifier_with_priority_from_feature(q, "protein_id")
+                        if protein_id is not None:
+                            get_gene().cdss.append(q)
                         else:
-                            protein_id = get_qualifier_with_priority_from_feature(q, "locus_tag")
-                            if protein_id is not None:
-                                get_gene().cdss.append(q)
+                            pseudogene = q.qualifiers.get("pseudogene")
+                            if pseudogene is not None and len(pseudogene) > 0:
+                                get_gene().misc_rnas.append(q)
                             else:
-                                raise Exception(f"new case {q}\nin genebank file: {genebank_file}")
+                                protein_id = get_qualifier_with_priority_from_feature(q, "locus_tag")
+                                if protein_id is not None:
+                                    get_gene().cdss.append(q)
+                                else:
+                                    raise Exception(f"new case {q}\nin genebank file: {genebank_file}")
 
 
-            elif q.type == "misc_feature":
-                if "pseudo" in q.qualifiers:
-                    get_gene().misc_features.append(q)
-                else:
-                    exception_feature_func(q)
-            elif q.type == "ncRNA":
-                get_gene().nc_rnas.append(q)
-            elif q.type == "tRNA":
-                try:
+                elif q.type == "misc_feature":
+                    if "pseudo" in q.qualifiers:
+                        get_gene().misc_features.append(q)
+                    else:
+                        exception_feature_func(q)
+                elif q.type == "ncRNA":
+                    get_gene().nc_rnas.append(q)
+                elif q.type == "tRNA":
                     get_gene().t_rnas.append(q)
-                except Exception as ex:
-                    exception_feature_func(q)
-            elif q.type == "rRNA":
-                get_gene().r_rnas.append(q)
-            elif q.type == "tmRNA":
-                get_gene().tm_rnas.append(q)
-            else:
-                raise Exception(f"unknown feature type {q.type}")
+                elif q.type == "rRNA":
+                    get_gene().r_rnas.append(q)
+                elif q.type == "tmRNA":
+                    get_gene().tm_rnas.append(q)
+                else:
+                    raise Exception(f"unknown feature type {q.type}")
+            except Exception as ex:
+                exception_feature_func(q)
 
         return genes_by_id
 
