@@ -68,7 +68,7 @@ def parse_all_genes_refseq(species_readable_name, genebank_file, feature_set=Non
                 k = gene_key_func(q)
                 g = genes_by_id.get(k)
                 if g is None:
-                    raise Exception(f"gene not found: {k}")
+                    raise Exception(f"gene not found: {k}, {q}")
                 return g
 
             if q.type == "gene":
