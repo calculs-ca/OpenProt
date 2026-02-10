@@ -1024,7 +1024,7 @@ def digest_alt_vs_ref_blasts(__pipeline_instance_dir, SPECIES_ID, SPECIES_SN, re
                 while batch := list(islice(iterator, 4000)):
                     yield batch
 
-            with connection.cursor() as cursor:
+            with connection.connection.cursor() as cursor:
                 for b in iterate_update_args_batches():
                     cursor.executemany(q_update_tt, b)
 
