@@ -536,163 +536,163 @@ def extract_accession_mappings_from_genebanks(
                         ]
                         write_row(line)
 
-    print("will extract accession mappings from genebank files")
+        print("will extract accession mappings from genebank files")
 
-    def gff_files():
-        with open(ANNOTATION_FILE) as f:
-            it = csv.reader(f, delimiter="\t")
-            next(it)
-            for row in it:
-                reference_sequence_name = row[0]
-                genbank_file = row[2]
-                genbank_file_path = os.path.join(
-                    ANNOTATION_DIR,
-                    genbank_file,
-                )
-                # run_bp_genbank2gff3(genbank_file_path)
-                yield genbank_file_path, reference_sequence_name
+        def gff_files():
+            with open(ANNOTATION_FILE) as f:
+                it = csv.reader(f, delimiter="\t")
+                next(it)
+                for row in it:
+                    reference_sequence_name = row[0]
+                    genbank_file = row[2]
+                    genbank_file_path = os.path.join(
+                        ANNOTATION_DIR,
+                        genbank_file,
+                    )
+                    # run_bp_genbank2gff3(genbank_file_path)
+                    yield genbank_file_path, reference_sequence_name
 
-    def gff3_it():
-        for genbank_file_path, reference_sequence_name in gff_files():
+        def gff3_it():
+            for genbank_file_path, reference_sequence_name in gff_files():
 
-            if single_genbank_file_for_test is not None and not genbank_file_path.endswith(
-                    single_genbank_file_for_test):
-                continue
+                if single_genbank_file_for_test is not None and not genbank_file_path.endswith(
+                        single_genbank_file_for_test):
+                    continue
 
-            acc2seq_map = {}
+                acc2seq_map = {}
 
-            with open(prot_seq_index_for_genbank_file(genbank_file_path)) as _f:
-                for row in csv.reader(_f, delimiter="\t"):
-                    acc, seg, seq = row
-                    acc2seq_map[acc] = [seg, seq]
+                with open(prot_seq_index_for_genbank_file(genbank_file_path)) as _f:
+                    for row in csv.reader(_f, delimiter="\t"):
+                        acc, seg, seq = row
+                        acc2seq_map[acc] = [seg, seq]
 
-            gff_file = f"{genbank_file_path[0:-3]}.gff"
+                gff_file = f"{genbank_file_path[0:-3]}.gff"
 
-            print(f"will parse {gff_file}")
+                print(f"will parse {gff_file}")
 
-            with open(gff_file) as f_gff_file:
-                objects_to_preserve = {"gene", "mRNA", "CDS"}
-                line_count = 0
+                with open(gff_file) as f_gff_file:
+                    objects_to_preserve = {"gene", "mRNA", "CDS"}
+                    line_count = 0
 
-                for line in f_gff_file.readlines():
-                    line_count += 1
-                    if line.startswith("#"):
-                        continue
-                    gff3_row = line.rstrip().split("\t")
-                    if len(gff3_row) < 2:
-                        continue
-                    row_type = gff3_row[2]
-                    if row_type not in objects_to_preserve:
-                        continue
+                    for line in f_gff_file.readlines():
+                        line_count += 1
+                        if line.startswith("#"):
+                            continue
+                        gff3_row = line.rstrip().split("\t")
+                        if len(gff3_row) < 2:
+                            continue
+                        row_type = gff3_row[2]
+                        if row_type not in objects_to_preserve:
+                            continue
 
-                    bundle = dict([
-                        tuple(b.split("=")) for b in gff3_row[8].split(";")
-                    ])
+                        bundle = dict([
+                            tuple(b.split("=")) for b in gff3_row[8].split(";")
+                        ])
 
-                    strand = gff3_row[6]
+                        strand = gff3_row[6]
 
-                    yield line_count, row_type, bundle, line, gff_file, acc2seq_map, reference_sequence_name, strand
+                        yield line_count, row_type, bundle, line, gff_file, acc2seq_map, reference_sequence_name, strand
 
-    def gff3_bundle_it():
-        last_gene_bundle = None
-        mrna_bundles_of_gene = None
-        for line_count, row_type, bundle, line, gff_file, acc2seq_map, reference_sequence_name, strand in gff3_it():
-            if row_type == "gene":
-                last_gene_bundle = bundle
-                mrna_bundles_of_gene = {}
-            elif row_type == "mRNA":
-                mrna_bundles_of_gene[bundle["ID"]] = bundle
-            elif row_type == "CDS":
-                yield line_count, last_gene_bundle, mrna_bundles_of_gene, \
-                    bundle, row_type, line, gff_file, acc2seq_map, reference_sequence_name, strand
+        def gff3_bundle_it():
+            last_gene_bundle = None
+            mrna_bundles_of_gene = None
+            for line_count, row_type, bundle, line, gff_file, acc2seq_map, reference_sequence_name, strand in gff3_it():
+                if row_type == "gene":
+                    last_gene_bundle = bundle
+                    mrna_bundles_of_gene = {}
+                elif row_type == "mRNA":
+                    mrna_bundles_of_gene[bundle["ID"]] = bundle
+                elif row_type == "CDS":
+                    yield line_count, last_gene_bundle, mrna_bundles_of_gene, \
+                        bundle, row_type, line, gff_file, acc2seq_map, reference_sequence_name, strand
 
-    def write_line(outf, cells):
-        outf.write("\t".join(cells))
-        outf.write("\n")
+        def write_line(outf, cells):
+            outf.write("\t".join(cells))
+            outf.write("\n")
 
-    with open(gene2acc_file, "w") as out:
+        with open(gene2acc_file, "w") as out:
 
-        line_count_in_gene2acc_file = [0]
+            line_count_in_gene2acc_file = [0]
 
-        def write_line_in_gene2acc_file(row_2_write):
-            write_line(out, row_2_write)
-            line_count_in_gene2acc_file[0] += 1
+            def write_line_in_gene2acc_file(row_2_write):
+                write_line(out, row_2_write)
+                line_count_in_gene2acc_file[0] += 1
 
-        with open(orphans_file, "w") as orphans:
-            last_triplet = None
-            for line_count, gene_bundle, mrna_bundles_of_gene, prot_bundle, \
-                    row_type, line, gff_file, acc2seq_map, reference_sequence_name, strand in gff3_bundle_it():
-                try:
-                    prot_bundle_parent = prot_bundle.get("Parent")
+            with open(orphans_file, "w") as orphans:
+                last_triplet = None
+                for line_count, gene_bundle, mrna_bundles_of_gene, prot_bundle, \
+                        row_type, line, gff_file, acc2seq_map, reference_sequence_name, strand in gff3_bundle_it():
+                    try:
+                        prot_bundle_parent = prot_bundle.get("Parent")
 
-                    if prot_bundle_parent is None:
-                        write_line(orphans, [str(line_count), "no-parent", line.strip()])
-                        continue
+                        if prot_bundle_parent is None:
+                            write_line(orphans, [str(line_count), "no-parent", line.strip()])
+                            continue
 
-                    mrna_bundle = mrna_bundles_of_gene.get(prot_bundle_parent)
+                        mrna_bundle = mrna_bundles_of_gene.get(prot_bundle_parent)
 
-                    if mrna_bundle is None:
+                        if mrna_bundle is None:
+                            if reference_sequence_name != "MT":
+                                write_line(orphans, [str(line_count), "no-mrna", line.strip()])
+                                continue
+
+                        protein_id = prot_bundle.get("protein_id")
+
+                        if protein_id is None:
+                            _exceptions_file.write(f"protein_id == None, line{line_count} \n")
+                            continue
+
+                        gene_id_raw = gene_bundle.get("ID")
+                        gene_id = gene_id_raw[5:]
+
                         if reference_sequence_name != "MT":
-                            write_line(orphans, [str(line_count), "no-mrna", line.strip()])
-                            continue
+                            transcript_id = mrna_bundle.get("transcript_id")
+                            mrna_parent = mrna_bundle.get("Parent")
+                            if gene_id_raw != mrna_parent:
+                                write_line(orphans, [str(line_count), "gene_id_raw != mrna_parent", line.strip()])
+                                continue
+                                #raise Exception(f"mrna_bundle.get('Parent') != gene_id_raw, line: {line_count}")
 
-                    protein_id = prot_bundle.get("protein_id")
+                            if transcript_id is None:
+                                transcript_id = prot_bundle.get("locus_tag")
 
-                    if protein_id is None:
-                        _exceptions_file.write(f"protein_id == None, line{line_count} \n")
-                        continue
-
-                    gene_id_raw = gene_bundle.get("ID")
-                    gene_id = gene_id_raw[5:]
-
-                    if reference_sequence_name != "MT":
-                        transcript_id = mrna_bundle.get("transcript_id")
-                        mrna_parent = mrna_bundle.get("Parent")
-                        if gene_id_raw != mrna_parent:
-                            write_line(orphans, [str(line_count), "gene_id_raw != mrna_parent", line.strip()])
-                            continue
-                            #raise Exception(f"mrna_bundle.get('Parent') != gene_id_raw, line: {line_count}")
-
-                        if transcript_id is None:
+                            if transcript_id is None:
+                                raise Exception(f"transcript_id is None, gff_file={gff_file} line={line} bundle: {json.dumps(gene_bundle)} \n")
+                        else:
                             transcript_id = prot_bundle.get("locus_tag")
+                            if transcript_id is None:
+                                transcript_id = gene_id
 
-                        if transcript_id is None:
-                            raise Exception(f"transcript_id is None, gff_file={gff_file} line={line} bundle: {json.dumps(gene_bundle)} \n")
-                    else:
-                        transcript_id = prot_bundle.get("locus_tag")
-                        if transcript_id is None:
-                            transcript_id = gene_id
+                        prot_seg_seq = acc2seq_map.get(protein_id)
 
-                    prot_seg_seq = acc2seq_map.get(protein_id)
+                        if prot_seg_seq is None:
+                            raise Exception(f"prot {protein_id} not found in gff file")
 
-                    if prot_seg_seq is None:
-                        raise Exception(f"prot {protein_id} not found in gff file")
+                        segments, prot_seq = prot_seg_seq
 
-                    segments, prot_seq = prot_seg_seq
+                        row_2_write = [
+                            reference_sequence_name,
+                            protein_id,
+                            transcript_id,
+                            gene_id,
+                            strand,
+                            segments,
+                            prot_seq
+                        ]
 
-                    row_2_write = [
-                        reference_sequence_name,
-                        protein_id,
-                        transcript_id,
-                        gene_id,
-                        strand,
-                        segments,
-                        prot_seq
-                    ]
+                        if last_triplet == row_2_write:
+                            continue
 
-                    if last_triplet == row_2_write:
-                        continue
+                        write_line_in_gene2acc_file(row_2_write)
 
-                    write_line_in_gene2acc_file(row_2_write)
+                        last_triplet = row_2_write
+                    except Exception as ex:
+                        raise Exception(f"parsing of {gff_file} failed at line {line_count}\n{ex}")
 
-                    last_triplet = row_2_write
-                except Exception as ex:
-                    raise Exception(f"parsing of {gff_file} failed at line {line_count}\n{ex}")
+            if line_count_in_gene2acc_file[0] == 0:
+                raise Exception(f"wrote zero lines in {gene2acc_file}")
 
-        if line_count_in_gene2acc_file[0] == 0:
-            raise Exception(f"wrote zero lines in {gene2acc_file}")
-
-        print(f"{line_count_in_gene2acc_file[0]} lines were written to in {gene2acc_file}")
+            print(f"{line_count_in_gene2acc_file[0]} lines were written to in {gene2acc_file}")
 
 
 @DryPipe.python_call()
@@ -1537,4 +1537,15 @@ if __name__ == "__main__":
             test=test_extract_accession_mappings_from_genebanks_args_ovis_aries2
         )
 
-    t4()
+    #t4()
+
+    genebank_chromosome_iterator = annotation_tsv_rows_for_species_refseq("sheep")
+    for row, gene_and_transcript_parser in genebank_chromosome_iterator:
+
+        reference_sequence_name = row[0]
+        genebank_file = row[2]
+
+        l = list(gene_and_transcript_parser(genebank_file, reference_sequence_name))
+
+        print("..")
+
