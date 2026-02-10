@@ -145,7 +145,7 @@ def parse_genes_and_transcript_refseq(
                         if accession == "rps12":
                             continue
                         else:
-                            raise Exception(f"strand is None in gene: {accession}, {genebank_file}")
+                            raise Exception(f"strand is None in gene: {accession}, {genebank_file}, {cds.location}")
 
                     yield {
                         "ac": accession,
