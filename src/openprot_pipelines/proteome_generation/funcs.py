@@ -959,9 +959,9 @@ def digest_alt_vs_ref_blasts(__pipeline_instance_dir, SPECIES_ID, SPECIES_SN, re
             q_update_tt = f"""
                 UPDATE transcript_translation
                 SET
-                    blast_info_{annotation_source} = :blast_info
+                    blast_info_{annotation_source} = %(blast_info)s
                 WHERE
-                    protein_seq_id = :protein_seq_id
+                    protein_seq_id = %(protein_seq_id)s
                     and annotation_id in ({refseq_annotation_id}, {ensembl_annotation_id})
                     and type = 'cryptic'                
             """
@@ -1024,8 +1024,9 @@ def digest_alt_vs_ref_blasts(__pipeline_instance_dir, SPECIES_ID, SPECIES_SN, re
                 while batch := list(islice(iterator, 4000)):
                     yield batch
 
-            for b in iterate_update_args_batches():
-                connection.execute(q_update_tt, b)
+            with connection.cursor() as cursor:
+                for b in iterate_update_args_batches():
+                    cursor.executemany(q_update_tt, b)
 
         digest_blast("ensembl")
         digest_blast("refseq")
