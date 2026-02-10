@@ -5,13 +5,28 @@ from altorf.parsers.genes_from_genbank import get_qualifier_with_priority_from_f
     parse_all_genes_refseq, parse_all_genes_ensembl
 
 
+def test_4_debug(start, end):
+
+    # 280295552, 280295714
+    if start == 280295552 and end == 280295714:
+        print(f"!!!")
+
+    if (start, end) == (280295552, 280295714):
+        print("...")
+
 def location_to_segments(location, chromo_offset=0):
     if isinstance(location, FeatureLocation):
-        yield [int(location.start) + chromo_offset, int(location.end) - 1 + chromo_offset]
+        s = int(location.start) + chromo_offset
+        e = int(location.end) - 1 + chromo_offset
+        test_4_debug(s, e)
+        yield [s, e]
     elif isinstance(location, CompoundLocation):
         for p in location.parts:
             assert isinstance(p, FeatureLocation)
-            yield [int(p.start) + chromo_offset, int(p.end) - 1 + chromo_offset]
+            s = int(p.start) + chromo_offset
+            e = int(p.end) - 1 + chromo_offset
+            test_4_debug(s, e)
+            yield [s, e]
 
 
 def _find_by_name_or_locus(name, feature):
@@ -130,7 +145,7 @@ def parse_genes_and_transcript_refseq(
                         if accession == "rps12":
                             continue
                         else:
-                            raise Exception(f"strand is None in gene: {accession}")
+                            raise Exception(f"strand is None in gene: {accession}, {genebank_file}")
 
                     yield {
                         "ac": accession,
