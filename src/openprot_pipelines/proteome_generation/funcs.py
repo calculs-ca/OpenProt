@@ -11,7 +11,7 @@ from pathlib import Path
 import psycopg2
 from psycopg2 import extras as psycopg2_extras
 
-from altorf import AltorfDbSession
+from altorf import AltorfDbSession, AltorfDbConnection
 from openprot_pipelines.bed_utils import start_end_from_segments_zero_based, block_sizes, block_starts
 from altorf.formaters.gene_trees_as_gtf import generate_gtf
 from dry_pipe import DryPipe
@@ -936,10 +936,10 @@ def digest_alt_vs_ref_blasts(__pipeline_instance_dir, SPECIES_ID, SPECIES_SN, re
         "uniprot": 0
     }
 
-    with AltorfDbSession() as session:
+    with AltorfDbConnection() as connection:
 
         def unflip():
-            revert_flip_call = session.execute(f"""
+            revert_flip_call = connection.execute(f"""
                 UPDATE transcript_translation set
                      accession = initial_accession,
                      type = initial_type,
@@ -1025,13 +1025,13 @@ def digest_alt_vs_ref_blasts(__pipeline_instance_dir, SPECIES_ID, SPECIES_SN, re
                     yield batch
 
             for b in iterate_update_args_batches():
-                session.execute(q_update_tt, b)
+                connection.execute(q_update_tt, b)
 
         digest_blast("ensembl")
         digest_blast("refseq")
         digest_blast("uniprot")
 
-        session.commit()
+        connection.commit()
 
         with open(report, "w") as _report:
             _report.write(json.dumps(stats, indent=2))
