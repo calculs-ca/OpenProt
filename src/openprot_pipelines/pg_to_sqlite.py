@@ -2,7 +2,7 @@ import json
 import os
 import sqlite3
 from sqlalchemy.sql import text
-from altorf import AltorfDbSession
+from openprot_pipelines.pg_utils import AltorfDbSession
 from openprot_pipelines.proteome_generation.funcs import fetch_species_id_and_active_annotation_ids, latest_uniprot_release_id
 from openprot_pipelines.proteome_generation.pg_schema import transcript_column_types, \
     transcript_translation_column_types, gene_column_types, protein_seq_types, create_uniprot_accession_mapping

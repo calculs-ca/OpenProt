@@ -10,9 +10,9 @@ from openprot_pipelines.utils import env_var
 
 To run on a laptop, with TEST db: 
 
-autossh -N -L 7772:altprotdb02:5435 maxl@206.167.180.102
+ssh -J maxl@206.167.180.102 -L 7771:altprotdb02:5435 maxl@altprotdb02
 
-export SQLALCHEMY_DATABASE_URI=postgresql://saltorf:saltorf@127.0.0.1:7772/annotations
+export SQLALCHEMY_DATABASE_URI=postgresql://saltorf:saltorf@127.0.0.1:7771/annotations
 export GENOMES_FOLDER=/home/maxou/dev/site-altorf/test_proteome_pid/genomes
 
 

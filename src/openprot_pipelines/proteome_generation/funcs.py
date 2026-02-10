@@ -11,7 +11,7 @@ from pathlib import Path
 import psycopg2
 from psycopg2 import extras as psycopg2_extras
 
-from altorf import AltorfDbSession, AltorfDbConnection
+from openprot_pipelines.pg_utils import AltorfDbSession, AltorfDbConnection
 from openprot_pipelines.bed_utils import start_end_from_segments_zero_based, block_sizes, block_starts
 from altorf.formaters.gene_trees_as_gtf import generate_gtf
 from dry_pipe import DryPipe
@@ -1024,7 +1024,7 @@ def digest_alt_vs_ref_blasts(__pipeline_instance_dir, SPECIES_ID, SPECIES_SN, re
                 while batch := list(islice(iterator, 4000)):
                     yield batch
 
-            with connection.connection.cursor() as cursor:
+            with connection.pg_cursor() as cursor:
                 for b in iterate_update_args_batches():
                     cursor.executemany(q_update_tt, b)
 

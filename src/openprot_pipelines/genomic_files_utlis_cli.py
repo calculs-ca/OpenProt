@@ -245,7 +245,7 @@ class Cli:
 
 
     def _find_gbff_for_sn(self, sn):
-        for s in self.iterate_resolved_species_tree():
+        for _, s in OpenProtEnv.resolved_species_tree().items():
             if s.specie_sn.lower() != sn.lower():
                 continue
             p = s.refseq.resolved_path
@@ -476,6 +476,9 @@ class Cli:
         else:
             fasta_file = species.resolved_assembly_path.joinpath("complete-genome.fa").__str__()
 
+        if not Path(fasta_file).exists():
+            raise Exception(f"fasta file {fasta_file} does not exists")
+
         faidx_for_assembly = Fasta(fasta_file, key_function=self._faidx_match_record, rebuild=False)
 
         record = faidx_for_assembly[contig_accession]
@@ -594,9 +597,26 @@ class Cli:
             '-ca=1'
         ]).invoke()
 
+    def test6(self):
+        Cli([
+            'faidx-coordinates-to-seq',
+            '--species-sn=pt',
+            '--segments=[[230807682,230807703]]',
+            '--strand=-1',
+            '--fasta=/home/maxl/dev/OpenProt/env-laptop-dev/genomes/pan_troglodyte/Pan_tro_3.0/Pan_troglodytes.Pan_tro_3.0.dna.chromosome.1.fa',
+            '-ca=1'
+        ]).invoke()
+
+    def test7(self):
+        Cli([
+            'split-genbank-into-chromosomes',
+            '--input-repo-dir=/home/maxl/dev/altorf/env-laptop-dev/genomes',
+            '--species-sn=pt'
+        ]).invoke()
+
 def run(args):
     Cli(args).invoke()
 
 if __name__ == '__main__':
-    #run(['test4'])
-    run(sys.argv[1:])
+    run(['test7'])
+    #run(sys.argv[1:])

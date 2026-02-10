@@ -9,11 +9,10 @@ import shutil
 import subprocess
 import sys
 from os.path import join as opj
-from altorf import AltorfDbSession
+from openprot_pipelines.pg_utils import AltorfDbSession
 from dry_pipe import DryPipe
-# from dry_pipe.script_lib import PortablePopen
 
-from openprot_pipelines.utils import env_var, get_session, SqliteHelper, TimeLogger
+from openprot_pipelines.utils import env_var, SqliteHelper, TimeLogger
 from openprot_pipelines.fasta_utils import split_into_fasta_sequence_lines
 from openprot_pipelines.riboseq import price_parser
 

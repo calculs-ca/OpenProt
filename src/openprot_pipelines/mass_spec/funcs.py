@@ -1,15 +1,12 @@
 import csv
 import glob
-import json
-import pathlib
 from os.path import join as opj
 import os
 import random
 import sqlite3
 from dry_pipe import DryPipe
 
-from altorf import AltorfDbSession
-from openprot_pipelines import OpenProtPipelineConf
+from openprot_pipelines.pg_utils import AltorfDbSession
 
 from openprot_pipelines.fasta_utils import read_fasta
 from openprot_pipelines.mass_spec.digest_ms_results \

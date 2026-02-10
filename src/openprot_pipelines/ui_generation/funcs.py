@@ -82,3 +82,10 @@ def gen_search_all_db(search_all_db):
             """)
 
             db.reopen()
+
+
+
+if __file__ == "__main__":
+
+
+    gen_search_db.func(g_t_tt_db, ms_results_db, rs_results_db, domains_db, search_db, all_prots_db, mc_db)

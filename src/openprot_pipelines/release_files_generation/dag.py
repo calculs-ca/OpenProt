@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from altorf import AltorfDbSession
+from openprot_pipelines.pg_utils import AltorfDbSession
 from sqlalchemy.sql import text
 from openprot_pipelines.proteome_generation.funcs import latest_uniprot_release_id, \
     fetch_species_id_and_active_annotation_ids

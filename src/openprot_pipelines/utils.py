@@ -1,6 +1,4 @@
 import base64
-import json
-from sqlalchemy.sql import text
 import os
 import re
 import shutil
@@ -18,9 +16,6 @@ from timeit import default_timer
 import logging
 
 logger = logging.getLogger(__file__)
-
-
-from altorf import open_db_session_and_connection
 
 
 
@@ -329,14 +324,6 @@ class BadTSVFormatException(Exception):
         super().__init__(msg)
         self.col_count = col_count
 
-
-def get_session():
-
-    session, connection, _ = open_db_session_and_connection()
-
-    connection.execute(text("select altorf_init()"))
-
-    return session
 
 
 def pack_func(line_separated_file, offset_file):

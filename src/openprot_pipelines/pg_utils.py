@@ -75,6 +75,9 @@ class AltorfDbConnection:
     def rollback(self):
         return self.connection.connection.rollback()
 
+    def pg_cursor(self):
+        return self.connection.connection.cursor()
+
 
 class AltorfDbSession:
 

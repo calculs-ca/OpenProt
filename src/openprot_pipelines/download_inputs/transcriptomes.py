@@ -6,6 +6,16 @@ from dry_pipe import DryPipe
 from openprot_pipelines import OpenProtEnv
 
 
+"""
+
+
+curl -o datasets 'https://ftp.ncbi.nlm.nih.gov/pub/datasets/command-line/v2/linux-amd64/datasets'
+
+./datasets download genome accession GCA_036323735
+
+
+"""
+
 
 def download_refseq_and_ensembl_inputs(dsl):
 

@@ -3,7 +3,7 @@ from threading import Thread
 import time
 import sys
 import traceback
-from altorf import AltorfDbConnection
+from openprot_pipelines.pg_utils import AltorfDbConnection
 import json
 from altorf.utils import argzez
 
