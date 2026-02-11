@@ -273,7 +273,7 @@ class Cli:
                     if len(row) < 3:
                         continue
 
-                    if row[2] not in ("gene", "mRNA", "CDS"):
+                    if row[2] not in ("gene", "mRNA", "CDS", "region", "sequence_feature"):
                         self.logger.debug("skip feature '%s'", row[2])
                         continue
 
