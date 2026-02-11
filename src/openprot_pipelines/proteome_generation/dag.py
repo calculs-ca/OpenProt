@@ -386,11 +386,11 @@ def gen_dag(dsl):
                             """
                             #!/usr/bin/env bash
                             
-                            chrom_size=$GENOMES_FOLDER/shared-genomes-folder/$assembly_path/complete-genome.chrom_size
+                            chrom_size=$GENOMES_FOLDER/$assembly_path/complete-genome.chrom_size
                             
-                            $CONTAINERS_DIR/bedToBigBed $t_bed $chrom_size $t_bb
+                            $GENOMES_FOLDER/bedToBigBed $t_bed $chrom_size $t_bb
                             
-                            $CONTAINERS_DIR/bedToBigBed $tt_bed $chrom_size $tt_bb                             
+                            $GENOMES_FOLDER/bedToBigBed $tt_bed $chrom_size $tt_bb                             
                             """
                         )()
 
