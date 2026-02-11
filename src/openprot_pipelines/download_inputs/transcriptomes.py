@@ -135,6 +135,10 @@ def download_refseq_and_ensembl_inputs(dsl):
             python3 $__pipeline_code_dir/src/openprot_pipelines/genomic_files_utlis_cli.py \\
                create-species-faidx \\
                --species-sn=$species_sn
+                                          
+            cd $resolved_assembly_path
+            
+            faidx complete-genome.fa -i chromsizes > complete-genome.chrom_size
                            
         """).calls(
             validate_checksums
