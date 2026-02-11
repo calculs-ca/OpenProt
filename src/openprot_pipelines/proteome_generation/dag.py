@@ -386,6 +386,8 @@ def gen_dag(dsl):
                             """
                             #!/usr/bin/env bash
                             
+                            set -ex
+                            
                             chrom_size=$GENOMES_FOLDER/$assembly_path/complete-genome.chrom_size
                             
                             $GENOMES_FOLDER/bedToBigBed $t_bed $chrom_size $t_bb
