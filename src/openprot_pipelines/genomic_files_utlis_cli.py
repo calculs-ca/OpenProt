@@ -274,6 +274,7 @@ class Cli:
                         continue
 
                     if row[2] not in ("gene", "mRNA", "CDS"):
+                        self.logger.debug("skip feature '%s'", row[2])
                         continue
 
                     chr = row[0]
