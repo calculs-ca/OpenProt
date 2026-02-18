@@ -265,7 +265,7 @@
         "SPECIE_TAXON": 7955,
         "UNIPROT_ID": "UP000000437",
         "ASSEMBLY_VERSION": "GRCz11",
-        "ASSEMBLY_ACCESSION": "GCA_000002035.4",
+        "ASSEMBLY_ACCESSION": "GCF_000002035.6",
         "ASSEMBLY_SOURCE": "ensembl",
         "ASSEMBLY_PATH": "zebrafish/GRCz11/",
         "TRANSLATION_TABLE": 0,
@@ -283,9 +283,9 @@
             "ANNOTATION_SOURCE": "RefSeq",
             "DIR_SUFFIX": "2025-05-12",
             "urls": {
-               "gbff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/001/215/GCF_000001215.4_Release_6_plus_ISO1_MT/GCF_000001215.4_Release_6_plus_ISO1_MT_genomic.gbff.gz",
-               "gff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/001/215/GCF_000001215.4_Release_6_plus_ISO1_MT/GCF_000001215.4_Release_6_plus_ISO1_MT_genomic.gff.gz",
-               "md5sums": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/001/215/GCF_000001215.4_Release_6_plus_ISO1_MT/md5checksums.txt"
+               "gbff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/002/035/GCF_000002035.6_GRCz11/GCF_000002035.6_GRCz11_genomic.gbff.gz",
+               "gff": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/002/035/GCF_000002035.6_GRCz11/GCF_000002035.6_GRCz11_genomic.gff.gz",
+               "md5sums": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/002/035/GCF_000002035.6_GRCz11/md5checksums.txt"
             }
         }
     },
