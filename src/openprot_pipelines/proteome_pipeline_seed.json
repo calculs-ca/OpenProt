@@ -328,14 +328,14 @@
         "SPECIE_READABLE_NAME": "cow",
         "SPECIE_TAXON": 9913,
         "UNIPROT_ID":"UP000009136",
-        "ASSEMBLY_VERSION": "ARS-UCD1.2",
-        "ASSEMBLY_ACCESSION": "GCA_002263795.2",
+        "ASSEMBLY_VERSION": "ARS-UCD2.0",
+        "ASSEMBLY_ACCESSION": "GCF_002263795.3",
         "ASSEMBLY_SOURCE": "ensembl",
-        "ASSEMBLY_PATH": "cow/ARS-UCD1.2/",
+        "ASSEMBLY_PATH": "cow/ARS-UCD2.0/",
         "TRANSLATION_TABLE": 0,
         "MITO_TRANSLATION_TABLE": 2,
         "ensembl":{
-            "ANNOTATION_NAME": "ARS-UCD1.2.106",
+            "ANNOTATION_NAME": "ARS-UCD2.0.115",
             "ANNOTATION_SOURCE": "Ensembl",
             "urls": {
               "dna": "https://ftp.ensembl.org/pub/release-115/fasta/bos_taurus/dna/",
@@ -343,7 +343,7 @@
             }
         },
         "refseq": {
-            "ANNOTATION_NAME": "ARS-UCD1.2",
+            "ANNOTATION_NAME": "ARS-UCD2.0",
             "ANNOTATION_SOURCE": "RefSeq",
             "DIR_SUFFIX": "2024-12-22",
             "urls": {
