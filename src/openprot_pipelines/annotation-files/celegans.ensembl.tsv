@@ -5,4 +5,4 @@ III	Caenorhabditis_elegans.WBcel235.dna.chromosome.III.fa	Caenorhabditis_elegans
 IV	Caenorhabditis_elegans.WBcel235.dna.chromosome.IV.fa	Caenorhabditis_elegans.WBcel235.115.chromosome.IV.dat
 V	Caenorhabditis_elegans.WBcel235.dna.chromosome.V.fa	Caenorhabditis_elegans.WBcel235.115.chromosome.V.dat
 X	Caenorhabditis_elegans.WBcel235.dna.chromosome.X.fa	Caenorhabditis_elegans.WBcel235.115.chromosome.X.dat
-MT	Caenorhabditis_elegans.WBcel235.dna.chromosome.MtDNA.fa	Caenorhabditis_elegans.WBcel235.115.chromosome.MtDNA.dat
+MtDNA	Caenorhabditis_elegans.WBcel235.dna.chromosome.MtDNA.fa	Caenorhabditis_elegans.WBcel235.115.chromosome.MtDNA.dat
