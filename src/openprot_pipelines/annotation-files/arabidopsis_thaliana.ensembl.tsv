@@ -4,5 +4,5 @@ name	chr_fasta_filename	chr_genbank_full_path
 3	Arabidopsis_thaliana.TAIR10.dna.chromosome.3.fa	Arabidopsis_thaliana.TAIR10.62.chromosome.3.dat
 4	Arabidopsis_thaliana.TAIR10.dna.chromosome.4.fa	Arabidopsis_thaliana.TAIR10.62.chromosome.4.dat
 5	Arabidopsis_thaliana.TAIR10.dna.chromosome.5.fa	Arabidopsis_thaliana.TAIR10.62.chromosome.5.dat
-PT	Arabidopsis_thaliana.TAIR10.dna.chromosome.Pt.fa	Arabidopsis_thaliana.TAIR10.62.chromosome.Pt.dat
-MT	Arabidopsis_thaliana.TAIR10.dna.chromosome.Mt.fa	Arabidopsis_thaliana.TAIR10.62.chromosome.Mt.dat
+Pt	Arabidopsis_thaliana.TAIR10.dna.chromosome.Pt.fa	Arabidopsis_thaliana.TAIR10.62.chromosome.Pt.dat
+Mt	Arabidopsis_thaliana.TAIR10.dna.chromosome.Mt.fa	Arabidopsis_thaliana.TAIR10.62.chromosome.Mt.dat
