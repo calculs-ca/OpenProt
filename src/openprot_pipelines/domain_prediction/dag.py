@@ -9,8 +9,6 @@ from openprot_pipelines.task_confs import create_main_slurm_task_conf, create_in
 
 def dag_gen(dsl):
 
-    pipeline_conf = OpenProtPipelineConf(dsl.pipeline_instance.pipeline_instance_dir)
-
     external_pipeline_instance_dir = os.environ["pg_pipeline_instance_dir"]
 
     merge_fastas = dsl.task(
