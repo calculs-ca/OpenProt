@@ -16,12 +16,10 @@ def dag_gen(dsl):
     merge_fastas = dsl.task(
         key="dp_merge-all-prots-and-split.all"
         #task_conf=main_task_conf
-    ).consumes(
-        all_prot_fastas=dsl.val(
-            f"{external_pipeline_instance_dir}/output/pg_gen-prot-fasta-for-species.*/proteome-*.fasta"
-        ),
-        protein_count_per_chunk=dsl.val(25000)
-    ).produces(
+    ).inputs(
+        all_prot_fastas=f"{external_pipeline_instance_dir}/output/pg_gen-prot-fasta-for-species.*/proteome-*.fasta",
+        protein_count_per_chunk=25000
+    ).outputs(
         all_species_proteome=dsl.file("all-species-proteome.fasta"),
         all_species_proteome_split_tsv=dsl.file("all-species-proteome-split.tsv")
     ).calls(
@@ -32,20 +30,20 @@ def dag_gen(dsl):
 
     for _ in dsl.wait_for_tasks(merge_fastas):
         block_number = 0
-        with open(merge_fastas.out.all_species_proteome_split_tsv) as split_tsv:
+        with open(merge_fastas.outputs.all_species_proteome_split_tsv) as split_tsv:
             for line in split_tsv.readlines():
                 block_number += 1
-                if not pipeline_conf.include_chunk(block_number, "dp"):
-                    continue
+                #if not pipeline_conf.include_chunk(block_number, "dp"):
+                #    continue
                 block_start, block_end = line.strip().split("\t")
                 interpro = dsl.task(
                     key=f"dp_interpro.all-{block_number}",
-                    task_conf=create_interpro_slurm_task_conf(hours=20, cpu=24, mem=31)
-                ).consumes(
-                    merge_fastas.out.all_species_proteome,
-                    block_start=dsl.val(int(block_start)),
-                    block_end=dsl.val(int(block_end))
-                ).produces(
+                    is_slurm_array_child=True
+                ).inputs(
+                    merge_fastas.outputs.all_species_proteome,
+                    block_start=int(block_start),
+                    block_end=int(block_end)
+                ).outputs(
                     interpro_out_json=dsl.file("interpro_out.json"),
                     indexable_interpro_out_json=dsl.file("indexable_interpro_out.json"),
                     protein_to_offsets_tsv=dsl.file("protein_to_offsets.tsv")
@@ -78,13 +76,21 @@ def dag_gen(dsl):
 
                 yield interpro
 
-        for match in dsl.wait_for_matching_tasks("dp_interpro.all-*"):
+        for match in dsl.query_all_or_nothing("dp_interpro.all-*", state="ready"):
+            yield dsl.task(
+                key="array-parent",
+                task_conf=create_interpro_slurm_task_conf(hours=20, cpu=24, mem=31)
+            ).slurm_array_parent(
+                children_tasks=match.tasks
+            )()
+
+        for match in dsl.query_all_or_nothing("dp_interpro.all-*"):
             yield dsl.task(
                 key="dp_digest.all",
                 task_conf=TaskConf()
-            ).consumes(
-                all_protein_to_offsets_tsv=dsl.val("dp_interpro.all-*/protein_to_offsets.tsv")
-            ).produces(
+            ).inputs(
+                all_protein_to_offsets_tsv="dp_interpro.all-*/protein_to_offsets.tsv"
+            ).outputs(
                 domains_db=dsl.file("domains.db")
             ).calls(
                 funcs.migrate_results_to_sqlite_db
