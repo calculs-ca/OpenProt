@@ -390,9 +390,9 @@ def gen_dag(dsl):
                             
                             chrom_size=$GENOMES_FOLDER/$assembly_path/complete-genome.chrom_size
                             
-                            $GENOMES_FOLDER/bedToBigBed $t_bed $chrom_size $t_bb
+                            $GENOMES_FOLDER/bedToBigBed -tab $t_bed $chrom_size $t_bb
                             
-                            $GENOMES_FOLDER/bedToBigBed $tt_bed $chrom_size $tt_bb                             
+                            $GENOMES_FOLDER/bedToBigBed -tab $tt_bed $chrom_size $tt_bb                             
                             """
                         )()
 
