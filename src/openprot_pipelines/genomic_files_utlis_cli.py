@@ -317,7 +317,13 @@ class Cli:
 
         newly_produced_nc_files = set()
 
-        chromo_accession_prefix = self.parsed_args.chromo_accession_prefix
+        chromo_accession_prefixes = self.parsed_args.chromo_accession_prefix.split(",")
+
+        def chromo_accession_prefix_match_func(rec):
+            for p in chromo_accession_prefixes:
+                if rec.id.startswith(p):
+                    return True
+            return False
 
         if not self.parsed_args.diff_only:
             self.logger.info("will split %s, write chromosome files into %s", input_file.name, parent_dir)
@@ -325,7 +331,7 @@ class Cli:
             written = 0
             for record in SeqIO.parse(input_file, "genbank"):
                 total += 1
-                if not record.id.startswith(chromo_accession_prefix):
+                if not chromo_accession_prefix_match_func(record):
                     self.logger.debug("will skip %s", record.id)
                     continue
 
