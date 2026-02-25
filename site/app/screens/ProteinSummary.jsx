@@ -241,7 +241,7 @@ export default ({}) => {
                         {decoratedlist('Type', typeFullName[displayProtDetails.type])} 
                         {decoratedlist('Gene', displayProtDetails.gene)}
                         {decoratedlist('Organism', specieFullName[species_sn])}
-                        {decoratedlist('Genomic Coordinates', displayProtDetails.coord)}
+                        {decoratedlist('Genomic Coordinates', ucscLink(displayProtDetails.coord))}
                         {decoratedlist('Amino Acids', displayProtDetails.sequence_length_weight, sequenceButton(displayProtDetails))}
                         {decoratedlist('External Sources', displayExtSources)}
                 </div>
