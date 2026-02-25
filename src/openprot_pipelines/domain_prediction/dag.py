@@ -52,7 +52,7 @@ def dag_gen(dsl):
                 #!/usr/bin/env bash                
                 set -ex
                 
-                interpro="$INTERPRO_HOME/interproscan.sh"                
+                interpro="interproscan.sh"                
                 fasta_chunk=$__scratch_dir/fasta_chunk
                 interpro_out=$__task_output_dir/interpro_out
                 echo "fasta_chunk: $fasta_chunk"
