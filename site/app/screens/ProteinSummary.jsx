@@ -44,7 +44,7 @@ export default ({}) => {
 
 
     const [displayProtDetails, setDisplayProtDetails] = useState({
-        coord: null,
+        coord: '',
         gene: null,
         accession:null,
         type:null,
