@@ -10,6 +10,7 @@ import IdrViewer from "../components/IdrViewer.jsx";
 import ProteinTranscriptsTile from "../components/ProteinTranscriptsTile.jsx";
 import PdbViewer from "../components/PdbViewer.jsx";
 import TrackViewer from "../components/TrackViewer.jsx";
+import TranscriptViewer from "../components/TranscriptViewer.jsx";
 import RelatedProteinsTile from "../components/RelatedProteinsTile.jsx";
 import {useFetchProtDetails, useExtSources, useEvidenceSummary} from "../hooks.js";
 import { decoratedlist } from "../utils.jsx";
@@ -147,14 +148,7 @@ export default ({}) => {
         switch (true) {
             case selectedPanelName.includes("Summary"):
                 return <>
-                    <RelatedProteinsTile species_sn={species_sn} protein_seq_id={protein.protein_seq_id} />
-                    <TrackViewer
-                        argsReady={isReady}
-                        chrom={trackViewerArgs.chrom}
-                        regionStart={trackViewerArgs.regionStart}
-                        regionEnd={trackViewerArgs.regionEnd + 10000}
-                        strand={trackViewerArgs.strand}
-                    />
+                    <TranscriptViewer species_sn={species_sn} protein_seq_id={protein.protein_seq_id} protDetails={protDetails}/>
                 </>
             case selectedPanelName.includes("Domains"):
                 return <DomainsTile protein_seq_id={protein.protein_seq_id}/>
@@ -225,7 +219,16 @@ export default ({}) => {
                 className={`font-medium text-blue-600 dark:text-blue-500 hover:underline cursor-pointer`}
                 onClick={() => setVisibleProtSeqInModal(displayProtDetails)}>aa sequence</a>
     
-        
+    const ucscLink = (coord) => {
+        const pos = coord.replace(":","%3A")
+
+        return <a
+        className={`font-medium text-blue-600 dark:text-blue-500 hover:underline cursor-pointer`}
+        href={`https://genome.ucsc.edu/cgi-bin/hgTracks?db=hg38&position=${pos}`}
+        target="_blank"
+        >{coord}</a>
+    }
+    
     return (
         <>
 
