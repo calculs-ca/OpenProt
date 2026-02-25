@@ -140,19 +140,19 @@ def create_main_slurm_task_conf(hours, cpu, mem):
 def create_interpro_slurm_task_conf(hours, cpu, mem):
     return TaskConf(
         executer_type="slurm",
-        slurm_account="def-xroucou_cpu",
+        slurm_account="maxl",
         container="openprot-do-it-all.sif",
         sbatch_options=[
             f"--time={hours}:00:00",
             f"--mem={mem}G --cpus-per-task={cpu}"
         ],
-        command_before_task="module add apptainer/1.1.5",
-        python_bin=f"/nfs3_ib/ip32-ib/openprot-pipelines-ssd/prod/miniconda3/envs/openprot-prod/bin/python3",
+        command_before_task="module add interproscan/5.73-104.0",
+        python_bin=f"/project/def-xroucou/openprot-v3/code/venv/bin/python",
         extra_env={
             #** apptainer_bind_var(OPENPROT_HOME_DIR),
-            "APPTAINER_BIND": "/nfs3_ib/ip32-ib/openprot-pipelines-ssd:/nfs3_ib/ip32-ib/openprot-pipelines-ssd",
-            "PYTHONPATH": "/nfs3_ib/ip32-ib/openprot-pipelines-ssd/prod/maxl-altorf/python-lib:/nfs3_ib/ip32-ib/openprot-pipelines-ssd/prod/maxl-altorf/DryPipe",
-            "INTERPRO_HOME": "/nfs3_ib/ip32-ib/openprot-pipelines-ssd/prod/containers-libs-and-tools/interproscan-5.69-101.0"
+            "APPTAINER_BIND": "/project/def-xroucou/openprot-v3"
+            #"PYTHONPATH": "/nfs3_ib/ip32-ib/openprot-pipelines-ssd/prod/maxl-altorf/python-lib:/nfs3_ib/ip32-ib/openprot-pipelines-ssd/prod/maxl-altorf/DryPipe"
+            #"INTERPRO_HOME": "/nfs3_ib/ip32-ib/openprot-pipelines-ssd/prod/containers-libs-and-tools/interproscan-5.69-101.0"
         }
     )
 

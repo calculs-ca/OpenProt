@@ -26,8 +26,11 @@ def dag_gen(dsl):
 
     yield merge_fastas
 
-    for _ in dsl.query_all_or_nothing(merge_fastas.key):
+    for match_0 in dsl.query_all_or_nothing(merge_fastas.key, state="ready"):
+        merge_fastas = match_0.tasks[0]
+
         block_number = 0
+
         with open(merge_fastas.outputs.all_species_proteome_split_tsv) as split_tsv:
             for line in split_tsv.readlines():
                 block_number += 1
