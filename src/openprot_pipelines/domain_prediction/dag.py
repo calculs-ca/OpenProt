@@ -42,7 +42,8 @@ def dag_gen(dsl):
                 ).inputs(
                     merge_fastas.outputs.all_species_proteome,
                     block_start=int(block_start),
-                    block_end=int(block_end)
+                    block_end=int(block_end),
+                    INTERPRO_HOME=os.environ["INTERPRO_HOME"]
                 ).outputs(
                     interpro_out_json=dsl.file("interpro_out.json"),
                     indexable_interpro_out_json=dsl.file("indexable_interpro_out.json"),
@@ -51,7 +52,7 @@ def dag_gen(dsl):
                 #!/usr/bin/env bash                
                 set -ex
                 
-                interpro="interproscan.sh"                
+                interpro="$INTERPRO_HOME/interproscan.sh"                
                 fasta_chunk=$__scratch_dir/fasta_chunk
                 interpro_out=$__task_output_dir/interpro_out
                 echo "fasta_chunk: $fasta_chunk"
