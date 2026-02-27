@@ -147,7 +147,6 @@ def create_interpro_slurm_task_conf(hours, cpu, mem):
             f"--mem={mem}G",
             f"--cpus-per-task={cpu}"
         ],
-        command_before_task="module add interproscan/5.73-104.0",
         python_bin=f"/project/def-xroucou/openprot-v3/code/venv/bin/python",
         extra_env={
             #** apptainer_bind_var(OPENPROT_HOME_DIR),
