@@ -2,9 +2,8 @@ import os
 
 from dry_pipe import TaskConf
 
-from openprot_pipelines import OpenProtPipelineConf
 from openprot_pipelines.domain_prediction import funcs
-from openprot_pipelines.task_confs import create_main_slurm_task_conf, create_interpro_slurm_task_conf, main_task_conf
+from openprot_pipelines.task_confs import create_interpro_slurm_task_conf
 
 
 def dag_gen(dsl):
@@ -26,7 +25,7 @@ def dag_gen(dsl):
 
     yield merge_fastas
 
-    for match_0 in dsl.query_all_or_nothing(merge_fastas.key, state="ready"):
+    for match_0 in dsl.query_all_or_nothing("dp_merge-all-prots-and-split.all"):
         merge_fastas = match_0.tasks[0]
 
         block_number = 0
@@ -85,7 +84,7 @@ def dag_gen(dsl):
                 children_tasks=match.tasks
             )()
 
-        for match in dsl.query_all_or_nothing("dp_interpro.all-*"):
+        for match in dsl.query_all_or_nothing("dp_interpro.all-*", state="completed"):
             yield dsl.task(
                 key="dp_digest.all",
                 task_conf=TaskConf()
