@@ -52,6 +52,9 @@ def dag_gen(dsl):
                 #!/usr/bin/env bash                
                 set -ex
                 
+                module load StdEnv/2023
+                module add java
+                
                 interpro="$INTERPRO_HOME/interproscan.sh"                
                 fasta_chunk=$__scratch_dir/fasta_chunk
                 interpro_out=$__task_output_dir/interpro_out
