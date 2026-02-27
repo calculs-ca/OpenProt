@@ -78,7 +78,7 @@ def dag_gen(dsl):
 
         for match in dsl.query_all_or_nothing("dp_interpro.all-*", state="ready"):
             yield dsl.task(
-                key="array-parent",
+                key="dp_interpro-array",
                 task_conf=create_interpro_slurm_task_conf(hours=20, cpu=24, mem=31)
             ).slurm_array_parent(
                 children_tasks=match.tasks
