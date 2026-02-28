@@ -149,11 +149,10 @@ def create_interpro_slurm_task_conf(hours, cpu, mem):
         ],
         python_bin=f"/project/def-xroucou/openprot-v3/code/venv/bin/python",
         extra_env={
-            #** apptainer_bind_var(OPENPROT_HOME_DIR),
             "APPTAINER_BIND": "/project/def-xroucou/openprot-v3",
             "INTERPRO_HOME": "/nfs3_ib/ip32-ib/openprot-pipelines-ssd/prod/containers-libs-and-tools/interproscan-5.69-101.0",
+            "PYTHONPATH": "/project/def-xroucou/openprot-v3/code/OpenProt/src",
             "DRYPIPE_TASK_DEBUG": "True"
-            #"PYTHONPATH": "/nfs3_ib/ip32-ib/openprot-pipelines-ssd/prod/maxl-altorf/python-lib:/nfs3_ib/ip32-ib/openprot-pipelines-ssd/prod/maxl-altorf/DryPipe"
         }
     )
 
