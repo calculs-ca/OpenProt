@@ -26,6 +26,9 @@ def dag_gen(dsl):
     yield merge_fastas
 
     for match_0 in dsl.query_all_or_nothing("dp_merge-all-prots-and-split.all"):
+
+        conf_interpro = create_interpro_slurm_task_conf(hours=20, cpu=24, mem=31)
+
         merge_fastas = match_0.tasks[0]
 
         block_number = 0
@@ -36,8 +39,11 @@ def dag_gen(dsl):
                 #if not pipeline_conf.include_chunk(block_number, "dp"):
                 #    continue
                 block_start, block_end = line.strip().split("\t")
+                tc = TaskConf.default()
+                tc.extra_env = conf_interpro.extra_env
                 interpro = dsl.task(
                     key=f"dp_interpro.all-{block_number}",
+                    task_conf=tc,
                     is_slurm_array_child=True
                 ).inputs(
                     merge_fastas.outputs.all_species_proteome,
@@ -83,7 +89,7 @@ def dag_gen(dsl):
         for match in dsl.query_all_or_nothing("dp_interpro.all-*", state="ready"):
             yield dsl.task(
                 key="dp_interpro-array",
-                task_conf=create_interpro_slurm_task_conf(hours=20, cpu=24, mem=31)
+                task_conf=conf_interpro
             ).slurm_array_parent(
                 children_tasks=match.tasks
             )()
