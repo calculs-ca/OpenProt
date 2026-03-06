@@ -66,3 +66,11 @@ create table uniprot_accession_mapping(
     genes text
 ) without rowid
 """
+
+
+create_protein_types = """
+create table protein_types(
+    protein_seq_id integer,
+    type text    
+)
+"""

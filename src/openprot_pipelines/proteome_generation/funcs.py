@@ -18,7 +18,7 @@ from dry_pipe import DryPipe
 
 from openprot_pipelines.proteome_pipeline_seed_parser import species_by_name, annotation_tsv_rows_for_species_ensembl,\
     annotation_tsv_rows_for_species_refseq
-from openprot_pipelines.utils import env_var
+from openprot_pipelines.utils import env_var, SqliteHelper
 from openprot_pipelines.fasta_utils import split_into_fasta_sequence_lines
 from openprot_pipelines.proteome_generation.call_multithreaded_db_func import update_transcript_frames_with_transeq, \
     update_kosaks, flip_ips_phase_2, create_new_transcript_translations
@@ -1406,6 +1406,43 @@ def gen_protein_sequences_db(protein_sequences_db):
     return {
         "protein_count": protein_count
     }
+
+@DryPipe.python_call()
+def gen_protein_types_db(db_file, __pipeline_instance_dir):
+    with SqliteHelper(db_file) as ptdb:
+
+
+        ptdb.execute("""
+            create temp table tmp_protein_types as select * from protein_types;
+        """)
+
+
+        for gttt in Path(__pipeline_instance_dir, "output").glob("genes-transcripts-transcript-translations-*.db"):
+
+            print(f"will select from {gttt}")
+
+            ptdb.attach(gttt=gttt)
+
+            ptdb.execute("""
+                insert into tmp_protein_types (protein_seq_id, type) 
+                select distinct tt.protein_seq_id, tt.type from gttt.transcript_translation tt
+            """)
+
+            ptdb.execute("""
+                insert into tmp_protein_types (protein_seq_id, type) 
+                select m.protein_seq_id, 'reference' from gttt.uniprot_accession_mapping m 
+            """)
+
+            ptdb.execute("DETACH DATABASE 'gttt'")
+
+
+        ptdb.execute("""
+            insert into protein_types (protein_seq_id, type)
+            select distinct protein_seq_id, type from tmp_protein_types
+        """)
+
+        ptdb.execute("CREATE INDEX protein_types_idx ON protein_types (protein_seq_id)")
+
 
 
 def bed_track_line(row, rgb_func=lambda row:"0,153,0", ucsc_normalize=lambda x:x, accession_text_func=lambda row: row.accession):

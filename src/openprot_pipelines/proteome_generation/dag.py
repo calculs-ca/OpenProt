@@ -451,4 +451,7 @@ def gen_dag(dsl):
             protein_count=int
         ).calls(
             funcs.gen_protein_sequences_db
+        ).calls(
+            funcs.gen_protein_types_db
         )()
+
