@@ -1433,6 +1433,7 @@ def gen_protein_types_db(protein_sequences_db, __pipeline_instance_dir):
                 select m.protein_seq_id, 'reference' from gttt.uniprot_accession_mapping m 
             """)
 
+            ptdb.commit()
             ptdb.execute("DETACH DATABASE 'gttt'")
 
 
