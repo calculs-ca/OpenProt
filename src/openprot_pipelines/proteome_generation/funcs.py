@@ -1408,8 +1408,8 @@ def gen_protein_sequences_db(protein_sequences_db):
     }
 
 @DryPipe.python_call()
-def gen_protein_types_db(db_file, __pipeline_instance_dir):
-    with SqliteHelper(db_file) as ptdb:
+def gen_protein_types_db(protein_sequences_db, __pipeline_instance_dir):
+    with SqliteHelper(protein_sequences_db) as ptdb:
 
 
         ptdb.execute("""
