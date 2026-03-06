@@ -1417,7 +1417,7 @@ def gen_protein_types_db(protein_sequences_db, __pipeline_instance_dir):
         """)
 
 
-        for gttt in Path(__pipeline_instance_dir, "output").glob("genes-transcripts-transcript-translations-*.db"):
+        for gttt in Path(__pipeline_instance_dir, "output").glob("pg_gen-g-t-tt-db.*/genes-transcripts-transcript-translations-*.db"):
 
             print(f"will select from {gttt}")
 
