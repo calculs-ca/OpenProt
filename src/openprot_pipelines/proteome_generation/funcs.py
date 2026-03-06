@@ -1444,6 +1444,20 @@ def gen_protein_types_db(protein_sequences_db, __pipeline_instance_dir):
 
         ptdb.execute("CREATE INDEX protein_types_idx ON protein_types (protein_seq_id)")
 
+        ptdb.execute("""            
+            insert into protein_types_2
+            select
+              t.protein_seq_id,
+              COUNT(*) FILTER (WHERE type = 'reference') AS r,
+              COUNT(*) FILTER (WHERE type = 'isoform') AS i,
+              COUNT(*) FILTER (WHERE type = 'cryptic') AS c
+            from protein_types t
+            group by 1        
+        """)
+
+        ptdb.execute("CREATE INDEX protein_types_2_idx ON protein_types_2 (protein_seq_id)")
+
+
 
 
 def bed_track_line(row, rgb_func=lambda row:"0,153,0", ucsc_normalize=lambda x:x, accession_text_func=lambda row: row.accession):
