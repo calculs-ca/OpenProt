@@ -34,24 +34,24 @@ def dag_gen(dsl):
 
     proteins_per_batch = int(mandatory_env_var("PROTEINS_PER_BATCH"))
 
-    merge_fastas = dsl.task(
+    prepare_batches = dsl.task(
         key="sp_prepare-protein-batches"
     ).inputs(
         protein_sequences_db=protein_sequences_db,
         proteins_per_batch=proteins_per_batch,
         existing_structures_db=existing_structures_db,
-        group_lengths="10,100,1000,5000"
+        group_lengths="100,1000,3000,5000"
     ).calls(
         funcs.prepare_protein_batches
     )()
 
-    yield merge_fastas
+    yield prepare_batches
 
     for _ in dsl.query_all_or_nothing("sp_prepare-protein-batches"):
 
         array_conf = create_slurm_task_conf(hours=20, cpu=24, mem=31)
 
-        for batch_0_i in Path(dsl.pipeline_instance_dir(), "output").glob("batch_*"):
+        for batch_0_i in Path(dsl.pipeline_instance_dir(), "output", "sp_prepare-protein-batches").glob("batch_*"):
 
             # ex: bash_0_3
             batch_base_name = batch_0_i.name.split(".")[0]
