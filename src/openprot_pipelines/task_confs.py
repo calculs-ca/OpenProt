@@ -137,6 +137,7 @@ def create_main_slurm_task_conf(hours, cpu, mem):
         }
     )
 
+
 def create_interpro_slurm_task_conf(hours, cpu, mem):
     return TaskConf(
         executer_type="slurm",

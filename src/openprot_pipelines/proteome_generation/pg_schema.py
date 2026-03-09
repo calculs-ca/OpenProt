@@ -74,3 +74,12 @@ create table protein_types(
     type text    
 )
 """
+
+create_protein_types2 = """
+create table protein_types_2(
+    protein_seq_id integer,
+    r integer, 
+    i integer, 
+    c integer    
+)
+"""

@@ -5,7 +5,8 @@ from sqlalchemy.sql import text
 from openprot_pipelines.pg_utils import AltorfDbSession
 from openprot_pipelines.proteome_generation.funcs import fetch_species_id_and_active_annotation_ids, latest_uniprot_release_id
 from openprot_pipelines.proteome_generation.pg_schema import transcript_column_types, \
-    transcript_translation_column_types, gene_column_types, protein_seq_types, create_uniprot_accession_mapping
+    transcript_translation_column_types, gene_column_types, protein_seq_types, create_uniprot_accession_mapping, \
+    create_protein_types
 from openprot_pipelines.utils import batch_iterator, Counter, TimeLogger, SqliteHelper
 
 
@@ -181,6 +182,8 @@ def populate_t_tt_gene_for_species(species_sn, ensembl_annot_id, refseq_annot_id
                 yield tuple(list(o))
 
         with SqliteHelper(db_file, delete_if_exists=True) as db:
+
+            db.execute(create_protein_types)
 
             with TimeLogger(f"will populate uniprot_accession_mapping {db_file}") as tl1:
                 transfer_into_sqlite(

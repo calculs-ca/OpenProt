@@ -9,7 +9,7 @@ import textwrap
 import zlib
 import datetime
 from contextlib import contextmanager
-from itertools import islice
+from itertools import islice, chain
 from mmap import mmap
 from timeit import default_timer
 
@@ -23,6 +23,13 @@ def batch_iterator(iterable, batch_size):
     iterator = iter(iterable)
     while batch := list(islice(iterator, batch_size)):
         yield batch
+
+
+def chunk_iterable(iterable, size):
+    sourceiter = iter(iterable)
+    while True:
+        batchiter = islice(sourceiter, size)
+        yield chain([next(batchiter)], batchiter)
 
 def zip_string_to_base64(s):
     return base64.b64encode(zlib.compress(s.encode('utf-8'))).decode('ascii')

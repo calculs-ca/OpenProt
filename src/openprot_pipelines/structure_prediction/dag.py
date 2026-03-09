@@ -1,107 +1,106 @@
 import os
+from pathlib import Path
 
 from dry_pipe import TaskConf
 
-from openprot_pipelines.domain_prediction import funcs
-from openprot_pipelines.task_confs import create_interpro_slurm_task_conf
+from openprot_pipelines.structure_prediction import funcs
+from openprot_pipelines.utils import mandatory_env_var
+
+
+def create_slurm_task_conf(hours, cpu, mem):
+    return TaskConf(
+        executer_type="slurm",
+        slurm_account="def-xroucou",
+        sbatch_options=[
+            f"--time={hours}:00:00",
+            f"--mem={mem}G",
+            f"--cpus-per-task={cpu}"
+        ],
+        python_bin=f"/project/def-xroucou/openprot-v3/code/sp-venv/bin/python",
+        extra_env={
+            "APPTAINER_BIND": "/project/def-xroucou/openprot-v3",
+            "PYTHONPATH": "/project/def-xroucou/openprot-v3/code/OpenProt/src",
+            "DRYPIPE_TASK_DEBUG": "True"
+        }
+    )
+
 
 
 def dag_gen(dsl):
 
-    external_pipeline_instance_dir = os.environ["pg_pipeline_instance_dir"]
+    protein_sequences_db = mandatory_env_var("ALL_PROTEINS_DB")
+
+    existing_structures_db = mandatory_env_var("EXISTING_STRUCTURES_DB")
+
+    proteins_per_batch = int(mandatory_env_var("PROTEINS_PER_BATCH"))
 
     merge_fastas = dsl.task(
-        key="dp_merge-all-prots-and-split.all"
-        #task_conf=main_task_conf
+        key="sp_prepare-protein-batches"
     ).inputs(
-        all_prot_fastas=f"{external_pipeline_instance_dir}/output/pg_gen-prot-fasta-for-species.*/proteome-*.fasta",
-        protein_count_per_chunk=25000
-    ).outputs(
-        all_species_proteome=dsl.file("all-species-proteome.fasta"),
-        all_species_proteome_split_tsv=dsl.file("all-species-proteome-split.tsv")
+        protein_sequences_db=protein_sequences_db,
+        proteins_per_batch=proteins_per_batch,
+        existing_structures_db=existing_structures_db,
+        group_lengths="10,100,1000,5000"
     ).calls(
-        funcs.merge_fastas_and_split
+        funcs.prepare_protein_batches
     )()
 
     yield merge_fastas
 
-    for match_0 in dsl.query_all_or_nothing("dp_merge-all-prots-and-split.all"):
+    for _ in dsl.query_all_or_nothing("sp_prepare-protein-batches"):
 
-        conf_interpro = create_interpro_slurm_task_conf(hours=20, cpu=24, mem=31)
+        array_conf = create_slurm_task_conf(hours=20, cpu=24, mem=31)
 
-        merge_fastas = match_0.tasks[0]
+        for batch_0_i in Path(dsl.pipeline_instance_dir(), "output").glob("batch_*"):
 
-        block_number = 0
+            # ex: bash_0_3
+            batch_base_name = batch_0_i.name.split(".")[0]
+            group, chunk = batch_base_name[6:].split("_")
 
-        with open(merge_fastas.outputs.all_species_proteome_split_tsv) as split_tsv:
-            for line in split_tsv.readlines():
-                block_number += 1
-                #if not pipeline_conf.include_chunk(block_number, "dp"):
-                #    continue
-                block_start, block_end = line.strip().split("\t")
-                tc = TaskConf.default()
-                tc.extra_env = conf_interpro.extra_env
-                interpro = dsl.task(
-                    key=f"dp_interpro.all-{block_number}",
-                    task_conf=tc,
-                    is_slurm_array_child=True
-                ).inputs(
-                    merge_fastas.outputs.all_species_proteome,
-                    block_start=int(block_start),
-                    block_end=int(block_end),
-                    INTERPRO_HOME=os.environ["INTERPRO_HOME"]
-                ).outputs(
-                    interpro_out_json=dsl.file("interpro_out.json"),
-                    indexable_interpro_out_json=dsl.file("indexable_interpro_out.json"),
-                    protein_to_offsets_tsv=dsl.file("protein_to_offsets.tsv")
-                ).calls("""
-                #!/usr/bin/env bash                
-                set -ex
-                
-                module load StdEnv/2023
-                module add java
-                
-                interpro="$INTERPRO_HOME/interproscan.sh"                
-                fasta_chunk=$__scratch_dir/fasta_chunk
-                interpro_out=$__task_output_dir/interpro_out
-                echo "fasta_chunk: $fasta_chunk"
-                
-                sed -n ${block_start},${block_end}p $all_species_proteome > $fasta_chunk                                
-                                
-                # head -1999 $all_species_proteome > $fasta_chunk
-                                
-                $interpro \\
-                    --disable-precalc \\
-                    -cpu 23 \\
-                    -b $interpro_out \\
-                    -pa \\
-                    -T $__scratch_dir \\
-                    -iprlookup -goterms \\
-                    --input $fasta_chunk \\
-                    --formats json
-                """).calls(
-                    funcs.reformat_json_and_create_offsets_table,
-                    container=None
-                )()
+            sp_prepare_batch = dsl.task(
+                key=f"sp_prepare_{group}_{chunk}",
+                task_conf=TaskConf.default(array_conf.extra_env),
+                is_slurm_array_child=True
+            ).inputs(
+                group=int(group),
+                chunk=int(chunk)
+            ).outputs(
+                a_file=dsl.file("a_file")
+            ).calls("""
+            #!/usr/bin/env bash                
+            set -ex                
+            
+            module load StdEnv/2023 hmmer/3.4 rdkit/2024.03.5 python/3.12
+            
+            virtualenv --no-download $SLURM_TMPDIR/env
+            source $SLURM_TMPDIR/env/bin/activate
+            pip install --no-index --upgrade pip
+            pip install --no-index --requirement {input.requirements}
+            build_data
+            
+            export XLA_FLAGS="--xla_gpu_enable_triton_gemm=false"
+            mkdir -p $SLURM_TMPDIR/af_data
+            
+            python run_alphafold.py \
+            --db_dir={params.db_dir} \
+            --json_path={input.json_input} \
+            --output_dir=$SLURM_TMPDIR/af_data \
+            --jax_compilation_cache_dir={params.cache_dir} \
+            --nhmmer_n_cpu={resources.cpus_per_task} \
+            --jackhmmer_n_cpu={resources.cpus_per_task} \
+            --norun_inference
+            
+            mkdir -p {output.data_dir}
+            cp -v $SLURM_TMPDIR/af_data/*.json {output.msa_json}
+            cp -vr $SLURM_TMPDIR/af_data/* {output.data_dir}/
+            """)()
 
-                yield interpro
+            yield sp_prepare_batch
 
-        for match in dsl.query_all_or_nothing("dp_interpro.all-*", state="ready"):
+        for match in dsl.query_all_or_nothing("sp_prepare_0_*", state="ready"):
             yield dsl.task(
-                key="dp_interpro-array",
-                task_conf=conf_interpro
+                key="sp_predict_array_0",
+                task_conf=array_conf
             ).slurm_array_parent(
                 children_tasks=match.tasks
-            )()
-
-        for match in dsl.query_all_or_nothing("dp_interpro.all-*", state="completed"):
-            yield dsl.task(
-                key="dp_digest.all",
-                task_conf=TaskConf()
-            ).inputs(
-                all_protein_to_offsets_tsv="dp_interpro.all-*/protein_to_offsets.tsv"
-            ).outputs(
-                domains_db=dsl.file("domains.db")
-            ).calls(
-                funcs.migrate_results_to_sqlite_db
             )()
