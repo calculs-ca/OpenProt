@@ -1,7 +1,7 @@
 import os
 from pathlib import Path
 
-from dry_pipe import TaskConf
+from dry_pipe import TaskConf, DryPipe
 
 from openprot_pipelines.structure_prediction import funcs
 from openprot_pipelines.utils import mandatory_env_var
@@ -104,3 +104,7 @@ def dag_gen(dsl):
             ).slurm_array_parent(
                 children_tasks=match.tasks
             )()
+
+
+def pipeline():
+    return DryPipe.create_pipeline(dag_gen)
