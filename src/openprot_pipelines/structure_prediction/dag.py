@@ -51,11 +51,11 @@ def dag_gen(dsl):
 
         array_conf = create_slurm_task_conf(hours=20, cpu=24, mem=31)
 
-        for batch_0_i in Path(dsl.pipeline_instance_dir(), "output", "sp_prepare-protein-batches").glob("batch_*"):
+        for batch_0_i in Path(dsl.pipeline_instance_dir(), "output", "sp_prepare-protein-batches").glob("batch_*.fasta"):
 
             # ex: bash_0_3
             batch_base_name = batch_0_i.name.split(".")[0]
-            group, chunk = batch_base_name[6:].split("_")
+            group, chunk = batch_base_name[6:].split("-")
 
             sp_prepare_batch = dsl.task(
                 key=f"sp_prepare_{group}_{chunk}",
