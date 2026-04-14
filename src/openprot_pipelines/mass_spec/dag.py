@@ -3,6 +3,7 @@ import os
 import logging
 import sqlite3
 from os.path import join as opj
+from pathlib import Path
 
 from openprot_pipelines import OpenProtPipelineConf
 from openprot_pipelines.mass_spec import funcs
@@ -15,17 +16,18 @@ from openprot_pipelines.utils import SqliteHelper, get_mandatory_path_var
 
 logger = logging.getLogger(__name__)
 
-
-copy_compomics_home_cmd = "cp -R $COMPOMICS_HOME $__scratch_dir"
-searchgui_jar_path = '$__scratch_dir/compomics/SearchGUI-4.2.8/SearchGUI-4.2.8.jar'
-peptideshaker_jar_path = '$__scratch_dir/compomics/PeptideShaker-2.2.23/PeptideShaker-2.2.23.jar'
-
-
 def analysis_task_key_func(dataset_identifier, experiment_name, prot_fasta_short_name, sn):
     return f"ms_analysis-{dataset_identifier}-{experiment_name}-{prot_fasta_short_name}.{sn}"
 
 
-def ms_anaysis_task(dsl, experiment, prot_fasta, COMPOMICS_HOME, MS_MGF_DIR):
+def ms_anaysis_task(dsl, experiment, prot_fasta):
+
+    copy_compomics_home_cmd = "cp -R $COMPOMICS_HOME $__scratch_dir"
+    COMPOMICS_HOME = os.environ['COMPOMICS_HOME']
+    compomics_dir_name = Path(COMPOMICS_HOME).name
+    searchgui_jar_path = f'$__scratch_dir/{compomics_dir_name}/SearchGUI-4.3.15/SearchGUI-4.3.15.jar'
+    peptideshaker_jar_path = f'$__scratch_dir/{compomics_dir_name}/PeptideShaker-3.0.11/PeptideShaker-3.0.11.jar'
+    MS_MGF_DIR = os.environ['MS_MGF_DIR']
 
     dataset_identifier = experiment["dataset_identifier"]
     species_sn = experiment["species_sn"]
@@ -366,11 +368,12 @@ def dump_mgf_rsync_list(dbfile, sn, rsync_list_file):
 
 
 
-def single_experiment_dag(dsl, mgf_file):
+def single_experiment_dag(dsl):
 
-    meta_data_db_path = "/home/maxl/dev/OpenProt/ms-studies-meta-data.db"
 
-    MS_MGF_DIR =  "/home-vhost32/xroucou_group/no_backup/public_data"
+    mgf_file = os.environ['MGF_FILE']
+    meta_data_db_path = os.environ['META_DATA_DB_PATH']
+    prot_fasta = "/openprot-pipelines-ssd/entrapment_tests/final_HS_TnP_1.fasta"
 
     def e():
         with SqliteHelper(meta_data_db_path) as db:
@@ -388,8 +391,7 @@ def single_experiment_dag(dsl, mgf_file):
 
     experiment = single_experiment[0]
 
-
-    ms_anaysis_task(dsl, experiment, prot_fasta, COMPOMICS_HOME, MS_MGF_DIR)
+    yield ms_anaysis_task(dsl, experiment, prot_fasta)
 
 
 
