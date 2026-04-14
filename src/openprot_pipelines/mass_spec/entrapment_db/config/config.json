@@ -1,0 +1,37 @@
+{
+"path":{
+    "fdrbench": "/project/def-marie87/felix6/tools/fdrbench-0.0.4/fdrbench-0.0.4/fdrbench-0.0.4.jar"
+},
+"fasta_paths" :{
+    "AT":"", 
+    "BT":"", 
+    "CE":"", 
+    "DM":"", 
+    "DR":"", 
+    "HS":"/openprot-pipelines-ssd/v3.0/human-openprot-3_a-refprots+altprots+isoforms-uniprot2025_10_15.fasta", 
+    "MM":"", 
+    "OA":"", 
+    "PT":"", 
+    "RN":"", 
+    "SC":"", 
+    "XT":""
+
+    },
+"enzyme_tag" :{
+    "" : "", 
+    "CT" : "chymotrypsin", 
+    "GC" : "gluc", 
+    "LC" : "lysc", 
+    "LCnP" : "lysc-p", 
+    "T" : "trypsin", 
+    "TnP" : "trypsin-p", 
+    "TnP-CT" : ""
+},
+
+"digestion_params":{
+    "min_length":8,
+    "max_length":30,
+    "misscut":2
+}
+
+}
