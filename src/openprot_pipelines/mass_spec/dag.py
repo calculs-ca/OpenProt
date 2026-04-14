@@ -21,48 +21,43 @@ searchgui_jar_path = '$__scratch_dir/compomics/SearchGUI-4.2.8/SearchGUI-4.2.8.j
 peptideshaker_jar_path = '$__scratch_dir/compomics/PeptideShaker-2.2.23/PeptideShaker-2.2.23.jar'
 
 
-def analysis_task_key_func(dataset_identifier, experiment_name, sn):
-    return f"ms_analysis-{dataset_identifier}-{experiment_name}.{sn}"
+def analysis_task_key_func(dataset_identifier, experiment_name, prot_fasta_short_name, sn):
+    return f"ms_analysis-{dataset_identifier}-{experiment_name}-{prot_fasta_short_name}.{sn}"
 
 
-def ms_anaysis_task(dsl, o, prot_fasta, COMPOMICS_HOME, MS_MGF_DIR):
+def ms_anaysis_task(dsl, experiment, prot_fasta, COMPOMICS_HOME, MS_MGF_DIR):
 
-    dataset_identifier = o["dataset_identifier"]
-    species_sn = o["species_sn"]
-    experiment_name = o["experiment_name"]
+    dataset_identifier = experiment["dataset_identifier"]
+    species_sn = experiment["species_sn"]
+    experiment_name = experiment["experiment_name"]
 
     task_key = analysis_task_key_func(dataset_identifier, experiment_name, species_sn)
 
     try:
-        searchgui_args = gen_searchgui_args_from_samplesheet_row(dict(o))
+        searchgui_args = gen_searchgui_args_from_samplesheet_row(dict(experiment))
     except Exception as ex:
-        msg = f"bad samplesheet line in study %s, experiment %s ", o["dataset_identifier"], o["experiment_name"]
+        msg = f"bad samplesheet line in study %s, experiment %s ", experiment["dataset_identifier"], experiment["experiment_name"]
         logger.error(msg)
         raise ex
 
-    spectra_file = opj(MS_MGF_DIR, o["dataset_path"])
-    """
-export MS_HOURS=16
-export MS_CPUS=8
-export MS_MEM=15        
-    
-    """
+    spectra_file = opj(MS_MGF_DIR, experiment["dataset_path"])
+
     task_conf = create_slurm_ms_task_conf_beluga(hours="$MS_HOURS", cpu="$MS_CPUS", mem="${MS_MEM}")
 
     return dsl.task(
         key=task_key,
         task_conf=task_conf
-    ).consumes(
-        in_dataset_identifier=dsl.val(dataset_identifier),
-        dataset_name=dsl.val(experiment_name),
+    ).inputs(
+        in_dataset_identifier=dataset_identifier,
+        dataset_name=experiment_name,
         search_db=prot_fasta,
-        spectra_file=dsl.val(spectra_file),
-        enzyme=dsl.val(searchgui_args['enzyme']),
-        COMPOMICS_HOME=dsl.val(COMPOMICS_HOME),
-        enzyme_list=dsl.val(o['enzyme_list']),
-        msgf_protocol=dsl.val(o['msgf_protocol']),
-        msgf_fragmentation=dsl.val(o['msgf_fragmentation'])
-    ).produces(
+        spectra_file=spectra_file,
+        enzyme=searchgui_args['enzyme'],
+        COMPOMICS_HOME=COMPOMICS_HOME,
+        enzyme_list=experiment['enzyme_list'],
+        msgf_protocol=experiment['msgf_protocol'],
+        msgf_fragmentation=experiment['msgf_fragmentation']
+    ).outputs(
         searchgui_id_param=dsl.file('id_params.par'),
         searchgui_out=dsl.file('searchgui_out.zip'),
         peptideshaker_out=dsl.file('peptideshaker_out.psdb.zip'),
@@ -208,14 +203,7 @@ export MS_MEM=15
 
 
 
-def dag_gen(dsl, prot_fastas_by_sn):
-
-    #n_experiment_to_run = len(set_of_experiment_to_run)
-
-    #logger.debug("%s experiments to run", n_experiment_to_run)
-
-    #if n_experiment_to_run == 0:
-    #    logger.warning("warning, no experiments to run")
+def dag_gen(dsl):
 
     COMPOMICS_HOME = get_mandatory_path_var("COMPOMICS_HOME")
 
@@ -376,63 +364,35 @@ def dump_mgf_rsync_list(dbfile, sn, rsync_list_file):
                 f.write("\n")
 
 
-def dump_pg_and_ms_tasks(file_list):
-
-    pg_dir = os.environ["pg_pipeline_instance_dir"]
-
-    with open(file_list, "w") as f:
-
-        def dump(g):
-            def dump2(p):
-                for o in glob.glob(p):
-                    f.write(f"{os.path.relpath(o, '/openprot-pipelines')}\n")
-
-            dump2(os.path.join(pg_dir, ".drypipe", g))
-            dump2(os.path.join(pg_dir, "output", g))
-
-        dump(os.path.join("pg_gen-prot-fasta-for-species.*", "output_vars"))
-        dump(os.path.join("pg_gen-prot-fasta-for-species.*", "state.*"))
-        dump(os.path.join("pg_gen-prot-fasta-for-species.*", "task-conf.json"))
-        dump(os.path.join("pg_gen-prot-fasta-for-species.*", "*.fasta"))
-        #dump(os.path.join("pg_gen-protein-seq-db.all", "*.db"))
 
 
-def prepare_rsync_list_for_remote_site():
-    db = "/openprot-pipelines/ms/output/ms_digest-samplesheets.all/ms-studies-meta-data.db"
-    sn = "HS"
-    file_list = "/openprot-pipelines/ms/mgfs-to-upload.txt"
-    remote_path = "/scratch/maxl/mgfs"
+def single_experiment_dag(dsl, mgf_file):
 
-    dump_mgf_rsync_list(db, sn, file_list)
+    meta_data_db_path = "/home/maxl/dev/OpenProt/ms-studies-meta-data.db"
 
-    rsync_cmd = f"rsync --progress -az --partial --files-from={file_list} " + \
-                f"$MS_MGF_DIR/ maxl@cedar.computecanada.ca:{remote_path}"
+    MS_MGF_DIR =  "/home-vhost32/xroucou_group/no_backup/public_data"
 
-    print(rsync_cmd)
+    def e():
+        with SqliteHelper(meta_data_db_path) as db:
+            yield from db.execute(f"""
+                select *    
+                from experiments e
+                join studies s on e.study_id = s.id
+                where e.dataset_path = '%{mgf_file}'
+            """)
 
-def prepare_rsync_fastas():
+    single_experiment = list(e())
 
-    file_list = "/openprot-pipelines/ms/fastas-to-upload.txt"
-    dump_pg_and_ms_tasks(file_list)
+    if len(single_experiment) != 1:
+        raise Exception(f"{len(single_experiment)} experiments found for {mgf_file}, expected 1")
 
-    rsync_cmd = f"rsync --progress -az --partial --files-from={file_list} " + \
-                f"/openprot-pipelines/ maxl@cedar.computecanada.ca:/scratch/maxl"
-
-    print(rsync_cmd)
+    experiment = single_experiment[0]
 
 
-def go():
+    ms_anaysis_task(dsl, experiment, prot_fasta, COMPOMICS_HOME, MS_MGF_DIR)
 
-    p = "/nfs3_ib/ip32-ib/home/xroucou_group/no_backup/public_data/PXD004352/mgf"
-
-    for f in glob.glob(f"{p}/*.mgf"):
-        f2 = f.replace(")", "").replace("(", "")
-        os.rename(f, f2)
 
 
 if __name__ == '__main__':
-    prepare_rsync_list_for_remote_site()
-
-    import glob
-    #prepare_rsync_fastas()
+    pass
 
