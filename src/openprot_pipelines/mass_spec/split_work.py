@@ -1,3 +1,4 @@
+import sys
 from itertools import groupby
 from pathlib import Path
 
@@ -303,7 +304,7 @@ class StudiesChunk:
             print(f"{name}, {len(experiments)}")
 
 
-def gen_sub_pipelines():
+def main():
 
 
     return
@@ -311,7 +312,7 @@ def gen_sub_pipelines():
 
 if __name__ == "__main__":
 
-    StudiesChunk.create_sub_pipeline_instance_dirs("/home/maxl/dev/OpenProt/tmp")
+    StudiesChunk.create_sub_pipeline_instance_dirs(sys.argv[1])
 
     #test_all_exp_in_a_chunk()
     #for s in StudiesChunk.parse():
