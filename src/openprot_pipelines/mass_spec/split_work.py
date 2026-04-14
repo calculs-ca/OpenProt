@@ -255,6 +255,8 @@ class StudiesChunk:
     @staticmethod
     def create_sub_pipeline_instance_dirs(base_dir):
 
+        print(f"will create sub pipelines in {base_dir}")
+
         chunk_func = StudiesChunk.create_chunk_assigner()
 
         def g():
