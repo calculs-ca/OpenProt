@@ -292,6 +292,7 @@ class StudiesChunk:
             with open(pid.joinpath(f"env-{name}.sh"), "w") as env_file:
                 env_file.write("#!/bin/bash\n\n")
                 env_file.write(f"export DRYPIPE_PIPELINE_INSTANCE_DIR={pid}\n")
+                env_file.write(f". ../env.sh\n")
 
 
             if name == "hs-1-TCGA_BRCA":
