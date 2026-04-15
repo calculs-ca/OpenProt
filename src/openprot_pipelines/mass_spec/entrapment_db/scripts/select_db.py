@@ -1,4 +1,4 @@
-def get_db(row, seeds):
+def get_db(row, seeds): # seeds = [snone,s1,s2,s3]
 
     def enzyme(enzyme):
         if "Trypsin" in enzyme:
@@ -22,12 +22,9 @@ def get_db(row, seeds):
     
 
     def specie(specie):
-        return (specie.split(' ')[0][0] + specie.split(' ')[0][0]).upper()
+        return (specie.split(' ')[0][0] + specie.split(' ')[1][0]).upper()
 
-    enzyme = enzyme(row['enzyme list'])
+    enzyme = enzyme(row['enzyme_list'])
     specie = specie(row['specie_name'])
-
-    db_list = [f"/openprot-pipelines-ssd/entrapment_db/{specie}/{specie}_{enzyme}.fa"]
-    db_list += [f"/openprot-pipelines-ssd/entrapment_db/{specie}/{specie}_{enzyme}_{seed}.fa" for seed in seeds]     
     
-    return db_list
+    return [f"/openprot-pipelines-ssd/entrapment_db/{specie}/{specie}_{enzyme}_{seed}.fa" for seed in seeds]
