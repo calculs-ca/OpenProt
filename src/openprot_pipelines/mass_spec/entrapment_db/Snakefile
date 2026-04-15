@@ -67,7 +67,7 @@ rule to_fasta:
         digested_db = "{out}/{specie}/{specie}_{enzyme}.tsv",
         can_seq = "{out}/{specie}/canonicals_seq.pkl"
     output:
-        digested_fa = "{out}/{specie}/{specie}_{enzyme}.fa"
+        digested_fa = "{out}/{specie}/{specie}_{enzyme}_snone.fa"
     threads:
         12
     log:
@@ -81,7 +81,7 @@ rule to_fasta:
 rule generate_entrapment_db:
     " Digest database and generate entrapment sequences "
     input:
-        fasta="{out}/{specie}/{specie}_{enzyme}.fa",
+        fasta="{out}/{specie}/{specie}_{enzyme}_snone.fa",
     output:
         txt="{out}/{specie}/{specie}_{enzyme}_{seed}.txt",
         ofasta="{out}/{specie}/{specie}_{enzyme}_{seed}.fasta",
