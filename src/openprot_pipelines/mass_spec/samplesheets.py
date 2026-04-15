@@ -16,7 +16,7 @@ class StudiesWorkChunk:
             self.experiment_name_matcher = experiment_name_matcher
 
         def select(self, experiment):
-            return fnmatch(experiment.name, self.experiment_name_matcher)
+            return fnmatch(experiment.experiment_name, self.experiment_name_matcher)
 
     class ExperimentWhiteList:
         def __init__(self, white_list_file):
