@@ -4,6 +4,7 @@ import os
 import sys
 from pathlib import Path
 
+from openprot_pipelines.mass_spec.entrapment_analysis import normalize_enzyme
 from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk
 
 
@@ -176,6 +177,16 @@ class Cli:
                 # z = s1 - s0
                 with open(pid.joinpath("perf-set.tsv"), "w") as f:
                     f.write("\n".join(s1))
+
+
+            enz_combo_in_chunk = {
+                normalize_enzyme(e.enzyme_list) for e in experiments
+            }
+
+            with open(pid.joinpath("entrap-dbs.txt"), "w") as edb_txt:
+                for enz_combo in enz_combo_in_chunk:
+                    for sees in ["s_none", "s_1", "s_2", "s_3"]:
+                        edb_txt.write(f"{enz_combo}-{sees}/{enz_combo}-{sees}.fasta\n")
 
 
             print(f"{chunk.name}, {len(experiments)}")

@@ -7,6 +7,7 @@ from pathlib import Path
 
 from openprot_pipelines import OpenProtPipelineConf
 from openprot_pipelines.mass_spec import funcs
+from openprot_pipelines.mass_spec.entrapment_analysis import normalize_enzyme
 from openprot_pipelines.mass_spec.ms2_rescore_config import make_m2r_config
 from openprot_pipelines.mass_spec.searchgui import gen_searchgui_args_from_samplesheet_row
 from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk
@@ -21,7 +22,7 @@ def analysis_task_key_func(dataset_identifier, experiment_name, prot_fasta_short
     return f"ms_analysis-{dataset_identifier}-{experiment_name}-{prot_fasta_short_name}.{sn}"
 
 
-def ms_anaysis_task(dsl, experiment, prot_fasta):
+def ms_anaysis_task(dsl, task_key, experiment, prot_fasta):
 
     copy_compomics_home_cmd = "cp -R $COMPOMICS_HOME $__scratch_dir"
     COMPOMICS_HOME = os.environ['COMPOMICS_HOME']
@@ -33,8 +34,6 @@ def ms_anaysis_task(dsl, experiment, prot_fasta):
     dataset_identifier = experiment["dataset_identifier"]
     species_sn = experiment["species_sn"]
     experiment_name = experiment["experiment_name"]
-
-    task_key = analysis_task_key_func(dataset_identifier, experiment_name, species_sn)
 
     try:
         searchgui_args = gen_searchgui_args_from_samplesheet_row(dict(experiment))
@@ -396,14 +395,23 @@ def dag_v3(dsl):
 
     studies_chunk.load_extra_filter_from_env_if_exists()
 
-    entrap_dbs = EntrapFasta.list_of_entrap_dbs(pipeline_instance_dir)
+    experiments = studies_chunk.experiments_as_list()
 
-    for experiment in studies_chunk.experiments():
+    dsl.logger.info("%s experiments in %s", len(experiments), pipeline_instance_dir.name)
 
-        for edb in entrap_dbs:
-            yield ms_anaysis_task(dsl, experiment, edb)
+    for experiment in experiments:
 
+        enz = normalize_enzyme(experiment.enzyme_list)
 
+        dsl.logger.debug("experiment %s", experiment.experiment_name)
+
+        for entrap_db_seed in ["s_none", "s_1", "s_2", "s_3"]:
+
+            key = f"ms-{experiment.species_sn}-{experiment.dataset_identifier}-{experiment.experiment_name}.{enz}-{entrap_db_seed}"
+
+            entrap_db = f"{entrap_db_seed}.db"
+
+            yield ms_anaysis_task(dsl, key, experiment, entrap_db)
 
 
 if __name__ == '__main__':
