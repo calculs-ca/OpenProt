@@ -5,7 +5,7 @@ import random
 import sqlite3
 
 from dry_pipe import DryPipe
-from openprot_pipelines.mass_spec.samplesheets import species_sn_by_species_fragile_text, StudiesWorkChunk
+from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk
 
 from openprot_pipelines.pg_utils import AltorfDbSession
 
@@ -84,8 +84,6 @@ def digest_sample_sheets(
                 studies_by_dataset_identifier[study['dataset_identifier']] = study
 
             experiment = row
-
-            experiment["species_sn"] = species_sn
 
             # for duplicate error reporting:
             experiment['_tsv_file'] = sample_sheet
