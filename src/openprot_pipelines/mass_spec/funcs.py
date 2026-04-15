@@ -1,12 +1,11 @@
-import csv
 import glob
 from os.path import join as opj
 import os
 import random
 import sqlite3
-from pathlib import Path
 
 from dry_pipe import DryPipe
+from openprot_pipelines.mass_spec.samplesheets import species_sn_by_species_fragile_text, StudiesWorkChunk
 
 from openprot_pipelines.pg_utils import AltorfDbSession
 
@@ -15,39 +14,6 @@ from openprot_pipelines.mass_spec.digest_ms_results \
     import create_and_populate_ms_results_db, extract_all_good_psms_of_study_into_tsvs_per_experiment
 from openprot_pipelines.utils import batch_iterator, SqliteHelper, Counter, TimeLogger
 
-
-def parse_samplesheet_rows(file_path):
-    with open(file_path, 'r') as samplesheet:
-        reader = csv.reader(samplesheet, delimiter='\t')
-        for n, row in enumerate(reader):
-            if n == 0:
-                sample_sheet_fields = row
-                sample_sheet_fields[0] = sample_sheet_fields[0].strip('#')
-                continue
-
-            o = dict(zip(sample_sheet_fields, row))
-            o['line_in_samplesheet'] = n + 1
-            yield o
-
-
-species_sn_by_species_fragile_text = {
-    'Homo sapiens':                   'HS',
-    'Homo Sapiens':                   'HS',
-    'human':                          'HS',
-    'Mus musculus':                   'MM',
-    'Rattus norvegicus':              'RN',
-    'Caenorhabditis elegans':         'CE',
-    'Zea mays': 	                  'ZM',
-    'Trypanosoma brucei': 	          'TB',
-    'Xenopus tropicalis': 	          'XT',
-    'Saccharomyces cerevisiae S288c': 'SC',
-    'Danio rerio': 	                  'DR',
-    'Pan troglodytes': 	              'PT',
-    'Drosophila melanogaster': 	      'DM',
-    'Bos taurus': 	                  'BT',
-    'Ovis aries': 	                  'OA',
-    'Arabidopsis thaliana': 	      'AT'
-}
 
 @DryPipe.python_call()
 def create_test_set_tsv_from_postgres(test_peptides_tsv, test_peptides_db):
@@ -79,9 +45,6 @@ def create_test_set_tsv_from_postgres(test_peptides_tsv, test_peptides_db):
         db.vacuum()
 
 
-def all_ms_sample_sheets():
-    return  Path(__file__).parent.joinpath("samplesheets").glob("*.tsv")
-
 @DryPipe.python_call()
 def digest_sample_sheets(
         __pipeline_instance_dir, __pipeline_code_dir, ms_studies_db,
@@ -95,15 +58,15 @@ def digest_sample_sheets(
 
     study_id_by_dataset_identifier = {}
 
-    for sample_sheet in all_ms_sample_sheets():
+    for sample_sheet in StudiesWorkChunk.all_ms_sample_sheets():
 
         print(f"will digest sample sheet: {sample_sheet}")
 
         samplesheet_loaded += 1
 
-        for row in parse_samplesheet_rows(sample_sheet):
+        for row in StudiesWorkChunk.parse_samplesheet_rows(sample_sheet):
             specie_name = row['specie_name']
-            species_sn = species_sn_by_species_fragile_text[specie_name]
+            #species_sn = species_sn_by_species_fragile_text[specie_name]
             dataset_identifier = row['dataset_identifier']
 
             #if species_sn == "HS":

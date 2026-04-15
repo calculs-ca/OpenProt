@@ -9,6 +9,7 @@ from openprot_pipelines import OpenProtPipelineConf
 from openprot_pipelines.mass_spec import funcs
 from openprot_pipelines.mass_spec.ms2_rescore_config import make_m2r_config
 from openprot_pipelines.mass_spec.searchgui import gen_searchgui_args_from_samplesheet_row
+from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk
 from openprot_pipelines.task_confs import main_task_conf, create_slurm_ms_beluga_task_conf, create_slurm_ms_task_conf, \
     create_slurm_ms_task_conf_ip34, create_slurm_ms_task_conf_ip29, create_slurm_ms_task_conf_beluga, \
     create_slurm_ms_task_conf_mp2
@@ -366,32 +367,42 @@ def dump_mgf_rsync_list(dbfile, sn, rsync_list_file):
                 f.write("\n")
 
 
+class EntrapFasta:
+
+    def __init__(self, prot_fasta: Path):
+        self.prot_fasta = prot_fasta
+
+    def unique_identifier(self):
+        return self.prot_fasta.name.split(".")[0]
+
+    @staticmethod
+    def list_of_entrap_dbs(pipeline_instance_dir: Path):
+        entrap_dbs = os.environ.get("ENTRAP_DBS")
+        if entrap_dbs is not None:
+            for db in entrap_dbs.split(","):
+                if not Path(db).exists():
+                    raise Exception(f"{db} does not exist")
+                yield EntrapFasta(Path(db))
+        else:
+            for f in pipeline_instance_dir.joinpath("entrap-dbs").glob("*.fasta"):
+                yield EntrapFasta(f)
 
 
-def single_experiment_dag(dsl):
+def dag_v3(dsl):
 
+    pipeline_instance_dir = Path(dsl.pipeline_instance_dir())
 
-    mgf_file = os.environ['MGF_FILE']
-    meta_data_db_path = os.environ['META_DATA_DB_PATH']
-    prot_fasta = "/openprot-pipelines-ssd/entrapment_tests/final_HS_TnP_1.fasta"
+    studies_chunk = StudiesWorkChunk.create_from_chunk_name(pipeline_instance_dir.name)
 
-    def e():
-        with SqliteHelper(meta_data_db_path) as db:
-            yield from db.execute(f"""
-                select *    
-                from experiments e
-                join studies s on e.study_id = s.id
-                where e.dataset_path = '%{mgf_file}'
-            """)
+    studies_chunk.load_extra_filter_from_env_if_exists()
 
-    single_experiment = list(e())
+    entrap_dbs = EntrapFasta.list_of_entrap_dbs(pipeline_instance_dir)
 
-    if len(single_experiment) != 1:
-        raise Exception(f"{len(single_experiment)} experiments found for {mgf_file}, expected 1")
+    for experiment in studies_chunk.experiments():
 
-    experiment = single_experiment[0]
+        for edb in entrap_dbs:
+            yield ms_anaysis_task(dsl, experiment, edb)
 
-    yield ms_anaysis_task(dsl, experiment, prot_fasta)
 
 
 

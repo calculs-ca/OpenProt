@@ -1,0 +1,188 @@
+import argparse
+import logging
+import os
+import sys
+from pathlib import Path
+
+from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk
+
+
+
+def experiment_set_for_perf_test():
+    exp_list = """
+    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f23	6862
+    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f24	6524
+    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_W_BI_20130412_H-PM_f13	6193
+    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_W_BI_20130412_H-PM_f06	5747
+    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f15	5483
+    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_P_BI_20130426_H-JQ_f12	5091
+    TCGA_AR-A1AP_AN-A0FK_AO-A0J6_117C_W_BI_20130517_H-PM_f23	4840
+    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_W_BI_20130412_H-PM_f07	4645
+    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_P_BI_20130426_H-JQ_f05	4429
+    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_W_BI_20130412_H-PM_f14	4344
+    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_P_BI_20130426_H-JQ_f06	4266
+    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_W_BI_20130412_H-PM_f20	3703
+    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_P_BI_20130702_H-PM_f04	3658
+    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f22	3304
+    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_W_BI_20130412_H-PM_f21	3131
+    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f09	2838
+    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_W_BI_20130412_H-PM_f19	2647
+    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_P_BI_20130426_H-JQ_f04	2456
+    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_P_BI_20130702_H-PM_f05	2413
+    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_W_BI_20130412_H-PM_f05	1951
+    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_P_BI_20130426_H-JQ_f11	1923
+    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_W_BI_20130412_H-PM_f12	1888
+    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_P_BI_20130426_H-JQ_f03	1765
+    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_P_BI_20130426_H-JQ_f07	1457
+    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_fA	1302
+    TCGA_AR-A1AP_AN-A0FK_AO-A0J6_117C_W_BI_20130517_H-PM_f24	1176
+    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f14	1050
+    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f16	887
+    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f10	871
+    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f21	857
+    TCGA_AR-A1AP_AN-A0FK_AO-A0J6_117C_W_BI_20130517_H-PM_f22	803
+    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f08	748
+    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_P_BI_20130426_H-JQ_f10	700
+    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_W_BI_20130412_H-PM_f08	658
+    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_P_BI_20130702_H-PM_f09	560
+    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f07	546
+    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_P_BI_20130702_H-PM_f06	516
+    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_W_BI_20130412_H-PM_f15	505
+    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_P_BI_20130702_H-PM_f03	417
+    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f02	408
+    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_W_BI_20130412_H-PM_f18	402
+    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_W_BI_20130412_H-PM_f04	395
+    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f03	385
+    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_W_BI_20130412_H-PM_f11	351
+    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_W_BI_20130412_H-PM_f22	325
+    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_P_BI_20130426_H-JQ_fA	285
+    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f11	272
+    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_W_BI_20130412_H-PM_f01	245
+    TCGA_AR-A1AP_AN-A0FK_AO-A0J6_117C_W_BI_20130517_H-PM_fA	220
+    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f17	202
+    TCGA_AR-A1AP_AN-A0FK_AO-A0J6_117C_W_BI_20130517_H-PM_f21	193
+    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_P_BI_20130702_H-PM_f10	189
+    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f01	157
+    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_P_BI_20130702_H-PM_f11	106
+    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f05	104
+    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_P_BI_20130702_H-PM_f12	103
+    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_P_BI_20130702_H-PM_f02	102
+    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f13	97
+    """.strip()
+
+    def g():
+        for e in exp_list.split("\n"):
+            name, cnt = e.split("\t")
+            yield name.strip()
+
+    return set(g())
+
+
+class Cli:
+
+
+    def __init__(self, args):
+        self.args = args
+        self.parser = argparse.ArgumentParser(
+            description="CLI mass spec janitoring !"
+        )
+
+        self.parser.add_argument(
+            '--v', '-v',
+            action='store_true', default=False, help="verbose (logging_level.INFO)"
+        )
+
+        self.cmd_funcs = {}
+
+        self.subparsers = self.parser.add_subparsers(required=True, dest='command')
+
+        def base_ms_dir(parser):
+            parser.add_argument(
+                '--base-ms-dir',
+                type=Path,
+                default=os.getcwd()
+            )
+
+        self.add_subparser("create-sub-pipelines", base_ms_dir)
+
+        self.logger = logging.getLogger(__name__)
+        self.logger.handlers.clear()
+        stdout_handler = logging.StreamHandler(sys.stdout)
+        self.logger.addHandler(stdout_handler)
+        stdout_handler.setFormatter(logging.Formatter('%(asctime)s - %(message)s', datefmt='%H:%M:%S'))
+
+
+    def add_subparser(self, name, *optional_args, **kwargs):
+        parser = self.subparsers.add_parser(name, **kwargs)
+
+        for a in optional_args:
+            a(parser)
+
+        method_name = name.replace("-", "_")
+        m = getattr(self, method_name, None)
+
+        if m is None:
+            raise Exception(f"Needs method {method_name} for command {name}")
+
+        self.cmd_funcs[name] = m
+
+    def invoke(self):
+        try:
+            self.parsed_args = self.parser.parse_args(self.args)
+
+            if self.parsed_args.v:
+                self.logger.setLevel(logging.DEBUG)
+            else:
+                self.logger.setLevel(logging.INFO)
+
+            self.logger.info("command: %s", self.parsed_args.command)
+
+            self.cmd_funcs[self.parsed_args.command]()
+
+        except Exception as e:
+            self.logger.exception(e)
+            raise e
+
+    def create_sub_pipelines(self):
+
+        base_dir = self.parsed_args.base_ms_dir
+
+        print(f"will create sub pipelines in {base_dir}")
+
+        total = 0
+
+        for chunk in StudiesWorkChunk.all_work_chunks():
+            experiments = chunk.experiments_as_list()
+            total += len(experiments)
+
+            pid = Path(base_dir, chunk.name)
+            pid.mkdir(parents=True, exist_ok=True)
+
+            with open(pid.joinpath("mgf-list.txt"), "w") as sync_list_file:
+                for e in experiments:
+                    sync_list_file.write(e.dataset_path)
+                    sync_list_file.write('\n')
+
+            with open(pid.joinpath(f"env-{chunk.name}.sh"), "w") as env_file:
+                env_file.write("#!/bin/bash\n\n")
+                env_file.write(f"export DRYPIPE_PIPELINE_INSTANCE_DIR={pid}\n")
+                env_file.write(f". ../env.sh\n")
+
+
+            if chunk.name == "hs-1-TCGA_BRCA":
+
+                # s0 = set([e['experiment_name'] for e in experiments])
+                s1 = experiment_set_for_perf_test()
+                # z = s1 - s0
+                with open(pid.joinpath("perf-set.tsv"), "w") as f:
+                    f.write("\n".join(s1))
+
+
+            print(f"{chunk.name}, {len(experiments)}")
+
+
+def run(args):
+    Cli(args).invoke()
+
+if __name__ == '__main__':
+    run(sys.argv[1:])

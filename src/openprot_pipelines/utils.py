@@ -1,3 +1,4 @@
+import argparse
 import base64
 import os
 import re
@@ -433,3 +434,16 @@ class LocalizedFile:
 
     def __str__(self):
         return self.__repr__()
+
+
+class ArgParseEnvDefault(argparse.Action):
+    def __init__(self, env_var_name, required=True, default=None, **kwargs):
+        if env_var_name:
+            if env_var_name in os.environ:
+                default = os.environ[env_var_name]
+        if required and default:
+            required = False
+        super(ArgParseEnvDefault, self).__init__(default=default, required=required, **kwargs)
+
+    def __call__(self, parser, namespace, values, option_string=None):
+        setattr(namespace, self.dest, values)
