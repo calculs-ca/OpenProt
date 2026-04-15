@@ -9,7 +9,7 @@ all_combinaisons = ['HS_TnP', 'HS_T', 'HS_LCnP', 'HS_LC', 'HS_CT','HS_GC',
          'AT_TnP',
          'SC_TnP','SC_T',
          'RN_TnP','RN_T',
-         'DR_TnP','DR_TnP+CT',
+         'DR_TnP','DR_TnPCT',
          'DM_TnP',
          'PT_T','PT_TnP',
          'CE_TnP','CE_T','CE_'
@@ -22,7 +22,7 @@ all_combinaisons = ['HS_TnP', 'HS_T', 'HS_LCnP', 'HS_LC', 'HS_CT','HS_GC',
 #species = ['AT', 'BT', 'CE', 'DM', 'DR', 'HS', 'MM', 'OA', 'PT', 'RN', 'SC', 'XT']
 species = ['HS']
 
-#enzymes = ['', 'CT', 'GC', 'LC', 'LCnP', 'T', 'TnP', 'TnP-CT']
+#enzymes = ['', 'CT', 'GC', 'LC', 'LCnP', 'T', 'TnP', 'TnPCT']
 enzymes = ['TnP']
 
 seeds = [1,2,3]
@@ -67,7 +67,7 @@ rule to_fasta:
         digested_db = "{out}/{specie}/{specie}_{enzyme}.tsv",
         can_seq = "{out}/{specie}/canonicals_seq.pkl"
     output:
-        digested_fa = "{out}/{specie}/{specie}_{enzyme}.fa"
+        digested_fa = "{out}/{specie}/{specie}_{enzyme}_snone.fa"
     threads:
         12
     log:
@@ -81,7 +81,7 @@ rule to_fasta:
 rule generate_entrapment_db:
     " Digest database and generate entrapment sequences "
     input:
-        fasta="{out}/{specie}/{specie}_{enzyme}.fa",
+        fasta="{out}/{specie}/{specie}_{enzyme}_snone.fa",
     output:
         txt="{out}/{specie}/{specie}_{enzyme}_{seed}.txt",
         ofasta="{out}/{specie}/{specie}_{enzyme}_{seed}.fasta",
