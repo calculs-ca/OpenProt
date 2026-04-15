@@ -25,7 +25,7 @@ def get_db(row, seeds):
         return (specie.split(' ')[0][0] + specie.split(' ')[0][0]).upper()
 
     enzyme = enzyme(row['enzyme list'])
-    specie = specie(row['enzyme list'])
+    specie = specie(row['specie_name'])
 
     db_list = [f"/openprot-pipelines-ssd/entrapment_db/{specie}/{specie}_{enzyme}.fa"]
     db_list += [f"/openprot-pipelines-ssd/entrapment_db/{specie}/{specie}_{enzyme}_{seed}.fa" for seed in seeds]     
