@@ -189,6 +189,12 @@ class Cli:
                         edb_txt.write(f"{enz_combo}-{sees}/{enz_combo}-{sees}.fasta\n")
 
 
+            with open(pid.joinpath("readme.md"), "w") as f:
+                f.write(f"## enzymes in this work {chunk.name} :\n")
+
+                for enz in StudiesWorkChunk.all_normalized_enzymes_for_species(chunk.species_sn):
+                    f.write(f"{enz}\n")
+
             print(f"{chunk.name}, {len(experiments)}")
 
 
