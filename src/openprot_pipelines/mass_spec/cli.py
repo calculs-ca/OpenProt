@@ -193,6 +193,8 @@ class Cli:
                 for enz in chunk.enzymes_combos_in_chunk():
                     f.write(f"{enz}\n")
 
+                f.write(f"### rsync -v --files-from=mgf-list.txt  /home-vhost32/xroucou_group/no_backup/public_data/ ./mgfs\n")
+
             print(f"{chunk.name}, {len(experiments)}")
 
 

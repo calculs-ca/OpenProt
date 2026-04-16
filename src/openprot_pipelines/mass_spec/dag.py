@@ -28,18 +28,17 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta):
     peptideshaker_jar_path = f'$__scratch_dir/{compomics_dir_name}/PeptideShaker-3.0.11/PeptideShaker-3.0.11.jar'
     MS_MGF_DIR = os.environ['MS_MGF_DIR']
 
-    dataset_identifier = experiment["dataset_identifier"]
-    species_sn = experiment["species_sn"]
-    experiment_name = experiment["experiment_name"]
+    dataset_identifier = experiment.dataset_identifier
+    experiment_name = experiment.experiment_name
 
     try:
         searchgui_args = gen_searchgui_args_from_samplesheet_row(dict(experiment))
     except Exception as ex:
-        msg = f"bad samplesheet line in study %s, experiment %s ", experiment["dataset_identifier"], experiment["experiment_name"]
+        msg = f"bad samplesheet line in study %s, experiment %s ", experiment.dataset_identifier, experiment.experiment_name
         logger.error(msg)
         raise ex
 
-    spectra_file = opj(MS_MGF_DIR, experiment["dataset_path"])
+    spectra_file = opj(MS_MGF_DIR, experiment.dataset_path)
 
     task_conf = create_slurm_ms_task_conf_beluga(hours="$MS_HOURS", cpu="$MS_CPUS", mem="${MS_MEM}")
 
@@ -53,9 +52,9 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta):
         spectra_file=spectra_file,
         enzyme=searchgui_args['enzyme'],
         COMPOMICS_HOME=COMPOMICS_HOME,
-        enzyme_list=experiment['enzyme_list'],
-        msgf_protocol=experiment['msgf_protocol'],
-        msgf_fragmentation=experiment['msgf_fragmentation']
+        enzyme_list=experiment.enzyme_list,
+        msgf_protocol=experiment.msgf_protocol,
+        msgf_fragmentation=experiment.msgf_fragmentation
     ).outputs(
         searchgui_id_param=dsl.file('id_params.par'),
         searchgui_out=dsl.file('searchgui_out.zip'),
@@ -387,7 +386,8 @@ class EntrapFasta:
 def dag_v3(dsl):
 
 
-    os.environ['MGF']
+    mgf_dir = os.environ['MS_MGF_DIR']
+    ms_prot_dir = os.environ['MS_PROT_DBS']
 
     pipeline_instance_dir = Path(dsl.pipeline_instance_dir())
 
@@ -409,7 +409,7 @@ def dag_v3(dsl):
 
             sn = experiment.species_sn
 
-            entrap_db = f"entrap-{sn}-{enzyme}/prots-{sn}-{enzyme}-{seed}.fasta"
+            entrap_db = f"output/entrap-{sn}-{enzyme}/prots-{sn}-{enzyme}-{seed}.fasta"
 
             key = f"ms-{sn}-{experiment.dataset_identifier}-{experiment.experiment_name}.{enzyme}-{seed}"
 
