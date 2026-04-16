@@ -5,12 +5,13 @@ import sqlite3
 from os.path import join as opj
 from pathlib import Path
 
+from dry_pipe import TaskConf
 from openprot_pipelines import OpenProtPipelineConf
 from openprot_pipelines.mass_spec import funcs
 from openprot_pipelines.mass_spec.ms2_rescore_config import make_m2r_config
 from openprot_pipelines.mass_spec.searchgui import gen_searchgui_args_from_samplesheet_row
 from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk
-from openprot_pipelines.task_confs import main_task_conf, create_slurm_ms_task_conf_beluga
+from openprot_pipelines.task_confs import main_task_conf
 from openprot_pipelines.utils import SqliteHelper, get_mandatory_path_var
 
 logger = logging.getLogger(__name__)
@@ -19,7 +20,7 @@ def analysis_task_key_func(dataset_identifier, experiment_name, prot_fasta_short
     return f"ms_analysis-{dataset_identifier}-{experiment_name}-{prot_fasta_short_name}.{sn}"
 
 
-def ms_anaysis_task(dsl, task_key, experiment, prot_fasta):
+def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_conf):
 
     copy_compomics_home_cmd = "cp -R $COMPOMICS_HOME $__scratch_dir"
     COMPOMICS_HOME = os.environ['COMPOMICS_HOME']
@@ -37,10 +38,6 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta):
         msg = f"bad samplesheet line in study %s, experiment %s ", experiment.dataset_identifier, experiment.experiment_name
         logger.error(msg)
         raise ex
-
-    spectra_file = opj(MS_MGF_DIR, experiment.dataset_path)
-
-    task_conf = create_slurm_ms_task_conf_beluga(hours="$MS_HOURS", cpu="$MS_CPUS", mem="${MS_MEM}")
 
     return dsl.task(
         key=task_key,
@@ -386,7 +383,7 @@ class EntrapFasta:
 def dag_v3(dsl):
 
 
-    mgf_dir = os.environ['MS_MGF_DIR']
+    ms_mgf_dir = os.environ['MS_MGF_DIR']
     ms_prot_dir = os.environ['MS_PROT_DBS']
 
     pipeline_instance_dir = Path(dsl.pipeline_instance_dir())
@@ -399,6 +396,12 @@ def dag_v3(dsl):
 
     dsl.logger.info("%s experiments in %s", len(experiments), pipeline_instance_dir.name)
 
+    task_conf = TaskConf(
+        executer_type="slurm",
+    ).with_sbatch_options(
+        account="def-xroucou"
+    )
+
     for experiment in experiments:
 
         enzyme = experiment.normalized_enzyme_list
@@ -409,11 +412,17 @@ def dag_v3(dsl):
 
             sn = experiment.species_sn
 
-            entrap_db = f"output/entrap-{sn}-{enzyme}/prots-{sn}-{enzyme}-{seed}.fasta"
+            entrap_db = Path(ms_prot_dir, f"output/entrap-{sn}-{enzyme}/prots-{sn}-{enzyme}-{seed}.fasta")
+            spectra_file = Path(ms_mgf_dir, experiment.dataset_path)
 
-            key = f"ms-{sn}-{experiment.dataset_identifier}-{experiment.experiment_name}.{enzyme}-{seed}"
-
-            yield ms_anaysis_task(dsl, key, experiment, entrap_db)
+            yield ms_anaysis_task(
+                dsl,
+                f"ms-{sn}-{experiment.dataset_identifier}-{experiment.experiment_name}.{enzyme}-{seed}",
+                experiment,
+                entrap_db,
+                spectra_file,
+                task_conf
+            )
 
 
 if __name__ == '__main__':
