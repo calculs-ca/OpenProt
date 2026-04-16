@@ -6,6 +6,28 @@ from pathlib import Path
 from types import SimpleNamespace
 
 
+def normalized_enzyme_list(enzyme):
+    if "Trypsin" in enzyme:
+        enz = 'T'
+    elif "Chymotrypsin" in enzyme:
+        enz = "CT"
+    elif "Glu-C" in enzyme:
+        enz = "GC"
+    elif "Lys-C" in enzyme:
+        enz = "LC"
+    elif enzyme == '':
+        enz = ''
+    elif enzyme == 'Trypsin (no P rule), Chymotrypsin':
+        enz = "TnP-CT"
+    else:
+        return 'NA'
+
+    if '(no P rule)' in enzyme:
+        enz += 'nP'
+    return enz
+
+
+
 class StudiesWorkChunk:
     """
     Class for parsing samplesheets and subdividing experiments into manageable chunk sizes
@@ -117,6 +139,17 @@ class StudiesWorkChunk:
     def all_ms_sample_sheets():
         return Path(__file__).parent.joinpath("samplesheets").glob("*.tsv")
 
+
+    @staticmethod
+    def all_normalized_enzymes_for_species(species_sn):
+        def g():
+            for ss in StudiesWorkChunk.all_ms_sample_sheets():
+                for experiment in StudiesWorkChunk.parse_samplesheet_rows(ss):
+                    if experiment.species_sn == species_sn:
+                        yield experiment.normalized_enzyme_list
+        return set(g())
+
+
     @staticmethod
     def parse_samplesheet_rows(file_path):
 
@@ -150,6 +183,7 @@ class StudiesWorkChunk:
                 o = dict(zip(sample_sheet_fields, row))
                 o['line_in_samplesheet'] = n + 1
                 o['species_sn'] = species_sn_by_species_fragile_text[o['specie_name']].lower()
+                o['normalized_enzyme_list'] = o['enzyme_list']
                 yield SimpleNamespace(**o)
 
     @staticmethod
