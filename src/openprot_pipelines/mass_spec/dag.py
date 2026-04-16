@@ -386,6 +386,9 @@ class EntrapFasta:
 
 def dag_v3(dsl):
 
+
+    os.environ['MGF']
+
     pipeline_instance_dir = Path(dsl.pipeline_instance_dir())
 
     studies_chunk = StudiesWorkChunk.create_from_chunk_name(pipeline_instance_dir.name)
@@ -398,15 +401,17 @@ def dag_v3(dsl):
 
     for experiment in experiments:
 
-        enz = experiment.normalize_enzyme
+        enzyme = experiment.normalized_enzyme_list
 
         dsl.logger.debug("experiment %s", experiment.experiment_name)
 
-        for entrap_db_seed in ["s_none", "s_1", "s_2", "s_3"]:
+        for seed in ["s0", "s1", "s2", "s3"]:
 
-            key = f"ms-{experiment.species_sn}-{experiment.dataset_identifier}-{experiment.experiment_name}.{enz}-{entrap_db_seed}"
+            sn = experiment.species_sn
 
-            entrap_db = f"{entrap_db_seed}.db"
+            entrap_db = f"entrap-{sn}-{enzyme}/prots-{sn}-{enzyme}-{seed}.fasta"
+
+            key = f"ms-{sn}-{experiment.dataset_identifier}-{experiment.experiment_name}.{enzyme}-{seed}"
 
             yield ms_anaysis_task(dsl, key, experiment, entrap_db)
 

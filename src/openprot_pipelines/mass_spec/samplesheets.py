@@ -135,6 +135,11 @@ class StudiesWorkChunk:
                                 if not self.exclude(experiment):
                                     yield experiment
 
+    def enzymes_combos_in_chunk(self):
+        return {
+            e.normalized_enzyme_list for e in self.experiments()
+        }
+
     @staticmethod
     def all_ms_sample_sheets():
         return Path(__file__).parent.joinpath("samplesheets").glob("*.tsv")
