@@ -183,10 +183,12 @@ class Cli:
                 e.normalized_enzyme_list for e in experiments
             }
 
+            sn = chunk.species_sn
+
             with open(pid.joinpath("entrap-dbs.txt"), "w") as edb_txt:
-                for enz_combo in enz_combo_in_chunk:
-                    for sees in ["s0", "s1", "s2", "s3"]:
-                        edb_txt.write(f"{enz_combo}-{sees}/{enz_combo}-{sees}.fasta\n")
+                for enzyme in enz_combo_in_chunk:
+                    for seed in ["s0", "s1", "s2", "s3"]:
+                        edb_txt.write(f"entrap-{sn}-{enzyme}/prots-{sn}-{enzyme}-{seed}.fasta")
 
 
             with open(pid.joinpath("readme.md"), "w") as f:
