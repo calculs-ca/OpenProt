@@ -35,7 +35,7 @@ def dag(dsl):
         can_seq = dsl.task(
             key=f"can-seq.{sn}"
         ).inputs(
-            species_prots=species_prots
+            prots_fasta=species_prots
         ).outputs(
             canonicals_seq_pkl=dsl.file("canonicals_seq.pkl")
         ).calls(
