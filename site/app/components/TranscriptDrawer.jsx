@@ -20,9 +20,7 @@ const TranscriptDrawer = ({trxp, protDetails }) => {
     }
     useEffect(() => {
         if (svgRef.current && protDetails.length > 0 ) {
-            console.log(trxp)
-            console.log(protDetails[0].strand)
-            
+
 
             const segments = JSON.parse(trxp[0].transcript_segments);
             const minValue = Math.min(...segments.flat());
