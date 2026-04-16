@@ -169,32 +169,22 @@ class Cli:
                 env_file.write(f"export DRYPIPE_PIPELINE_GENERATOR=openprot_pipelines.mass_spec.dag:dag_v3\n")
                 env_file.write(f". ../env.sh\n")
 
-
             if chunk.name == "hs-1-TCGA_BRCA":
-
-                # s0 = set([e['experiment_name'] for e in experiments])
                 s1 = experiment_set_for_perf_test()
-                # z = s1 - s0
                 with open(pid.joinpath("perf-set.tsv"), "w") as f:
                     f.write("\n".join(s1))
-
-
-            enz_combo_in_chunk = {
-                e.normalized_enzyme_list for e in experiments
-            }
 
             sn = chunk.species_sn
 
             with open(pid.joinpath("entrap-dbs.txt"), "w") as edb_txt:
-                for enzyme in enz_combo_in_chunk:
+                for enzyme in chunk.enzymes_combos_in_chunk():
                     for seed in ["s0", "s1", "s2", "s3"]:
                         edb_txt.write(f"entrap-{sn}-{enzyme}/prots-{sn}-{enzyme}-{seed}.fasta\n")
 
 
             with open(pid.joinpath("readme.md"), "w") as f:
-                f.write(f"## enzymes in this work {chunk.name} :\n")
-
-                for enz in StudiesWorkChunk.all_normalized_enzymes_for_species(chunk.species_sn):
+                f.write(f"## enzymes in this work chunk {chunk.name} :\n")
+                for enz in chunk.enzymes_combos_in_chunk():
                     f.write(f"{enz}\n")
 
             print(f"{chunk.name}, {len(experiments)}")
