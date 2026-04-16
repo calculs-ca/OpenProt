@@ -188,7 +188,7 @@ class Cli:
             with open(pid.joinpath("entrap-dbs.txt"), "w") as edb_txt:
                 for enzyme in enz_combo_in_chunk:
                     for seed in ["s0", "s1", "s2", "s3"]:
-                        edb_txt.write(f"entrap-{sn}-{enzyme}/prots-{sn}-{enzyme}-{seed}.fasta")
+                        edb_txt.write(f"entrap-{sn}-{enzyme}/prots-{sn}-{enzyme}-{seed}.fasta\n")
 
 
             with open(pid.joinpath("readme.md"), "w") as f:
