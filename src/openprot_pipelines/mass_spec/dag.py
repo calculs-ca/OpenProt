@@ -7,13 +7,10 @@ from pathlib import Path
 
 from openprot_pipelines import OpenProtPipelineConf
 from openprot_pipelines.mass_spec import funcs
-from openprot_pipelines.mass_spec.entrapment_analysis import normalize_enzyme
 from openprot_pipelines.mass_spec.ms2_rescore_config import make_m2r_config
 from openprot_pipelines.mass_spec.searchgui import gen_searchgui_args_from_samplesheet_row
 from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk
-from openprot_pipelines.task_confs import main_task_conf, create_slurm_ms_beluga_task_conf, create_slurm_ms_task_conf, \
-    create_slurm_ms_task_conf_ip34, create_slurm_ms_task_conf_ip29, create_slurm_ms_task_conf_beluga, \
-    create_slurm_ms_task_conf_mp2
+from openprot_pipelines.task_confs import main_task_conf, create_slurm_ms_task_conf_beluga
 from openprot_pipelines.utils import SqliteHelper, get_mandatory_path_var
 
 logger = logging.getLogger(__name__)
@@ -401,7 +398,7 @@ def dag_v3(dsl):
 
     for experiment in experiments:
 
-        enz = normalize_enzyme(experiment.enzyme_list)
+        enz = experiment.normalize_enzyme
 
         dsl.logger.debug("experiment %s", experiment.experiment_name)
 
