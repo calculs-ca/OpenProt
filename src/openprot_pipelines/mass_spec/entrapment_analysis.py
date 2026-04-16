@@ -81,6 +81,8 @@ def dag(dsl):
             ).calls("""                          
                 #!/usr/bin/env bash            
                 set -xe
+                
+                module add java
 
                 fdr_cmd="java -Xmx50g -jar $fdrbench_jar -enzyme 8 -fix_nc c -level peptide -db $prots_seed_0_fasta -check -miss_c 2 -minLength 8 -maxLength 30"
                 
