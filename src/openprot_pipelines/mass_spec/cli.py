@@ -4,7 +4,6 @@ import os
 import sys
 from pathlib import Path
 
-from openprot_pipelines.mass_spec.entrapment_analysis import normalize_enzyme
 from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk
 
 
@@ -167,6 +166,7 @@ class Cli:
             with open(pid.joinpath(f"env-{chunk.name}.sh"), "w") as env_file:
                 env_file.write("#!/bin/bash\n\n")
                 env_file.write(f"export DRYPIPE_PIPELINE_INSTANCE_DIR={pid}\n")
+                env_file.write(f"export DRYPIPE_PIPELINE_GENERATOR=openprot_pipelines.mass_spec.dag:dag_v3\n")
                 env_file.write(f". ../env.sh\n")
 
 
@@ -180,12 +180,12 @@ class Cli:
 
 
             enz_combo_in_chunk = {
-                normalize_enzyme(e.enzyme_list) for e in experiments
+                e.normalized_enzyme_list for e in experiments
             }
 
             with open(pid.joinpath("entrap-dbs.txt"), "w") as edb_txt:
                 for enz_combo in enz_combo_in_chunk:
-                    for sees in ["s_none", "s_1", "s_2", "s_3"]:
+                    for sees in ["s0", "s1", "s2", "s3"]:
                         edb_txt.write(f"{enz_combo}-{sees}/{enz_combo}-{sees}.fasta\n")
 
 
