@@ -171,7 +171,7 @@ class Cli:
 
             with open(pid.joinpath(f"localize-env.sh"), "w") as env_file:
                 env_file.write("#!/bin/bash\n\n")
-                env_file.write(f". env-{chunk.name}.sh")
+                env_file.write(f". env-{chunk.name}.sh\n")
                 env_file.write(f"export MS_MGF_DIR={pid}/mgfs\n")
                 env_file.write(f"export MS_PROT_DBS={pid}/prot-dbs\n")
 
