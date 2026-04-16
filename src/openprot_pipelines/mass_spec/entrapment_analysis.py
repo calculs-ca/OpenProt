@@ -24,6 +24,7 @@ denormalized_enzyme_table = {
 def dag(dsl):
 
     pg_dir = os.environ['PG_PIPELINE_DIR']
+    fdrbench_jar = os.environ['FDR_BENCH_JAR']
 
     #species = ['AT', 'BT', 'CE', 'DM', 'DR', 'HS', 'MM', 'OA', 'PT', 'RN', 'SC', 'XT']
     species = ['HS']
@@ -57,7 +58,7 @@ def dag(dsl):
                 max_l=30,
                 misscut=2,
                 enzyme_id=denormalized_enzyme_table[enzyme],
-                fdrbench_jar="",
+                fdrbench_jar=fdrbench_jar,
                 canonicals_seq_pkl=can_seq.outputs.canonicals_seq_pkl
             ).outputs(
                 digested_db=dsl.file("digested_db.txt"),
@@ -249,11 +250,17 @@ def modify_headers(
 . /project/def-xroucou/openprot-v3/code/venv/bin/activate
 
 c=/project/def-xroucou/openprot-v3/code
+
+
 export PYTHONPATH=$c/OpenProt/src:$c/DryPipe
 
 export DRYPIPE_PIPELINE_INSTANCE_DIR=/project/def-xroucou/openprot-v3/ms/entrap
 export DRYPIPE_PIPELINE_GENERATOR=openprot_pipelines.mass_spec.entrapment_analysis:dag
+
 export PG_PIPELINE_DIR=/project/def-xroucou/openprot-v3/pg
+
+export FDR_BENCH_JAR=$c/tools-and-libs/fdrbench-0.0.4/fdrbench-0.0.4.jar
+
 =================================================================================
 
 
