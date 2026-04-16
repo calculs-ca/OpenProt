@@ -20,7 +20,7 @@ def analysis_task_key_func(dataset_identifier, experiment_name, prot_fasta_short
     return f"ms_analysis-{dataset_identifier}-{experiment_name}-{prot_fasta_short_name}.{sn}"
 
 
-def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_conf):
+def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file):
 
     copy_compomics_home_cmd = "cp -R $COMPOMICS_HOME $__scratch_dir"
     COMPOMICS_HOME = os.environ['COMPOMICS_HOME']
@@ -41,7 +41,11 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_co
 
     return dsl.task(
         key=task_key,
-        task_conf=task_conf
+        task_conf=TaskConf(
+            executer_type="slurm",
+        ).with_sbatch_options(
+            account="def-xroucou"
+        )
     ).inputs(
         in_dataset_identifier=dataset_identifier,
         dataset_name=experiment_name,
@@ -187,8 +191,8 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_co
         make_m2r_config
     ).calls("""
         #!/bin/bash
-        set -xe        
-            ms2rescore \\
+        set -xe                
+        ms2rescore \\
            -c $m2r_config \\
            -n 7 \\
            -t $__scratch_dir \\
@@ -396,12 +400,6 @@ def dag_v3(dsl):
 
     dsl.logger.info("%s experiments in %s", len(experiments), pipeline_instance_dir.name)
 
-    task_conf = TaskConf(
-        executer_type="slurm",
-    ).with_sbatch_options(
-        account="def-xroucou"
-    )
-
     for experiment in experiments:
 
         enzyme = experiment.normalized_enzyme_list
@@ -421,7 +419,6 @@ def dag_v3(dsl):
                 experiment,
                 entrap_db,
                 spectra_file,
-                task_conf
             )
 
 
