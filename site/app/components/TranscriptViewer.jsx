@@ -7,6 +7,7 @@ import { usefetchTranscriptProteins } from '../hooks.js'
 import Select from "../widgets/Select.jsx"
 import { downloadFile, decoratedlist, horizontalList, HeaderWithModal } from "../utils.jsx"
 import TranscriptDrawer from "./TranscriptDrawer.jsx"
+import GeneModelDrawer from "./GeneModelDrawer.jsx"
 
 const TranscriptViewer = ({species_sn, protein_seq_id, protDetails}) => {
 
@@ -26,7 +27,14 @@ const TranscriptViewer = ({species_sn, protein_seq_id, protDetails}) => {
       }, {});
       
       
-
+    const GeneDrawings = (trxps) => {
+        const transcriptList = Object.entries(trxps).map(([transcriptId, items]) => ({
+            trxp: items, // Pass the full array of proteins for this transcript
+            protDetails: protDetails,
+            accession: transcriptId
+        }));
+        return <GeneModelDrawer transcriptList={transcriptList} />;
+    }
 
     const TranscriptDrawings = (trxps) => Object.entries(trxps).map((trxp, idx) => 
         {
@@ -34,11 +42,19 @@ const TranscriptViewer = ({species_sn, protein_seq_id, protDetails}) => {
         })
 
     return (
+        <>
+        
         <div className="shadow-[0px_0px_6px_0px_rgba(0,0,0,0.2)] mt-3 mr-3 rounded p-3">
             <div className="border-b width-full border-slate-200">
-            {TranscriptDrawings(groupedByTranscript)}
+                <HeaderWithModal title="Gene model & Transcripts">
+                    <p className="font-semibold">
+                        Gene model & Transcripts
+                    </p>
+                </HeaderWithModal>
+            {GeneDrawings(groupedByTranscript)}
             </div>
         </div>
+        </>
     )
 }
 
