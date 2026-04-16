@@ -45,7 +45,7 @@ def dag(dsl):
         yield can_seq
 
         #all_enzymes = StudiesWorkChunk.all_normalized_enzymes_for_species(sn)
-        all_enzymes = ['HS_TnP']
+        all_enzymes = ['TnP']
 
         for enzyme in all_enzymes:
 
