@@ -81,7 +81,7 @@ def dag(dsl):
                 #!/usr/bin/env bash            
                 set -xe
 
-                fdr_cmd="java -Xmx50g -jar $fdrbench_jar -enzyme 8 -fix_nc c -level peptide -db $prots_no_seed_fasta -check -miss_c 2 -minLength 8 -maxLength 30"
+                fdr_cmd="java -Xmx50g -jar $fdrbench_jar -enzyme 8 -fix_nc c -level peptide -db $prots_seed_0_fasta -check -miss_c 2 -minLength 8 -maxLength 30"
                 
                 $fdr_cmd -seed 1 -o $prots_seed_1_txt
                 $fdr_cmd -seed 2 -o $prots_seed_2_txt
@@ -107,7 +107,7 @@ def can_list(prots_fasta, canonicals_seq_pkl):
 
 
 @DryPipe.python_call()
-def digest_fa(digested_db, canonicals_seq_pkl, prots_no_seed_fasta):
+def digest_fa(digested_db, canonicals_seq_pkl, prots_seed_0_fasta):
 
     def I_to_L(seq):
         return seq.replace('I', 'L')
@@ -147,7 +147,7 @@ def digest_fa(digested_db, canonicals_seq_pkl, prots_no_seed_fasta):
 
     KIWI = digested_db
     PKL = canonicals_seq_pkl
-    FINAL = prots_no_seed_fasta
+    FINAL = prots_seed_0_fasta
     THREADS = 8
 
     can_list = pkl.load(open(PKL, 'rb'))
