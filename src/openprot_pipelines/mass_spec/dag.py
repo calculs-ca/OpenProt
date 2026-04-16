@@ -32,7 +32,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta):
     experiment_name = experiment.experiment_name
 
     try:
-        searchgui_args = gen_searchgui_args_from_samplesheet_row(dict(experiment))
+        searchgui_args = gen_searchgui_args_from_samplesheet_row(experiment)
     except Exception as ex:
         msg = f"bad samplesheet line in study %s, experiment %s ", experiment.dataset_identifier, experiment.experiment_name
         logger.error(msg)
