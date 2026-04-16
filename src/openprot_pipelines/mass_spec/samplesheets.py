@@ -183,7 +183,7 @@ class StudiesWorkChunk:
                 o = dict(zip(sample_sheet_fields, row))
                 o['line_in_samplesheet'] = n + 1
                 o['species_sn'] = species_sn_by_species_fragile_text[o['specie_name']].lower()
-                o['normalized_enzyme_list'] = o['enzyme_list']
+                o['normalized_enzyme_list'] = normalized_enzyme_list(o['enzyme_list'])
                 yield SimpleNamespace(**o)
 
     @staticmethod
