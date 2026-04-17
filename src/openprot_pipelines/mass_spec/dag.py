@@ -82,7 +82,9 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file):
         mkdir -p $tmp_dir    
         
         local_spectra=$tmp_dir/local_spectra.mgf
-        cp $spectra_file $local_spectra  
+        cp $spectra_file $local_spectra
+        
+        module add java  
 
         java -Duser.home=$JAVA_USER_HOME -cp {searchgui_jar_path} eu.isas.searchgui.cmd.PathSettingsCLI \\
             -temp_folder $tmp_dir \\
@@ -141,6 +143,8 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file):
         local_spectra=$tmp_dir/local_spectra.mgf
         cp $spectra_file $local_spectra    
         
+        module add java
+        
         java -Duser.home=$JAVA_USER_HOME -cp {peptideshaker_jar_path} eu.isas.peptideshaker.cmd.PathSettingsCLI \\
             -temp_folder $tmp_dir \\
             -use_log_folder 0
@@ -163,6 +167,8 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file):
         f"""                    
         #!/bin/bash
         set -ex
+        
+        module add java
                 
         {copy_compomics_home_cmd}
         
