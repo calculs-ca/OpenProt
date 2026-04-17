@@ -26,8 +26,8 @@ def dag(dsl):
     pg_dir = os.environ['PG_PIPELINE_DIR']
     fdrbench_jar = os.environ['FDR_BENCH_JAR']
 
-    #species = ['AT', 'BT', 'CE', 'DM', 'DR', 'HS', 'MM', 'OA', 'PT', 'RN', 'SC', 'XT']
-    species = ['HS']
+    #species = ['at', 'bt', 'ce', 'dm', 'dr', 'hs', 'mm', 'oa', 'pt', 'rn', 'sc', 'xt']
+    species = ['hs']
 
     for sn in species:
 

@@ -2,7 +2,6 @@ import os
 
 import logging
 import sqlite3
-from os.path import join as opj
 from pathlib import Path
 
 from dry_pipe import TaskConf
@@ -20,14 +19,13 @@ def analysis_task_key_func(dataset_identifier, experiment_name, prot_fasta_short
     return f"ms_analysis-{dataset_identifier}-{experiment_name}-{prot_fasta_short_name}.{sn}"
 
 
-def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file):
+def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_conf_func):
 
     copy_compomics_home_cmd = "cp -R $COMPOMICS_HOME $__scratch_dir"
     COMPOMICS_HOME = os.environ['COMPOMICS_HOME']
     compomics_dir_name = Path(COMPOMICS_HOME).name
     searchgui_jar_path = f'$__scratch_dir/{compomics_dir_name}/SearchGUI-4.3.15/SearchGUI-4.3.15.jar'
     peptideshaker_jar_path = f'$__scratch_dir/{compomics_dir_name}/PeptideShaker-3.0.11/PeptideShaker-3.0.11.jar'
-    MS_MGF_DIR = os.environ['MS_MGF_DIR']
 
     dataset_identifier = experiment.dataset_identifier
     experiment_name = experiment.experiment_name
@@ -41,11 +39,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file):
 
     return dsl.task(
         key=task_key,
-        task_conf=TaskConf(
-            executer_type="slurm",
-        ).with_sbatch_options(
-            account="def-xroucou"
-        )
+        task_conf=task_conf_func
     ).inputs(
         in_dataset_identifier=dataset_identifier,
         dataset_name=experiment_name,
@@ -396,6 +390,16 @@ def dag_v3(dsl):
     ms_mgf_dir = os.environ['MS_MGF_DIR']
     ms_prot_dir = os.environ['MS_PROT_DBS']
 
+    def task_conf_func(task_key):
+        if os.environ.get('MS_NO_SLURM') == "True":
+            return TaskConf.default()
+        else:
+            return TaskConf(
+                executer_type="slurm",
+            ).with_sbatch_options(
+                account="def-xroucou"
+            )
+
     pipeline_instance_dir = Path(dsl.pipeline_instance_dir())
 
     studies_chunk = StudiesWorkChunk.create_from_chunk_name(pipeline_instance_dir.name)
@@ -425,6 +429,7 @@ def dag_v3(dsl):
                 experiment,
                 entrap_db,
                 spectra_file,
+                task_conf_func
             )
 
 
