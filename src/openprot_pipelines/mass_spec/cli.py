@@ -92,6 +92,11 @@ class Cli:
             action='store_true', default=False, help="verbose (logging_level.INFO)"
         )
 
+        self.parser.add_argument(
+            '--dry-run',
+            action='store_true', default=False, help="don't do anything, implies -v"
+        )
+
         self.cmd_funcs = {}
 
         self.subparsers = self.parser.add_subparsers(required=True, dest='command')
@@ -146,6 +151,7 @@ class Cli:
     def create_sub_pipelines(self):
 
         base_dir = self.parsed_args.base_ms_dir
+        dry_run = self.parsed_args.dry_run
 
         print(f"will create sub pipelines in {base_dir}")
 
@@ -156,44 +162,49 @@ class Cli:
             total += len(experiments)
 
             pid = Path(base_dir, chunk.name)
-            pid.mkdir(parents=True, exist_ok=True)
+            if not dry_run:
+                pid.mkdir(parents=True, exist_ok=True)
+            else:
+                print(f"will (NOT) create {chunk.name} (--dry-run)")
 
-            with open(pid.joinpath("mgf-list.txt"), "w") as sync_list_file:
-                for e in experiments:
-                    sync_list_file.write(e.dataset_path)
-                    sync_list_file.write('\n')
+            if not dry_run:
+                with open(pid.joinpath("mgf-list.txt"), "w") as sync_list_file:
+                    for e in experiments:
+                        sync_list_file.write(e.dataset_path)
+                        sync_list_file.write('\n')
 
-            with open(pid.joinpath(f"env-{chunk.name}.sh"), "w") as env_file:
-                env_file.write("#!/bin/bash\n\n")
-                env_file.write(f"export DRYPIPE_PIPELINE_INSTANCE_DIR={pid}\n")
-                env_file.write(f"export DRYPIPE_PIPELINE_GENERATOR=openprot_pipelines.mass_spec.dag:dag_v3\n")
-                env_file.write(f". ../env.sh\n")
+                with open(pid.joinpath(f"env-{chunk.name}.sh"), "w") as env_file:
+                    env_file.write("#!/bin/bash\n\n")
+                    env_file.write(f"export DRYPIPE_PIPELINE_INSTANCE_DIR={pid}\n")
+                    env_file.write(f"export DRYPIPE_PIPELINE_GENERATOR=openprot_pipelines.mass_spec.dag:dag_v3\n")
+                    env_file.write(f". ../env.sh\n")
 
-            with open(pid.joinpath(f"localize-env.sh"), "w") as env_file:
-                env_file.write("#!/bin/bash\n\n")
-                env_file.write(f". env-{chunk.name}.sh\n")
-                env_file.write(f"export MS_MGF_DIR={pid}/mgfs\n")
-                env_file.write(f"export MS_PROT_DBS={pid}/prot-dbs\n")
+                with open(pid.joinpath(f"localize-env.sh"), "w") as env_file:
+                    env_file.write("#!/bin/bash\n\n")
+                    env_file.write(f". env-{chunk.name}.sh\n")
+                    env_file.write(f"export MS_MGF_DIR={pid}/mgfs\n")
+                    env_file.write(f"export MS_PROT_DBS={pid}/prot-dbs\n")
 
-            if chunk.name == "hs-1-TCGA_BRCA":
-                s1 = experiment_set_for_perf_test()
-                with open(pid.joinpath("perf-set.tsv"), "w") as f:
-                    f.write("\n".join(s1))
+                if chunk.name == "hs-1-TCGA_BRCA":
+                    s1 = experiment_set_for_perf_test()
+                    with open(pid.joinpath("perf-set.tsv"), "w") as f:
+                        f.write("\n".join(s1))
 
             sn = chunk.species_sn
 
-            with open(pid.joinpath("entrap-dbs.txt"), "w") as edb_txt:
-                for enzyme in chunk.enzymes_combos_in_chunk():
-                    for seed in ["s0", "s1", "s2", "s3"]:
-                        edb_txt.write(f"entrap-{sn}-{enzyme}/prots-{sn}-{enzyme}-{seed}.fasta\n")
+            if not dry_run:
+                with open(pid.joinpath("entrap-dbs.txt"), "w") as edb_txt:
+                    for enzyme in chunk.enzymes_combos_in_chunk():
+                        for seed in ["s0", "s1", "s2", "s3"]:
+                            edb_txt.write(f"entrap-{sn}-{enzyme}/prots-{sn}-{enzyme}-{seed}.fasta\n")
 
 
-            with open(pid.joinpath("readme.md"), "w") as f:
-                f.write(f"## enzymes in this work chunk {chunk.name} :\n")
-                for enz in chunk.enzymes_combos_in_chunk():
-                    f.write(f"{enz}\n")
+                with open(pid.joinpath("readme.md"), "w") as f:
+                    f.write(f"## enzymes in this work chunk {chunk.name} :\n")
+                    for enz in chunk.enzymes_combos_in_chunk():
+                        f.write(f"{enz}\n")
 
-                f.write(f"### rsync -v --files-from=mgf-list.txt  /home-vhost32/xroucou_group/no_backup/public_data/ ./mgfs\n")
+                    f.write(f"### rsync -v --files-from=mgf-list.txt  /home-vhost32/xroucou_group/no_backup/public_data/ ./mgfs\n")
 
             print(f"{chunk.name}, {len(experiments)}")
 
