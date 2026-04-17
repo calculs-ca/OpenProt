@@ -231,7 +231,7 @@ class StudiesWorkChunk:
     def create_from_chunk_name(name):
         studies_chunk = list(StudiesWorkChunk.parse(name))
         if len(studies_chunk) != 1:
-            raise Exception(f"expected exactly 1 chunk, got {len(studies_chunk)}")
+            raise Exception(f"expected exactly 1 chunk, got {len(studies_chunk)}, chunk name: {name}")
 
         return studies_chunk[0]
 
