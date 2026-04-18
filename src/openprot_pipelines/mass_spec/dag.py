@@ -62,7 +62,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_co
         JAVA_USER_HOME=dsl.file("java_user_home")
     ).calls("""
         #!/bin/bash                    
-        set -exv
+        set -ex
         
         # sanity check: 
         ls $search_db
@@ -125,7 +125,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_co
         **searchgui_args
     )).calls(f"""
         #!/bin/bash
-        set -exv
+        set -ex
     
         {copy_compomics_home_cmd}
         
