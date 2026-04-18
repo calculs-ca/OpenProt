@@ -64,11 +64,11 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_co
         #!/bin/bash                    
         set -exv
         
-        mkdir -p $JAVA_USER_HOME
-
-        {copy_compomics_home_cmd}
+        # sanity check: 
+        ls $search_db
         
-        echo "HOSTNAME: $HOSTNAME"
+        mkdir -p $JAVA_USER_HOME
+        {copy_compomics_home_cmd}                
 
         echo "will analyze $spectra_file, with decoy $search_db"
 
