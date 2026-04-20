@@ -434,6 +434,51 @@ def dag_v3(dsl):
                 task_conf_func
             )
 
+# Added by Felix : peptideshaker_report as input, tsv for ms2rescore as output
+def convert_report(peptideshaker_report, tsv):
+
+    def _cleanup_protein_ids(prot_ids):
+
+        return [pid for pid in prot_ids.split(',')]
+
+    def _is_decoy(value):
+        return True if value==1 else False if value==0 else 'wtf'
+
+
+    cols_tsv = ["spectrum_id","peptidoform", "score","protein_list","is_decoy", "charge", "sequence", "retention_time", "precursor_mz"]
+    cols_report = ["Spectrum Title", "Modified Sequence", "Confidence [%]", "Protein(s)", "Decoy", "Measured Charge", "Sequence", "RT", "m/z"] #@ take Confidence [%] as score according to Seb code
+    cols_report_tsv = dict(zip(cols_report, cols_tsv))
+
+    psm_attrs = pd.read_csv(peptideshaker_report, sep="\t")
+    #@ select columns for tsv and rename
+    df = psm_attrs[list(cols_report_tsv.keys())].rename(columns=cols_report_tsv)
+    #@ correct formating and types
+    df["spectrum_id"] = df["spectrum_id"].apply(lambda x: re.search(r"\.(\d+)\.", x).group(1) )
+    df["spectrum_id"] = df["spectrum_id"].astype(int)
+    df["score"] = df["score"].astype(float)
+    df["protein_list"] = df["protein_list"].apply(_cleanup_protein_ids)
+    df["is_decoy"] = df["is_decoy"].apply(_is_decoy)
+    df["charge"] = df["charge"].str.strip("+").astype(int)
+    df["retention_time"] = df["retention_time"].astype(float)
+    df["precursor_mz"] = df["precursor_mz"].astype(float)
+ 
+    # replace breakets
+    df["peptidoform"] = df["peptidoform"].str.replace(r'^NH2-', '', regex=True).str.replace(r'-COOH.*$', '', regex=True).str.replace(r'<([^<>]+)>', r'[\1]', regex=True)
+    # rename n/c-term modifications
+
+    # add charge
+    df["peptidoform"] = df["peptidoform"] + "/" + df["charge"].astype(str)
+    # calculate qval
+    df = aux.target_decoy.qvalues(df,
+                                key="score",
+                                reverse=True,
+                                is_decoy=(df.is_decoy),
+                                q_label='qvalue',
+                                formula=1,
+                                full_output=True)
+    # save
+    df.to_csv(tsv,sep="\t",index = False)
+
 
 if __name__ == '__main__':
     pass
