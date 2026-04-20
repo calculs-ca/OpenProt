@@ -43,7 +43,7 @@ def populate_t_tt_gene_for_species(species_sn, ensembl_annot_id, refseq_annot_id
     create_gene_table, insert_into_gene, gene_cols = \
         _create_statement("gene", gene_column_types)
 
-    with AltorfDbSession(plv8_enabled=False) as session:
+    with AltorfDbSession(plv8_enabled=True) as session:
         species_id, _ = fetch_species_id_and_active_annotation_ids(session, species_sn)
 
         annotation_ids = [ensembl_annot_id, refseq_annot_id]
@@ -73,7 +73,8 @@ def populate_t_tt_gene_for_species(species_sn, ensembl_annot_id, refseq_annot_id
                     gene_symbol,
                     gene_id,
                     segments,
-                    type                    
+                    type,
+                    altorf_getDNASequenceForTranscriptId(transcript_id) as rna_seq                    
                  from transcript t         
                  where (not t.dupl_tt_ref_acc) and t.annotation_id in :annotation_ids
                 """),
@@ -93,7 +94,8 @@ def populate_t_tt_gene_for_species(species_sn, ensembl_annot_id, refseq_annot_id
                     o.gene_id,\
                     json.dumps(o.segments, indent=None),\
                     convert_annotation_source(o.annotation_id),\
-                    o.type
+                    o.type,\
+                    o.rna_seq
 
         def transcript_translation_rows():
             for o in session.execute(

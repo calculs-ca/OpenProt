@@ -14,7 +14,8 @@ transcript_column_types = """
     gene_id INTEGER,
     segments TEXT,
     annotation_source text,
-    type text
+    type text,
+    rna_seq text
 """
 
 transcript_translation_column_types = """
