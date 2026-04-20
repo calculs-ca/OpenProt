@@ -86,6 +86,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_co
 
         java -Duser.home=$JAVA_USER_HOME -cp {searchgui_jar_path} eu.isas.searchgui.cmd.IdentificationParametersCLI \\
             -fixed_mods {fixed_mods} \\
+            -ptm_configuration $__pipeline_code_dir/closed_search_ptmfactory/modificationFactory-5.0.42.json \\
             -enzyme {enzyme} \\
             -max_charge {max_charge} \\
             -xtandem_min_frag_mz {xtandem_min_frag_mz} \\
@@ -144,6 +145,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_co
             -use_log_folder 0
     
         java -Duser.home=$JAVA_USER_HOME -Xmx27G -cp {peptideshaker_jar_path} eu.isas.peptideshaker.cmd.PeptideShakerCLI \\
+            -ptm_configuration $__pipeline_code_dir/closed_search_ptmfactory/modificationFactory-5.0.42.json \\
             -reference $dataset_name \\
             -fasta_file $search_db \\
             -identification_files $searchgui_out \\
@@ -178,7 +180,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_co
         mkdir -p $JAVA_USER_HOME/.peptideshaker
         cp $__pipeline_code_dir/exportFactory.json $JAVA_USER_HOME/.peptideshaker
             
-        java -Duser.home=$JAVA_USER_HOME -cp {peptideshaker_jar_path} eu.isas.peptideshaker.cmd.ReportCLI \\
+        java -Duser.home=$JAVA_USER_HOME -Xmx12G -cp {peptideshaker_jar_path} eu.isas.peptideshaker.cmd.ReportCLI \\
             -in $peptideshaker_out \\
             -out_reports $__task_output_dir \\
             -use_log_folder 0 \\
