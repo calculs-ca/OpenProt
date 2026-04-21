@@ -6,7 +6,7 @@ import pickle as pkl
 from functools import partial
 from multiprocessing import Pool
 import numpy as np
-from dry_pipe import DryPipe
+from dry_pipe import DryPipe, TaskConf
 from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk
 
 denormalized_enzyme_table = {
@@ -21,7 +21,7 @@ denormalized_enzyme_table = {
 }
 
 
-def dag(dsl):
+def dag(dsl, use_array=False):
 
     pg_dir = os.environ['PG_PIPELINE_DIR']
     fdrbench_jar = os.environ['FDR_BENCH_JAR']
@@ -50,7 +50,8 @@ def dag(dsl):
         for enzyme in all_enzymes:
 
             entrap_task = dsl.task(
-                f"entrap-{sn}-{enzyme}"
+                f"entrap-{sn}-{enzyme}",
+                is_slurm_array_child=use_array
             ).inputs(
                 species_prots=species_prots,
                 min_l=8,
@@ -93,6 +94,21 @@ def dag(dsl):
             )()
 
             yield entrap_task
+
+
+def dag_array(dsl):
+
+    yield from dag(dsl, use_array=True)
+
+    for match in dsl.query_all_or_nothing(f"entrap-*", state="ready"):
+        yield dsl.task(
+            "entrap-array",
+            task_conf=TaskConf(executer_type="slurm").with_sbatch_options(mem="16G", time="2:00:00", cpu_per_task=8)
+        ).slurm_array_parent(
+            children_tasks=match.tasks
+        )()
+
+
 
 
 @DryPipe.python_call()
