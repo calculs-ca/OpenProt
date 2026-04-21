@@ -4,7 +4,7 @@ import logging
 import sqlite3
 from pathlib import Path
 
-from dry_pipe import TaskConf
+from dry_pipe import TaskConf, DryPipe
 from openprot_pipelines import OpenProtPipelineConf
 from openprot_pipelines.mass_spec import funcs
 from openprot_pipelines.mass_spec.ms2_rescore_config import make_m2r_config
@@ -55,6 +55,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_co
         searchgui_out=dsl.file('searchgui_out.zip'),
         peptideshaker_out=dsl.file('peptideshaker_out.psdb.zip'),
         peptideshaker_report=dsl.file(f"{experiment_name}_Extended_PSM_Annotation_Report.txt"),
+        converted_peptideshaker_report=dsl.file("converted-pepshake.txt"),
         m2r_config_schema=dsl.file("config_schema.json"),
         m2r_config=dsl.file("m2r_config.json"),
         m2r_proteins=dsl.file("m2r_proteins.txt"),
@@ -190,6 +191,8 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_co
         ls $peptideshaker_report
             
     """).calls(
+        convert_report
+    ).calls(
         make_m2r_config
     ).calls("""
         #!/bin/bash
@@ -199,7 +202,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_co
            -n 7 \\
            -t $__scratch_dir \\
            -l info \\
-           $peptideshaker_report
+           $converted_peptideshaker_report
     """)()
 
 
@@ -434,8 +437,8 @@ def dag_v3(dsl):
                 task_conf_func
             )
 
-# Added by Felix : peptideshaker_report as input, tsv for ms2rescore as output
-def convert_report(peptideshaker_report, tsv):
+@DryPipe.python_call()
+def convert_report(peptideshaker_report, converted_peptideshaker_report):
 
     def _cleanup_protein_ids(prot_ids):
 
@@ -477,7 +480,7 @@ def convert_report(peptideshaker_report, tsv):
                                 formula=1,
                                 full_output=True)
     # save
-    df.to_csv(tsv,sep="\t",index = False)
+    df.to_csv(converted_peptideshaker_report, sep="\t", index = False)
 
 
 if __name__ == '__main__':
