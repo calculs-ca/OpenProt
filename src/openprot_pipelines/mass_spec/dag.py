@@ -15,6 +15,8 @@ from openprot_pipelines.utils import SqliteHelper, get_mandatory_path_var
 
 logger = logging.getLogger(__name__)
 
+
+
 def analysis_task_key_func(dataset_identifier, experiment_name, prot_fasta_short_name, sn):
     return f"ms_analysis-{dataset_identifier}-{experiment_name}-{prot_fasta_short_name}.{sn}"
 
@@ -74,10 +76,10 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_co
         echo "will analyze $spectra_file, with decoy $search_db"
 
         tmp_dir=$__scratch_dir/tmp
-        mkdir -p $tmp_dir    
-        
+        mkdir -p $tmp_dir                            
         local_spectra=$tmp_dir/local_spectra.mgf
-        cp $spectra_file $local_spectra
+                
+        cp $spectra_file $local_spectra                
         
         module add java  
 
@@ -134,10 +136,12 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_co
         echo "HOSTNAME: $HOSTNAME"
     
         tmp_dir=$__scratch_dir/tmp
-        mkdir -p $tmp_dir
+        mkdir -p $tmp_dir        
+        local_spectra=$tmp_dir/local_spectra.mgf            
         
-        local_spectra=$tmp_dir/local_spectra.mgf
-        cp $spectra_file $local_spectra    
+        if [ ! -f "$local_spectra" ]; then
+            cp $spectra_file $local_spectra
+        fi
         
         module add java
         
@@ -196,13 +200,29 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_co
         make_m2r_config
     ).calls("""
         #!/bin/bash
-        set -xe                
-        ms2rescore \\
-           -c $m2r_config \\
+        set -xe
+        
+        module load StdEnv/2023
+        module load gcc/12.3
+        module load python/3.11
+        module load scipy-stack/2026a
+        module load arrow/23.0.1
+
+        tmp_dir=$__scratch_dir/tmp
+        mkdir -p $tmp_dir        
+        local_spectra=$tmp_dir/local_spectra.mgf            
+        
+        if [ ! -f "$local_spectra" ]; then
+            cp $spectra_file $local_spectra
+        fi        
+        
+        ms2rescore -c m2r_config \\
            -n 7 \\
            -t $__scratch_dir \\
            -l info \\
-           $converted_peptideshaker_report
+           -p $converted_peptideshaker_report \\
+           -s $spectra_file \\
+           -o $__task_output_dir/ms2out.tsv                                   
     """)()
 
 
@@ -391,6 +411,8 @@ class EntrapFasta:
 
 def dag_v3(dsl):
 
+    import pandas as pd
+    import pyteomics.auxiliary as aux
 
     ms_mgf_dir = os.environ['MS_MGF_DIR']
     ms_prot_dir = os.environ['MS_PROT_DBS']
@@ -439,6 +461,10 @@ def dag_v3(dsl):
 
 @DryPipe.python_call()
 def convert_report(peptideshaker_report, converted_peptideshaker_report):
+
+    import re
+    import pandas as pd
+    import pyteomics.auxiliary as aux
 
     def _cleanup_protein_ids(prot_ids):
 
