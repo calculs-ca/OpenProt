@@ -256,35 +256,3 @@ def modify_headers(
     write(prots_seed_2_txt, prots_seed_2_fasta)
     write(prots_seed_3_txt, prots_seed_3_fasta)
 
-
-
-
-"""
-# Pour exécuter, voici un exemple d'initialisation des variables d'env nécessaires :  
-
-# ============================  entrap-env.sh ================================= 
-#!/bin/bash
-. /project/def-xroucou/openprot-v3/code/venv/bin/activate
-
-c=/project/def-xroucou/openprot-v3/code
-
-
-export PYTHONPATH=$c/OpenProt/src:$c/DryPipe
-
-export DRYPIPE_PIPELINE_INSTANCE_DIR=/project/def-xroucou/openprot-v3/ms/entrap
-export DRYPIPE_PIPELINE_GENERATOR=openprot_pipelines.mass_spec.entrapment_analysis:dag
-
-export PG_PIPELINE_DIR=/project/def-xroucou/openprot-v3/pg
-
-export FDR_BENCH_JAR=$c/tools-and-libs/fdrbench-0.0.4/fdrbench-0.0.4.jar
-
-=================================================================================
-
-
-python -m dry_pipe.cli run 
-
-python -m dry_pipe.cli restart -k entrap-HS-TnP
-
-python -m dry_pipe.cli task -k entrap-HS-TnP --wait --tail 
-
-"""
