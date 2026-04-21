@@ -7,7 +7,7 @@ from functools import partial
 from multiprocessing import Pool
 import numpy as np
 from dry_pipe import DryPipe
-
+from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk
 
 denormalized_enzyme_table = {
     "" : "",
@@ -26,8 +26,7 @@ def dag(dsl):
     pg_dir = os.environ['PG_PIPELINE_DIR']
     fdrbench_jar = os.environ['FDR_BENCH_JAR']
 
-    #species = ['AT', 'BT', 'CE', 'DM', 'DR', 'HS', 'MM', 'OA', 'PT', 'RN', 'SC', 'XT']
-    species = ['HS']
+    species = ['AT', 'BT', 'CE', 'DM', 'DR', 'HS', 'MM', 'OA', 'PT', 'RN', 'SC', 'XT']
 
     for sn in species:
 
@@ -45,8 +44,8 @@ def dag(dsl):
 
         yield can_seq
 
-        #all_enzymes = StudiesWorkChunk.all_normalized_enzymes_for_species(sn)
-        all_enzymes = ['TnP']
+        all_enzymes = StudiesWorkChunk.all_normalized_enzymes_for_species(sn)
+        #all_enzymes = ['TnP', 'LCnP', ...]
 
         for enzyme in all_enzymes:
 
