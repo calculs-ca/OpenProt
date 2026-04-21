@@ -57,7 +57,8 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_co
         searchgui_out=dsl.file('searchgui_out.zip'),
         peptideshaker_out=dsl.file('peptideshaker_out.psdb.zip'),
         peptideshaker_report=dsl.file(f"{experiment_name}_Extended_PSM_Annotation_Report.txt"),
-        converted_peptideshaker_report=dsl.file("converted-pepshake.txt"),
+        converted_peptideshaker_report=dsl.file("converted-pepshake.tsv"),
+        filtered_peptideshaker_report=dsl.file("filtered-pepshake.tsv"),
         m2r_config_schema=dsl.file("config_schema.json"),
         m2r_config=dsl.file("m2r_config.json"),
         m2r_proteins=dsl.file("m2r_proteins.txt"),
@@ -193,6 +194,8 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_co
             
         # ensure a fail if $peptideshaker_report doesn't exist
         ls $peptideshaker_report
+        
+        awk 'NR==1 || /^[0-9]+\\t/' $peptideshaker_report > $filtered_peptideshaker_report
             
     """).calls(
         convert_report
@@ -460,7 +463,7 @@ def dag_v3(dsl):
             )
 
 @DryPipe.python_call()
-def convert_report(peptideshaker_report, converted_peptideshaker_report):
+def convert_report(filtered_peptideshaker_report, converted_peptideshaker_report):
 
     import re
     import pandas as pd
@@ -478,7 +481,7 @@ def convert_report(peptideshaker_report, converted_peptideshaker_report):
     cols_report = ["Spectrum Title", "Modified Sequence", "Confidence [%]", "Protein(s)", "Decoy", "Measured Charge", "Sequence", "RT", "m/z"] #@ take Confidence [%] as score according to Seb code
     cols_report_tsv = dict(zip(cols_report, cols_tsv))
 
-    psm_attrs = pd.read_csv(peptideshaker_report, sep="\t")
+    psm_attrs = pd.read_csv(filtered_peptideshaker_report, sep="\t")
     #@ select columns for tsv and rename
     df = psm_attrs[list(cols_report_tsv.keys())].rename(columns=cols_report_tsv)
     #@ correct formating and types
