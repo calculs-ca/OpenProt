@@ -1,5 +1,5 @@
 
-# Pour exécuter, voici un exemple d'initialisation des variables d'env nécessaires :  
+## Pour exécuter, voici un exemple d'initialisation des variables d'env nécessaires :  
 
 Un environement a été créé pour ce pipeline, il suffit de source les variables d'environement 
 
@@ -51,7 +51,7 @@ will prepare instance /project/def-xroucou/openprot-v3/ms/entrap
 .drypipe/can-seq.SC/out.log: ================ openprot_pipelines.mass_spec.entrapment_analysis:can_list(/project/def-xroucou/openprot-v3/pg/output/pg_gen-prot-fasta-for-species.SC/proteome-SC.fasta,/project/def-xroucou/openprot-v3/ms/entrap/output/can-seq.SC/canonicals_seq.pkl,{}) ====================
 ```
 
-# la commande "summary", pour voir l'état des tâches existantes: 
+## la commande "summary", pour voir l'état des tâches existantes: 
 
 ```
 (venv) [maxl@ip40 ms]$ drypipe summary 
