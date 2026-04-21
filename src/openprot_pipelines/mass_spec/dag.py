@@ -216,7 +216,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_co
             cp $spectra_file $local_spectra
         fi        
         
-        ms2rescore -c m2r_config \\
+        ms2rescore -c $m2r_config \\
            -n 7 \\
            -t $__scratch_dir \\
            -l info \\
