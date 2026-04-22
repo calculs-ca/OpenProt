@@ -10,7 +10,7 @@ cd /project/def-xroucou/openprot-v3/ms/
 
 (consulter entrap-env.sh pour comprendre les rudiments d'un Pipeline DryPipe)
 
-À l'étape du développement, il est plus facile d'exécuter les tâches unitairement, pour se faire, lister les clés (task keys) :
+À l'étape du développement, il est plus facile d'exécuter les tâches unitairement, pour se faire, utilliser la commande "drypipe task -k <key>". Pour lister les clés la commande list-keys :
 
 ```
 (venv) [maxl@ip40 ms]$ drypipe list-keys
@@ -21,10 +21,10 @@ entrap-BT-TnP
 ...
 ```
 
-Il est possible de filter les tâches avec des expressions GLOB (pas regex, voir glob)
+Il est possible de filter les clés de tâches avec expression GLOB (pas regex, voir glob)
 
 ```
-(venv) [maxl@ip40 ms]$ drypipe list-keys list-keys --filter=*HS*
+(venv) [maxl@ip40 ms]$ drypipe list-keys --filter=*HS*
 can-seq.HS
 entrap-HS-TnP
 entrap-HS-T
@@ -33,7 +33,7 @@ entrap-HS-LCnP
 ```
 
 ```
-(venv) [maxl@ip40 ms]$ drypipe list-keys list-keys --filter=*HS*
+(venv) [maxl@ip40 ms]$ drypipe list-keys --filter=*HS*
 can-seq.HS
 entrap-HS-TnP
 entrap-HS-T
@@ -43,7 +43,7 @@ entrap-HS-LCnP
 
 exécutons la tâche can-seq.SC, puisqu'elle est requise pour entrap-SC-TnP
 
-Note: noramelement on laisse DryPipe éxécuter des tâches dans le bon ordre selon les dépendances (avec la commande drypipe run), mais la commande "task", n'a pas cette intelligence. Pour tester unitairement elle est cependant utile.
+Note: normalement on laisse DryPipe éxécuter des tâches dans le bon ordre selon les dépendances (avec la commande drypipe run), mais la commande "task", n'a pas cette intelligence. Pour tester unitairement elle est cependant utile.
 
 ```
 (venv) [maxl@ip40 ms]$ drypipe task -k can-seq.SC --tail 
