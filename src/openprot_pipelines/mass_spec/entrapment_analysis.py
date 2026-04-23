@@ -59,6 +59,7 @@ def dag(dsl, use_array=False):
                 min_l=8,
                 max_l=30,
                 misscut=2,
+                enzyme=enzyme,
                 enzyme_id=denormalized_enzyme_table[enzyme],
                 fdrbench_jar=fdrbench_jar,
                 canonicals_seq_pkl=can_seq.outputs.canonicals_seq_pkl,
