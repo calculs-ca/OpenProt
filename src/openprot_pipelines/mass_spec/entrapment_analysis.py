@@ -25,6 +25,9 @@ def dag(dsl, use_array=False):
 
     pg_dir = os.environ['PG_PIPELINE_DIR']
     fdrbench_jar = os.environ['FDR_BENCH_JAR']
+    COMPOMICS_HOME = os.environ['COMPOMICS_HOME']
+    compomics_dir_name = Path(COMPOMICS_HOME).name
+    searchgui_jar_path = f'{compomics_dir_name}/SearchGUI-4.3.15/SearchGUI-4.3.15.jar'
 
     species = ['AT', 'BT', 'CE', 'DM', 'DR', 'HS', 'MM', 'OA', 'PT', 'RN', 'SC', 'XT']
 
@@ -59,7 +62,8 @@ def dag(dsl, use_array=False):
                 misscut=2,
                 enzyme_id=denormalized_enzyme_table[enzyme],
                 fdrbench_jar=fdrbench_jar,
-                canonicals_seq_pkl=can_seq.outputs.canonicals_seq_pkl
+                canonicals_seq_pkl=can_seq.outputs.canonicals_seq_pkl,
+                searchgui_jar_path=searchgui_jar_path
             ).outputs(
                 digested_db=dsl.file("digested_db.txt"),
                 prots_seed_1_txt=dsl.file("prot_db_1.txt"),
@@ -96,7 +100,7 @@ def dag(dsl, use_array=False):
             
             module add java
                             
-            decoy_cmd="java -Xmx1G -cp {searchgui_jar_path} eu.isas.searchgui.cmd.FastaCLI -use_log_folder 0 -decoy -temp_folder $__scratch_dir"                
+            decoy_cmd="java -Xmx1G -cp $searchgui_jar_path eu.isas.searchgui.cmd.FastaCLI -use_log_folder 0 -decoy -temp_folder $__scratch_dir"                
             
             $decoy_cmd -in prots_seed_0_fasta_tmp -out $prots_seed_0_fasta                                        
             $decoy_cmd -in prots_seed_1_fasta_tmp -out $prots_seed_1_fasta
