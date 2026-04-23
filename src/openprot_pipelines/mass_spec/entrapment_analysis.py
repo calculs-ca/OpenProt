@@ -90,7 +90,19 @@ def dag(dsl, use_array=False):
                 $fdr_cmd -seed 2 -o $prots_seed_2_txt
                 $fdr_cmd -seed 3 -o $prots_seed_3_txt
             """).calls(
-                modify_headers
+            """
+            #!/usr/bin/env bash            
+            set -xe
+                            
+            decoy_cmd="java -Xmx1G -cp {searchgui_jar_path} eu.isas.searchgui.cmd.FastaCLI -use_log_folder 0 -decoy -temp_folder $__scratch_dir"                
+            
+            $decoy_cmd -in prots_seed_0_fasta_tmp -out $prots_seed_0_fasta                                        
+            $decoy_cmd -in prots_seed_1_fasta_tmp -out $prots_seed_1_fasta
+            $decoy_cmd -in prots_seed_2_fasta_tmp -out $prots_seed_2_fasta
+            $decoy_cmd -in prots_seed_3_fasta_tmp -out $prots_seed_3_fasta                                    
+            """
+            ).calls(
+                rework_fasta
             )()
 
             yield entrap_task
@@ -147,11 +159,6 @@ def get_head(seq_list, can_list, seq_dict):
         new_name = '_'.join([cat, str(index), pep])
         new_headers[pep] = new_name
 
-        x += 1
-        if x == 100000:
-            print('100 000 done')
-            x = 0
-
     return new_headers
 
 @DryPipe.python_call()
@@ -201,19 +208,45 @@ def digest_fa(digested_db, canonicals_seq_pkl, prots_seed_0_fasta):
 
 
 @DryPipe.python_call()
-def modify_headers(
+def rework_fasta(
+    enzyme, # Here is the short name of the enzyme 
+    prots_decoys_0_fasta,
     prots_seed_1_txt,
+    prots_decoys_1_fasta,
     prots_seed_2_txt,
+    prots_decoys_2_fasta,
     prots_seed_3_txt,
+    prots_decoys_3_fasta,
+    prots_seed_0_fasta,
     prots_seed_1_fasta,
     prots_seed_2_fasta,
     prots_seed_3_fasta
 ):
+    def fix_decoy_seq(seq, enzyme):
+        cut_sites = {"" : [True, []], # Double check
+                    "CT" : [True, ['Y','W','F']], #True means after the aa, False would mean before
+                    "GC" : [True, ['E']],
+                    "LC" : [True, ['K']],
+                    "LCnP" : [True, ['K']],
+                    "T" : [True, ['R','K']],
+                    "TnP" : [True, ['R','K']],
+                    "TnPCT" : [True, ['']]} # Double check
 
-    def get_head(file):
-        new_headers = {}
-        x = 0
-        with open(file, 'r') as f:
+        sens, aas = cut_sites[enzyme]
+        if sens == True:
+            if seq.startswith(aas):
+                return seq[1:] + seq[0]
+            else:
+                return seq
+        if sens == False:
+            if seq.endswith(aas):
+                return seq[-1] + seq[:-1]
+            else:
+                return seq
+    
+    def head_dict(txt):
+        non_decoys = {}
+        with open(txt, 'r') as f:
             for line in f:
                 if line.startswith('sequence'):
                     continue
@@ -224,37 +257,75 @@ def modify_headers(
                 pep_type = line[3]
                 index = line[4]
 
+                if len(prots)>1: #QC
+                    print(f'WARNING WEIRD LINE : {prots}')
+
                 old_head = prots[0].strip('_p_target').split('_')
-                if len(old_head) != 3:
+                if len(old_head) != 3:#QC
                     print("weird old head", old_head)
 
                 if str(pep_type) == 'p_target':
                     entrapment = "ENT"
                 elif str(pep_type) == 'target':
                     entrapment = "TGT"
+                new_name = '_'.join([old_head[0], entrapment, old_head[1], pep])
+                if new_name in non_decoys:#QC
+                    print(f'WARNING DOUBLE SEQ {pep}')
+                non_decoys[pep] = new_name
+        return non_decoys
 
-                if (old_head[2] != pep) and (pep_type == "TGT"):
-                    print('warning wrong name ', pep, '  ', old_head[2])
+    def fix_entrapment(txt,decoys,enzyme):
+        for_fasta = {}
+        new_head = head_dict(txt)
+        with open(decoys, 'r') as f:
+            for line in f:
+                if line.startswith('>'):
+                    current_head = line.strip().replace('>', '')
+                else:
+                    current_seq = line.strip()
+                    if current_head.endswith("_REVERSED"):
+                        seq = fix_decoy_seq(current_seq)
+                        source_pep = current_head.split('_')[0] # fdrbench fasta has only seq as header
+                        header = new_head[source_pep].replace(source_pep, f'{seq}_REVERSED') # Here we lost the _REVERSED by passing through the dict
+                    else:
+                        seq = current_seq
+                        header = new_head[seq]
+                    for_fasta[seq]=header # Add in dict after each sequence
 
-                new_name = '_'.join([old_head[0], entrapment, old_head[1], old_head[2]])
-                new_headers[pep] = new_name
+    def fix_non_ent(decoys,enzyme):
+        for_fasta = {}
+        with open(decoys, 'r') as f:
+            for line in f:
+                if line.startswith('>'):
+                    current_head = line.strip().replace('>', '')
+                else:
+                    current_seq = line.strip()
+                    if current_head.endswith("_REVERSED"):
+                        seq = fix_decoy_seq(current_seq)
+                        source_pep = current_head.split('_')[2]  # headers in format CAN_INDEX_PEPSEQ
+                        header = current_head.replace(source_pep, seq) # Here we will have the _REVERSED from current_head
+                    else:
+                        seq = current_seq
+                        header = current_head
+                    for_fasta[seq]=header # Add in dict after each sequence
+        
 
-                x += 1
-                if x == 100000:
-                    print('100 000 done')
-                    x = 0
-
-        return new_headers
-
-    def write(txt_file, fasta_out):
+    def write_ent(txt_file, decoys_fasta, fasta_out,enzyme):
         with open(fasta_out, 'w') as f:
-            for pep, header in get_head(txt_file).items():
+            for pep, header in fix_entrapment(txt_file, decoys_fasta,enzyme).items():
+                f.writelines(['>', header, '\n', pep, '\n'])
+
+    def write_non_ent(decoys_fasta, fasta_out,enzyme):
+        with open(fasta_out, 'w') as f:
+            for pep, header in fix_non_ent(decoys_fasta,enzyme).items():
                 f.writelines(['>', header, '\n', pep, '\n'])
 
 
-    write(prots_seed_1_txt, prots_seed_1_fasta)
-    write(prots_seed_2_txt, prots_seed_2_fasta)
-    write(prots_seed_3_txt, prots_seed_3_fasta)
+    write_non_ent(prots_decoys_0_fasta, prots_seed_0_fasta,enzyme)
+    
+    write_ent(prots_seed_1_txt, prots_decoys_1_fasta, prots_seed_1_fasta,enzyme)
+    write_ent(prots_seed_2_txt, prots_decoys_2_fasta, prots_seed_2_fasta,enzyme)
+    write_ent(prots_seed_3_txt, prots_decoys_3_fasta, prots_seed_3_fasta,enzyme)
 
 
 
