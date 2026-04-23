@@ -72,7 +72,11 @@ def dag(dsl, use_array=False):
                 prots_seed_0_fasta=dsl.file(f"prots-{sn}-{enzyme}-s0.fasta"),
                 prots_seed_1_fasta=dsl.file(f"prots-{sn}-{enzyme}-s1.fasta"),
                 prots_seed_2_fasta=dsl.file(f"prots-{sn}-{enzyme}-s2.fasta"),
-                prots_seed_3_fasta=dsl.file(f"prots-{sn}-{enzyme}-s3.fasta")
+                prots_seed_3_fasta=dsl.file(f"prots-{sn}-{enzyme}-s3.fasta"),
+                prots_decoys_0_fasta=dsl.file(f"prots-decoy-{sn}-{enzyme}-s0.fasta"),
+                prots_decoys_1_fasta=dsl.file(f"prots-decoy-{sn}-{enzyme}-s1.fasta"),
+                prots_decoys_2_fasta=dsl.file(f"prots-decoy-{sn}-{enzyme}-s2.fasta"),
+                prots_decoys_3_fasta=dsl.file(f"prots-decoy-{sn}-{enzyme}-s3.fasta"),
             ).calls(
                 """
                 #!/usr/bin/env bash            
