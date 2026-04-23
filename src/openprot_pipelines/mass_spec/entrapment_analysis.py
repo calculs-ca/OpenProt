@@ -26,8 +26,7 @@ def dag(dsl, use_array=False):
     pg_dir = os.environ['PG_PIPELINE_DIR']
     fdrbench_jar = os.environ['FDR_BENCH_JAR']
     COMPOMICS_HOME = os.environ['COMPOMICS_HOME']
-    compomics_dir_name = Path(COMPOMICS_HOME).name
-    searchgui_jar_path = f'{compomics_dir_name}/SearchGUI-4.3.15/SearchGUI-4.3.15.jar'
+    searchgui_jar_path = f'{COMPOMICS_HOME}/SearchGUI-4.3.15/SearchGUI-4.3.15.jar'
 
     species = ['AT', 'BT', 'CE', 'DM', 'DR', 'HS', 'MM', 'OA', 'PT', 'RN', 'SC', 'XT']
 
