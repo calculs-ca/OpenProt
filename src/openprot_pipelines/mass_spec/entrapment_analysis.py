@@ -93,6 +93,8 @@ def dag(dsl, use_array=False):
             """
             #!/usr/bin/env bash            
             set -xe
+            
+            module add java
                             
             decoy_cmd="java -Xmx1G -cp {searchgui_jar_path} eu.isas.searchgui.cmd.FastaCLI -use_log_folder 0 -decoy -temp_folder $__scratch_dir"                
             
