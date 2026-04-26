@@ -15,3 +15,7 @@ DryPipe
 /env-laptop-dev/genomes
 /env-laptop-dev/pipelines-dir
 /env-laptop-dev/tmp/
+
+# opencode & graphify
+graphify-out/
+.opencode/

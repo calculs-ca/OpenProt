@@ -18,20 +18,20 @@ const TranscriptViewer = ({species_sn, protein_seq_id, protDetails}) => {
       };
     
       const groupedByTranscript = transcriptProt.reduce((accumulator, item) => {
-        const transcriptId = item.transcript_id;
-        if (!accumulator[transcriptId]) {
-          accumulator[transcriptId] = [];
+        const transcriptAccession = item.trans_accession;
+        if (!accumulator[transcriptAccession]) {
+          accumulator[transcriptAccession] = [];
         }
-        accumulator[transcriptId].push(item);
+        accumulator[transcriptAccession].push(item);
         return accumulator;
       }, {});
       
       
     const GeneDrawings = (trxps) => {
-        const transcriptList = Object.entries(trxps).map(([transcriptId, items]) => ({
+        const transcriptList = Object.entries(trxps).map(([transcriptAccession, items]) => ({
             trxp: items, // Pass the full array of proteins for this transcript
             protDetails: protDetails,
-            accession: transcriptId
+            accession: transcriptAccession
         }));
         return <GeneModelDrawer transcriptList={transcriptList} />;
     }
