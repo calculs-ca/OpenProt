@@ -10,7 +10,7 @@ import { downloadFile, decoratedlist, horizontalList, HeaderWithModal } from "..
 const GeneModelDrawer = ({transcriptList}) => {
    
     const [expanded, setExpanded] = useState(new Set());
-    const margin = {top: 50, right: 30, bottom: 20, left: 100}  // Increased left margin for accession text
+    const margin = {top: 50, right: 30, bottom: 20, left: 180}  // Increased left margin for longer transcript accession strings
     const width = 1000 - margin.left - margin.right
     const heightPerTranscript = 40
     const proteinRowHeight = 30; // Height per protein row
