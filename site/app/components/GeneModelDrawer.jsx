@@ -7,7 +7,7 @@ import Select from "../widgets/Select.jsx";
 import { downloadFile, decoratedlist, horizontalList, HeaderWithModal } from "../utils.jsx"
 
 
-const GeneModelDrawer = ({transcriptList}) => {
+const GeneModelDrawer = ({transcriptList, highlightedProtein}) => {
    
     const [expanded, setExpanded] = useState(new Set());
     const margin = {top: 50, right: 30, bottom: 20, left: 180}  // Increased left margin for longer transcript accession strings
@@ -133,13 +133,37 @@ const GeneModelDrawer = ({transcriptList}) => {
                         }
 
                         let segColor = "#7C83D2";
+                        let segBorderColor = "#B1B3E5";
                         if (protein.prot_type === "cryptic") {
                             segColor = "#C77182";
+                            segBorderColor = "#E6A0AD";
                         } else if (protein.prot_type === "isoform") {
                             segColor = "#E4C780";
+                            segBorderColor = "#F0DBA8";
                         }
 
                         // Draw protein segments
+                        const isHighlighted = protein.prot_acc === highlightedProtein;
+
+                        if (isHighlighted) {
+                            const glowLayers = [
+                                { width: 12, opacity: 0.3 },
+                                { width: 10, opacity: 0.5 },
+                                { width: 8, opacity: 0.7 }
+                            ];
+                            glowLayers.forEach(layer => {
+                                svg.selectAll(`.prot-segs-${i}-${j}-glow-${layer.width}`)
+                                    .data(segs)
+                                    .join("path")
+                                    .attr("class", `prot-segs-${i}-${j}-glow-${layer.width}`)
+                                    .attr("d", (seg) => `M${xScale(seg[0])},${yOffset + 20 + (30 * j)}L${xScale(seg[1])},${yOffset + 20 + (30 * j)}`)
+                                    .attr("fill", "none")
+                                    .attr("stroke", segBorderColor)
+                                    .attr("stroke-width", layer.width)
+                                    .attr("stroke-opacity", layer.opacity);
+                            });
+                        }
+
                         svg.selectAll(`.prot-segs-${i}-${j}`)
                             .data(segs)
                             .join("path")
@@ -157,17 +181,18 @@ const GeneModelDrawer = ({transcriptList}) => {
                             .attr("x", xScale(segs[0][0]))
                             .attr("y", yOffset + 35 + (30 * j))
                             .style("font-size", "12px")
-                            .style("fill", "blue")
-                            .style("cursor", "pointer")
+                            .style("font-weight", isHighlighted ? "bold" : "normal")
+                            .style("fill", isHighlighted ? "black" : "blue")
+                            .style("cursor", isHighlighted ? "default" : "pointer")
+                            .on("click", isHighlighted ? null : () => window.open(`https://test.openprot.org/proteins/HS/${protein.protein_seq_id}`, '_blank'))
                             .text(d => d.prot_acc)
-                            .on("click", () => window.open(`https://test.openprot.org/proteins/HS/${protein.protein_seq_id}`, '_blank'));
                     });
 
                     currentYOffset += proteinPadding + (trxp.length * proteinRowHeight);
                 }
             });
         }
-    }, [transcriptList, expanded]);
+    }, [transcriptList, expanded, highlightedProtein]);
 
     return (
         <svg ref={svgRef} width={width + margin.left + margin.right} height={totalHeight + margin.top + margin.bottom}></svg>

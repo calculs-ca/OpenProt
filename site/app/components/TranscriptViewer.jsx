@@ -33,7 +33,8 @@ const TranscriptViewer = ({species_sn, protein_seq_id, protDetails}) => {
             protDetails: protDetails,
             accession: transcriptAccession
         }));
-        return <GeneModelDrawer transcriptList={transcriptList} />;
+        const highlightedAccession = protDetails?.[0]?.accession;
+        return <GeneModelDrawer transcriptList={transcriptList} highlightedProtein={highlightedAccession} />;
     }
 
     const TranscriptDrawings = (trxps) => Object.entries(trxps).map((trxp, idx) => 
