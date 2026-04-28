@@ -147,7 +147,7 @@ export default ({}) => {
         switch (true) {
             case selectedPanelName.includes("Summary"):
                 return <>
-                    <TranscriptViewer species_sn={species_sn} protein_seq_id={protein.protein_seq_id} protDetails={protDetails}/>
+                    <TranscriptViewer species_sn={species_sn} protein_seq_id={protein_seq_id} protDetails={protDetails}/>
                 </>
             case selectedPanelName.includes("Domains"):
                 return <DomainsTile protein_seq_id={protein_seq_id}/>
