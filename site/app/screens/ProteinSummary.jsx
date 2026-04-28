@@ -31,7 +31,7 @@ export default ({}) => {
 
 
 
-    const [species_sn, protein] = useLoaderData()
+    const {species_sn, protein_seq_id} = useLoaderData()
 
     const [trackViewerArgs, setTrackViewerArgs] = useState({isReady: false})
 
@@ -50,11 +50,10 @@ export default ({}) => {
         sequence:null
     })
     
-    const {isReady, data:protDetails} = useFetchProtDetails({species_sn, protein_seq_id:protein.protein_seq_id})
-    const {isReady_ExtS, Extsource} = useExtSources({species_sn, protein_seq_id:protein.protein_seq_id})   
+    const {isReady, data:protDetails} = useFetchProtDetails({species_sn, protein_seq_id:protein_seq_id})
+    const {isReady_ExtS, Extsource} = useExtSources({species_sn, protein_seq_id:protein_seq_id})
 
-    const {isReady:isReady_EvidenceSummary, evidence} = useEvidenceSummary({species_sn, protein_seq_id:protein.protein_seq_id})   
-    console.log(evidence)
+    const {isReady:isReady_EvidenceSummary, evidence} = useEvidenceSummary({species_sn, protein_seq_id:protein_seq_id})
 
     const ExternalSourcesTable = (Extsource) => {
         const preprocessElement = (element) => {
@@ -147,7 +146,7 @@ export default ({}) => {
         switch (true) {
             case selectedPanelName.includes("Summary"):
                 return <>
-                    <RelatedProteinsTile species_sn={species_sn} protein_seq_id={protein.protein_seq_id} />
+                    <RelatedProteinsTile species_sn={species_sn} protein_seq_id={protein_seq_id} />
                     <TrackViewer
                         argsReady={isReady}
                         chrom={trackViewerArgs.chrom}
@@ -157,24 +156,24 @@ export default ({}) => {
                     />
                 </>
             case selectedPanelName.includes("Domains"):
-                return <DomainsTile protein_seq_id={protein.protein_seq_id}/>
+                return <DomainsTile protein_seq_id={protein_seq_id}/>
             case selectedPanelName.includes("Mass Spectrometry"):
-                return <SpectrumViewer species_sn={species_sn} protein_seq_id={protein.protein_seq_id}/>
+                return <SpectrumViewer species_sn={species_sn} protein_seq_id={protein_seq_id}/>
             case selectedPanelName.includes("Conservation"):
-                return <ConservationTile species_sn={species_sn} protein_seq_id={protein.protein_seq_id}/>
+                return <ConservationTile species_sn={species_sn} protein_seq_id={protein_seq_id}/>
             case selectedPanelName.includes("Riboseq"):
-                return <RiboseqTile species_sn={species_sn} protein_seq_id={protein.protein_seq_id}/>
+                return <RiboseqTile species_sn={species_sn} protein_seq_id={protein_seq_id}/>
             case selectedPanelName.includes("Disordered Regions"):
                 return <>
-                    <IdrViewer species_sn={species_sn} protein_seq_id={protein.protein_seq_id}/>
-                    <SlimsTile protein_seq_id={protein.protein_seq_id}/>
+                    <IdrViewer species_sn={species_sn} protein_seq_id={protein_seq_id}/>
+                    <SlimsTile protein_seq_id={protein_seq_id}/>
                 </>
             case selectedPanelName.includes("Structure"):
-                return <PdbViewer protein_seq_id={protein.protein_seq_id}/>
+                return <PdbViewer protein_seq_id={protein_seq_id}/>
             case selectedPanelName.includes("Localization"):
-                return <SubCellLoc protein_seq_id={protein.protein_seq_id}/>
+                return <SubCellLoc protein_seq_id={protein_seq_id}/>
             case selectedPanelName.includes("Transcripts"):
-                return <ProteinTranscriptsTile species_sn={species_sn} protein_seq_id={protein.protein_seq_id}/>
+                return <ProteinTranscriptsTile species_sn={species_sn} protein_seq_id={protein_seq_id}/>
             default:
                 return <div>
                     <h1>{selectedPanelName}</h1>
