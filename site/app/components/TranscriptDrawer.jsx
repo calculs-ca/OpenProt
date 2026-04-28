@@ -20,20 +20,22 @@ const TranscriptDrawer = ({trxp, protDetails }) => {
     }
     useEffect(() => {
         if (svgRef.current && protDetails.length > 0 ) {
-            console.log(trxp)
+
 
             const segments = JSON.parse(trxp[0].transcript_segments);
             const minValue = Math.min(...segments.flat());
             var exons = segments.map(pair => pair.map(num => num - minValue));
+            console.log(exons)
             const maxVal = Math.max(...exons.flat());
-            if (-1 == -1) {
+            
+            if (protDetails[0].strand  === -1) {
                 var exons = reverse(exons, maxVal);
             }
-
+            
             const exonGaps = exons.slice(0, -1).map((exon, i) => [exon[1], exons[i + 1][0]]);
             const prot_segments = JSON.parse(protDetails[0].segments);
             var prot_segments_norm = prot_segments.map(pair => pair.map(num => num - minValue));
-            if (-1 == -1) {
+            if (protDetails[0].strand === -1) {
                 var prot_segments_norm = reverse(prot_segments_norm, maxVal);
             }
 
@@ -76,10 +78,14 @@ const TranscriptDrawer = ({trxp, protDetails }) => {
                 var segColor = "#E4B131"
             }
 
-            trxp.sort((t1, t2) => JSON.parse(t2.prot_segments)[0][0] - JSON.parse(t1.prot_segments)[0][0])
+            trxp.sort((t2, t1) => JSON.parse(t2.prot_segments)[0][0] - JSON.parse(t1.prot_segments)[0][0])
+            if (protDetails[0].strand === -1) {
+                trxp.sort((t1, t2) => JSON.parse(t2.prot_segments)[0][1] - JSON.parse(t1.prot_segments)[0][1])
+
+            }
             for (let i = 0; i < trxp.length; i++) {
                 var segs = JSON.parse(trxp[i].prot_segments).map(pair => pair.map(num => num - minValue));
-                if (-1 == -1) {
+                if (protDetails[0].strand === -1) {
                     var segs = reverse(segs, maxVal);
                 }
                 var segColor = "#7C83D2"
@@ -121,7 +127,7 @@ const TranscriptDrawer = ({trxp, protDetails }) => {
     }, [`${svgRef.current ? 'non':'oui'}`, protDetails.length]);
 
     return (
-        <>Transcript: {trxp[0].trans_accession} | strand: {-1}
+        <>Transcript: {trxp[0].trans_accession} | strand: 
             <svg ref={svgRef} width={width} height={height + margin.top + margin.bottom}></svg>
         </>
     )

@@ -206,6 +206,17 @@ export const fetchProtDetails = (species_sn, protein_seq_id) =>
         }
     )
 
+export const fetchTranscriptProteins = (species_sn, protein_seq_id) => 
+    speciesQuery(species_sn)(`/proteins/${protein_seq_id}/transcripts_proteins`).then(
+        res => {
+            if (res.details === "Not Found") {
+                return []
+            }
+
+            return res
+        }
+    )
+
 export const fetchGtex = (transcript_id) => 
     fetch(`${apiHost}/api/2.0/gtex/${transcript_id}`).then(
         res => {
