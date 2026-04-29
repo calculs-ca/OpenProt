@@ -15,7 +15,8 @@ transcript_column_types = """
     segments TEXT,
     annotation_source text,
     type text,
-    rna_seq text
+    rna_seq text,
+    coded_prot_count INTEGER default 1
 """
 
 transcript_translation_column_types = """
@@ -49,7 +50,8 @@ gene_column_types = """
     annotation_id INTEGER,    
     symbol TEXT,
     openprot_gene_id INTEGER,
-    annotation_source text
+    annotation_source text,
+    coded_prot_count INTEGER default 1
 """
 
 
