@@ -23,7 +23,7 @@ def gen_search_db(g_t_tt_db, ms_results_db, rs_results_db, domains_db, search_db
             if Path(maybe_missing_db).exists():
                 yield maybe_missing_db
             else:
-                empty_db_file_name = schema_creation_file.split(".")[0]
+                empty_db_file_name = schema_creation_file.name.split(".")[0]
                 empty_db_file = Path(__task_output_dir, f"empty-{empty_db_file_name}.db")
                 with SqliteHelper(empty_db_file, delete_if_exists=True) as empty_db:
                     empty_db.invoke_script(schema_creation_file)
