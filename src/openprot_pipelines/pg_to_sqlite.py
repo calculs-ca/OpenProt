@@ -95,7 +95,7 @@ def populate_t_tt_gene_for_species(species_sn, ensembl_annot_id, refseq_annot_id
                     json.dumps(o.segments, indent=None),\
                     convert_annotation_source(o.annotation_id),\
                     o.type,\
-                    o.rna_seq
+                    o.rna_seq, 1
 
         def transcript_translation_rows():
             for o in session.execute(
@@ -165,7 +165,7 @@ def populate_t_tt_gene_for_species(species_sn, ensembl_annot_id, refseq_annot_id
             ):
                 openprot_gene_id = gene_id_to_openprot_gene_id.get(o.gene_id)
                 a_s = convert_annotation_source(o.annotation_id)
-                yield o.gene_id, o.accession, o.annotation_id, o.symbol, openprot_gene_id, a_s
+                yield o.gene_id, o.accession, o.annotation_id, o.symbol, openprot_gene_id, a_s, 1
 
         def uniprot_rows():
             for o in session.execute(
