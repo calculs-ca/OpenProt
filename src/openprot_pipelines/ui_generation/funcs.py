@@ -1,5 +1,6 @@
 import glob
 import os
+from pathlib import Path
 
 from dry_pipe import DryPipe
 
@@ -7,7 +8,37 @@ from openprot_pipelines import SPECIES_ID_BY_SN
 from openprot_pipelines.utils import SqliteHelper, TimeLogger
 
 @DryPipe.python_call()
-def gen_search_db(g_t_tt_db, ms_results_db, rs_results_db, domains_db, search_db, all_prots_db, mc_db):
+def gen_search_db(g_t_tt_db, ms_results_db, rs_results_db, domains_db, search_db, all_prots_db, __task_output_dir):
+
+    p = Path(__file__).parent.parent
+
+    def gen_databases_with_schema_files():
+        yield ms_results_db, Path(p, "mass_spec", "ms-schema-analysis-results.sql")
+        yield rs_results_db, Path(p,"riboseq", "rs-schema-results.sql")
+        yield domains_db, Path(p,"domain_prediction", "dp-schema.sql")
+
+
+    def empty_or_not_dbs():
+        for maybe_missing_db, schema_creation_file in gen_databases_with_schema_files():
+            if Path(maybe_missing_db).exists():
+                yield maybe_missing_db
+            else:
+                empty_db_file_name = schema_creation_file.split(".")[0]
+                empty_db_file = Path(__task_output_dir, f"empty-{empty_db_file_name}.db")
+                with SqliteHelper(empty_db_file, delete_if_exists=True) as empty_db:
+                    empty_db.invoke_script(schema_creation_file)
+                yield empty_db_file
+
+    # replace missing dbs with empty dbs
+    ms_results_db, rs_results_db, domains_db = list(empty_or_not_dbs())
+
+    # however, the following dbs are not optional
+
+    if not Path(g_t_tt_db).exists():
+        raise Exception(f"database {g_t_tt_db} must exist")
+
+    if not Path(all_prots_db).exists():
+        raise Exception(f"database {all_prots_db} must exist")
 
     with SqliteHelper(search_db, delete_if_exists=True) as db:
 
@@ -20,7 +51,6 @@ def gen_search_db(g_t_tt_db, ms_results_db, rs_results_db, domains_db, search_db
             ms=ms_results_db,
             rs=rs_results_db,
             dp=domains_db,
-            mc=mc_db,
             all_prots=all_prots_db
         )
 
