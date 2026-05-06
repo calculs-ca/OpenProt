@@ -21,11 +21,11 @@ select
     tt.protein_seq_id,
     'pt' || ':' || coalesce(group_concat(distinct tt.accession), '')
          || ';' ||
-    'tr' || ':' || coalesce(group_concat(distinct t.accession || iff(t.coded_prot_count, '*', '')), '')
+    'tr' || ':' || coalesce(group_concat(distinct t.accession || iif(t.coded_prot_count, '*', '')), '')
          || ';' ||
-    'gs' || ':' || coalesce(group_concat(distinct g.symbol || iff(g.coded_prot_count, '*', '')), '')
+    'gs' || ':' || coalesce(group_concat(distinct g.symbol || iif(g.coded_prot_count, '*', '')), '')
          || ';' ||
-    'ga' || ':' || coalesce(group_concat(distinct g.accession || iff(g.coded_prot_count, '*', '')), '')
+    'ga' || ':' || coalesce(group_concat(distinct g.accession || iif(g.coded_prot_count, '*', '')), '')
          || ';' ||
     'ua' || ':' || coalesce(group_concat(distinct u.accessions), '')
 from gttt.transcript_translation tt
