@@ -10,9 +10,9 @@ from pathlib import Path
 from subprocess import Popen
 
 from Bio import SeqIO
-from types import SimpleNamespace
 
 from openprot_pipelines import OpenProtEnv
+from openprot_pipelines.utils import ArgParseEnvDefault
 
 
 class AnnotationChromosomeMetadata:
@@ -27,19 +27,6 @@ class AnnotationChromosomeMetadata:
         self.chromosome_name = chromosome_name
         self.fasta_file = fasta_file
         self.gb_or_dat = gb_or_dat
-
-
-class EnvDefault(argparse.Action):
-    def __init__(self, env_var_name, required=True, default=None, **kwargs):
-        if env_var_name:
-            if env_var_name in os.environ:
-                default = os.environ[env_var_name]
-        if required and default:
-            required = False
-        super(EnvDefault, self).__init__(default=default, required=required, **kwargs)
-
-    def __call__(self, parser, namespace, values, option_string=None):
-        setattr(namespace, self.dest, values)
 
 
 class Cli:
@@ -74,7 +61,7 @@ class Cli:
         def genomic_repo_dir(parser):
             parser.add_argument(
                 '--input-repo-dir',
-                action=EnvDefault,
+                action=ArgParseEnvDefault,
                 env_var_name='GENOMES_FOLDER',
                 type=Path
             )

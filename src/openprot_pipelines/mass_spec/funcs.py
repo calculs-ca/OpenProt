@@ -1,10 +1,11 @@
-import csv
 import glob
 from os.path import join as opj
 import os
 import random
 import sqlite3
+
 from dry_pipe import DryPipe
+from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk
 
 from openprot_pipelines.pg_utils import AltorfDbSession
 
@@ -13,36 +14,6 @@ from openprot_pipelines.mass_spec.digest_ms_results \
     import create_and_populate_ms_results_db, extract_all_good_psms_of_study_into_tsvs_per_experiment
 from openprot_pipelines.utils import batch_iterator, SqliteHelper, Counter, TimeLogger
 
-
-def parse_samplesheet_rows(file_path):
-    with open(file_path, 'r') as samplesheet:
-        reader = csv.reader(samplesheet, delimiter='\t')
-        for n, row in enumerate(reader):
-            if n == 0:
-                sample_sheet_fields = row
-                sample_sheet_fields[0] = sample_sheet_fields[0].strip('#')
-                continue
-            yield dict(zip(sample_sheet_fields, row))
-
-
-species_sn_by_species_fragile_text = {
-    'Homo sapiens':                   'HS',
-    'Homo Sapiens':                   'HS',
-    'human':                          'HS',
-    'Mus musculus':                   'MM',
-    'Rattus norvegicus':              'RN',
-    'Caenorhabditis elegans':         'CE',
-    'Zea mays': 	                  'ZM',
-    'Trypanosoma brucei': 	          'TB',
-    'Xenopus tropicalis': 	          'XT',
-    'Saccharomyces cerevisiae S288c': 'SC',
-    'Danio rerio': 	                  'DR',
-    'Pan troglodytes': 	              'PT',
-    'Drosophila melanogaster': 	      'DM',
-    'Bos taurus': 	                  'BT',
-    'Ovis aries': 	                  'OA',
-    'Arabidopsis thaliana': 	      'AT'
-}
 
 @DryPipe.python_call()
 def create_test_set_tsv_from_postgres(test_peptides_tsv, test_peptides_db):
@@ -83,61 +54,19 @@ def digest_sample_sheets(
     studies_by_dataset_identifier = {}
     experiments_by_dataset_identifier_and_experiment_name = {}
 
-    #pipeline_conf = OpenProtPipelineConf(__pipeline_instance_dir)
-
-    #samplesheet_include_globs = pipeline_conf.get_property("samplesheet_match_glob")
-
-    samplesheet_dir = opj(__pipeline_code_dir, "python-lib", "openprot_pipeline", "mass_spec", "samplesheets")
-
-    samplesheet_glob = opj(samplesheet_dir, "*.tsv")
-
     samplesheet_loaded = 0
-
-    def included(samplesheet):
-
-        #if samplesheet.endswith("PXD000419__SampleSheet_MAB_20200504.tsv"):
-        #    return True
-        #if samplesheet.endswith("PXD015850__SampleSheet_MAB_20200504.tsv"):
-        #    return True
-
-        #for st in ["PXD004556", "PXD004989", "PXD013822", "PXD014050", "PXD013868"]:
-        #    if st in samplesheet:
-        #        return True
-        #if "PXD009577" in samplesheet:
-        #    return True
-        #return False
-        return True
-
-        #if samplesheet_include_globs is None:
-        #    return True
-        #for samplesheet_include_glob in samplesheet_include_globs:
-        #    if pathlib.PurePath(samplesheet).match(samplesheet_include_glob):
-        #        return True
 
     study_id_by_dataset_identifier = {}
 
-    excluded_sheets = [
-        #"/openprot-pipelines-ssd/prod/maxl-altorf/python-lib/openprot_pipeline/mass_spec/samplesheets/Syn10147608__SampleSheet_MAB_JFJ_20210216.tsv",
-        #"/openprot-pipelines-ssd/prod/maxl-altorf/python-lib/openprot_pipeline/mass_spec/samplesheets/PXD004452_SampleSheet_JFJ-MAB_20201228.tsv"
-    ]
-
-    for sample_sheet in glob.glob(samplesheet_glob):
-
-        if not included(sample_sheet):
-            #print(f"sample sheet excluded: {sample_sheet}")
-            continue
-
-        if sample_sheet in excluded_sheets:
-            print(f"will exclude {sample_sheet}")
-            continue
+    for sample_sheet in StudiesWorkChunk.all_ms_sample_sheets():
 
         print(f"will digest sample sheet: {sample_sheet}")
 
         samplesheet_loaded += 1
 
-        for row in parse_samplesheet_rows(sample_sheet):
+        for row in StudiesWorkChunk.parse_samplesheet_rows(sample_sheet):
             specie_name = row['specie_name']
-            species_sn = species_sn_by_species_fragile_text[specie_name]
+            #species_sn = species_sn_by_species_fragile_text[specie_name]
             dataset_identifier = row['dataset_identifier']
 
             #if species_sn == "HS":
@@ -155,8 +84,6 @@ def digest_sample_sheets(
                 studies_by_dataset_identifier[study['dataset_identifier']] = study
 
             experiment = row
-
-            experiment["species_sn"] = species_sn
 
             # for duplicate error reporting:
             experiment['_tsv_file'] = sample_sheet

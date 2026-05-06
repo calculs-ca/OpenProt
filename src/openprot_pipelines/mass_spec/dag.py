@@ -2,71 +2,63 @@ import os
 
 import logging
 import sqlite3
-from os.path import join as opj
+from pathlib import Path
 
+from dry_pipe import TaskConf, DryPipe
 from openprot_pipelines import OpenProtPipelineConf
 from openprot_pipelines.mass_spec import funcs
 from openprot_pipelines.mass_spec.ms2_rescore_config import make_m2r_config
 from openprot_pipelines.mass_spec.searchgui import gen_searchgui_args_from_samplesheet_row
-from openprot_pipelines.task_confs import main_task_conf, create_slurm_ms_beluga_task_conf, create_slurm_ms_task_conf, \
-    create_slurm_ms_task_conf_ip34, create_slurm_ms_task_conf_ip29, create_slurm_ms_task_conf_beluga, \
-    create_slurm_ms_task_conf_mp2
+from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk
+from openprot_pipelines.task_confs import main_task_conf
 from openprot_pipelines.utils import SqliteHelper, get_mandatory_path_var
 
 logger = logging.getLogger(__name__)
 
 
-copy_compomics_home_cmd = "cp -R $COMPOMICS_HOME $__scratch_dir"
-searchgui_jar_path = '$__scratch_dir/compomics/SearchGUI-4.2.8/SearchGUI-4.2.8.jar'
-peptideshaker_jar_path = '$__scratch_dir/compomics/PeptideShaker-2.2.23/PeptideShaker-2.2.23.jar'
+
+def analysis_task_key_func(dataset_identifier, experiment_name, prot_fasta_short_name, sn):
+    return f"ms_analysis-{dataset_identifier}-{experiment_name}-{prot_fasta_short_name}.{sn}"
 
 
-def analysis_task_key_func(dataset_identifier, experiment_name, sn):
-    return f"ms_analysis-{dataset_identifier}-{experiment_name}.{sn}"
+def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_conf_func):
 
+    copy_compomics_home_cmd = "cp -R $COMPOMICS_HOME $__scratch_dir"
+    COMPOMICS_HOME = os.environ['COMPOMICS_HOME']
+    compomics_dir_name = Path(COMPOMICS_HOME).name
+    searchgui_jar_path = f'$__scratch_dir/{compomics_dir_name}/SearchGUI-4.3.15/SearchGUI-4.3.15.jar'
+    peptideshaker_jar_path = f'$__scratch_dir/{compomics_dir_name}/PeptideShaker-3.0.11/PeptideShaker-3.0.11.jar'
 
-def ms_anaysis_task(dsl, o, prot_fasta, COMPOMICS_HOME, MS_MGF_DIR):
-
-    dataset_identifier = o["dataset_identifier"]
-    species_sn = o["species_sn"]
-    experiment_name = o["experiment_name"]
-
-    task_key = analysis_task_key_func(dataset_identifier, experiment_name, species_sn)
+    dataset_identifier = experiment.dataset_identifier
+    experiment_name = experiment.experiment_name
 
     try:
-        searchgui_args = gen_searchgui_args_from_samplesheet_row(dict(o))
+        searchgui_args = gen_searchgui_args_from_samplesheet_row(experiment)
     except Exception as ex:
-        msg = f"bad samplesheet line in study %s, experiment %s ", o["dataset_identifier"], o["experiment_name"]
+        msg = f"bad samplesheet line in study %s, experiment %s ", experiment.dataset_identifier, experiment.experiment_name
         logger.error(msg)
         raise ex
 
-    spectra_file = opj(MS_MGF_DIR, o["dataset_path"])
-    """
-export MS_HOURS=16
-export MS_CPUS=8
-export MS_MEM=15        
-    
-    """
-    task_conf = create_slurm_ms_task_conf_beluga(hours="$MS_HOURS", cpu="$MS_CPUS", mem="${MS_MEM}")
-
     return dsl.task(
         key=task_key,
-        task_conf=task_conf
-    ).consumes(
-        in_dataset_identifier=dsl.val(dataset_identifier),
-        dataset_name=dsl.val(experiment_name),
+        task_conf=task_conf_func
+    ).inputs(
+        in_dataset_identifier=dataset_identifier,
+        dataset_name=experiment_name,
         search_db=prot_fasta,
-        spectra_file=dsl.val(spectra_file),
-        enzyme=dsl.val(searchgui_args['enzyme']),
-        COMPOMICS_HOME=dsl.val(COMPOMICS_HOME),
-        enzyme_list=dsl.val(o['enzyme_list']),
-        msgf_protocol=dsl.val(o['msgf_protocol']),
-        msgf_fragmentation=dsl.val(o['msgf_fragmentation'])
-    ).produces(
+        spectra_file=spectra_file,
+        enzyme=searchgui_args['enzyme'],
+        COMPOMICS_HOME=COMPOMICS_HOME,
+        enzyme_list=experiment.enzyme_list,
+        msgf_protocol=experiment.msgf_protocol,
+        msgf_fragmentation=experiment.msgf_fragmentation
+    ).outputs(
         searchgui_id_param=dsl.file('id_params.par'),
         searchgui_out=dsl.file('searchgui_out.zip'),
         peptideshaker_out=dsl.file('peptideshaker_out.psdb.zip'),
         peptideshaker_report=dsl.file(f"{experiment_name}_Extended_PSM_Annotation_Report.txt"),
+        converted_peptideshaker_report=dsl.file("converted-pepshake.tsv"),
+        filtered_peptideshaker_report=dsl.file("filtered-pepshake.tsv"),
         m2r_config_schema=dsl.file("config_schema.json"),
         m2r_config=dsl.file("m2r_config.json"),
         m2r_proteins=dsl.file("m2r_proteins.txt"),
@@ -74,21 +66,23 @@ export MS_MEM=15
         JAVA_USER_HOME=dsl.file("java_user_home")
     ).calls("""
         #!/bin/bash                    
-        set -exv
+        set -ex
+        
+        # sanity check: 
+        ls $search_db
         
         mkdir -p $JAVA_USER_HOME
-
-        {copy_compomics_home_cmd}
-        
-        echo "HOSTNAME: $HOSTNAME"
+        {copy_compomics_home_cmd}                
 
         echo "will analyze $spectra_file, with decoy $search_db"
 
         tmp_dir=$__scratch_dir/tmp
-        mkdir -p $tmp_dir    
-        
+        mkdir -p $tmp_dir                            
         local_spectra=$tmp_dir/local_spectra.mgf
-        cp $spectra_file $local_spectra  
+                
+        cp $spectra_file $local_spectra                
+        
+        module add java  
 
         java -Duser.home=$JAVA_USER_HOME -cp {searchgui_jar_path} eu.isas.searchgui.cmd.PathSettingsCLI \\
             -temp_folder $tmp_dir \\
@@ -96,6 +90,7 @@ export MS_MEM=15
 
         java -Duser.home=$JAVA_USER_HOME -cp {searchgui_jar_path} eu.isas.searchgui.cmd.IdentificationParametersCLI \\
             -fixed_mods {fixed_mods} \\
+            -ptm_configuration $__pipeline_code_dir/closed_search_ptmfactory/modificationFactory-5.0.42.json \\
             -enzyme {enzyme} \\
             -max_charge {max_charge} \\
             -xtandem_min_frag_mz {xtandem_min_frag_mz} \\
@@ -135,23 +130,28 @@ export MS_MEM=15
         **searchgui_args
     )).calls(f"""
         #!/bin/bash
-        set -exv
+        set -ex
     
         {copy_compomics_home_cmd}
         
         echo "HOSTNAME: $HOSTNAME"
     
         tmp_dir=$__scratch_dir/tmp
-        mkdir -p $tmp_dir
+        mkdir -p $tmp_dir        
+        local_spectra=$tmp_dir/local_spectra.mgf            
         
-        local_spectra=$tmp_dir/local_spectra.mgf
-        cp $spectra_file $local_spectra    
+        if [ ! -f "$local_spectra" ]; then
+            cp $spectra_file $local_spectra
+        fi
+        
+        module add java
         
         java -Duser.home=$JAVA_USER_HOME -cp {peptideshaker_jar_path} eu.isas.peptideshaker.cmd.PathSettingsCLI \\
             -temp_folder $tmp_dir \\
             -use_log_folder 0
     
         java -Duser.home=$JAVA_USER_HOME -Xmx27G -cp {peptideshaker_jar_path} eu.isas.peptideshaker.cmd.PeptideShakerCLI \\
+            -ptm_configuration $__pipeline_code_dir/closed_search_ptmfactory/modificationFactory-5.0.42.json \\
             -reference $dataset_name \\
             -fasta_file $search_db \\
             -identification_files $searchgui_out \\
@@ -169,6 +169,8 @@ export MS_MEM=15
         f"""                    
         #!/bin/bash
         set -ex
+        
+        module add java
                 
         {copy_compomics_home_cmd}
         
@@ -182,9 +184,9 @@ export MS_MEM=15
         JAVA_USER_HOME=$__scratch_dir/compomics
                 
         mkdir -p $JAVA_USER_HOME/.peptideshaker
-        cp $__pipeline_code_dir/src/openprot_pipelines/mass_spec/exportFactory.json $JAVA_USER_HOME/.peptideshaker
+        cp $__pipeline_code_dir/exportFactory.json $JAVA_USER_HOME/.peptideshaker
             
-        java -Duser.home=$JAVA_USER_HOME -cp {peptideshaker_jar_path} eu.isas.peptideshaker.cmd.ReportCLI \\
+        java -Duser.home=$JAVA_USER_HOME -Xmx12G -cp {peptideshaker_jar_path} eu.isas.peptideshaker.cmd.ReportCLI \\
             -in $peptideshaker_out \\
             -out_reports $__task_output_dir \\
             -use_log_folder 0 \\
@@ -192,30 +194,43 @@ export MS_MEM=15
             
         # ensure a fail if $peptideshaker_report doesn't exist
         ls $peptideshaker_report
+        
+        awk 'NR==1 || /^[0-9]+\\t/' $peptideshaker_report > $filtered_peptideshaker_report
             
     """).calls(
+        convert_report
+    ).calls(
         make_m2r_config
     ).calls("""
         #!/bin/bash
-        set -xe        
-            ms2rescore \\
-           -c $m2r_config \\
+        set -xe
+        
+        module load StdEnv/2023
+        module load gcc/12.3
+        module load python/3.11
+        module load scipy-stack/2026a
+        module load arrow/23.0.1
+
+        tmp_dir=$__scratch_dir/tmp
+        mkdir -p $tmp_dir        
+        local_spectra=$tmp_dir/local_spectra.mgf            
+        
+        if [ ! -f "$local_spectra" ]; then
+            cp $spectra_file $local_spectra
+        fi        
+        
+        ms2rescore -c $m2r_config \\
            -n 7 \\
            -t $__scratch_dir \\
            -l info \\
-           $peptideshaker_report
+           -p $converted_peptideshaker_report \\
+           -s $spectra_file \\
+           -o $__task_output_dir/ms2out.tsv                                   
     """)()
 
 
 
-def dag_gen(dsl, prot_fastas_by_sn):
-
-    #n_experiment_to_run = len(set_of_experiment_to_run)
-
-    #logger.debug("%s experiments to run", n_experiment_to_run)
-
-    #if n_experiment_to_run == 0:
-    #    logger.warning("warning, no experiments to run")
+def dag_gen(dsl):
 
     COMPOMICS_HOME = get_mandatory_path_var("COMPOMICS_HOME")
 
@@ -376,63 +391,127 @@ def dump_mgf_rsync_list(dbfile, sn, rsync_list_file):
                 f.write("\n")
 
 
-def dump_pg_and_ms_tasks(file_list):
+class EntrapFasta:
 
-    pg_dir = os.environ["pg_pipeline_instance_dir"]
+    def __init__(self, prot_fasta: Path):
+        self.prot_fasta = prot_fasta
 
-    with open(file_list, "w") as f:
+    def unique_identifier(self):
+        return self.prot_fasta.name.split(".")[0]
 
-        def dump(g):
-            def dump2(p):
-                for o in glob.glob(p):
-                    f.write(f"{os.path.relpath(o, '/openprot-pipelines')}\n")
-
-            dump2(os.path.join(pg_dir, ".drypipe", g))
-            dump2(os.path.join(pg_dir, "output", g))
-
-        dump(os.path.join("pg_gen-prot-fasta-for-species.*", "output_vars"))
-        dump(os.path.join("pg_gen-prot-fasta-for-species.*", "state.*"))
-        dump(os.path.join("pg_gen-prot-fasta-for-species.*", "task-conf.json"))
-        dump(os.path.join("pg_gen-prot-fasta-for-species.*", "*.fasta"))
-        #dump(os.path.join("pg_gen-protein-seq-db.all", "*.db"))
-
-
-def prepare_rsync_list_for_remote_site():
-    db = "/openprot-pipelines/ms/output/ms_digest-samplesheets.all/ms-studies-meta-data.db"
-    sn = "HS"
-    file_list = "/openprot-pipelines/ms/mgfs-to-upload.txt"
-    remote_path = "/scratch/maxl/mgfs"
-
-    dump_mgf_rsync_list(db, sn, file_list)
-
-    rsync_cmd = f"rsync --progress -az --partial --files-from={file_list} " + \
-                f"$MS_MGF_DIR/ maxl@cedar.computecanada.ca:{remote_path}"
-
-    print(rsync_cmd)
-
-def prepare_rsync_fastas():
-
-    file_list = "/openprot-pipelines/ms/fastas-to-upload.txt"
-    dump_pg_and_ms_tasks(file_list)
-
-    rsync_cmd = f"rsync --progress -az --partial --files-from={file_list} " + \
-                f"/openprot-pipelines/ maxl@cedar.computecanada.ca:/scratch/maxl"
-
-    print(rsync_cmd)
+    @staticmethod
+    def list_of_entrap_dbs(pipeline_instance_dir: Path):
+        entrap_dbs = os.environ.get("ENTRAP_DBS")
+        if entrap_dbs is not None:
+            for db in entrap_dbs.split(","):
+                if not Path(db).exists():
+                    raise Exception(f"{db} does not exist")
+                yield EntrapFasta(Path(db))
+        else:
+            for f in pipeline_instance_dir.joinpath("entrap-dbs").glob("*.fasta"):
+                yield EntrapFasta(f)
 
 
-def go():
+def dag_v3(dsl):
 
-    p = "/nfs3_ib/ip32-ib/home/xroucou_group/no_backup/public_data/PXD004352/mgf"
+    import pandas as pd
+    import pyteomics.auxiliary as aux
 
-    for f in glob.glob(f"{p}/*.mgf"):
-        f2 = f.replace(")", "").replace("(", "")
-        os.rename(f, f2)
+    ms_mgf_dir = os.environ['MS_MGF_DIR']
+    ms_prot_dir = os.environ['MS_PROT_DBS']
+
+    def task_conf_func(task_key):
+        if os.environ.get('MS_NO_SLURM') == "True":
+            return TaskConf.default()
+        else:
+            return TaskConf(
+                executer_type="slurm",
+            ).with_sbatch_options(
+                account="def-xroucou"
+            )
+
+    pipeline_instance_dir = Path(dsl.pipeline_instance_dir())
+
+    studies_chunk = StudiesWorkChunk.create_from_chunk_name(pipeline_instance_dir.name)
+
+    studies_chunk.load_extra_filter_from_env_if_exists()
+
+    experiments = studies_chunk.experiments_as_list()
+
+    dsl.logger.info("%s experiments in %s", len(experiments), pipeline_instance_dir.name)
+
+    for experiment in experiments:
+
+        enzyme = experiment.normalized_enzyme_list
+
+        dsl.logger.debug("experiment %s", experiment.experiment_name)
+
+        for seed in ["s0", "s1", "s2", "s3"]:
+
+            sn = experiment.species_sn
+
+            entrap_db = Path(ms_prot_dir, f"output/entrap-{sn}-{enzyme}/prots-{sn}-{enzyme}-{seed}.fasta")
+            spectra_file = Path(ms_mgf_dir, experiment.dataset_path)
+
+            yield ms_anaysis_task(
+                dsl,
+                f"ms-{sn}-{experiment.dataset_identifier}-{experiment.experiment_name}.{enzyme}-{seed}",
+                experiment,
+                entrap_db,
+                spectra_file,
+                task_conf_func
+            )
+
+@DryPipe.python_call()
+def convert_report(filtered_peptideshaker_report, converted_peptideshaker_report):
+
+    import re
+    import pandas as pd
+    import pyteomics.auxiliary as aux
+
+    def _cleanup_protein_ids(prot_ids):
+
+        return [pid for pid in prot_ids.split(',')]
+
+    def _is_decoy(value):
+        return True if value==1 else False if value==0 else 'wtf'
+
+
+    cols_tsv = ["spectrum_id","peptidoform", "score","protein_list","is_decoy", "charge", "sequence", "retention_time", "precursor_mz"]
+    cols_report = ["Spectrum Title", "Modified Sequence", "Confidence [%]", "Protein(s)", "Decoy", "Measured Charge", "Sequence", "RT", "m/z"] #@ take Confidence [%] as score according to Seb code
+    cols_report_tsv = dict(zip(cols_report, cols_tsv))
+
+    psm_attrs = pd.read_csv(filtered_peptideshaker_report, sep="\t")
+    #@ select columns for tsv and rename
+    df = psm_attrs[list(cols_report_tsv.keys())].rename(columns=cols_report_tsv)
+    #@ correct formating and types
+    df["spectrum_id"] = df["spectrum_id"].apply(lambda x: re.search(r"\.(\d+)\.", x).group(1) )
+    df["spectrum_id"] = df["spectrum_id"].astype(int)
+    df["score"] = df["score"].astype(float)
+    df["protein_list"] = df["protein_list"].apply(_cleanup_protein_ids)
+    df["is_decoy"] = df["is_decoy"].apply(_is_decoy)
+    df["charge"] = df["charge"].str.strip("+").astype(int)
+    df["retention_time"] = df["retention_time"].astype(float)
+    df["precursor_mz"] = df["precursor_mz"].astype(float)
+ 
+    # replace breakets
+    df["peptidoform"] = df["peptidoform"].str.replace(r'^NH2-', '', regex=True).str.replace(r'-COOH.*$', '', regex=True).str.replace(r'<([^<>]+)>', r'[\1]', regex=True)
+    # rename n/c-term modifications
+
+    # add charge
+    df["peptidoform"] = df["peptidoform"] + "/" + df["charge"].astype(str)
+    # calculate qval
+    df = aux.target_decoy.qvalues(df,
+                                key="score",
+                                reverse=True,
+                                is_decoy=(df.is_decoy),
+                                q_label='qvalue',
+                                formula=1,
+                                full_output=True)
+    # save
+    df.to_csv(converted_peptideshaker_report, sep="\t", index = False)
 
 
 if __name__ == '__main__':
-    prepare_rsync_list_for_remote_site()
-
-    import glob
-    #prepare_rsync_fastas()
+    pass
 

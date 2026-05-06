@@ -1,0 +1,5467 @@
+{
+  "modificationMap": {
+    "Acetylation of K": {
+      "name": "Acetylation of K",
+      "modificationType": "modaa",
+      "shortName": "U:1",
+      "mass": 42.010565,
+      "neutralLosses": [],
+      "reporterIons": [],
+      "pattern": {
+        "length": 0,
+        "residueTargeted": {
+          "0": [
+            "K"
+          ]
+        }
+      },
+      "ambiguityKey": "42.010565",
+      "category": "Common",
+      "atomChainAdded": {
+        "atomChain": [
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          }
+        ],
+        "mass": 42.0105646837,
+        "stringValue": "H(2)C(2)O(1)"
+      },
+      "atomChainRemoved": {
+        "atomChain": [],
+        "mass": -1.0
+      },
+      "unimodCvTerm": {
+        "ontology": "UNIMOD",
+        "accession": "UNIMOD:1",
+        "name": "Acetyl",
+        "value": "42.010565"
+      },
+      "psimodCvTerm": {
+        "ontology": "PSI-MOD",
+        "accession": "MOD:1",
+        "name": "Acetyl",
+        "value": "42.010565"
+      }
+    },
+    "Acetylation of protein N-term": {
+      "name": "Acetylation of protein N-term",
+      "modificationType": "modn_protein",
+      "shortName": "U:1",
+      "mass": 42.010565,
+      "neutralLosses": [],
+      "reporterIons": [],
+      "pattern": {
+        "length": 0
+      },
+      "ambiguityKey": "42.010565",
+      "category": "Common",
+      "atomChainAdded": {
+        "atomChain": [
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          }
+        ],
+        "mass": 42.0105646837,
+        "stringValue": "H(2)C(2)O(1)"
+      },
+      "atomChainRemoved": {
+        "atomChain": [],
+        "mass": -1.0
+      },
+      "unimodCvTerm": {
+        "ontology": "UNIMOD",
+        "accession": "UNIMOD:1",
+        "name": "Acetyl",
+        "value": "42.010565"
+      },
+      "psimodCvTerm": {
+        "ontology": "PSI-MOD",
+        "accession": "MOD:1",
+        "name": "Acetyl",
+        "value": "42.010565"
+      }
+    },
+    "Amidation of the protein C-term": {
+      "name": "Amidation of the protein C-term",
+      "modificationType": "modc_protein",
+      "shortName": "U:2",
+      "mass": -0.984016,
+      "neutralLosses": [],
+      "reporterIons": [],
+      "pattern": {
+        "length": 0
+      },
+      "ambiguityKey": "-0.984016",
+      "category": "Common",
+      "atomChainAdded": {
+        "atomChain": [
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          }
+        ],
+        "mass": -0.9840155826899988,
+        "stringValue": "H(1)N(1)O(-1)"
+      },
+      "atomChainRemoved": {
+        "atomChain": [
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          }
+        ],
+        "mass": -0.9840155826899988,
+        "stringValue": "H(1)N(1)O(-1)"
+      },
+      "unimodCvTerm": {
+        "ontology": "UNIMOD",
+        "accession": "UNIMOD:2",
+        "name": "Amide",
+        "value": "-0.984016"
+      },
+      "psimodCvTerm": {
+        "ontology": "PSI-MOD",
+        "accession": "MOD:2",
+        "name": "Amide",
+        "value": "-0.984016"
+      }
+    },
+    "Carbamidomethylation of C": {
+      "name": "Carbamidomethylation of C",
+      "modificationType": "modaa",
+      "shortName": "U:4",
+      "mass": 57.021464,
+      "neutralLosses": [],
+      "reporterIons": [],
+      "pattern": {
+        "length": 0,
+        "residueTargeted": {
+          "0": [
+            "C"
+          ]
+        }
+      },
+      "ambiguityKey": "57.021464",
+      "category": "Common",
+      "atomChainAdded": {
+        "atomChain": [
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          }
+        ],
+        "mass": 57.02146372057,
+        "stringValue": "H(3)C(2)N(1)O(1)"
+      },
+      "atomChainRemoved": {
+        "atomChain": [],
+        "mass": -1.0
+      },
+      "unimodCvTerm": {
+        "ontology": "UNIMOD",
+        "accession": "UNIMOD:4",
+        "name": "Carbamidomethyl",
+        "value": "57.021464"
+      },
+      "psimodCvTerm": {
+        "ontology": "PSI-MOD",
+        "accession": "MOD:4",
+        "name": "Carbamidomethyl",
+        "value": "57.021464"
+      }
+    },
+    "Carbamilation of K": {
+      "name": "Carbamilation of K",
+      "modificationType": "modaa",
+      "shortName": "U:5",
+      "mass": 43.005814,
+      "neutralLosses": [],
+      "reporterIons": [],
+      "pattern": {
+        "length": 0,
+        "residueTargeted": {
+          "0": [
+            "K"
+          ]
+        }
+      },
+      "ambiguityKey": "43.005814",
+      "category": "Common",
+      "atomChainAdded": {
+        "atomChain": [
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          }
+        ],
+        "mass": 43.00581365643,
+        "stringValue": "H(1)C(1)N(1)O(1)"
+      },
+      "atomChainRemoved": {
+        "atomChain": [],
+        "mass": -1.0
+      },
+      "unimodCvTerm": {
+        "ontology": "UNIMOD",
+        "accession": "UNIMOD:5",
+        "name": "Carbamyl",
+        "value": "43.005814"
+      },
+      "psimodCvTerm": {
+        "ontology": "PSI-MOD",
+        "accession": "MOD:5",
+        "name": "Carbamyl",
+        "value": "43.005814"
+      }
+    },
+    "Carboxymethylation of C": {
+      "name": "Carboxymethylation of C",
+      "modificationType": "modaa",
+      "shortName": "U:6",
+      "mass": 58.005479,
+      "neutralLosses": [],
+      "reporterIons": [],
+      "pattern": {
+        "length": 0,
+        "residueTargeted": {
+          "0": [
+            "C"
+          ]
+        }
+      },
+      "ambiguityKey": "58.005479",
+      "category": "Common",
+      "atomChainAdded": {
+        "atomChain": [
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          }
+        ],
+        "mass": 58.00547930326,
+        "stringValue": "H(2)C(2)O(2)"
+      },
+      "atomChainRemoved": {
+        "atomChain": [],
+        "mass": -1.0
+      },
+      "unimodCvTerm": {
+        "ontology": "UNIMOD",
+        "accession": "UNIMOD:6",
+        "name": "Carboxymethyl",
+        "value": "58.005479"
+      },
+      "psimodCvTerm": {
+        "ontology": "PSI-MOD",
+        "accession": "MOD:6",
+        "name": "Carboxymethyl",
+        "value": "58.005479"
+      }
+    },
+    "Deamidation of N": {
+      "name": "Deamidation of N",
+      "modificationType": "modaa",
+      "shortName": "U:7",
+      "mass": 0.984016,
+      "neutralLosses": [],
+      "reporterIons": [],
+      "pattern": {
+        "length": 0,
+        "residueTargeted": {
+          "0": [
+            "N"
+          ]
+        }
+      },
+      "ambiguityKey": "0.984016",
+      "category": "Common",
+      "atomChainAdded": {
+        "atomChain": [
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          }
+        ],
+        "mass": 0.9840155826899988,
+        "stringValue": "H(-1)N(-1)O(1)"
+      },
+      "atomChainRemoved": {
+        "atomChain": [
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          }
+        ],
+        "mass": 0.9840155826899988,
+        "stringValue": "H(-1)N(-1)O(1)"
+      },
+      "unimodCvTerm": {
+        "ontology": "UNIMOD",
+        "accession": "UNIMOD:7",
+        "name": "Deamidation",
+        "value": "0.984016"
+      },
+      "psimodCvTerm": {
+        "ontology": "PSI-MOD",
+        "accession": "MOD:7",
+        "name": "Deamidation",
+        "value": "0.984016"
+      }
+    },
+    "Deamidation of Q": {
+      "name": "Deamidation of Q",
+      "modificationType": "modaa",
+      "shortName": "U:7",
+      "mass": 0.984016,
+      "neutralLosses": [],
+      "reporterIons": [],
+      "pattern": {
+        "length": 0,
+        "residueTargeted": {
+          "0": [
+            "Q"
+          ]
+        }
+      },
+      "ambiguityKey": "0.984016",
+      "category": "Common",
+      "atomChainAdded": {
+        "atomChain": [
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          }
+        ],
+        "mass": 0.9840155826899988,
+        "stringValue": "H(-1)N(-1)O(1)"
+      },
+      "atomChainRemoved": {
+        "atomChain": [
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          }
+        ],
+        "mass": 0.9840155826899988,
+        "stringValue": "H(-1)N(-1)O(1)"
+      },
+      "unimodCvTerm": {
+        "ontology": "UNIMOD",
+        "accession": "UNIMOD:7",
+        "name": "Deamidation",
+        "value": "0.984016"
+      },
+      "psimodCvTerm": {
+        "ontology": "PSI-MOD",
+        "accession": "MOD:7",
+        "name": "Deamidation",
+        "value": "0.984016"
+      }
+    },
+    "phosphorylation of S": {
+      "name": "phosphorylation of S",
+      "modificationType": "modaa",
+      "shortName": "U:21",
+      "mass": 79.966331,
+      "neutralLosses": [],
+      "reporterIons": [],
+      "pattern": {
+        "length": 0,
+        "residueTargeted": {
+          "0": [
+            "S"
+          ]
+        }
+      },
+      "ambiguityKey": "79.966331",
+      "category": "Common",
+      "atomChainAdded": {
+        "atomChain": [
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "P",
+            "isotope": 0
+          }
+        ],
+        "mass": 79.96633052075,
+        "stringValue": "H(1)O(3)P(1)"
+      },
+      "atomChainRemoved": {
+        "atomChain": [],
+        "mass": -1.0
+      },
+      "unimodCvTerm": {
+        "ontology": "UNIMOD",
+        "accession": "UNIMOD:21",
+        "name": "Phospho",
+        "value": "79.966331"
+      },
+      "psimodCvTerm": {
+        "ontology": "PSI-MOD",
+        "accession": "MOD:21",
+        "name": "Phospho",
+        "value": "79.966331"
+      }
+    },
+    "phosphorylation of T": {
+      "name": "phosphorylation of T",
+      "modificationType": "modaa",
+      "shortName": "U:21",
+      "mass": 79.966331,
+      "neutralLosses": [],
+      "reporterIons": [],
+      "pattern": {
+        "length": 0,
+        "residueTargeted": {
+          "0": [
+            "T"
+          ]
+        }
+      },
+      "ambiguityKey": "79.966331",
+      "category": "Common",
+      "atomChainAdded": {
+        "atomChain": [
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "P",
+            "isotope": 0
+          }
+        ],
+        "mass": 79.96633052075,
+        "stringValue": "H(1)O(3)P(1)"
+      },
+      "atomChainRemoved": {
+        "atomChain": [],
+        "mass": -1.0
+      },
+      "unimodCvTerm": {
+        "ontology": "UNIMOD",
+        "accession": "UNIMOD:21",
+        "name": "Phospho",
+        "value": "79.966331"
+      },
+      "psimodCvTerm": {
+        "ontology": "PSI-MOD",
+        "accession": "MOD:21",
+        "name": "Phospho",
+        "value": "79.966331"
+      }
+    },
+    "phosphorylation of Y": {
+      "name": "phosphorylation of Y",
+      "modificationType": "modaa",
+      "shortName": "U:21",
+      "mass": 79.966331,
+      "neutralLosses": [],
+      "reporterIons": [],
+      "pattern": {
+        "length": 0,
+        "residueTargeted": {
+          "0": [
+            "Y"
+          ]
+        }
+      },
+      "ambiguityKey": "79.966331",
+      "category": "Common",
+      "atomChainAdded": {
+        "atomChain": [
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "P",
+            "isotope": 0
+          }
+        ],
+        "mass": 79.96633052075,
+        "stringValue": "H(1)O(3)P(1)"
+      },
+      "atomChainRemoved": {
+        "atomChain": [],
+        "mass": -1.0
+      },
+      "unimodCvTerm": {
+        "ontology": "UNIMOD",
+        "accession": "UNIMOD:21",
+        "name": "Phospho",
+        "value": "79.966331"
+      },
+      "psimodCvTerm": {
+        "ontology": "PSI-MOD",
+        "accession": "MOD:21",
+        "name": "Phospho",
+        "value": "79.966331"
+      }
+    },
+    "Propionamide of C": {
+      "name": "Propionamide of C",
+      "modificationType": "modaa",
+      "shortName": "U:24",
+      "mass": 71.037114,
+      "neutralLosses": [],
+      "reporterIons": [],
+      "pattern": {
+        "length": 0,
+        "residueTargeted": {
+          "0": [
+            "C"
+          ]
+        }
+      },
+      "ambiguityKey": "71.037114",
+      "category": "Common",
+      "atomChainAdded": {
+        "atomChain": [
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          }
+        ],
+        "mass": 71.03711378470999,
+        "stringValue": "H(5)C(3)N(1)O(1)"
+      },
+      "atomChainRemoved": {
+        "atomChain": [],
+        "mass": -1.0
+      },
+      "unimodCvTerm": {
+        "ontology": "UNIMOD",
+        "accession": "UNIMOD:24",
+        "name": "Propionamide",
+        "value": "71.037114"
+      },
+      "psimodCvTerm": {
+        "ontology": "PSI-MOD",
+        "accession": "MOD:24",
+        "name": "Propionamide",
+        "value": "71.037114"
+      }
+    },
+    "Pyrolidone from E": {
+      "name": "Pyrolidone from E",
+      "modificationType": "modnaa_peptide",
+      "shortName": "U:27",
+      "mass": -18.010565,
+      "neutralLosses": [],
+      "reporterIons": [],
+      "pattern": {
+        "length": 0,
+        "residueTargeted": {
+          "0": [
+            "E"
+          ]
+        }
+      },
+      "ambiguityKey": "-18.010565",
+      "category": "Common",
+      "atomChainAdded": {
+        "atomChain": [],
+        "mass": -1.0
+      },
+      "atomChainRemoved": {
+        "atomChain": [
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          }
+        ],
+        "mass": -18.0105646837,
+        "stringValue": "H(-2)O(-1)"
+      },
+      "unimodCvTerm": {
+        "ontology": "UNIMOD",
+        "accession": "UNIMOD:27",
+        "name": "Pyro_glu",
+        "value": "-18.010565"
+      },
+      "psimodCvTerm": {
+        "ontology": "PSI-MOD",
+        "accession": "MOD:27",
+        "name": "Pyro_glu",
+        "value": "-18.010565"
+      }
+    },
+    "Pyrolidone from Q": {
+      "name": "Pyrolidone from Q",
+      "modificationType": "modnaa_peptide",
+      "shortName": "U:28",
+      "mass": -17.026549,
+      "neutralLosses": [],
+      "reporterIons": [],
+      "pattern": {
+        "length": 0,
+        "residueTargeted": {
+          "0": [
+            "Q"
+          ]
+        }
+      },
+      "ambiguityKey": "-17.026549",
+      "category": "Common",
+      "atomChainAdded": {
+        "atomChain": [],
+        "mass": -1.0
+      },
+      "atomChainRemoved": {
+        "atomChain": [
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          }
+        ],
+        "mass": -17.02654910101,
+        "stringValue": "H(-3)N(-1)"
+      },
+      "unimodCvTerm": {
+        "ontology": "UNIMOD",
+        "accession": "UNIMOD:28",
+        "name": "Pyro-glu",
+        "value": "-17.026549"
+      },
+      "psimodCvTerm": {
+        "ontology": "PSI-MOD",
+        "accession": "MOD:28",
+        "name": "Pyro-glu",
+        "value": "-17.026549"
+      }
+    },
+    "Methylation of K": {
+      "name": "Methylation of K",
+      "modificationType": "modaa",
+      "shortName": "U:34",
+      "mass": 14.01565,
+      "neutralLosses": [],
+      "reporterIons": [],
+      "pattern": {
+        "length": 0,
+        "residueTargeted": {
+          "0": [
+            "K"
+          ]
+        }
+      },
+      "ambiguityKey": "14.01565",
+      "category": "Common",
+      "atomChainAdded": {
+        "atomChain": [
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          }
+        ],
+        "mass": 14.01565006414,
+        "stringValue": "H(2)C(1)"
+      },
+      "atomChainRemoved": {
+        "atomChain": [],
+        "mass": -1.0
+      },
+      "unimodCvTerm": {
+        "ontology": "UNIMOD",
+        "accession": "UNIMOD:34",
+        "name": "Methyl",
+        "value": "14.01565"
+      },
+      "psimodCvTerm": {
+        "ontology": "PSI-MOD",
+        "accession": "MOD:34",
+        "name": "Methyl",
+        "value": "14.01565"
+      }
+    },
+    "Oxidation of P": {
+      "name": "Oxidation of P",
+      "modificationType": "modaa",
+      "shortName": "U:35",
+      "mass": 15.994915,
+      "neutralLosses": [],
+      "reporterIons": [],
+      "pattern": {
+        "length": 0,
+        "residueTargeted": {
+          "0": [
+            "P"
+          ]
+        }
+      },
+      "ambiguityKey": "15.994915",
+      "category": "Common",
+      "atomChainAdded": {
+        "atomChain": [
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          }
+        ],
+        "mass": 15.99491461956,
+        "stringValue": "O(1)"
+      },
+      "atomChainRemoved": {
+        "atomChain": [],
+        "mass": -1.0
+      },
+      "unimodCvTerm": {
+        "ontology": "UNIMOD",
+        "accession": "UNIMOD:35",
+        "name": "Hydroxylation",
+        "value": "15.994915"
+      },
+      "psimodCvTerm": {
+        "ontology": "PSI-MOD",
+        "accession": "MOD:35",
+        "name": "Hydroxylation",
+        "value": "15.994915"
+      }
+    },
+    "Oxidation of M": {
+      "name": "Oxidation of M",
+      "modificationType": "modaa",
+      "shortName": "U:35",
+      "mass": 15.994915,
+      "neutralLosses": [],
+      "reporterIons": [],
+      "pattern": {
+        "length": 0,
+        "residueTargeted": {
+          "0": [
+            "M"
+          ]
+        }
+      },
+      "ambiguityKey": "15.994915",
+      "category": "Common",
+      "atomChainAdded": {
+        "atomChain": [
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          }
+        ],
+        "mass": 15.99491461956,
+        "stringValue": "O(1)"
+      },
+      "atomChainRemoved": {
+        "atomChain": [],
+        "mass": -1.0
+      },
+      "unimodCvTerm": {
+        "ontology": "UNIMOD",
+        "accession": "UNIMOD:35",
+        "name": "Hydroxylation",
+        "value": "15.994915"
+      },
+      "psimodCvTerm": {
+        "ontology": "PSI-MOD",
+        "accession": "MOD:35",
+        "name": "Hydroxylation",
+        "value": "15.994915"
+      }
+    },
+    "Methylthio of C": {
+      "name": "Methylthio of C",
+      "modificationType": "modaa",
+      "shortName": "U:39",
+      "mass": 45.987721,
+      "neutralLosses": [],
+      "reporterIons": [],
+      "pattern": {
+        "length": 0,
+        "residueTargeted": {
+          "0": [
+            "C"
+          ]
+        }
+      },
+      "ambiguityKey": "45.987721",
+      "category": "Common",
+      "atomChainAdded": {
+        "atomChain": [
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "S",
+            "isotope": 0
+          }
+        ],
+        "mass": 45.987721064140004,
+        "stringValue": "H(2)C(1)S(1)"
+      },
+      "atomChainRemoved": {
+        "atomChain": [],
+        "mass": -1.0
+      },
+      "unimodCvTerm": {
+        "ontology": "UNIMOD",
+        "accession": "UNIMOD:39",
+        "name": "b-methylthiol",
+        "value": "45.987721"
+      },
+      "psimodCvTerm": {
+        "ontology": "PSI-MOD",
+        "accession": "MOD:39",
+        "name": "b-methylthiol",
+        "value": "45.987721"
+      }
+    },
+    "Arginine 13C(6)": {
+      "name": "Arginine 13C(6)",
+      "modificationType": "modaa",
+      "shortName": "U:188",
+      "mass": 6.020129,
+      "neutralLosses": [],
+      "reporterIons": [],
+      "pattern": {
+        "length": 0,
+        "residueTargeted": {
+          "0": [
+            "R"
+          ]
+        }
+      },
+      "ambiguityKey": "6.020129",
+      "category": "Common",
+      "atomChainAdded": {
+        "atomChain": [
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          }
+        ],
+        "mass": 6.020129026799992,
+        "stringValue": "C(-6)C[13](6)"
+      },
+      "atomChainRemoved": {
+        "atomChain": [
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          }
+        ],
+        "mass": 6.020129026799992,
+        "stringValue": "C(-6)C[13](6)"
+      },
+      "unimodCvTerm": {
+        "ontology": "UNIMOD",
+        "accession": "UNIMOD:188",
+        "name": "13C6",
+        "value": "6.020129"
+      },
+      "psimodCvTerm": {
+        "ontology": "PSI-MOD",
+        "accession": "MOD:188",
+        "name": "13C6",
+        "value": "6.020129"
+      }
+    },
+    "Lysine 13C(6)": {
+      "name": "Lysine 13C(6)",
+      "modificationType": "modaa",
+      "shortName": "U:188",
+      "mass": 6.020129,
+      "neutralLosses": [],
+      "reporterIons": [],
+      "pattern": {
+        "length": 0,
+        "residueTargeted": {
+          "0": [
+            "K"
+          ]
+        }
+      },
+      "ambiguityKey": "6.020129",
+      "category": "Common",
+      "atomChainAdded": {
+        "atomChain": [
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          }
+        ],
+        "mass": 6.020129026799992,
+        "stringValue": "C(-6)C[13](6)"
+      },
+      "atomChainRemoved": {
+        "atomChain": [
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          }
+        ],
+        "mass": 6.020129026799992,
+        "stringValue": "C(-6)C[13](6)"
+      },
+      "unimodCvTerm": {
+        "ontology": "UNIMOD",
+        "accession": "UNIMOD:188",
+        "name": "13C6",
+        "value": "6.020129"
+      },
+      "psimodCvTerm": {
+        "ontology": "PSI-MOD",
+        "accession": "MOD:188",
+        "name": "13C6",
+        "value": "6.020129"
+      }
+    },
+    "ADP-ribo-R": {
+      "name": "ADP-ribo-R",
+      "modificationType": "modaa",
+      "shortName": "U:213",
+      "mass": 541.06111,
+      "neutralLosses": [],
+      "reporterIons": [],
+      "pattern": {
+        "length": 0,
+        "residueTargeted": {
+          "0": [
+            "R"
+          ]
+        }
+      },
+      "ambiguityKey": "541.06111",
+      "category": "Common",
+      "atomChainAdded": {
+        "atomChain": [
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "P",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "P",
+            "isotope": 0
+          }
+        ],
+        "mass": 541.06110901175,
+        "stringValue": "H(21)C(15)N(5)O(13)P(2)"
+      },
+      "atomChainRemoved": {
+        "atomChain": [],
+        "mass": -1.0
+      },
+      "unimodCvTerm": {
+        "ontology": "UNIMOD",
+        "accession": "UNIMOD:213",
+        "name": "ADP-Ribose",
+        "value": "541.06111"
+      },
+      "psimodCvTerm": {
+        "ontology": "PSI-MOD",
+        "accession": "MOD:213",
+        "name": "ADP-Ribose",
+        "value": "541.06111"
+      }
+    },
+    "ADP-ribo-C": {
+      "name": "ADP-ribo-C",
+      "modificationType": "modaa",
+      "shortName": "U:213",
+      "mass": 541.06111,
+      "neutralLosses": [],
+      "reporterIons": [],
+      "pattern": {
+        "length": 0,
+        "residueTargeted": {
+          "0": [
+            "C"
+          ]
+        }
+      },
+      "ambiguityKey": "541.06111",
+      "category": "Common",
+      "atomChainAdded": {
+        "atomChain": [
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "P",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "P",
+            "isotope": 0
+          }
+        ],
+        "mass": 541.06110901175,
+        "stringValue": "H(21)C(15)N(5)O(13)P(2)"
+      },
+      "atomChainRemoved": {
+        "atomChain": [],
+        "mass": -1.0
+      },
+      "unimodCvTerm": {
+        "ontology": "UNIMOD",
+        "accession": "UNIMOD:213",
+        "name": "ADP-Ribose",
+        "value": "541.06111"
+      },
+      "psimodCvTerm": {
+        "ontology": "PSI-MOD",
+        "accession": "MOD:213",
+        "name": "ADP-Ribose",
+        "value": "541.06111"
+      }
+    },
+    "ADP-ribo-S": {
+      "name": "ADP-ribo-S",
+      "modificationType": "modaa",
+      "shortName": "U:213",
+      "mass": 541.06111,
+      "neutralLosses": [],
+      "reporterIons": [],
+      "pattern": {
+        "length": 0,
+        "residueTargeted": {
+          "0": [
+            "S"
+          ]
+        }
+      },
+      "ambiguityKey": "541.06111",
+      "category": "Common",
+      "atomChainAdded": {
+        "atomChain": [
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "P",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "P",
+            "isotope": 0
+          }
+        ],
+        "mass": 541.06110901175,
+        "stringValue": "H(21)C(15)N(5)O(13)P(2)"
+      },
+      "atomChainRemoved": {
+        "atomChain": [],
+        "mass": -1.0
+      },
+      "unimodCvTerm": {
+        "ontology": "UNIMOD",
+        "accession": "UNIMOD:213",
+        "name": "ADP-Ribose",
+        "value": "541.06111"
+      },
+      "psimodCvTerm": {
+        "ontology": "PSI-MOD",
+        "accession": "MOD:213",
+        "name": "ADP-Ribose",
+        "value": "541.06111"
+      }
+    },
+    "ADP-ribo-T": {
+      "name": "ADP-ribo-T",
+      "modificationType": "modaa",
+      "shortName": "U:213",
+      "mass": 541.06111,
+      "neutralLosses": [],
+      "reporterIons": [],
+      "pattern": {
+        "length": 0,
+        "residueTargeted": {
+          "0": [
+            "T"
+          ]
+        }
+      },
+      "ambiguityKey": "541.06111",
+      "category": "Common",
+      "atomChainAdded": {
+        "atomChain": [
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "P",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "P",
+            "isotope": 0
+          }
+        ],
+        "mass": 541.06110901175,
+        "stringValue": "H(21)C(15)N(5)O(13)P(2)"
+      },
+      "atomChainRemoved": {
+        "atomChain": [],
+        "mass": -1.0
+      },
+      "unimodCvTerm": {
+        "ontology": "UNIMOD",
+        "accession": "UNIMOD:213",
+        "name": "ADP-Ribose",
+        "value": "541.06111"
+      },
+      "psimodCvTerm": {
+        "ontology": "PSI-MOD",
+        "accession": "MOD:213",
+        "name": "ADP-Ribose",
+        "value": "541.06111"
+      }
+    },
+    "ADP-ribo-E": {
+      "name": "ADP-ribo-E",
+      "modificationType": "modaa",
+      "shortName": "U:213",
+      "mass": 541.06111,
+      "neutralLosses": [],
+      "reporterIons": [],
+      "pattern": {
+        "length": 0,
+        "residueTargeted": {
+          "0": [
+            "E"
+          ]
+        }
+      },
+      "ambiguityKey": "541.06111",
+      "category": "Common",
+      "atomChainAdded": {
+        "atomChain": [
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "P",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "P",
+            "isotope": 0
+          }
+        ],
+        "mass": 541.06110901175,
+        "stringValue": "H(21)C(15)N(5)O(13)P(2)"
+      },
+      "atomChainRemoved": {
+        "atomChain": [],
+        "mass": -1.0
+      },
+      "unimodCvTerm": {
+        "ontology": "UNIMOD",
+        "accession": "UNIMOD:213",
+        "name": "ADP-Ribose",
+        "value": "541.06111"
+      },
+      "psimodCvTerm": {
+        "ontology": "PSI-MOD",
+        "accession": "MOD:213",
+        "name": "ADP-Ribose",
+        "value": "541.06111"
+      }
+    },
+    "ADP-ribo-K": {
+      "name": "ADP-ribo-K",
+      "modificationType": "modaa",
+      "shortName": "U:213",
+      "mass": 541.06111,
+      "neutralLosses": [],
+      "reporterIons": [],
+      "pattern": {
+        "length": 0,
+        "residueTargeted": {
+          "0": [
+            "K"
+          ]
+        }
+      },
+      "ambiguityKey": "541.06111",
+      "category": "Common",
+      "atomChainAdded": {
+        "atomChain": [
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "P",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "P",
+            "isotope": 0
+          }
+        ],
+        "mass": 541.06110901175,
+        "stringValue": "H(21)C(15)N(5)O(13)P(2)"
+      },
+      "atomChainRemoved": {
+        "atomChain": [],
+        "mass": -1.0
+      },
+      "unimodCvTerm": {
+        "ontology": "UNIMOD",
+        "accession": "UNIMOD:213",
+        "name": "ADP-Ribose",
+        "value": "541.06111"
+      },
+      "psimodCvTerm": {
+        "ontology": "PSI-MOD",
+        "accession": "MOD:213",
+        "name": "ADP-Ribose",
+        "value": "541.06111"
+      }
+    },
+    "ADP-ribo-D": {
+      "name": "ADP-ribo-D",
+      "modificationType": "modaa",
+      "shortName": "U:213",
+      "mass": 541.06111,
+      "neutralLosses": [],
+      "reporterIons": [],
+      "pattern": {
+        "length": 0,
+        "residueTargeted": {
+          "0": [
+            "D"
+          ]
+        }
+      },
+      "ambiguityKey": "541.06111",
+      "category": "Common",
+      "atomChainAdded": {
+        "atomChain": [
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "P",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "P",
+            "isotope": 0
+          }
+        ],
+        "mass": 541.06110901175,
+        "stringValue": "H(21)C(15)N(5)O(13)P(2)"
+      },
+      "atomChainRemoved": {
+        "atomChain": [],
+        "mass": -1.0
+      },
+      "unimodCvTerm": {
+        "ontology": "UNIMOD",
+        "accession": "UNIMOD:213",
+        "name": "ADP-Ribose",
+        "value": "541.06111"
+      },
+      "psimodCvTerm": {
+        "ontology": "PSI-MOD",
+        "accession": "MOD:213",
+        "name": "ADP-Ribose",
+        "value": "541.06111"
+      }
+    },
+    "iTRAQ 4-plex of K": {
+      "name": "iTRAQ 4-plex of K",
+      "modificationType": "modaa",
+      "shortName": "U:214",
+      "mass": 144.102063,
+      "neutralLosses": [],
+      "reporterIons": [],
+      "pattern": {
+        "length": 0,
+        "residueTargeted": {
+          "0": [
+            "K"
+          ]
+        }
+      },
+      "ambiguityKey": "144.102063",
+      "category": "Common",
+      "atomChainAdded": {
+        "atomChain": [
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N[15]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          }
+        ],
+        "mass": 144.1020624208,
+        "stringValue": "H(12)C(4)C[13](3)N(1)N[15](1)O(1)"
+      },
+      "atomChainRemoved": {
+        "atomChain": [],
+        "mass": -1.0
+      },
+      "unimodCvTerm": {
+        "ontology": "UNIMOD",
+        "accession": "UNIMOD:214",
+        "name": "iTRAQ",
+        "value": "144.102063"
+      },
+      "psimodCvTerm": {
+        "ontology": "PSI-MOD",
+        "accession": "MOD:214",
+        "name": "iTRAQ",
+        "value": "144.102063"
+      }
+    },
+    "iTRAQ 4-plex of peptide N-term": {
+      "name": "iTRAQ 4-plex of peptide N-term",
+      "modificationType": "modn_peptide",
+      "shortName": "U:214",
+      "mass": 144.102063,
+      "neutralLosses": [],
+      "reporterIons": [],
+      "pattern": {
+        "length": 0
+      },
+      "ambiguityKey": "144.102063",
+      "category": "Common",
+      "atomChainAdded": {
+        "atomChain": [
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N[15]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          }
+        ],
+        "mass": 144.1020624208,
+        "stringValue": "H(12)C(4)C[13](3)N(1)N[15](1)O(1)"
+      },
+      "atomChainRemoved": {
+        "atomChain": [],
+        "mass": -1.0
+      },
+      "unimodCvTerm": {
+        "ontology": "UNIMOD",
+        "accession": "UNIMOD:214",
+        "name": "iTRAQ",
+        "value": "144.102063"
+      },
+      "psimodCvTerm": {
+        "ontology": "PSI-MOD",
+        "accession": "MOD:214",
+        "name": "iTRAQ",
+        "value": "144.102063"
+      }
+    },
+    "iTRAQ 4-plex of Y": {
+      "name": "iTRAQ 4-plex of Y",
+      "modificationType": "modaa",
+      "shortName": "U:214",
+      "mass": 144.102063,
+      "neutralLosses": [],
+      "reporterIons": [],
+      "pattern": {
+        "length": 0,
+        "residueTargeted": {
+          "0": [
+            "Y"
+          ]
+        }
+      },
+      "ambiguityKey": "144.102063",
+      "category": "Common",
+      "atomChainAdded": {
+        "atomChain": [
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N[15]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          }
+        ],
+        "mass": 144.1020624208,
+        "stringValue": "H(12)C(4)C[13](3)N(1)N[15](1)O(1)"
+      },
+      "atomChainRemoved": {
+        "atomChain": [],
+        "mass": -1.0
+      },
+      "unimodCvTerm": {
+        "ontology": "UNIMOD",
+        "accession": "UNIMOD:214",
+        "name": "iTRAQ",
+        "value": "144.102063"
+      },
+      "psimodCvTerm": {
+        "ontology": "PSI-MOD",
+        "accession": "MOD:214",
+        "name": "iTRAQ",
+        "value": "144.102063"
+      }
+    },
+    "Lysine 13C(6) 15N(2)": {
+      "name": "Lysine 13C(6) 15N(2)",
+      "modificationType": "modaa",
+      "shortName": "U:259",
+      "mass": 8.014199,
+      "neutralLosses": [],
+      "reporterIons": [],
+      "pattern": {
+        "length": 0,
+        "residueTargeted": {
+          "0": [
+            "K"
+          ]
+        }
+      },
+      "ambiguityKey": "8.014199",
+      "category": "Common",
+      "atomChainAdded": {
+        "atomChain": [
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N[15]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N[15]",
+            "isotope": 0
+          }
+        ],
+        "mass": 8.014198813599993,
+        "stringValue": "C(-6)C[13](6)N(-2)N[15](2)"
+      },
+      "atomChainRemoved": {
+        "atomChain": [
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          }
+        ],
+        "mass": 8.014198813599993,
+        "stringValue": "C(-6)C[13](6)N(-2)N[15](2)"
+      },
+      "unimodCvTerm": {
+        "ontology": "UNIMOD",
+        "accession": "UNIMOD:259",
+        "name": "13C6-15N2",
+        "value": "8.014199"
+      },
+      "psimodCvTerm": {
+        "ontology": "PSI-MOD",
+        "accession": "MOD:259",
+        "name": "13C6-15N2",
+        "value": "8.014199"
+      }
+    },
+    "Arginine 13C(6) 15N(4)": {
+      "name": "Arginine 13C(6) 15N(4)",
+      "modificationType": "modaa",
+      "shortName": "U:267",
+      "mass": 10.008269,
+      "neutralLosses": [],
+      "reporterIons": [],
+      "pattern": {
+        "length": 0,
+        "residueTargeted": {
+          "0": [
+            "R"
+          ]
+        }
+      },
+      "ambiguityKey": "10.008269",
+      "category": "Common",
+      "atomChainAdded": {
+        "atomChain": [
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N[15]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N[15]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N[15]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N[15]",
+            "isotope": 0
+          }
+        ],
+        "mass": 10.008268600399994,
+        "stringValue": "C(-6)C[13](6)N(-4)N[15](4)"
+      },
+      "atomChainRemoved": {
+        "atomChain": [
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          }
+        ],
+        "mass": 10.008268600399994,
+        "stringValue": "C(-6)C[13](6)N(-4)N[15](4)"
+      },
+      "unimodCvTerm": {
+        "ontology": "UNIMOD",
+        "accession": "UNIMOD:267",
+        "name": "13C6-15N4",
+        "value": "10.008269"
+      },
+      "psimodCvTerm": {
+        "ontology": "PSI-MOD",
+        "accession": "MOD:267",
+        "name": "13C6-15N4",
+        "value": "10.008269"
+      }
+    },
+    "Pyrolidone from carbamidomethylated C": {
+      "name": "Pyrolidone from carbamidomethylated C",
+      "modificationType": "modnaa_peptide",
+      "shortName": "U:385",
+      "mass": -17.026549,
+      "neutralLosses": [],
+      "reporterIons": [],
+      "pattern": {
+        "length": 0,
+        "residueTargeted": {
+          "0": [
+            "C"
+          ]
+        }
+      },
+      "ambiguityKey": "-17.026549",
+      "category": "Common",
+      "atomChainAdded": {
+        "atomChain": [],
+        "mass": -1.0
+      },
+      "atomChainRemoved": {
+        "atomChain": [
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          }
+        ],
+        "mass": -17.02654910101,
+        "stringValue": "H(-3)N(-1)"
+      },
+      "unimodCvTerm": {
+        "ontology": "UNIMOD",
+        "accession": "UNIMOD:385",
+        "name": "N-oxobutanoic",
+        "value": "-17.026549"
+      },
+      "psimodCvTerm": {
+        "ontology": "PSI-MOD",
+        "accession": "MOD:385",
+        "name": "N-oxobutanoic",
+        "value": "-17.026549"
+      }
+    },
+    "Lysine 2H(4)": {
+      "name": "Lysine 2H(4)",
+      "modificationType": "modaa",
+      "shortName": "U:481",
+      "mass": 4.025107,
+      "neutralLosses": [],
+      "reporterIons": [],
+      "pattern": {
+        "length": 0,
+        "residueTargeted": {
+          "0": [
+            "K"
+          ]
+        }
+      },
+      "ambiguityKey": "4.025107",
+      "category": "Common",
+      "atomChainAdded": {
+        "atomChain": [
+          {
+            "atomSymbol": "H[2]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H[2]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H[2]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H[2]",
+            "isotope": 0
+          }
+        ],
+        "mass": 4.025106982920001,
+        "stringValue": "H(-4)H[2](4)"
+      },
+      "atomChainRemoved": {
+        "atomChain": [
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          }
+        ],
+        "mass": 4.025106982920001,
+        "stringValue": "H(-4)H[2](4)"
+      },
+      "unimodCvTerm": {
+        "ontology": "UNIMOD",
+        "accession": "UNIMOD:481",
+        "name": "Lys4",
+        "value": "4.025107"
+      },
+      "psimodCvTerm": {
+        "ontology": "PSI-MOD",
+        "accession": "MOD:481",
+        "name": "Lys4",
+        "value": "4.025107"
+      }
+    },
+    "Ubiquitination of K": {
+      "name": "Ubiquitination of K",
+      "modificationType": "modaa",
+      "shortName": "U:535",
+      "mass": 383.228103,
+      "neutralLosses": [],
+      "reporterIons": [],
+      "pattern": {
+        "length": 0,
+        "residueTargeted": {
+          "0": [
+            "K"
+          ]
+        }
+      },
+      "ambiguityKey": "383.228103",
+      "category": "Common",
+      "atomChainAdded": {
+        "atomChain": [
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          }
+        ],
+        "mass": 383.22810244186996,
+        "stringValue": "H(29)C(16)N(7)O(4)"
+      },
+      "atomChainRemoved": {
+        "atomChain": [],
+        "mass": -1.0
+      },
+      "unimodCvTerm": {
+        "ontology": "UNIMOD",
+        "accession": "UNIMOD:535",
+        "name": "LeuArgGlyGly",
+        "value": "383.228103"
+      },
+      "psimodCvTerm": {
+        "ontology": "PSI-MOD",
+        "accession": "MOD:535",
+        "name": "LeuArgGlyGly",
+        "value": "383.228103"
+      }
+    },
+    "iTRAQ 8-plex of K": {
+      "name": "iTRAQ 8-plex of K",
+      "modificationType": "modaa",
+      "shortName": "U:731",
+      "mass": 304.19904,
+      "neutralLosses": [],
+      "reporterIons": [],
+      "pattern": {
+        "length": 0,
+        "residueTargeted": {
+          "0": [
+            "K"
+          ]
+        }
+      },
+      "ambiguityKey": "304.19904",
+      "category": "Common",
+      "atomChainAdded": {
+        "atomChain": [
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N[15]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N[15]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          }
+        ],
+        "mass": 304.19903946116,
+        "stringValue": "H(24)C(8)C[13](6)N(2)N[15](2)O(3)"
+      },
+      "atomChainRemoved": {
+        "atomChain": [],
+        "mass": -1.0
+      },
+      "unimodCvTerm": {
+        "ontology": "UNIMOD",
+        "accession": "UNIMOD:731",
+        "name": "iTRAQ8plex:13C(6)15N(2)",
+        "value": "304.19904"
+      },
+      "psimodCvTerm": {
+        "ontology": "PSI-MOD",
+        "accession": "MOD:731",
+        "name": "iTRAQ8plex:13C(6)15N(2)",
+        "value": "304.19904"
+      }
+    },
+    "iTRAQ 8-plex of peptide N-term": {
+      "name": "iTRAQ 8-plex of peptide N-term",
+      "modificationType": "modn_peptide",
+      "shortName": "U:731",
+      "mass": 304.19904,
+      "neutralLosses": [],
+      "reporterIons": [],
+      "pattern": {
+        "length": 0
+      },
+      "ambiguityKey": "304.19904",
+      "category": "Common",
+      "atomChainAdded": {
+        "atomChain": [
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N[15]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N[15]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          }
+        ],
+        "mass": 304.19903946116,
+        "stringValue": "H(24)C(8)C[13](6)N(2)N[15](2)O(3)"
+      },
+      "atomChainRemoved": {
+        "atomChain": [],
+        "mass": -1.0
+      },
+      "unimodCvTerm": {
+        "ontology": "UNIMOD",
+        "accession": "UNIMOD:731",
+        "name": "iTRAQ8plex:13C(6)15N(2)",
+        "value": "304.19904"
+      },
+      "psimodCvTerm": {
+        "ontology": "PSI-MOD",
+        "accession": "MOD:731",
+        "name": "iTRAQ8plex:13C(6)15N(2)",
+        "value": "304.19904"
+      }
+    },
+    "iTRAQ 8-plex of Y": {
+      "name": "iTRAQ 8-plex of Y",
+      "modificationType": "modaa",
+      "shortName": "U:731",
+      "mass": 304.19904,
+      "neutralLosses": [],
+      "reporterIons": [],
+      "pattern": {
+        "length": 0,
+        "residueTargeted": {
+          "0": [
+            "Y"
+          ]
+        }
+      },
+      "ambiguityKey": "304.19904",
+      "category": "Common",
+      "atomChainAdded": {
+        "atomChain": [
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N[15]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N[15]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          }
+        ],
+        "mass": 304.19903946116,
+        "stringValue": "H(24)C(8)C[13](6)N(2)N[15](2)O(3)"
+      },
+      "atomChainRemoved": {
+        "atomChain": [],
+        "mass": -1.0
+      },
+      "unimodCvTerm": {
+        "ontology": "UNIMOD",
+        "accession": "UNIMOD:731",
+        "name": "iTRAQ8plex:13C(6)15N(2)",
+        "value": "304.19904"
+      },
+      "psimodCvTerm": {
+        "ontology": "PSI-MOD",
+        "accession": "MOD:731",
+        "name": "iTRAQ8plex:13C(6)15N(2)",
+        "value": "304.19904"
+      }
+    },
+    "TMT 6-plex of K": {
+      "name": "TMT 6-plex of K",
+      "modificationType": "modaa",
+      "shortName": "U:737",
+      "mass": 229.162932,
+      "neutralLosses": [],
+      "reporterIons": [],
+      "pattern": {
+        "length": 0,
+        "residueTargeted": {
+          "0": [
+            "K"
+          ]
+        }
+      },
+      "ambiguityKey": "229.162932",
+      "category": "Common",
+      "atomChainAdded": {
+        "atomChain": [
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N[15]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          }
+        ],
+        "mass": 229.16293213472,
+        "stringValue": "H(20)C(8)C[13](4)N(1)N[15](1)O(2)"
+      },
+      "atomChainRemoved": {
+        "atomChain": [],
+        "mass": -1.0
+      },
+      "unimodCvTerm": {
+        "ontology": "UNIMOD",
+        "accession": "UNIMOD:737",
+        "name": "TMT6plex",
+        "value": "229.162932"
+      },
+      "psimodCvTerm": {
+        "ontology": "PSI-MOD",
+        "accession": "MOD:737",
+        "name": "TMT6plex",
+        "value": "229.162932"
+      }
+    },
+    "TMT 6-plex of peptide N-term": {
+      "name": "TMT 6-plex of peptide N-term",
+      "modificationType": "modn_peptide",
+      "shortName": "U:737",
+      "mass": 229.162932,
+      "neutralLosses": [],
+      "reporterIons": [],
+      "pattern": {
+        "length": 0
+      },
+      "ambiguityKey": "229.162932",
+      "category": "Common",
+      "atomChainAdded": {
+        "atomChain": [
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N[15]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          }
+        ],
+        "mass": 229.16293213472,
+        "stringValue": "H(20)C(8)C[13](4)N(1)N[15](1)O(2)"
+      },
+      "atomChainRemoved": {
+        "atomChain": [],
+        "mass": -1.0
+      },
+      "unimodCvTerm": {
+        "ontology": "UNIMOD",
+        "accession": "UNIMOD:737",
+        "name": "TMT6plex",
+        "value": "229.162932"
+      },
+      "psimodCvTerm": {
+        "ontology": "PSI-MOD",
+        "accession": "MOD:737",
+        "name": "TMT6plex",
+        "value": "229.162932"
+      }
+    },
+    "Dimethylation of K 2H(6)": {
+      "name": "Dimethylation of K 2H(6)",
+      "modificationType": "modaa",
+      "shortName": "U:1291",
+      "mass": 34.068961,
+      "neutralLosses": [],
+      "reporterIons": [],
+      "pattern": {
+        "length": 0,
+        "residueTargeted": {
+          "0": [
+            "K"
+          ]
+        }
+      },
+      "ambiguityKey": "34.068961",
+      "category": "Common",
+      "atomChainAdded": {
+        "atomChain": [
+          {
+            "atomSymbol": "H[2]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H[2]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H[2]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H[2]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H[2]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H[2]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          }
+        ],
+        "mass": 34.06896060266,
+        "stringValue": "H(-2)H[2](6)C(2)"
+      },
+      "atomChainRemoved": {
+        "atomChain": [
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          }
+        ],
+        "mass": 34.06896060266,
+        "stringValue": "H(-2)H[2](6)C(2)"
+      },
+      "unimodCvTerm": {
+        "ontology": "UNIMOD",
+        "accession": "UNIMOD:1291",
+        "name": "Dimethyl:2H(6)",
+        "value": "34.068961"
+      },
+      "psimodCvTerm": {
+        "ontology": "PSI-MOD",
+        "accession": "MOD:1291",
+        "name": "Dimethyl:2H(6)",
+        "value": "34.068961"
+      }
+    },
+    "Dimethylation of peptide N-term 2H(6)": {
+      "name": "Dimethylation of peptide N-term 2H(6)",
+      "modificationType": "modn_peptide",
+      "shortName": "U:1291",
+      "mass": 34.068961,
+      "neutralLosses": [],
+      "reporterIons": [],
+      "pattern": {
+        "length": 0
+      },
+      "ambiguityKey": "34.068961",
+      "category": "Common",
+      "atomChainAdded": {
+        "atomChain": [
+          {
+            "atomSymbol": "H[2]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H[2]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H[2]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H[2]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H[2]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H[2]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          }
+        ],
+        "mass": 34.06896060266,
+        "stringValue": "H(-2)H[2](6)C(2)"
+      },
+      "atomChainRemoved": {
+        "atomChain": [
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          }
+        ],
+        "mass": 34.06896060266,
+        "stringValue": "H(-2)H[2](6)C(2)"
+      },
+      "unimodCvTerm": {
+        "ontology": "UNIMOD",
+        "accession": "UNIMOD:1291",
+        "name": "Dimethyl:2H(6)",
+        "value": "34.068961"
+      },
+      "psimodCvTerm": {
+        "ontology": "PSI-MOD",
+        "accession": "MOD:1291",
+        "name": "Dimethyl:2H(6)",
+        "value": "34.068961"
+      }
+    },
+    "Dimethylation of peptide N-term": {
+      "modificationType": "modn_peptide",
+      "name": "Dimethylation of peptide N-term",
+      "shortName": "dimeth",
+      "mass": 28.031300128279995,
+      "neutralLosses": [],
+      "reporterIons": [],
+      "pattern": {
+        "length": 0
+      },
+      "atomChainAdded": {
+        "atomChain": [
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          }
+        ],
+        "mass": 28.031300128279995
+      },
+      "atomChainRemoved": {
+        "atomChain": [],
+        "mass": -1.0
+      },
+      "unimodCvTerm": {
+        "ontology": "UNIMOD",
+        "accession": "UNIMOD:36",
+        "name": "Dimethyl",
+        "value": "28.031300128279995"
+      },
+      "category": "Common",
+      "psiModCvTerm": {
+        "ontology": "MOD",
+        "accession": "MOD:36",
+        "name": "Dimethyl",
+        "value": "28.031300128279995"
+      },
+      "ambiguityKey": "28.031300128279995"
+    },
+    "Dimethylation of K": {
+      "modificationType": "modaa",
+      "name": "Dimethylation of K",
+      "shortName": "dimeth",
+      "mass": 28.031300128279995,
+      "neutralLosses": [],
+      "reporterIons": [],
+      "pattern": {
+        "length": 0,
+        "residueTargeted": {
+          "0": [
+            "K"
+          ]
+        }
+      },
+      "atomChainAdded": {
+        "atomChain": [
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          }
+        ],
+        "mass": 28.031300128279995,
+        "stringValue": "C(2)H(4)"
+      },
+      "atomChainRemoved": {
+        "atomChain": [],
+        "mass": -1.0
+      },
+      "unimodCvTerm": {
+        "ontology": "UNIMOD",
+        "accession": "UNIMOD:36",
+        "name": "Dimethyl",
+        "value": "28.031300128279995"
+      },
+      "category": "Common",
+      "psiModCvTerm": {
+        "ontology": "MOD",
+        "accession": "MOD:36",
+        "name": "Dimethyl",
+        "value": "28.031300128279995"
+      },
+      "ambiguityKey": "28.031300128279995"
+    },
+    "Carbamilation of protein N-term": {
+      "modificationType": "modn_protein",
+      "name": "Carbamilation of protein N-term",
+      "shortName": "cm",
+      "mass": 43.00581365643,
+      "neutralLosses": [],
+      "reporterIons": [],
+      "pattern": {
+        "length": 0
+      },
+      "atomChainAdded": {
+        "atomChain": [
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          }
+        ],
+        "mass": 43.00581365643,
+        "stringValue": "CHNO"
+      },
+      "atomChainRemoved": {
+        "atomChain": [],
+        "mass": -1.0
+      },
+      "unimodCvTerm": {
+        "ontology": "UNIMOD",
+        "accession": "UNIMOD:5",
+        "name": "Carbamyl",
+        "value": "43.00581365643"
+      },
+      "category": "Common",
+      "psiModCvTerm": {
+        "ontology": "MOD",
+        "accession": "MOD:5",
+        "name": "Carbamyl",
+        "value": "43.00581365643"
+      },
+      "ambiguityKey": "43.00581365643"
+    }
+  },
+  "defaultModsSorted": false,
+  "usersModsSorted": false,
+  "defaultMods": [],
+  "userMods": [
+    "Arginine 13C(6)",
+    "Carbamidomethylation of C",
+    "Carboxymethylation of C",
+    "Lysine 13C(6) 15N(2)",
+    "Methylthio of C",
+    "TMT 10-plex of K",
+    "TMT 10-plex of peptide N-term",
+    "TMT 11-plex of K",
+    "TMT 11-plex of peptide N-term",
+    "TMT 6-plex of K",
+    "TMT 6-plex of peptide N-term",
+    "iTRAQ 4-plex of K",
+    "iTRAQ 4-plex of peptide N-term",
+    "iTRAQ 8-plex of K",
+    "iTRAQ 8-plex of Y",
+    "iTRAQ 8-plex of peptide N-term",
+    " Pyrolidone from Q",
+    "ADP-ribo-C",
+    "ADP-ribo-D",
+    "ADP-ribo-E",
+    "ADP-ribo-H",
+    "ADP-ribo-K",
+    "ADP-ribo-R",
+    "ADP-ribo-S",
+    "ADP-ribo-T",
+    "ADP-ribo-Y",
+    "Acetylation of K",
+    "Acetylation of protein N-term",
+    "Amidation of the protein C-term",
+    "Arginine 13C(6) 15N(4)",
+    "Carbamilation of K",
+    "Carbamilation of protein N-term",
+    "Deamidation of N",
+    "Deamidation of Q",
+    "Dimethylation of K",
+    "Dimethylation of K 2H(6)",
+    "Dimethylation of peptide N-term",
+    "Dimethylation of peptide N-term 2H(6)",
+    "Lysine 13C(6)",
+    "Lysine 2H(4)",
+    "Methylation of K",
+    "Oxidation of M",
+    "Oxidation of P",
+    "Phosphorylation of S",
+    "Phosphorylation of T",
+    "Phosphorylation of Y",
+    "Propionamide of C",
+    "Pyrolidone from E",
+    "Pyrolidone from Q",
+    "Pyrolidone from carbamidomethylated C",
+    "Ubiquitination of K",
+    "iTRAQ 4-plex of Y",
+    "phosphorylation of S",
+    "phosphorylation of T",
+    "phosphorylation of Y"
+  ]
+}
