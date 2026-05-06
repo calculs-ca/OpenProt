@@ -179,7 +179,7 @@ def migrate_results_to_sqlite_db(__pipeline_instance_dir, all_protein_to_offsets
         with SqliteHelper(domains_db, delete_if_exists=True) as db:
 
             db.invoke_script(
-                os.path.join(os.path.dirname(__file__), "do-schema.sql")
+                os.path.join(os.path.dirname(__file__), "dp-schema.sql")
             )
 
             def parse_block_number_from_file_path(protein_to_offsets_tsv):
