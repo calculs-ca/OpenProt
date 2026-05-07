@@ -226,7 +226,7 @@ const GeneModelDrawer = ({transcriptList, highlightedProtein}) => {
             {rnaModalData && (
                 <div className="fixed z-50 p-4 max-h-full flex items-center justify-center" style={{top: 0, left: 0, right: 0, bottom: 0}}
                      onClick={() => { setRnaModalData(null); setCopied(false); }}>
-                    <div className="relative w-full max-w-3xl">
+                    <div className="relative w-full max-w-xl">
                         <div className="relative bg-white rounded-lg shadow max-w-screen">
                             <div className="flex items-center justify-between p-5 border-b rounded-t">
                                 <h3 className="text-xl font-medium text-gray-900">
@@ -244,8 +244,8 @@ const GeneModelDrawer = ({transcriptList, highlightedProtein}) => {
                                     <span className="sr-only">Close modal</span>
                                 </button>
                             </div>
-                            <div className="p-6 space-y-6 overflow-y-scroll" style={{maxHeight: 700}}>
-                                <p className="prose md:prose-md break-words">{rnaModalData}</p>
+                            <div className="p-6 space-y-6 overflow-y-scroll" style={{maxHeight: 500}}>
+                                <p className="font-mono text-sm break-all">{rnaModalData}</p>
                             </div>
                             <div className="flex items-center p-6 space-x-2 border-t border-gray-200 rounded-b">
                                 <button
