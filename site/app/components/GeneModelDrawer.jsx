@@ -8,15 +8,27 @@ import { downloadFile, decoratedlist, horizontalList, HeaderWithModal } from "..
 
 
 const GeneModelDrawer = ({transcriptList, highlightedProtein}) => {
-   
+    
     const [expanded, setExpanded] = useState(new Set());
-    const margin = {top: 50, right: 30, bottom: 20, left: 180}  // Increased left margin for longer transcript accession strings
+    const [rnaModalData, setRnaModalData] = useState(null);
+    const [copied, setCopied] = useState(false);
+    
+    const copyToClipboard = async (text) => {
+        try {
+            await navigator.clipboard.writeText(text);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+        } catch (err) {
+            console.error('Failed to copy:', err);
+        }
+    };
+    
+    const margin = {top: 50, right: 30, bottom: 20, left: 180}
     const width = 1000 - margin.left - margin.right
     const heightPerTranscript = 40
-    const proteinRowHeight = 30; // Height per protein row
-    const proteinPadding = 20; // Padding for protein section
+    const proteinRowHeight = 30;
+    const proteinPadding = 20;
     
-    // Calculate dynamic total height based on expanded transcripts
     const totalHeight = transcriptList.reduce((height, transcript, i) => {
         let transcriptHeight = heightPerTranscript;
         if (expanded.has(i)) {
@@ -34,10 +46,9 @@ const GeneModelDrawer = ({transcriptList, highlightedProtein}) => {
     useEffect(() => {
         if (svgRef.current && transcriptList.length > 0) {
             const svg = select(svgRef.current)
-            svg.selectAll("*").remove()  // Clear previous drawings
+            svg.selectAll("*").remove()
             svg.attr("height", totalHeight + margin.top + margin.bottom)
 
-            // Compute global min and max for shared scale and alignment
             let globalMax = 0;
             let globalMin = Infinity;
             transcriptList.forEach(transcript => {
@@ -57,7 +68,8 @@ const GeneModelDrawer = ({transcriptList, highlightedProtein}) => {
 
             transcriptList.forEach((transcript, i) => {
                 const { trxp, protDetails, accession } = transcript
-                const segments = JSON.parse(trxp.transcript_segments || trxp[0]?.transcript_segments || '[]');
+                const rna_seq = trxp[0]?.rna_seq;
+                const segments = JSON.parse(trxp[0]?.transcript_segments || '[]');
                 if (segments.length === 0) return;
 
                 let exons = segments.map(pair => pair.map(num => num - globalMin));
@@ -71,7 +83,7 @@ const GeneModelDrawer = ({transcriptList, highlightedProtein}) => {
                 const yOffset = currentYOffset + margin.top;
 
                 // Add accession text, make clickable
-                svg.append("text")
+                const accessionText = svg.append("text")
                     .attr("x", 10)
                     .attr("y", yOffset + heightPerTranscript / 2)
                     .attr("text-anchor", "start")
@@ -80,19 +92,19 @@ const GeneModelDrawer = ({transcriptList, highlightedProtein}) => {
                     .style("cursor", "pointer")
                     .style("fill", "blue")
                     .text(accession)
-                    .on("click", () => {
-                        setExpanded(prev => {
-                            const newSet = new Set(prev);
-                            if (newSet.has(i)) {
-                                newSet.delete(i);
-                            } else {
-                                newSet.add(i);
-                            }
-                            return newSet;
-                        });
-                    });
+                     .on("click", () => {
+                         setExpanded(prev => {
+                             const newSet = new Set(prev);
+                             if (newSet.has(i)) {
+                                 newSet.delete(i);
+                             } else {
+                                 newSet.add(i);
+                             }
+                             return newSet;
+                         });
+                     });
 
-                // Draw exons
+                 // Draw exons
                 svg.selectAll(`.exons-${i}`)
                     .data(exons)
                     .join("path")
@@ -117,9 +129,7 @@ const GeneModelDrawer = ({transcriptList, highlightedProtein}) => {
 
                 currentYOffset += heightPerTranscript;
 
-                // If expanded, draw protein segments
                 if (expanded.has(i)) {
-                    // Sort proteins by start position
                     const sortedTrxp = [...trxp].sort((a, b) => JSON.parse(a.prot_segments)[0][0] - JSON.parse(b.prot_segments)[0][0]);
                     if (protDetails[0].strand === -1) {
                         sortedTrxp.sort((a, b) => JSON.parse(b.prot_segments)[0][1] - JSON.parse(a.prot_segments)[0][1]);
@@ -142,7 +152,6 @@ const GeneModelDrawer = ({transcriptList, highlightedProtein}) => {
                             segBorderColor = "#F0DBA8";
                         }
 
-                        // Draw protein segments
                         const isHighlighted = protein.prot_acc === highlightedProtein;
 
                         if (isHighlighted) {
@@ -173,7 +182,6 @@ const GeneModelDrawer = ({transcriptList, highlightedProtein}) => {
                             .attr("stroke", segColor)
                             .attr("stroke-width", 6);
 
-                        // Add label
                         svg.selectAll(`.prot-label-${i}-${j}`)
                             .data([protein])
                             .join("text")
@@ -189,13 +197,75 @@ const GeneModelDrawer = ({transcriptList, highlightedProtein}) => {
                     });
 
                     currentYOffset += proteinPadding + (trxp.length * proteinRowHeight);
+
+                    // Add RNA sequence button under accession text when expanded
+                    if (rna_seq) {
+                        svg.append("text")
+                            .attr("x", 10)
+                            .attr("y", yOffset + heightPerTranscript + 20)
+                            .attr("text-anchor", "start")
+                            .attr("dominant-baseline", "middle")
+                            .style("font-size", "10px")
+                            .style("cursor", "pointer")
+                            .style("fill", "#28a745")
+                            .style("font-weight", "bold")
+                            .text("[RNA]")
+                            .on("click", (event) => {
+                                event.stopPropagation();
+                                setRnaModalData(rna_seq);
+                            });
+                    }
                 }
             });
         }
     }, [transcriptList, expanded, highlightedProtein]);
 
     return (
-        <svg ref={svgRef} width={width + margin.left + margin.right} height={totalHeight + margin.top + margin.bottom}></svg>
+        <>
+            <svg ref={svgRef} width={width + margin.left + margin.right} height={totalHeight + margin.top + margin.bottom}></svg>
+            {rnaModalData && (
+                <div className="fixed z-50 p-4 max-h-full flex items-center justify-center" style={{top: 0, left: 0, right: 0, bottom: 0}}
+                     onClick={() => { setRnaModalData(null); setCopied(false); }}>
+                    <div className="relative w-full max-w-3xl">
+                        <div className="relative bg-white rounded-lg shadow max-w-screen">
+                            <div className="flex items-center justify-between p-5 border-b rounded-t">
+                                <h3 className="text-xl font-medium text-gray-900">
+                                    RNA Sequence
+                                </h3>
+                                <button onClick={() => { setRnaModalData(null); setCopied(false); }}
+                                        className="text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm p-1.5 ml-auto inline-flex items-center"
+                                        data-modal-hide="extralarge-modal">
+                                    <svg aria-hidden="true" className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"
+                                         xmlns="http://www.w3.org/2000/svg">
+                                        <path fill-rule="evenodd"
+                                              d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
+                                              clip-rule="evenodd"></path>
+                                    </svg>
+                                    <span className="sr-only">Close modal</span>
+                                </button>
+                            </div>
+                            <div className="p-6 space-y-6 overflow-y-scroll" style={{maxHeight: 700}}>
+                                <p className="prose md:prose-md break-words">{rnaModalData}</p>
+                            </div>
+                            <div className="flex items-center p-6 space-x-2 border-t border-gray-200 rounded-b">
+                                <button
+                                    onClick={() => copyToClipboard(rnaModalData)}
+                                    className="text-gray-500 bg-white hover:bg-gray-100 focus:ring-4 focus:outline-none focus:ring-blue-300 rounded-lg border border-gray-200 text-sm font-medium px-5 py-2.5 hover:text-gray-900 focus:z-10"
+                                >
+                                    {copied ? 'Copied!' : 'Copy'}
+                                </button>
+                                <button
+                                    onClick={() => { setRnaModalData(null); setCopied(false); }}
+                                    className="text-gray-500 bg-white hover:bg-gray-100 focus:ring-4 focus:outline-none focus:ring-blue-300 rounded-lg border border-gray-200 text-sm font-medium px-5 py-2.5 hover:text-gray-900 focus:z-10"
+                                >
+                                    Close
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+        </>
     )
 }
 

@@ -16,7 +16,7 @@ const TranscriptViewer = ({species_sn, protein_seq_id, protDetails}) => {
     if (!isReadyTranscripts) {
         return <span>Loading</span>
       };
-    
+      
       const groupedByTranscript = transcriptProt.reduce((accumulator, item) => {
         const transcriptAccession = item.trans_accession;
         if (!accumulator[transcriptAccession]) {
@@ -28,11 +28,13 @@ const TranscriptViewer = ({species_sn, protein_seq_id, protDetails}) => {
       
       
     const GeneDrawings = (trxps) => {
-        const transcriptList = Object.entries(trxps).map(([transcriptAccession, items]) => ({
-            trxp: items, // Pass the full array of proteins for this transcript
-            protDetails: protDetails,
-            accession: transcriptAccession
-        }));
+        const transcriptList = Object.entries(trxps).map(([transcriptAccession, items]) => {
+            return {
+                trxp: items,
+                protDetails: protDetails,
+                accession: transcriptAccession
+            };
+        });
         const highlightedAccession = protDetails?.[0]?.accession;
         return <GeneModelDrawer transcriptList={transcriptList} highlightedProtein={highlightedAccession} />;
     }
