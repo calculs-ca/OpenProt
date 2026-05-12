@@ -108,7 +108,10 @@ class Cli:
                 default=os.getcwd()
             )
 
-        self.add_subparser("create-sub-pipelines", base_ms_dir)
+        def chose_generator(parser):
+            parser.add_argument('--generator', required=True, choices=['ms', 'dmo'], help="")
+
+        self.add_subparser("create-sub-pipelines", base_ms_dir, chose_generator)
 
         self.logger = logging.getLogger(__name__)
         self.logger.handlers.clear()
@@ -157,6 +160,11 @@ class Cli:
 
         total = 0
 
+        if self.parsed_args.generator == 'ms':
+            pipeline_gen = "openprot_pipelines.mass_spec.dag:dag_v3"
+        else:
+            pipeline_gen = "openprot_pipelines.mass_spec.dag_dmo:dag"
+
         for chunk in StudiesWorkChunk.all_work_chunks():
             experiments = chunk.experiments_as_list()
             total += len(experiments)
@@ -176,7 +184,7 @@ class Cli:
                 with open(pid.joinpath(f"env-{chunk.name}.sh"), "w") as env_file:
                     env_file.write("#!/bin/bash\n\n")
                     env_file.write(f"export DRYPIPE_PIPELINE_INSTANCE_DIR={pid}\n")
-                    env_file.write(f"export DRYPIPE_PIPELINE_GENERATOR=openprot_pipelines.mass_spec.dag:dag_v3\n")
+                    env_file.write(f"export DRYPIPE_PIPELINE_GENERATOR={pipeline_gen}\n")
                     env_file.write(f"export MS_MGF_DIR={pid}/mgfs\n")
                     env_file.write(f"export MS_PROT_DBS={pid}/prot-dbs\n")
 

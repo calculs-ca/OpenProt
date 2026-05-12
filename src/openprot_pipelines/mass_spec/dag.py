@@ -479,6 +479,7 @@ def dag_v3(dsl):
             mem="16G",
             cpu_per_task="8",
             time="32:00:00",
+            extra_option_list=["--nodelist=cp41"]
         )
     ).slurm_array_parent(
         children_tasks=all_tasks
