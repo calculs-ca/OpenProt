@@ -23,10 +23,12 @@ denormalized_enzyme_table = {
 
 def dag(dsl, use_array=False):
 
+    copy_compomics_home_cmd = "cp -R $COMPOMICS_HOME $__scratch_dir"
     pg_dir = os.environ['PG_PIPELINE_DIR']
     fdrbench_jar = os.environ['FDR_BENCH_JAR']
     COMPOMICS_HOME = os.environ['COMPOMICS_HOME']
-    searchgui_jar_path = f'{COMPOMICS_HOME}/SearchGUI-4.3.15/SearchGUI-4.3.15.jar'
+    compomics_dir_name = Path(COMPOMICS_HOME).name
+    searchgui_jar_path = f'$__scratch_dir/{compomics_dir_name}/SearchGUI-4.3.15/SearchGUI-4.3.15.jar'
 
     species = ['AT', 'BT', 'CE', 'DM', 'DR', 'HS', 'MM', 'OA', 'PT', 'RN', 'SC', 'XT']
 
@@ -69,14 +71,18 @@ def dag(dsl, use_array=False):
                 prots_seed_1_txt=dsl.file("prot_db_1.txt"),
                 prots_seed_2_txt=dsl.file("prot_db_2.txt"),
                 prots_seed_3_txt=dsl.file("prot_db_3.txt"),
-                prots_seed_0_fasta=dsl.file(f"prots-{sn}-{enzyme}-s0.fasta"),
-                prots_seed_1_fasta=dsl.file(f"prots-{sn}-{enzyme}-s1.fasta"),
-                prots_seed_2_fasta=dsl.file(f"prots-{sn}-{enzyme}-s2.fasta"),
-                prots_seed_3_fasta=dsl.file(f"prots-{sn}-{enzyme}-s3.fasta"),
-                prots_decoys_0_fasta=dsl.file(f"prots-decoy-{sn}-{enzyme}-s0.fasta"),
-                prots_decoys_1_fasta=dsl.file(f"prots-decoy-{sn}-{enzyme}-s1.fasta"),
-                prots_decoys_2_fasta=dsl.file(f"prots-decoy-{sn}-{enzyme}-s2.fasta"),
-                prots_decoys_3_fasta=dsl.file(f"prots-decoy-{sn}-{enzyme}-s3.fasta"),
+                prots_seed_0_fasta=dsl.file("prot_db_0.fasta"),
+                prots_seed_1_fasta=dsl.file("prot_db_1.fasta"),
+                prots_seed_2_fasta=dsl.file("prot_db_2.fasta"),
+                prots_seed_3_fasta=dsl.file("prot_db_3.fasta"),
+                prots_decoys_0_fasta=dsl.file(f"prot_db_0_decoys.fasta"),
+                prots_decoys_1_fasta=dsl.file(f"prot_db_1_decoys.fasta"),
+                prots_decoys_2_fasta=dsl.file(f"prot_db_2_decoys.fasta"),
+                prots_decoys_3_fasta=dsl.file(f"prot_db_3_decoys.fasta"),
+                prots_seed_0_final_fasta=dsl.file(f"prots-{sn}-{enzyme}-s0.fasta"),
+                prots_seed_1_final_fasta=dsl.file(f"prots-{sn}-{enzyme}-s1.fasta"),
+                prots_seed_2_final_fasta=dsl.file(f"prots-{sn}-{enzyme}-s2.fasta"),
+                prots_seed_3_final_fasta=dsl.file(f"prots-{sn}-{enzyme}-s3.fasta"),
             ).calls(
                 """
                 #!/usr/bin/env bash            
@@ -92,24 +98,61 @@ def dag(dsl, use_array=False):
                 
                 module add java
 
-                fdr_cmd="java -Xmx50g -jar $fdrbench_jar -enzyme 8 -fix_nc c -level peptide -db $prots_seed_0_fasta -check -miss_c 2 -minLength 8 -maxLength 30"
+                fdr_cmd="java -Xmx50g -jar $fdrbench_jar -enzyme 8 -fix_nc c -level peptide -db $prots_seed_0_fasta -check -I2L -miss_c 2 -minLength 8 -maxLength 30"
                 
                 $fdr_cmd -seed 1 -o $prots_seed_1_txt
                 $fdr_cmd -seed 2 -o $prots_seed_2_txt
                 $fdr_cmd -seed 3 -o $prots_seed_3_txt
             """).calls(
-            """
+            f"""
             #!/usr/bin/env bash            
             set -xe
             
+            echo COMPOMICS_HOME=$COMPOMICS_HOME            
+            {copy_compomics_home_cmd}
+            ls -al {searchgui_jar_path}
+            
+            tmp_0_fasta=$__scratch_dir/tmp_0.fasta
+            cp $prots_seed_0_fasta $tmp_0_fasta
+            expected_output_file_0=$__scratch_dir/tmp_0_concatenated_target_decoy.fasta
+
+            tmp_1_fasta=$__scratch_dir/tmp_1.fasta
+            cp $prots_seed_1_fasta $tmp_1_fasta
+            expected_output_file_1=$__scratch_dir/tmp_1_concatenated_target_decoy.fasta 
+
+            tmp_2_fasta=$__scratch_dir/tmp_2.fasta
+            cp $prots_seed_2_fasta $tmp_2_fasta
+            expected_output_file_2=$__scratch_dir/tmp_2_concatenated_target_decoy.fasta 
+
+            tmp_3_fasta=$__scratch_dir/tmp_3.fasta
+            cp $prots_seed_3_fasta $tmp_3_fasta 
+            expected_output_file_3=$__scratch_dir/tmp_3_concatenated_target_decoy.fasta 
+
             module add java
                             
-            decoy_cmd="java -Xmx1G -cp $searchgui_jar_path eu.isas.searchgui.cmd.FastaCLI -use_log_folder 0 -decoy -temp_folder $__scratch_dir"                
+            decoy_cmd="java -Xmx50G -cp $searchgui_jar_path eu.isas.searchgui.cmd.FastaCLI -use_log_folder 0 -decoy -temp_folder $__scratch_dir"                
             
-            $decoy_cmd -in prots_seed_0_fasta_tmp -out $prots_seed_0_fasta                                        
-            $decoy_cmd -in prots_seed_1_fasta_tmp -out $prots_seed_1_fasta
-            $decoy_cmd -in prots_seed_2_fasta_tmp -out $prots_seed_2_fasta
-            $decoy_cmd -in prots_seed_3_fasta_tmp -out $prots_seed_3_fasta                                    
+            $decoy_cmd -in $tmp_0_fasta                                       
+            $decoy_cmd -in $tmp_1_fasta 
+            $decoy_cmd -in $tmp_2_fasta 
+            $decoy_cmd -in $tmp_3_fasta                                    
+            
+            ls -al $expected_output_file_0
+            mv $expected_output_file_0 $prots_decoys_0_fasta
+            rm $tmp_0_fasta  
+
+            ls -al $expected_output_file_1
+            mv $expected_output_file_1 $prots_decoys_1_fasta
+            rm $tmp_1_fasta  
+
+            ls -al $expected_output_file_2
+            mv $expected_output_file_2 $prots_decoys_2_fasta
+            rm $tmp_2_fasta  
+
+            ls -al $expected_output_file_3
+            mv $expected_output_file_3 $prots_decoys_3_fasta
+            rm $tmp_3_fasta  
+
             """
             ).calls(
                 rework_fasta
@@ -171,16 +214,15 @@ def get_head(seq_list, can_list, seq_dict):
 
     return new_headers
 
+def write_fasta(results, FINAL):
+    with open(FINAL, 'w') as f:
+        for result in results:
+            for pep, header in result.items():
+                f.writelines(['>', header, '\n', pep, '\n'])
+
 @DryPipe.python_call()
 def digest_fa(digested_db, canonicals_seq_pkl, prots_seed_0_fasta):
-
-
-    def write(results, FINAL):
-        with open(FINAL, 'w') as f:
-            for result in results:
-                for pep, header in result.items():
-                    f.writelines(['>', header, '\n', pep, '\n'])
-
+    
     KIWI = digested_db
     PKL = canonicals_seq_pkl
     FINAL = prots_seed_0_fasta
@@ -214,7 +256,7 @@ def digest_fa(digested_db, canonicals_seq_pkl, prots_seed_0_fasta):
 
         results = pool.map(partial_function, result_lists)
 
-    write(results, FINAL)
+    write_fasta(results, FINAL)
 
 
 @DryPipe.python_call()
@@ -227,10 +269,10 @@ def rework_fasta(
     prots_decoys_2_fasta,
     prots_seed_3_txt,
     prots_decoys_3_fasta,
-    prots_seed_0_fasta,
-    prots_seed_1_fasta,
-    prots_seed_2_fasta,
-    prots_seed_3_fasta
+    prots_seed_0_final_fasta,
+    prots_seed_1_final_fasta,
+    prots_seed_2_final_fasta,
+    prots_seed_3_final_fasta
 ):
     def fix_decoy_seq(seq, enzyme):
         cut_sites = {"" : [True, []], # Double check
@@ -244,12 +286,12 @@ def rework_fasta(
 
         sens, aas = cut_sites[enzyme]
         if sens == True:
-            if seq.startswith(aas):
+            if seq.startswith(tuple(aas)):
                 return seq[1:] + seq[0]
             else:
                 return seq
         if sens == False:
-            if seq.endswith(aas):
+            if seq.endswith(tuple(aas)):
                 return seq[-1] + seq[:-1]
             else:
                 return seq
@@ -267,18 +309,19 @@ def rework_fasta(
                 pep_type = line[3]
                 index = line[4]
 
-                if len(prots)>1: #QC
+                if all(prot.startswith('CAN_') for prot in prots):
+                    cat = 'CAN'
+                elif all(prot.startswith('NC_') for prot in prots):
+                    cat = 'NC'
+                else:
                     print(f'WARNING WEIRD LINE : {prots}')
-
-                old_head = prots[0].strip('_p_target').split('_')
-                if len(old_head) != 3:#QC
-                    print("weird old head", old_head)
 
                 if str(pep_type) == 'p_target':
                     entrapment = "ENT"
                 elif str(pep_type) == 'target':
                     entrapment = "TGT"
-                new_name = '_'.join([old_head[0], entrapment, old_head[1], pep])
+                
+                new_name = '_'.join([cat, entrapment, index, pep])
                 if new_name in non_decoys:#QC
                     print(f'WARNING DOUBLE SEQ {pep}')
                 non_decoys[pep] = new_name
@@ -289,51 +332,60 @@ def rework_fasta(
         new_head = head_dict(txt)
         with open(decoys, 'r') as f:
             for line in f:
+                if line.strip() == '':
+                    continue
                 if line.startswith('>'):
                     current_head = line.strip().replace('>', '')
                 else:
                     current_seq = line.strip()
                     if current_head.endswith("_REVERSED"):
-                        seq = fix_decoy_seq(current_seq)
+                        seq = fix_decoy_seq(current_seq, enzyme)
                         source_pep = current_head.split('_')[0] # fdrbench fasta has only seq as header
                         header = new_head[source_pep].replace(source_pep, f'{seq}_REVERSED') # Here we lost the _REVERSED by passing through the dict
                     else:
                         seq = current_seq
                         header = new_head[seq]
                     for_fasta[seq]=header # Add in dict after each sequence
+        return for_fasta
 
     def fix_non_ent(decoys,enzyme):
         for_fasta = {}
+        i = 0
         with open(decoys, 'r') as f:
             for line in f:
+                if line.strip() == '':
+                    continue
                 if line.startswith('>'):
                     current_head = line.strip().replace('>', '')
                 else:
                     current_seq = line.strip()
                     if current_head.endswith("_REVERSED"):
-                        seq = fix_decoy_seq(current_seq)
+                        seq = fix_decoy_seq(current_seq, enzyme)
                         source_pep = current_head.split('_')[2]  # headers in format CAN_INDEX_PEPSEQ
-                        header = current_head.replace(source_pep, seq) # Here we will have the _REVERSED from current_head
+                        tmp_head = current_head.replace(source_pep, seq) # Here we will have the _REVERSED from current_head
+                        header = tmp_head.replace(tmp_head.split('_')[1], str(i))
+                        i+=1 # index change after the decoy
                     else:
                         seq = current_seq
-                        header = current_head
+                        header = current_head.replace(current_head.split('_')[1], str(i))
                     for_fasta[seq]=header # Add in dict after each sequence
+        return for_fasta
         
 
-    def write_ent(txt_file, decoys_fasta, fasta_out,enzyme):
+    def write_ent(txt_file, decoys_fasta, fasta_out, enzyme):
         with open(fasta_out, 'w') as f:
             for pep, header in fix_entrapment(txt_file, decoys_fasta,enzyme).items():
                 f.writelines(['>', header, '\n', pep, '\n'])
 
-    def write_non_ent(decoys_fasta, fasta_out,enzyme):
+    def write_non_ent(decoys_fasta, fasta_out, enzyme):
         with open(fasta_out, 'w') as f:
-            for pep, header in fix_non_ent(decoys_fasta,enzyme).items():
+            for pep, header in fix_non_ent(decoys_fasta, enzyme).items():
                 f.writelines(['>', header, '\n', pep, '\n'])
 
 
-    write_non_ent(prots_decoys_0_fasta, prots_seed_0_fasta,enzyme)
+    write_non_ent(prots_decoys_0_fasta, prots_seed_0_final_fasta, enzyme)
     
-    write_ent(prots_seed_1_txt, prots_decoys_1_fasta, prots_seed_1_fasta,enzyme)
-    write_ent(prots_seed_2_txt, prots_decoys_2_fasta, prots_seed_2_fasta,enzyme)
-    write_ent(prots_seed_3_txt, prots_decoys_3_fasta, prots_seed_3_fasta,enzyme)
+    write_ent(prots_seed_1_txt, prots_decoys_1_fasta, prots_seed_1_final_fasta, enzyme)
+    write_ent(prots_seed_2_txt, prots_decoys_2_fasta, prots_seed_2_final_fasta, enzyme)
+    write_ent(prots_seed_3_txt, prots_decoys_3_fasta, prots_seed_3_final_fasta, enzyme)
 
