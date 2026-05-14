@@ -21,7 +21,7 @@ def analysis_task_key_func(dataset_identifier, experiment_name, prot_fasta_short
     return f"ms_analysis-{dataset_identifier}-{experiment_name}-{prot_fasta_short_name}.{sn}"
 
 
-def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_conf_func):
+def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_conf_func, java_max_mem_in_gb):
 
     copy_compomics_home_cmd = "cp -R $COMPOMICS_HOME $__scratch_dir"
     COMPOMICS_HOME = os.environ['COMPOMICS_HOME']
@@ -52,7 +52,8 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_co
         COMPOMICS_HOME=COMPOMICS_HOME,
         enzyme_list=experiment.enzyme_list,
         msgf_protocol=experiment.msgf_protocol,
-        msgf_fragmentation=experiment.msgf_fragmentation
+        msgf_fragmentation=experiment.msgf_fragmentation,
+        java_big_mem_options=f"-Xmx{java_max_mem_in_gb}g"
     ).outputs(
         searchgui_id_param=dsl.file('id_params.par'),
         searchgui_out=dsl.file('searchgui_out.zip'),
@@ -111,7 +112,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_co
             -use_log_folder 0 \\
             -out $searchgui_id_param
 
-        java -Duser.home=$JAVA_USER_HOME -Xmx27G -cp {searchgui_jar_path} eu.isas.searchgui.cmd.SearchCLI \\
+        java -Duser.home=$JAVA_USER_HOME $java_big_mem_options -cp {searchgui_jar_path} eu.isas.searchgui.cmd.SearchCLI \\
             -spectrum_files $local_spectra \\
             -fasta_file $search_db \\
             -output_folder $__task_output_dir \\
@@ -133,14 +134,13 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_co
     )).calls(f"""
         #!/bin/bash
         set -ex
-    
-        {copy_compomics_home_cmd}
-        
+                
         echo "HOSTNAME: $HOSTNAME"
     
         tmp_dir=$__scratch_dir/tmp
         mkdir -p $tmp_dir        
-        local_spectra=$tmp_dir/local_spectra.mgf            
+        local_spectra=$tmp_dir/local_spectra.mgf
+        {copy_compomics_home_cmd}            
         
         if [ ! -f "$local_spectra" ]; then
             cp $spectra_file $local_spectra
@@ -152,7 +152,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_co
             -temp_folder $tmp_dir \\
             -use_log_folder 0
     
-        java -Duser.home=$JAVA_USER_HOME -Xmx27G -cp {peptideshaker_jar_path} eu.isas.peptideshaker.cmd.PeptideShakerCLI \\
+        java -Duser.home=$JAVA_USER_HOME $java_big_mem_options -cp {peptideshaker_jar_path} eu.isas.peptideshaker.cmd.PeptideShakerCLI \\
             -ptm_configuration $__pipeline_code_dir/closed_search_ptmfactory/modificationFactory-5.0.42.json \\
             -reference $dataset_name \\
             -fasta_file $search_db \\
@@ -172,14 +172,13 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_co
         #!/bin/bash
         set -ex
         
-        module add java
-                
-        {copy_compomics_home_cmd}
+        module add java                        
         
         echo "HOSTNAME: $HOSTNAME"                        
                 
         tmp_dir=$__scratch_dir/tmp
-        mkdir -p $tmp_dir        
+        mkdir -p $tmp_dir
+        {copy_compomics_home_cmd}        
             
         java -cp {peptideshaker_jar_path} eu.isas.peptideshaker.cmd.PathSettingsCLI -temp_folder $tmp_dir
                 
@@ -188,7 +187,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_co
         mkdir -p $JAVA_USER_HOME/.peptideshaker
         cp $__pipeline_code_dir/exportFactory.json $JAVA_USER_HOME/.peptideshaker
             
-        java -Duser.home=$JAVA_USER_HOME -Xmx12G -cp {peptideshaker_jar_path} eu.isas.peptideshaker.cmd.ReportCLI \\
+        java -Duser.home=$JAVA_USER_HOME $java_big_mem_options -cp {peptideshaker_jar_path} eu.isas.peptideshaker.cmd.ReportCLI \\
             -in $peptideshaker_out \\
             -out_reports $__task_output_dir \\
             -use_log_folder 0 \\
@@ -423,12 +422,15 @@ def dag_v3(dsl):
     ms_mgf_dir = os.environ['MS_MGF_DIR']
     ms_prot_dir = os.environ['MS_PROT_DBS']
 
+    task_env = {"PYTHONPATH": os.environ['PYTHONPATH']}
+
     def task_conf_func(task_key):
         if os.environ.get('MS_NO_SLURM') == "True":
-            return TaskConf.default()
+            return TaskConf.default().override(extra_env=task_env)
         else:
             return TaskConf(
                 executer_type="slurm",
+                extra_env=task_env
             ).with_sbatch_options(
                 account="def-xroucou"
             )
@@ -442,6 +444,9 @@ def dag_v3(dsl):
     experiments = studies_chunk.experiments_as_list()
 
     dsl.logger.info("%s experiments in %s", len(experiments), pipeline_instance_dir.name)
+
+
+    node_mem_in_gb = 30
 
     def gen_all_tasks():
         for experiment in experiments:
@@ -463,7 +468,8 @@ def dag_v3(dsl):
                     experiment,
                     entrap_db,
                     spectra_file,
-                    task_conf_func
+                    task_conf_func,
+                    java_max_mem_in_gb=node_mem_in_gb - 4
                 )
 
     all_tasks = list(gen_all_tasks())
@@ -473,10 +479,11 @@ def dag_v3(dsl):
     yield dsl.task(
         key="ms-array",
         task_conf=TaskConf(
-            executer_type="slurm"
+            executer_type="slurm",
+            extra_env=task_env,
         ).with_sbatch_options(
             account="def-xroucou",
-            mem="16G",
+            mem=f"{node_mem_in_gb}G",
             cpu_per_task="8",
             time="32:00:00",
             extra_option_list=["--nodelist=cp41"]

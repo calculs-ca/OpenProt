@@ -8,6 +8,7 @@ from multiprocessing import Pool
 import numpy as np
 from dry_pipe import DryPipe, TaskConf
 from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk
+from openprot_pipelines.utils import SqliteHelper
 
 denormalized_enzyme_table = {
     "" : "",
@@ -33,11 +34,13 @@ def dag(dsl, use_array=False):
     for sn in species:
 
         species_prots = Path(pg_dir, f"output/pg_gen-prot-fasta-for-species.{sn}", f"proteome-{sn}.fasta")
+        g_t_tt_database = Path(pg_dir, f"output/pg_gen-g-t-tt-db.{sn}", f"genes-transcripts-transcript-translations-{sn}.db")
 
         can_seq = dsl.task(
             key=f"can-seq.{sn}"
         ).inputs(
-            prots_fasta=species_prots
+            prots_fasta=species_prots,
+            g_t_tt_database=g_t_tt_database
         ).outputs(
             canonicals_seq_pkl=dsl.file("canonicals_seq.pkl")
         ).calls(
@@ -134,16 +137,34 @@ def dag_array(dsl):
 
 
 @DryPipe.python_call()
-def can_list(prots_fasta, canonicals_seq_pkl):
-    can_list = []
+def can_list(prots_fasta, g_t_tt_database, canonicals_seq_pkl):
 
-    with open(prots_fasta, "r") as f:
-        for record in SeqIO.parse(f, "fasta"):
-            if record.id.startswith(('IP_', 'II_')) == False:
-                can_list.append(str(record.seq))
+    with SqliteHelper(g_t_tt_database) as db:
 
-    with open(canonicals_seq_pkl, 'wb') as f:
-        pkl.dump(can_list, f)
+        def is_ip_or_ii(protein_seq_id):
+            for accession in db.execute(
+                    "select accession from transcript_translation tt where tt. = ? ", (protein_seq_id,)
+            ).fetchall():
+                if accession.startswith(('IP_', 'II_')):
+                    return True
+            return False
+
+
+        def is_reference(protein_seq_id):
+            return db.execute(
+                "select count(*) from transcript_translation tt where tt. = ? and type 'reference'",
+                (protein_seq_id,)
+            ).fetchone() == 0
+
+        can_list = []
+
+        with open(prots_fasta, "r") as f:
+            for record in SeqIO.parse(f, "fasta"):
+                if is_ip_or_ii(record.id):
+                    can_list.append(str(record.seq))
+
+        with open(canonicals_seq_pkl, 'wb') as f:
+            pkl.dump(can_list, f)
 
 
 def I_to_L(seq):
