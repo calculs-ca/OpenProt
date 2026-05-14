@@ -207,6 +207,33 @@ def populate_t_tt_gene_for_species(species_sn, ensembl_annot_id, refseq_annot_id
                     transcript_translation_rows(), insert_into_transcript_translation, tl1
                 )
 
+            with TimeLogger(f"update coded_prot_count cols {db_file}"):
+                db.execute("""
+                    update transcript
+                    set  coded_prot_count = mc.cnt
+                    from (
+                        select t.transcript_id, count() as cnt
+                        from transcript_translation t
+                        group by 1
+                        having count() > 1
+                    ) mc
+                    where mc.transcript_id = transcript.transcript_id                
+                """)
+
+                db.execute("""
+                    update gene
+                    set coded_prot_count = mc.cnt
+                    from (
+                        select g.gene_id, count() as cnt
+                        from transcript_translation tt
+                        join transcript t on t.transcript_id = tt.transcript_id
+                        join gene g on t.gene_id = g.gene_id
+                        group by 1
+                        having count() > 1
+                    ) mc
+                    where mc.gene_id = gene.gene_id                
+                """)
+
             with TimeLogger(f"create indexes {db_file}"):
                 db.execute("create index idx_t_1 on transcript(gene_id)")
                 db.execute("create index idx_tt_1 on transcript_translation(transcript_id)")

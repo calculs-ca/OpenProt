@@ -41,7 +41,8 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_co
 
     return dsl.task(
         key=task_key,
-        task_conf=task_conf_func
+        task_conf=task_conf_func,
+        is_slurm_array_child=True
     ).inputs(
         in_dataset_identifier=dataset_identifier,
         dataset_name=experiment_name,
@@ -71,13 +72,14 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_co
         # sanity check: 
         ls $search_db
         
-        mkdir -p $JAVA_USER_HOME
-        {copy_compomics_home_cmd}                
+        mkdir -p $JAVA_USER_HOME                        
 
         echo "will analyze $spectra_file, with decoy $search_db"
 
         tmp_dir=$__scratch_dir/tmp
-        mkdir -p $tmp_dir                            
+        mkdir -p $tmp_dir
+        {copy_compomics_home_cmd}
+                                    
         local_spectra=$tmp_dir/local_spectra.mgf
                 
         cp $spectra_file $local_spectra                
@@ -391,6 +393,7 @@ def dump_mgf_rsync_list(dbfile, sn, rsync_list_file):
                 f.write("\n")
 
 
+"""
 class EntrapFasta:
 
     def __init__(self, prot_fasta: Path):
@@ -410,7 +413,7 @@ class EntrapFasta:
         else:
             for f in pipeline_instance_dir.joinpath("entrap-dbs").glob("*.fasta"):
                 yield EntrapFasta(f)
-
+"""
 
 def dag_v3(dsl):
 
@@ -440,27 +443,47 @@ def dag_v3(dsl):
 
     dsl.logger.info("%s experiments in %s", len(experiments), pipeline_instance_dir.name)
 
-    for experiment in experiments:
+    def gen_all_tasks():
+        for experiment in experiments:
 
-        enzyme = experiment.normalized_enzyme_list
+            enzyme = experiment.normalized_enzyme_list
 
-        dsl.logger.debug("experiment %s", experiment.experiment_name)
+            dsl.logger.debug("experiment %s", experiment.experiment_name)
 
-        for seed in ["s0", "s1", "s2", "s3"]:
+            for seed in ["s0", "s1", "s2", "s3"]:
 
-            sn = experiment.species_sn
+                sn = experiment.species_sn
 
-            entrap_db = Path(ms_prot_dir, f"output/entrap-{sn}-{enzyme}/prots-{sn}-{enzyme}-{seed}.fasta")
-            spectra_file = Path(ms_mgf_dir, experiment.dataset_path)
+                entrap_db = Path(ms_prot_dir, f"output/entrap-{sn}-{enzyme}/prots-{sn}-{enzyme}-{seed}.fasta")
+                spectra_file = Path(ms_mgf_dir, experiment.dataset_path)
 
-            yield ms_anaysis_task(
-                dsl,
-                f"ms-{sn}-{experiment.dataset_identifier}-{experiment.experiment_name}.{enzyme}-{seed}",
-                experiment,
-                entrap_db,
-                spectra_file,
-                task_conf_func
-            )
+                yield ms_anaysis_task(
+                    dsl,
+                    f"ms-{sn}-{experiment.dataset_identifier}-{experiment.experiment_name}.{enzyme}-{seed}",
+                    experiment,
+                    entrap_db,
+                    spectra_file,
+                    task_conf_func
+                )
+
+    all_tasks = list(gen_all_tasks())
+
+    yield from all_tasks
+
+    yield dsl.task(
+        key="ms-array",
+        task_conf=TaskConf(
+            executer_type="slurm"
+        ).with_sbatch_options(
+            account="def-xroucou",
+            mem="16G",
+            cpu_per_task="8",
+            time="32:00:00",
+            extra_option_list=["--nodelist=cp41"]
+        )
+    ).slurm_array_parent(
+        children_tasks=all_tasks
+    )()
 
 @DryPipe.python_call()
 def convert_report(filtered_peptideshaker_report, converted_peptideshaker_report):
