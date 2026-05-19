@@ -44,17 +44,57 @@ def ms_dmo_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, tas
         msgf_fragmentation=experiment.msgf_fragmentation
     ).outputs(
         searchgui_id_param=dsl.file('id_params.par'),
-        searchgui_out=dsl.file('searchgui_out.zip'),
+        #searchgui_out=dsl.file('searchgui_out.zip'),
         peptideshaker_out=dsl.file('peptideshaker_out.psdb.zip'),
         peptideshaker_report=dsl.file(f"{experiment_name}_Extended_PSM_Annotation_Report.txt"),
         converted_peptideshaker_report=dsl.file("converted-pepshake.tsv"),
         filtered_peptideshaker_report=dsl.file("filtered-pepshake.tsv"),
         m2r_config_schema=dsl.file("config_schema.json"),
         m2r_config=dsl.file("m2r_config.json"),
-        m2r_proteins=dsl.file("m2r_proteins.txt"),
-        m2r_proteins_decoys=dsl.file("m2r_proteins_decoys.txt"),
+        #m2r_proteins=dsl.file("m2r_proteins.txt"),
+        #m2r_proteins_decoys=dsl.file("m2r_proteins_decoys.txt"),
         JAVA_USER_HOME=dsl.file("java_user_home")
-    ).calls("""
+    ).calls(
+        # fix_old_ptmfactory - run once, skip here
+        # unimod_to_ptmfactory - run once, skip here
+        # unimod_to_ptm_table_full - run once, skip here
+        # unimod_to_ptm_table
+        ...
+    ).calls(
+        # get_dmo_params
+        ...
+    ).calls(
+        # run_dmo_search
+        ...
+        # fix_pepxml
+        ...
+        # fix_term_ptm - check 186.11 PTM !
+        ...
+        # filt_massdiff_pepxml
+        ...
+        # filter_xs
+        ...
+    ).calls(
+        # get_id_params
+        ...
+        # run_pepsh - get localisation score! fix sql fail!
+        ...
+
+    ).calls(
+        # get_pepsh_report - filter out PSMs with metal PTM !
+        ...
+    ).calls(
+        # report_to_tsv
+
+    ).calls(
+        # make_ms2r_config
+        ...
+    ).calls(
+        # run_ms2r
+        ...
+    ).calls(
+        # DELETE THIS
+        """
         #!/bin/bash                    
         set -ex
 
