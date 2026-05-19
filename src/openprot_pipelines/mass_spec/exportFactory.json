@@ -49,6 +49,9 @@
           "PsFragmentFeature.mz",
           "PsFragmentFeature.intensity",
           "PsFragmentFeature.error_Da"
+        ],
+        "Default Peptide Report":[
+          "PsPeptideFeature.localization_confidence"
         ]
       },
       "separator": "\t",
