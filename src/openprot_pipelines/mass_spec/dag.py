@@ -82,18 +82,24 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_co
         {copy_compomics_home_cmd}
                                     
         local_spectra=$tmp_dir/local_spectra.mgf
+        tmp_mod=$tmp_dir/ptms
                 
-        cp $spectra_file $local_spectra                
+        cp $spectra_file $local_spectra
+            
+        mkdir $tmp_mod
+        cp $__pipeline_code_dir/closed_search_ptmfactory/modificationFactory-5.0.42.json $tmp_mod/modificationFactory-5.0.42.json
         
         module add java  
 
         java -Duser.home=$JAVA_USER_HOME -cp {searchgui_jar_path} eu.isas.searchgui.cmd.PathSettingsCLI \\
             -temp_folder $tmp_dir \\
-            -use_log_folder 0
+            -use_log_folder 0 \\
+            -ptm_configuration $tmp_mod/
 
         java -Duser.home=$JAVA_USER_HOME -cp {searchgui_jar_path} eu.isas.searchgui.cmd.IdentificationParametersCLI \\
             -fixed_mods {fixed_mods} \\
-            -ptm_configuration $__pipeline_code_dir/closed_search_ptmfactory/modificationFactory-5.0.42.json \\
+            -digestion 2 \\
+            -ptm_configuration $tmp_dir/ \\
             -enzyme {enzyme} \\
             -max_charge {max_charge} \\
             -xtandem_min_frag_mz {xtandem_min_frag_mz} \\
@@ -117,6 +123,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_co
             -fasta_file $search_db \\
             -output_folder $__task_output_dir \\
             -id_params $searchgui_id_param \\
+            -ptm_configuration $tmp_dir/ \\
             -andromeda 0 \\
             -omssa 1 \\
             -xtandem 1 \\
@@ -222,11 +229,12 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_co
         
         ms2rescore -c $m2r_config \\
            -n 7 \\
-           -t $__scratch_dir \\
+           -t tsv \\
            -l info \\
            -p $converted_peptideshaker_report \\
            -s $spectra_file \\
-           -o $__task_output_dir/ms2out.tsv                                   
+           -o $__task_output_dir/ms2out.tsv       
+                          
     """)()
 
 
@@ -527,6 +535,9 @@ def convert_report(filtered_peptideshaker_report, converted_peptideshaker_report
     # replace breakets
     df["peptidoform"] = df["peptidoform"].str.replace(r'^NH2-', '', regex=True).str.replace(r'-COOH.*$', '', regex=True).str.replace(r'<([^<>]+)>', r'[\1]', regex=True)
     # rename n/c-term modifications
+
+    #iTRAQ tag at N-terminus
+    df["peptidoform"] = df["peptidoform"].str.replace(r'^iTRAQ-', '[iTRAQ]-', regex=True)
 
     # add charge
     df["peptidoform"] = df["peptidoform"] + "/" + df["charge"].astype(str)

@@ -91,7 +91,7 @@ def dag(dsl, use_array=False):
                 #!/usr/bin/env bash            
                 set -xe
                                 
-                kiwi $species_prots -l $min_l -L $max_l -M $misscut -u -e $enzyme_id -o $digested_db                
+                kiwi $species_prots -l $min_l -L $max_l -M $misscut -u -e $enzyme_id -o $digested_db --clip_nterm_m
                 """
             ).calls(
                 digest_fa
@@ -184,30 +184,30 @@ def can_list(prots_fasta, g_t_tt_database, canonicals_seq_pkl):
 
     with SqliteHelper(g_t_tt_database) as db:
 
-        def is_ip_or_ii(protein_seq_id):
+        def is_ref(protein_seq_id):
             for accession in db.execute(
-                    "select accession from transcript_translation tt where tt. = ? ", (protein_seq_id,)
+                    "select accession from transcript_translation tt where tt.protein_seq_id = ? ", (protein_seq_id,)
             ).fetchall():
-                if accession.startswith(('IP_', 'II_')):
+                if any(acc.startswith(('IP_', 'II_')) == False for acc in accession):
                     return True
             return False
 
 
         def is_reference(protein_seq_id):
             return db.execute(
-                "select count(*) from transcript_translation tt where tt. = ? and type 'reference'",
+                "select count(*) from transcript_translation tt where tt.protein_seq_id = ? and type = 'reference'",
                 (protein_seq_id,)
-            ).fetchone() == 0
+            ).fetchone() == 1
 
-        can_list = []
+        can_infos = {}
 
         with open(prots_fasta, "r") as f:
             for record in SeqIO.parse(f, "fasta"):
-                if is_ip_or_ii(record.id):
-                    can_list.append(str(record.seq))
+                if is_ref(record.id):
+                    can_infos[record.id] = str(record.seq)
 
         with open(canonicals_seq_pkl, 'wb') as f:
-            pkl.dump(can_list, f)
+            pkl.dump(can_infos, f)
 
 
 def I_to_L(seq):
@@ -219,16 +219,16 @@ def non_tryptic(pep, can_list):
             return 'CAN'
     return 'NC'
 
-def get_head(seq_list, can_list, seq_dict):
+def get_head(seq_list, can_infos, seq_dict):
     new_headers = {}
     x = 0
     for index, pep in enumerate(seq_list):
         prots = seq_dict[pep]
 
-        if any(prot.startswith(('IP_', 'II_')) == False for prot in prots):
+        if any(prot in list(can_infos.keys()) for prot in prots):
             cat = 'CAN'
         else:
-            cat = non_tryptic(pep, can_list)
+            cat = non_tryptic(pep, list(can_infos.values()))
 
         new_name = '_'.join([cat, str(index), pep])
         new_headers[pep] = new_name
@@ -247,9 +247,9 @@ def digest_fa(digested_db, canonicals_seq_pkl, prots_seed_0_fasta):
     KIWI = digested_db
     PKL = canonicals_seq_pkl
     FINAL = prots_seed_0_fasta
-    THREADS = 8
+    THREADS = 16
 
-    can_list = pkl.load(open(PKL, 'rb'))
+    can_infos = pkl.load(open(PKL, 'rb'))
 
     print(f" Using {THREADS} cores.")
 
@@ -264,7 +264,7 @@ def digest_fa(digested_db, canonicals_seq_pkl, prots_seed_0_fasta):
             else:
                 seq_dict[seq] = [prot]
 
-    partial_function = partial(get_head, can_list=can_list, seq_dict=seq_dict)
+    partial_function = partial(get_head, can_infos=can_infos, seq_dict=seq_dict)
 
     # Create a pool of processes
     with Pool(int(THREADS)) as pool:
@@ -348,6 +348,40 @@ def rework_fasta(
                 non_decoys[pep] = new_name
         return non_decoys
 
+    def check_valid(valid_head):
+        if len(valid_head) == 1:
+            return True
+        elif len(valid_head) > 1:
+             # Two headers of the same type. Don't matter which we select
+            return True
+        else:
+            return False
+
+    def mirror_ent(head_1,head_2):
+        valid_head = [header for header in [head_1, head_2] if '_TGT_' in header and header.endswith('_REVERSED')==False]
+        if check_valid(valid_head) == True:
+            return valid_head[0]
+        valid_head = [header for header in [head_1, head_2] if '_ENT_' in header and header.endswith('_REVERSED')==False]
+        if check_valid(valid_head) == True:
+            return valid_head[0]
+        valid_head = [header for header in [head_1, head_2] if '_TGT_' in header and header.endswith('_REVERSED')==True]
+        if check_valid(valid_head) == True:
+            return valid_head[0]
+        valid_head = [header for header in [head_1, head_2] if '_ENT_' in header and header.endswith('_REVERSED')==True]
+        if check_valid(valid_head) == True:
+            return valid_head[0]
+        else:
+            print(head_1, head_2)
+    
+    def mirror_pep(head_1,head_2):
+        if '_TGT_' in head_1 or '_ENT_' in head_1:
+            return mirror_ent(head_1,head_2)
+        else:
+            valid_head = [header for header in [head_1, head_2] if header.endswith('_REVERSED')==False]
+            if check_valid(valid_head) == True:
+                return valid_head[0]
+            else:
+                return head_1 #Here we have 2 decoys head so no matter which want we select
     def fix_entrapment(txt,decoys,enzyme):
         for_fasta = {}
         new_head = head_dict(txt)
@@ -366,7 +400,10 @@ def rework_fasta(
                     else:
                         seq = current_seq
                         header = new_head[seq]
-                    for_fasta[seq]=header # Add in dict after each sequence
+                    if seq in for_fasta:
+                        for_fasta[seq] = mirror_pep(for_fasta[seq],header)
+                    else:
+                        for_fasta[seq]=header # Add in dict after each sequence
         return for_fasta
 
     def fix_non_ent(decoys,enzyme):
@@ -389,7 +426,10 @@ def rework_fasta(
                     else:
                         seq = current_seq
                         header = current_head.replace(current_head.split('_')[1], str(i))
-                    for_fasta[seq]=header # Add in dict after each sequence
+                    if seq in for_fasta:
+                        for_fasta[seq] = mirror_pep(for_fasta[seq],header)
+                    else:
+                        for_fasta[seq]=header # Add in dict after each sequence
         return for_fasta
         
 
