@@ -87,19 +87,22 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_co
         cp $spectra_file $local_spectra
             
         mkdir $tmp_mod
-        cp $__pipeline_code_dir/closed_search_ptmfactory/modificationFactory-5.0.42.json $tmp_mod/modificationFactory-5.0.42.json
+        MOD_FACT_FOLDER=$JAVA_USER_HOME/.compomics/
+        mkdir -p $MOD_FACT_FOLDER
+        
+        cp $__pipeline_code_dir/closed_search_ptmfactory/modificationFactory-5.0.42.json $MOD_FACT_FOLDER
         
         module add java  
 
         java -Duser.home=$JAVA_USER_HOME -cp {searchgui_jar_path} eu.isas.searchgui.cmd.PathSettingsCLI \\
             -temp_folder $tmp_dir \\
             -use_log_folder 0 \\
-            -ptm_configuration $tmp_mod/
+            -ptm_configuration $MOD_FACT_FOLDER
 
         java -Duser.home=$JAVA_USER_HOME -cp {searchgui_jar_path} eu.isas.searchgui.cmd.IdentificationParametersCLI \\
             -fixed_mods {fixed_mods} \\
             -digestion 2 \\
-            -ptm_configuration $tmp_dir/ \\
+            -ptm_configuration $MOD_FACT_FOLDER \\
             -enzyme {enzyme} \\
             -max_charge {max_charge} \\
             -xtandem_min_frag_mz {xtandem_min_frag_mz} \\

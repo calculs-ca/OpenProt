@@ -2,6 +2,7 @@ import argparse
 import logging
 import os
 import sys
+import textwrap
 from pathlib import Path
 
 from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk
@@ -210,6 +211,30 @@ class Cli:
                         f.write(f"{enz}\n")
 
                     f.write(f"### rsync -v --files-from=mgf-list.txt  /home-vhost32/xroucou_group/no_backup/public_data/ ./mgfs\n")
+
+                #with open(pid.joinpath("rclone.conf"), "w") as f:
+                #    f.write("[ip40]")
+                #    f.write("type = sftp")
+                #    f.write("host = ip40.ccs.usherbrooke.ca")
+
+
+
+                with open(pid.joinpath("rclone-import.sh"), "w") as f:
+                    f.write("#!/bin/bash\n\n")
+
+                    user = os.environ.get("USER")
+
+                    """
+                    
+                    rsync -avz --files-from=./mgf-list.txt -e "ssh -o ControlPath=~/.ssh/rclone-ssh-share" maxl@ip40.ccs.usherbrooke.ca:/home-vhost32/xroucou_group/no_backup/public_data/ ./mgfs/
+                    """
+                    f.write(
+                        "\n"
+                    )
+
+                    f.write(
+                        "rclone copy --files-from=./entrap-dbs.txt /project/def-xroucou/openprot-v3/ms/entrap ./entrap-dbs\n"
+                    )
 
             print(f"{chunk.name}, {len(experiments)}")
 
