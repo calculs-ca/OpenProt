@@ -53,7 +53,8 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_co
         enzyme_list=experiment.enzyme_list,
         msgf_protocol=experiment.msgf_protocol,
         msgf_fragmentation=experiment.msgf_fragmentation,
-        java_big_mem_options=f"-Xmx{java_max_mem_in_gb}g"
+        java_big_mem_options=f"-Xmx{java_max_mem_in_gb}g",
+        modFactory='$__pipeline_code_dir/closed_search_ptmfactory/modificationFactory-5.0.42.json'
     ).outputs(
         searchgui_id_param=dsl.file('id_params.par'),
         searchgui_out=dsl.file('searchgui_out.zip'),
@@ -82,11 +83,9 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_co
         {copy_compomics_home_cmd}
                                     
         local_spectra=$tmp_dir/local_spectra.mgf
-        tmp_mod=$tmp_dir/ptms
                 
         cp $spectra_file $local_spectra
             
-        mkdir $tmp_mod
         MOD_FACT_FOLDER=$JAVA_USER_HOME/.compomics/
         mkdir -p $MOD_FACT_FOLDER
         
@@ -235,8 +234,8 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_co
            -t tsv \\
            -l info \\
            -p $converted_peptideshaker_report \\
-           -s $spectra_file \\
-           -o $__task_output_dir/ms2out.tsv       
+           -s $local_spectra \\
+           -o $__task_output_dir/ms2out.tsv 
                           
     """)()
 
@@ -504,7 +503,7 @@ def dag_v3(dsl):
     )()
 
 @DryPipe.python_call()
-def convert_report(filtered_peptideshaker_report, converted_peptideshaker_report):
+def convert_report(filtered_peptideshaker_report, converted_peptideshaker_report, searchgui_id_param, modFactory):
 
     import re
     import pandas as pd
@@ -516,7 +515,17 @@ def convert_report(filtered_peptideshaker_report, converted_peptideshaker_report
 
     def _is_decoy(value):
         return True if value==1 else False if value==0 else 'wtf'
-
+    
+    def get_uni_mod(id_params, modFactory):
+        import json
+        uni_mod = {}
+        with open(id_params, 'r') as par:
+            param = json.load(par)
+            with open(modFactory, 'r') as fac:
+                facto = json.load(fac)
+                for mod, infos in param['searchParameters']['modificationParameters']['backUp'].items():
+                    uni_mod[infos['shortName']] = facto['modificationMap'][mod]['shortName']
+        return uni_mod
 
     cols_tsv = ["spectrum_id","peptidoform", "score","protein_list","is_decoy", "charge", "sequence", "retention_time", "precursor_mz"]
     cols_report = ["Spectrum Title", "Modified Sequence", "Confidence [%]", "Protein(s)", "Decoy", "Measured Charge", "Sequence", "RT", "m/z"] #@ take Confidence [%] as score according to Seb code
@@ -526,8 +535,8 @@ def convert_report(filtered_peptideshaker_report, converted_peptideshaker_report
     #@ select columns for tsv and rename
     df = psm_attrs[list(cols_report_tsv.keys())].rename(columns=cols_report_tsv)
     #@ correct formating and types
-    df["spectrum_id"] = df["spectrum_id"].apply(lambda x: re.search(r"\.(\d+)\.", x).group(1) )
-    df["spectrum_id"] = df["spectrum_id"].astype(int)
+    df["spectrum_id"] = df["spectrum_id"].astype(str)  #apply(lambda x: re.search(r"\.(\d+)\.", x).group(1) )
+    #df["spectrum_id"] = df["spectrum_id"].astype(int)
     df["score"] = df["score"].astype(float)
     df["protein_list"] = df["protein_list"].apply(_cleanup_protein_ids)
     df["is_decoy"] = df["is_decoy"].apply(_is_decoy)
@@ -541,6 +550,10 @@ def convert_report(filtered_peptideshaker_report, converted_peptideshaker_report
 
     #iTRAQ tag at N-terminus
     df["peptidoform"] = df["peptidoform"].str.replace(r'^iTRAQ-', '[iTRAQ]-', regex=True)
+
+    #Tmp handeling of shortnames
+    for osn, nsn in get_uni_mod(searchgui_id_param, modFactory).items():
+        df["peptidoform"] = df["peptidoform"].str.replace(f'[{osn}]', f'[{nsn}]')
 
     # add charge
     df["peptidoform"] = df["peptidoform"] + "/" + df["charge"].astype(str)
