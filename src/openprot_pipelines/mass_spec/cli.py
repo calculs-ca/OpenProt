@@ -189,9 +189,9 @@ class Cli:
                     env_file.write(f"export MS_MGF_DIR={pid}/mgfs\n")
                     env_file.write(f"export MS_PROT_DBS={pid}/prot-dbs\n")
 
-                    env_file.write(f". ../env.sh\n")
+                    env_file.write(f". ../../env.sh\n")
 
-                if chunk.name == "hs-1-TCGA_BRCA":
+                if chunk.name == "HS-1-TCGA_BRCA":
                     s1 = experiment_set_for_perf_test()
                     with open(pid.joinpath("perf-set.tsv"), "w") as f:
                         f.write("\n".join(s1))
@@ -202,7 +202,7 @@ class Cli:
                 with open(pid.joinpath("entrap-dbs.txt"), "w") as edb_txt:
                     for enzyme in chunk.enzymes_combos_in_chunk():
                         for seed in ["s0", "s1", "s2", "s3"]:
-                            edb_txt.write(f"entrap-{sn}-{enzyme}/prots-{sn}-{enzyme}-{seed}.fasta\n")
+                            edb_txt.write(f"output/entrap-{sn}-{enzyme}/prots-{sn}-{enzyme}-{seed}.fasta\n")
 
 
                 with open(pid.joinpath("readme.md"), "w") as f:
@@ -212,29 +212,38 @@ class Cli:
 
                     f.write(f"### rsync -v --files-from=mgf-list.txt  /home-vhost32/xroucou_group/no_backup/public_data/ ./mgfs\n")
 
-                #with open(pid.joinpath("rclone.conf"), "w") as f:
-                #    f.write("[ip40]")
-                #    f.write("type = sftp")
-                #    f.write("host = ip40.ccs.usherbrooke.ca")
 
-
-
-                with open(pid.joinpath("rclone-import.sh"), "w") as f:
+                with open(pid.joinpath("rsync-import.sh"), "w") as f:
                     f.write("#!/bin/bash\n\n")
 
                     user = os.environ.get("USER")
+                    host = "ip40.ccs.usherbrooke.ca"
 
-                    """
-                    
-                    rsync -avz --files-from=./mgf-list.txt -e "ssh -o ControlPath=~/.ssh/rclone-ssh-share" maxl@ip40.ccs.usherbrooke.ca:/home-vhost32/xroucou_group/no_backup/public_data/ ./mgfs/
-                    """
-                    f.write(
-                        "\n"
+                    tunnel = f'ssh -M -S ~/.ssh/rsync-ssh-share -fN {user}@{host}'
+
+                    f.write(f"# tunnel:   {tunnel}\n\n")
+
+
+                    tunnel_arg = '-e "ssh -o ControlPath=~/.ssh/rsync-ssh-share"'
+
+
+                    def write_download_cmd(files_from, src, dst):
+                        f.write(
+                            f'rsync -avz --files-from={files_from} {tunnel_arg} {user}@{host}:{src} {dst}\n\n'
+                        )
+
+                    write_download_cmd(
+                        "./mgf-list.txt",
+                        "/home-vhost32/xroucou_group/no_backup/public_data/",
+                        "./mgfs/"
                     )
 
-                    f.write(
-                        "rclone copy --files-from=./entrap-dbs.txt /project/def-xroucou/openprot-v3/ms/entrap ./entrap-dbs\n"
+                    write_download_cmd(
+                        "./entrap-dbs.txt",
+                        "/project/def-xroucou/openprot-v3/ms/entrap/",
+                        "./entrap-fastas/"
                     )
+
 
             print(f"{chunk.name}, {len(experiments)}")
 

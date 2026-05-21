@@ -73,6 +73,8 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_co
         # sanity check: 
         ls $search_db
         
+        export JAVA_TOOL_OPTIONS=$java_big_mem_options
+        
         mkdir -p $JAVA_USER_HOME                        
 
         echo "will analyze $spectra_file, with decoy $search_db"
@@ -145,7 +147,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_co
         #!/bin/bash
         set -ex
                 
-        echo "HOSTNAME: $HOSTNAME"
+        export JAVA_TOOL_OPTIONS=$java_big_mem_options        
     
         tmp_dir=$__scratch_dir/tmp
         mkdir -p $tmp_dir        
@@ -184,7 +186,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_co
         
         module add java                        
         
-        echo "HOSTNAME: $HOSTNAME"                        
+        export JAVA_TOOL_OPTIONS=$java_big_mem_options                        
                 
         tmp_dir=$__scratch_dir/tmp
         mkdir -p $tmp_dir
@@ -496,8 +498,8 @@ def dag_v3(dsl):
             account="def-xroucou",
             mem=f"{node_mem_in_gb}G",
             cpu_per_task="8",
-            time="32:00:00",
-            extra_option_list=["--nodelist=cp41"]
+            time="32:00:00"
+            #extra_option_list=["--nodelist=cp41"]
         )
     ).slurm_array_parent(
         children_tasks=all_tasks
