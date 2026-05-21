@@ -460,8 +460,8 @@
         "value": "0.984016"
       }
     },
-    "phosphorylation of S": {
-      "name": "phosphorylation of S",
+    "Phosphorylation of S": {
+      "name": "Phosphorylation of S",
       "modificationType": "modaa",
       "shortName": "U:21",
       "mass": 79.966331,
@@ -520,8 +520,8 @@
         "value": "79.966331"
       }
     },
-    "phosphorylation of T": {
-      "name": "phosphorylation of T",
+    "Phosphorylation of T": {
+      "name": "Phosphorylation of T",
       "modificationType": "modaa",
       "shortName": "U:21",
       "mass": 79.966331,
@@ -580,8 +580,8 @@
         "value": "79.966331"
       }
     },
-    "phosphorylation of Y": {
-      "name": "phosphorylation of Y",
+    "Phosphorylation of Y": {
+      "name": "Phosphorylation of Y",
       "modificationType": "modaa",
       "shortName": "U:21",
       "mass": 79.966331,
@@ -5460,8 +5460,8 @@
     "Pyrolidone from carbamidomethylated C",
     "Ubiquitination of K",
     "iTRAQ 4-plex of Y",
-    "phosphorylation of S",
-    "phosphorylation of T",
-    "phosphorylation of Y"
+    "Phosphorylation of S",
+    "Phosphorylation of T",
+    "Phosphorylation of Y"
   ]
 }
