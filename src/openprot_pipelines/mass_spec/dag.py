@@ -29,6 +29,9 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_co
     searchgui_jar_path = f'$__scratch_dir/{compomics_dir_name}/SearchGUI-4.3.15/SearchGUI-4.3.15.jar'
     peptideshaker_jar_path = f'$__scratch_dir/{compomics_dir_name}/PeptideShaker-3.0.11/PeptideShaker-3.0.11.jar'
 
+    search_gui_java_options = "$__scratch_dir/compomics-tools/SearchGUI-4.3.15/resources/conf/JavaOptions.txt"
+    pepshake_java_options = "$__scratch_dir/compomics-tools/SearchGUI-4.3.15/resources/conf/JavaOptions.txt"
+
     dataset_identifier = experiment.dataset_identifier
     experiment_name = experiment.experiment_name
 
@@ -53,8 +56,12 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_co
         enzyme_list=experiment.enzyme_list,
         msgf_protocol=experiment.msgf_protocol,
         msgf_fragmentation=experiment.msgf_fragmentation,
-        java_big_mem_options=f"-Xmx{java_max_mem_in_gb}g",
-        modFactory='$__pipeline_code_dir/closed_search_ptmfactory/modificationFactory-5.0.42.json'
+        java_big_mem_options=f"-Xmx{java_max_mem_in_gb}G",
+        modFactory='$__pipeline_code_dir/closed_search_ptmfactory/modificationFactory-5.0.42.json',
+        compomics_dir_name=compomics_dir_name,
+        sgui_name="SearchGUI-4.3.15",
+        search_gui_java_options=search_gui_java_options,
+        pepshake_java_options=pepshake_java_options
     ).outputs(
         searchgui_id_param=dsl.file('id_params.par'),
         searchgui_out=dsl.file('searchgui_out.zip'),
@@ -65,42 +72,27 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_co
         m2r_config_schema=dsl.file("config_schema.json"),
         m2r_config=dsl.file("m2r_config.json"),
         m2r_proteins=dsl.file("m2r_proteins.txt"),
-        m2r_proteins_decoys=dsl.file("m2r_proteins_decoys.txt"),
-        JAVA_USER_HOME=dsl.file("java_user_home")
+        m2r_proteins_decoys=dsl.file("m2r_proteins_decoys.txt")
     ).calls("""
         #!/bin/bash                    
-        set -ex
+        set -exu                                         
         
-        # sanity check: 
-        ls $search_db
-        
-        export JAVA_TOOL_OPTIONS=$java_big_mem_options
-        
-        mkdir -p $JAVA_USER_HOME                        
+        source $__pipeline_code_dir/ms-bash-helpers.sh                             
 
-        echo "will analyze $spectra_file, with decoy $search_db"
-
-        tmp_dir=$__scratch_dir/tmp
-        mkdir -p $tmp_dir
-        {copy_compomics_home_cmd}
-                                    
-        local_spectra=$tmp_dir/local_spectra.mgf
-                
-        cp $spectra_file $local_spectra
+        prepareCompomicsTools
+        copyFastaAndSpectra
             
         MOD_FACT_FOLDER=$JAVA_USER_HOME/.compomics/
         mkdir -p $MOD_FACT_FOLDER
         
-        cp $__pipeline_code_dir/closed_search_ptmfactory/modificationFactory-5.0.42.json $MOD_FACT_FOLDER
-        
-        module add java  
+        cp $__pipeline_code_dir/closed_search_ptmfactory/modificationFactory-5.0.42.json $MOD_FACT_FOLDER                          
 
-        java -Duser.home=$JAVA_USER_HOME -cp {searchgui_jar_path} eu.isas.searchgui.cmd.PathSettingsCLI \\
+        java -Duser.home=$JAVA_USER_HOME -cp $searchgui_jar_path eu.isas.searchgui.cmd.PathSettingsCLI \\
             -temp_folder $tmp_dir \\
             -use_log_folder 0 \\
             -ptm_configuration $MOD_FACT_FOLDER
 
-        java -Duser.home=$JAVA_USER_HOME -cp {searchgui_jar_path} eu.isas.searchgui.cmd.IdentificationParametersCLI \\
+        java -Duser.home=$JAVA_USER_HOME -cp $searchgui_jar_path eu.isas.searchgui.cmd.IdentificationParametersCLI \\
             -fixed_mods {fixed_mods} \\
             -digestion 2 \\
             -ptm_configuration $MOD_FACT_FOLDER \\
@@ -122,14 +114,14 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_co
             -use_log_folder 0 \\
             -out $searchgui_id_param
 
-        java -Duser.home=$JAVA_USER_HOME $java_big_mem_options -cp {searchgui_jar_path} eu.isas.searchgui.cmd.SearchCLI \\
+        java -Duser.home=$JAVA_USER_HOME -cp $searchgui_jar_path eu.isas.searchgui.cmd.SearchCLI \\
             -spectrum_files $local_spectra \\
-            -fasta_file $search_db \\
+            -fasta_file $local_search_db \\
             -output_folder $__task_output_dir \\
             -id_params $searchgui_id_param \\
             -ptm_configuration $tmp_dir/ \\
             -andromeda 0 \\
-            -omssa 1 \\
+            -omssa 0 \\
             -xtandem 1 \\
             -msgf 1 \\
             -ms_amanda 0 \\
@@ -139,34 +131,22 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_co
             -protein_fdr 1 \\
             -use_log_folder 0
     """.format(
-        copy_compomics_home_cmd=copy_compomics_home_cmd,
-        searchgui_jar_path=searchgui_jar_path,
         **searchgui_args
     )).calls(f"""
         #!/bin/bash
-        set -ex
+        set -exu
                 
-        export JAVA_TOOL_OPTIONS=$java_big_mem_options        
-    
-        tmp_dir=$__scratch_dir/tmp
-        mkdir -p $tmp_dir        
-        local_spectra=$tmp_dir/local_spectra.mgf
-        {copy_compomics_home_cmd}            
-        
-        if [ ! -f "$local_spectra" ]; then
-            cp $spectra_file $local_spectra
-        fi
-        
-        module add java
-        
-        java -Duser.home=$JAVA_USER_HOME -cp {peptideshaker_jar_path} eu.isas.peptideshaker.cmd.PathSettingsCLI \\
+        prepareCompomicsTools
+        copyFastaAndSpectra
+                
+        java -Duser.home=$JAVA_USER_HOME -cp $peptideshaker_jar_path eu.isas.peptideshaker.cmd.PathSettingsCLI \\
             -temp_folder $tmp_dir \\
             -use_log_folder 0
     
-        java -Duser.home=$JAVA_USER_HOME $java_big_mem_options -cp {peptideshaker_jar_path} eu.isas.peptideshaker.cmd.PeptideShakerCLI \\
+        java -Duser.home=$JAVA_USER_HOME -cp $peptideshaker_jar_path eu.isas.peptideshaker.cmd.PeptideShakerCLI \\
             -ptm_configuration $__pipeline_code_dir/closed_search_ptmfactory/modificationFactory-5.0.42.json \\
             -reference $dataset_name \\
-            -fasta_file $search_db \\
+            -fasta_file $local_search_db \\
             -identification_files $searchgui_out \\
             -spectrum_files $local_spectra \\
             -out $__task_output_dir/peptideshaker_out.psdb \\
@@ -179,26 +159,20 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_co
     
         echo "peptideshaker done."
     """).calls(
-        f"""                    
+        """                    
         #!/bin/bash
-        set -ex
+        set -exu
         
-        module add java                        
-        
-        export JAVA_TOOL_OPTIONS=$java_big_mem_options                        
-                
-        tmp_dir=$__scratch_dir/tmp
-        mkdir -p $tmp_dir
-        {copy_compomics_home_cmd}        
+        prepareCompomicsTools        
             
-        java -cp {peptideshaker_jar_path} eu.isas.peptideshaker.cmd.PathSettingsCLI -temp_folder $tmp_dir
+        java -cp $peptideshaker_jar_path eu.isas.peptideshaker.cmd.PathSettingsCLI -temp_folder $tmp_dir
                 
         JAVA_USER_HOME=$__scratch_dir/compomics
                 
         mkdir -p $JAVA_USER_HOME/.peptideshaker
         cp $__pipeline_code_dir/exportFactory.json $JAVA_USER_HOME/.peptideshaker
             
-        java -Duser.home=$JAVA_USER_HOME $java_big_mem_options -cp {peptideshaker_jar_path} eu.isas.peptideshaker.cmd.ReportCLI \\
+        java -Duser.home=$JAVA_USER_HOME -cp $peptideshaker_jar_path eu.isas.peptideshaker.cmd.ReportCLI \\
             -in $peptideshaker_out \\
             -out_reports $__task_output_dir \\
             -use_log_folder 0 \\
@@ -298,12 +272,12 @@ def dag_gen(dsl):
             set -exv        
             echo COMPOMICS_HOME=$COMPOMICS_HOME            
             {copy_compomics_home_cmd}
-            ls -al {searchgui_jar_path}
+            ls -al $searchgui_jar_path
             
             tmp_fasta=$__scratch_dir/tmp.fasta
             cp $prot_fasta $tmp_fasta 
             
-            java -Xmx1G -cp {searchgui_jar_path} \\
+            java -Xmx1G -cp $searchgui_jar_path \\
                 eu.isas.searchgui.cmd.FastaCLI \\
                 -in $tmp_fasta \\
                 -decoy \\
@@ -496,7 +470,7 @@ def dag_v3(dsl):
         ).with_sbatch_options(
             account="def-xroucou",
             mem=f"{node_mem_in_gb}G",
-            cpu_per_task="8",
+            cpus_per_task="8",
             time="32:00:00"
             #extra_option_list=["--nodelist=cp41"]
         )

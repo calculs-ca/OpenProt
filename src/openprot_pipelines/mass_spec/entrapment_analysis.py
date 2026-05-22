@@ -171,7 +171,7 @@ def dag_array(dsl):
     for match in dsl.query_all_or_nothing(f"entrap-*", state="ready"):
         yield dsl.task(
             "entrap-array",
-            task_conf=TaskConf(executer_type="slurm").with_sbatch_options(mem="16G", time="2:00:00", cpu_per_task=8)
+            task_conf=TaskConf(executer_type="slurm").with_sbatch_options(mem="16G", time="2:00:00", cpus_per_task=8)
         ).slurm_array_parent(
             children_tasks=match.tasks
         )()
