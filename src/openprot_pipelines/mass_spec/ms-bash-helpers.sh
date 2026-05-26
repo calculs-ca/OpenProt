@@ -20,13 +20,13 @@ function prepareCompomicsTools {
       cp -R $COMPOMICS_HOME $__scratch_dir
   fi
 
-  export JAVA_TOOL_OPTIONS="-Xms128M $java_big_mem_options"
+  export JAVA_TOOL_OPTIONS="-Xms128M -Xmx6G"
 }
 
 
 function copyFastaAndSpectra {
 
-    tmp_dir=$__scratch_dir/tmp
+    export tmp_dir=$__scratch_dir/tmp
     mkdir -p $tmp_dir
     export local_spectra=$tmp_dir/local_spectra.mgf
     export local_search_db=$tmp_dir/db.fasta
@@ -36,5 +36,6 @@ function copyFastaAndSpectra {
     fi
     if [ ! -f "$local_search_db" ]; then
         cp $search_db $local_search_db
+        cp $search_fmi $tmp_dir/db.fmi
     fi
 }

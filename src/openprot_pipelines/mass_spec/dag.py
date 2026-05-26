@@ -21,14 +21,10 @@ def analysis_task_key_func(dataset_identifier, experiment_name, prot_fasta_short
     return f"ms_analysis-{dataset_identifier}-{experiment_name}-{prot_fasta_short_name}.{sn}"
 
 
-def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_conf_func, java_max_mem_in_gb):
+def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_file, task_conf_func, java_max_mem_in_gb):
 
-    copy_compomics_home_cmd = "cp -R $COMPOMICS_HOME $__scratch_dir"
     COMPOMICS_HOME = os.environ['COMPOMICS_HOME']
     compomics_dir_name = Path(COMPOMICS_HOME).name
-    searchgui_jar_path = f'$__scratch_dir/{compomics_dir_name}/SearchGUI-4.3.15/SearchGUI-4.3.15.jar'
-    peptideshaker_jar_path = f'$__scratch_dir/{compomics_dir_name}/PeptideShaker-3.0.11/PeptideShaker-3.0.11.jar'
-
     search_gui_java_options = "$__scratch_dir/compomics-tools/SearchGUI-4.3.15/resources/conf/JavaOptions.txt"
     pepshake_java_options = "$__scratch_dir/compomics-tools/SearchGUI-4.3.15/resources/conf/JavaOptions.txt"
 
@@ -50,6 +46,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_co
         in_dataset_identifier=dataset_identifier,
         dataset_name=experiment_name,
         search_db=prot_fasta,
+        search_fmi=prot_fmi,
         spectra_file=spectra_file,
         enzyme=searchgui_args['enzyme'],
         COMPOMICS_HOME=COMPOMICS_HOME,
@@ -61,7 +58,9 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_co
         compomics_dir_name=compomics_dir_name,
         sgui_name="SearchGUI-4.3.15",
         search_gui_java_options=search_gui_java_options,
-        pepshake_java_options=pepshake_java_options
+        pepshake_java_options=pepshake_java_options,
+        ms2pip_model_dir="/scratch/maxl/ms2pip-models",
+        ms2rescore_venv="/home/maxl/openprot-v3/ms-venv"
     ).outputs(
         searchgui_id_param=dsl.file('id_params.par'),
         searchgui_out=dsl.file('searchgui_out.zip'),
@@ -135,16 +134,24 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_co
     )).calls(f"""
         #!/bin/bash
         set -exu
+        
+        source $__pipeline_code_dir/ms-bash-helpers.sh
                 
         prepareCompomicsTools
         copyFastaAndSpectra
                 
+        MOD_FACT_FOLDER=$JAVA_USER_HOME/.compomics/
+        mkdir -p $MOD_FACT_FOLDER
+        
+        cp $__pipeline_code_dir/closed_search_ptmfactory/modificationFactory-5.0.42.json $MOD_FACT_FOLDER
+                
         java -Duser.home=$JAVA_USER_HOME -cp $peptideshaker_jar_path eu.isas.peptideshaker.cmd.PathSettingsCLI \\
             -temp_folder $tmp_dir \\
+            -ptm_configuration $MOD_FACT_FOLDER \\
             -use_log_folder 0
     
         java -Duser.home=$JAVA_USER_HOME -cp $peptideshaker_jar_path eu.isas.peptideshaker.cmd.PeptideShakerCLI \\
-            -ptm_configuration $__pipeline_code_dir/closed_search_ptmfactory/modificationFactory-5.0.42.json \\
+            -ptm_configuration $MOD_FACT_FOLDER \\
             -reference $dataset_name \\
             -fasta_file $local_search_db \\
             -identification_files $searchgui_out \\
@@ -162,6 +169,8 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_co
         """                    
         #!/bin/bash
         set -exu
+        
+        source $__pipeline_code_dir/ms-bash-helpers.sh
         
         prepareCompomicsTools        
             
@@ -189,13 +198,15 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_co
         make_m2r_config
     ).calls("""
         #!/bin/bash
-        set -xe
+        set -xe                
         
         module load StdEnv/2023
         module load gcc/12.3
         module load python/3.11
         module load scipy-stack/2026a
         module load arrow/23.0.1
+        
+        source $ms2rescore_venv/bin/activate
 
         tmp_dir=$__scratch_dir/tmp
         mkdir -p $tmp_dir        
@@ -203,7 +214,13 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, spectra_file, task_co
         
         if [ ! -f "$local_spectra" ]; then
             cp $spectra_file $local_spectra
-        fi        
+        fi     
+        
+        export HOME=$__scratch_dir
+        
+        mkdir -p $HOME/.ms2pip
+        
+        cp $ms2pip_model_dir/* $HOME/.ms2pip/
         
         ms2rescore -c $m2r_config \\
            -n 7 \\
@@ -432,7 +449,7 @@ def dag_v3(dsl):
     dsl.logger.info("%s experiments in %s", len(experiments), pipeline_instance_dir.name)
 
 
-    node_mem_in_gb = 30
+    node_mem_in_gb = 9
 
     def gen_all_tasks():
         for experiment in experiments:
@@ -446,6 +463,7 @@ def dag_v3(dsl):
                 sn = experiment.species_sn
 
                 entrap_db = Path(ms_prot_dir, f"output/entrap-{sn}-{enzyme}/prots-{sn}-{enzyme}-{seed}.fasta")
+                entrap_db_fmi = Path(ms_prot_dir, f"output/entrap-{sn}-{enzyme}/prots-{sn}-{enzyme}-{seed}.fmi")
                 spectra_file = Path(ms_mgf_dir, experiment.dataset_path)
 
                 yield ms_anaysis_task(
@@ -453,9 +471,10 @@ def dag_v3(dsl):
                     f"ms-{sn}-{experiment.dataset_identifier}-{experiment.experiment_name}.{enzyme}-{seed}",
                     experiment,
                     entrap_db,
+                    entrap_db_fmi,
                     spectra_file,
                     task_conf_func,
-                    java_max_mem_in_gb=node_mem_in_gb - 4
+                    java_max_mem_in_gb=node_mem_in_gb - 5
                 )
 
     all_tasks = list(gen_all_tasks())
@@ -470,7 +489,7 @@ def dag_v3(dsl):
         ).with_sbatch_options(
             account="def-xroucou",
             mem=f"{node_mem_in_gb}G",
-            cpus_per_task="8",
+            cpus_per_task="2",
             time="32:00:00"
             #extra_option_list=["--nodelist=cp41"]
         )

@@ -90,6 +90,8 @@ def dag(dsl, use_array=False):
                 """
                 #!/usr/bin/env bash            
                 set -xe
+                
+                rm -Rf $__task_output_dir/*
                                 
                 kiwi $species_prots -l $min_l -L $max_l -M $misscut -u -e $enzyme_id -o $digested_db
                 """
