@@ -20,7 +20,9 @@ function prepareCompomicsTools {
       cp -R $COMPOMICS_HOME $__scratch_dir
   fi
 
-  export JAVA_TOOL_OPTIONS="-Xms128M -Xmx6G"
+  #  -XX:+UseStringDeduplication introduces non determinism, and problems !
+
+  export JAVA_TOOL_OPTIONS="-Xms128M -Xmx14G -XX:+UseG1GC -XX:ParallelGCThreads=4 -XX:ConcGCThreads=1"
 }
 
 
@@ -36,6 +38,9 @@ function copyFastaAndSpectra {
     fi
     if [ ! -f "$local_search_db" ]; then
         cp $search_db $local_search_db
-        cp $search_fmi $tmp_dir/db.fmi
     fi
+    #if [ -f "$search_fmi" ]; then
+    #    echo "Will use cached fmi : $search_fmi"
+    #    cp $search_fmi $tmp_dir/db.fmi
+    #fi
 }
