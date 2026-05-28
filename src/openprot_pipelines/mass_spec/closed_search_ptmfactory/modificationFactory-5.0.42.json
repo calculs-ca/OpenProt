@@ -461,8 +461,7 @@
       }
     },
     "Phosphorylation of S": {
-<<<<<<< HEAD
-      "name": "phosphorylation of S",
+      "name": "Phosphorylation of S",
       "modificationType": "modaa",
       "shortName": "U:21",
       "mass": 79.966331,
@@ -523,9 +522,6 @@
     },
     "phosphorylation of S": {
       "name": "phosphorylation of S",
-=======
-      "name": "Phosphorylation of S",
->>>>>>> 7bd5498b3a4c5c1cb08b6588069832c6e751b8d9
       "modificationType": "modaa",
       "shortName": "U:21",
       "mass": 79.966331,
@@ -585,8 +581,7 @@
       }
     },
     "Phosphorylation of T": {
-<<<<<<< HEAD
-      "name": "phosphorylation of T",
+      "name": "Phosphorylation of T",
       "modificationType": "modaa",
       "shortName": "U:21",
       "mass": 79.966331,
@@ -647,9 +642,6 @@
     },
     "phosphorylation of T": {
       "name": "phosphorylation of T",
-=======
-      "name": "Phosphorylation of T",
->>>>>>> 7bd5498b3a4c5c1cb08b6588069832c6e751b8d9
       "modificationType": "modaa",
       "shortName": "U:21",
       "mass": 79.966331,
@@ -709,8 +701,7 @@
       }
     },
     "Phosphorylation of Y": {
-<<<<<<< HEAD
-      "name": "phosphorylation of Y",
+      "name": "Phosphorylation of Y",
       "modificationType": "modaa",
       "shortName": "U:21",
       "mass": 79.966331,
@@ -771,9 +762,6 @@
     },
     "phosphorylation of Y": {
       "name": "phosphorylation of Y",
-=======
-      "name": "Phosphorylation of Y",
->>>>>>> 7bd5498b3a4c5c1cb08b6588069832c6e751b8d9
       "modificationType": "modaa",
       "shortName": "U:21",
       "mass": 79.966331,
@@ -965,7 +953,7 @@
       }
     },
     " Pyrolidone from Q": {
-      "name": "Pyrolidone from Q",
+      "name": " Pyrolidone from Q",
       "modificationType": "modnaa_peptide",
       "shortName": "U:28",
       "mass": -17.026549,
@@ -4957,7 +4945,7 @@
       }
     },
     "TMT 10-plex of K": {
-      "name": "TMT 6-plex of K",
+      "name": "TMT 10-plex of K",
       "modificationType": "modaa",
       "shortName": "U:737",
       "mass": 229.162932,
@@ -5141,7 +5129,7 @@
       }
     },
     "TMT 11-plex of K": {
-      "name": "TMT 6-plex of K",
+      "name": "TMT 11-plex of K",
       "modificationType": "modaa",
       "shortName": "U:737",
       "mass": 229.162932,
@@ -5509,7 +5497,7 @@
       }
     },
     "TMT 10-plex of peptide N-term": {
-      "name": "TMT 6-plex of peptide N-term",
+      "name": "TMT 10-plex of peptide N-term",
       "modificationType": "modn_peptide",
       "shortName": "U:737",
       "mass": 229.162932,
@@ -5688,7 +5676,7 @@
       }
     },
     "TMT 11-plex of peptide N-term": {
-      "name": "TMT 6-plex of peptide N-term",
+      "name": "TMT 11-plex of peptide N-term",
       "modificationType": "modn_peptide",
       "shortName": "U:737",
       "mass": 229.162932,
@@ -6962,8 +6950,8 @@
     "Pyrolidone from carbamidomethylated C",
     "Ubiquitination of K",
     "iTRAQ 4-plex of Y",
-    "Phosphorylation of S",
-    "Phosphorylation of T",
-    "Phosphorylation of Y"
+    "phosphorylation of S",
+    "phosphorylation of T",
+    "phosphorylation of Y"
   ]
 }
