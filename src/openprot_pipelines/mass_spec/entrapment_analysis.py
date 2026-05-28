@@ -24,7 +24,7 @@ denormalized_enzyme_table = {
 
 def dag(dsl, use_array=False):
 
-    copy_compomics_home_cmd = "cp -R $COMPOMICS_HOME $__scratch_dir"
+    copy_compomics_home_cmd = "cp -R $COMPOMICS_HOME $__scratch_dir/"
     pg_dir = os.environ['PG_PIPELINE_DIR']
     fdrbench_jar = os.environ['FDR_BENCH_JAR']
     COMPOMICS_HOME = os.environ['COMPOMICS_HOME']

@@ -549,7 +549,9 @@ def convert_report(filtered_peptideshaker_report, converted_peptideshaker_report
     #Tmp handeling of shortnames
     for osn, nsn in get_uni_mod(searchgui_id_param, modFactory).items():
         df["peptidoform"] = df["peptidoform"].str.replace(f'[{osn}]', f'[{nsn}]')
-
+        df["peptidoform"] = df["peptidoform"].str.replace(fr'^{osn}-', f'[{nsn}]-', regex=True)
+        df["peptidoform"] = df["peptidoform"].str.replace(fr'-{osn}$', f'-[{nsn}]', regex=True)
+        
     # add charge
     df["peptidoform"] = df["peptidoform"] + "/" + df["charge"].astype(str)
     # calculate qval
