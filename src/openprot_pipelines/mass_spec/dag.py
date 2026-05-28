@@ -88,13 +88,12 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
 
         java -Duser.home=$JAVA_USER_HOME -cp $searchgui_jar_path eu.isas.searchgui.cmd.PathSettingsCLI \\
             -temp_folder $tmp_dir \\
-            -use_log_folder 0 \\
-            -ptm_configuration $MOD_FACT_FOLDER
+            -use_log_folder 0
+            # -ptm_configuration $MOD_FACT_FOLDER
 
         java -Duser.home=$JAVA_USER_HOME -cp $searchgui_jar_path eu.isas.searchgui.cmd.IdentificationParametersCLI \\
             -fixed_mods {fixed_mods} \\
             -digestion 2 \\
-            -ptm_configuration $MOD_FACT_FOLDER \\
             -enzyme {enzyme} \\
             -max_charge {max_charge} \\
             -xtandem_min_frag_mz {xtandem_min_frag_mz} \\
@@ -147,14 +146,19 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
                 
         java -Duser.home=$JAVA_USER_HOME -cp $peptideshaker_jar_path eu.isas.peptideshaker.cmd.PathSettingsCLI \\
             -temp_folder $tmp_dir \\
-            -ptm_configuration $MOD_FACT_FOLDER \\
             -use_log_folder 0
+        
+        # -ptm_configuration $MOD_FACT_FOLDER \\
+        
+        local_searchgui_out=$tmp_dir/searchgui_out.zip
+        cp $searchgui_out $local_searchgui_out
+        
+        # -ptm_configuration $MOD_FACT_FOLDER \\
     
         java -Duser.home=$JAVA_USER_HOME -cp $peptideshaker_jar_path eu.isas.peptideshaker.cmd.PeptideShakerCLI \\
-            -ptm_configuration $MOD_FACT_FOLDER \\
             -reference $dataset_name \\
             -fasta_file $local_search_db \\
-            -identification_files $searchgui_out \\
+            -identification_files $local_searchgui_out \\
             -spectrum_files $local_spectra \\
             -out $__task_output_dir/peptideshaker_out.psdb \\
             -use_log_folder 0 \\
@@ -163,6 +167,11 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         echo "Sanity check PeptideShakerCLI with ls on outputs:  peptideshaker_out.psdb.zip and searchgui_out.zip"
         ls $__task_output_dir/searchgui_out.zip
         ls $__task_output_dir/peptideshaker_out.psdb.zip
+        
+        if [ ! -f "$search_fmi" ]; then
+            echo "will save FMI $search_fmi"
+            cp $tmp_dir/db.fmi $search_fmi
+        fi
     
         echo "peptideshaker done."
     """).calls(
@@ -172,7 +181,9 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         
         source $__pipeline_code_dir/ms-bash-helpers.sh
         
-        prepareCompomicsTools        
+        prepareCompomicsTools
+        export tmp_dir=$__scratch_dir/tmp
+        mkdir -p $tmp_dir                
             
         java -cp $peptideshaker_jar_path eu.isas.peptideshaker.cmd.PathSettingsCLI -temp_folder $tmp_dir
                 
@@ -519,6 +530,12 @@ def convert_report(filtered_peptideshaker_report, converted_peptideshaker_report
             with open(modFactory, 'r') as fac:
                 facto = json.load(fac)
                 for mod, infos in param['searchParameters']['modificationParameters']['backUp'].items():
+                    print("=============================")
+                    print(f"shortName: {infos['shortName']}")
+                    print(f"{mod}: {mod}")
+                    print(json.dumps(facto['modificationMap'], indent=2))
+                    print("=============================")
+                    mod.replace('TMT 10-plex', 'TMT 6-plex')
                     uni_mod[infos['shortName']] = facto['modificationMap'][mod]['shortName']
         return uni_mod
 
