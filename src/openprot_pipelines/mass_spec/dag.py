@@ -81,10 +81,10 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         prepareCompomicsTools
         copyFastaAndSpectra
             
-        MOD_FACT_FOLDER=$JAVA_USER_HOME/.compomics/
-        mkdir -p $MOD_FACT_FOLDER
+        # MOD_FACT_FOLDER=$JAVA_USER_HOME/.compomics/
+        # mkdir -p $MOD_FACT_FOLDER
         
-        cp $__pipeline_code_dir/closed_search_ptmfactory/modificationFactory-5.0.42.json $MOD_FACT_FOLDER                          
+        # cp $__pipeline_code_dir/closed_search_ptmfactory/modificationFactory-5.0.42.json $MOD_FACT_FOLDER                          
 
         java -Duser.home=$JAVA_USER_HOME -cp $searchgui_jar_path eu.isas.searchgui.cmd.PathSettingsCLI \\
             -temp_folder $tmp_dir \\
@@ -112,12 +112,13 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
             -use_log_folder 0 \\
             -out $searchgui_id_param
 
+        # -ptm_configuration $tmp_dir/
+        
         java -Duser.home=$JAVA_USER_HOME -cp $searchgui_jar_path eu.isas.searchgui.cmd.SearchCLI \\
             -spectrum_files $local_spectra \\
             -fasta_file $local_search_db \\
             -output_folder $__task_output_dir \\
             -id_params $searchgui_id_param \\
-            -ptm_configuration $tmp_dir/ \\
             -andromeda 0 \\
             -omssa 0 \\
             -xtandem 1 \\
@@ -139,10 +140,9 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         prepareCompomicsTools
         copyFastaAndSpectra
                 
-        MOD_FACT_FOLDER=$JAVA_USER_HOME/.compomics/
-        mkdir -p $MOD_FACT_FOLDER
-        
-        cp $__pipeline_code_dir/closed_search_ptmfactory/modificationFactory-5.0.42.json $MOD_FACT_FOLDER
+        # MOD_FACT_FOLDER=$JAVA_USER_HOME/.compomics/
+        # mkdir -p $MOD_FACT_FOLDER        
+        # cp $__pipeline_code_dir/closed_search_ptmfactory/modificationFactory-5.0.42.json $MOD_FACT_FOLDER
                 
         java -Duser.home=$JAVA_USER_HOME -cp $peptideshaker_jar_path eu.isas.peptideshaker.cmd.PathSettingsCLI \\
             -temp_folder $tmp_dir \\
