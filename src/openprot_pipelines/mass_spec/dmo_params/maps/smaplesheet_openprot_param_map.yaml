@@ -1,0 +1,155 @@
+# Referenced from  OpenProt/blob/dev/src/openprot_pipelines/mass_spec/searchgui.py
+# First key corresponds to column name in sample sheet file
+# Second key corresponds to value in sample sheet file
+# Third key, if available, corresponds to value to be set in MSFragger param file
+
+# Ignore enzym as in OpenProt pipeline - set defualt through "mendatory"
+#enzyme_list: # column name in sample sheet file
+#  "Trypsin (no P rule)" : "default" # already implemented in params file. carefull, it can change between FragPipe and MSFragger parm file versions
+fixmods_list:
+  "Iodoacetamide derivative of C" : "add_C_cysteine = 57.02146"
+  "13C_6_ Silac label of R" : "add_R_arginine = 6.020129"
+  "13C_6_ 15N_2_ Silac label of K" : "add_K_lysine = 8.014199"
+  "Beta-methylthiolation of C" : "add_C_cysteine = 45.987721"
+  "Sixplex Tandem Mass Tag® of K" : "add_K_lysine = 229.162932"
+  "Sixplex Tandem Mass Tag® of peptide N-term" : "add_Nterm_peptide = 229.162932"
+  "Representative mass and accurate mass for 116 _ 117 of K" : "add_K_lysine = 144.102063"
+  "Representative mass and accurate mass for 116 _ 117 of peptide N-term" : "add_Nterm_peptide = 144.102063"
+  "Accurate mass for 115_ 118_ 119 _ 121 of K" : "add_K_lysine = 304.19904"
+  "Accurate mass for 115_ 118_ 119 _ 121 of Y" : "add_Y_tyrosine = 304.19904"
+  "Accurate mass for 115_ 118_ 119 _ 121 of peptide N-term" : "add_Nterm_peptide = 304.19904"
+variable_mods_list:
+  "Oxidation or Hydroxylation of M" : "default"
+  "Acetylation of protein N-term" : "default"
+  "Pyro-glu from E of E" : "-18.0106 nE 1"
+  "Pyro-glu from Q of Q" : "-17.026549 nQ 1"
+  "ADP  Ribose addition of C" : "541.06111 CDEHKRSTY 3"
+  "ADP  Ribose addition of D" : "541.06111 CDEHKRSTY 3"
+  "ADP  Ribose addition of E" : "541.06111 CDEHKRSTY 3"
+  "ADP  Ribose addition of H" : "541.06111 CDEHKRSTY 3"
+  "ADP  Ribose addition of K" : "541.06111 CDEHKRSTY 3"
+  "ADP  Ribose addition of R" : "541.06111 CDEHKRSTY 3"
+  "ADP  Ribose addition of S" : "541.06111 CDEHKRSTY 3"
+  "ADP  Ribose addition of T" : "541.06111 CDEHKRSTY 3"
+  "ADP  Ribose addition of Y" : "541.06111 CDEHKRSTY 3"
+  "Acetylation of K" : "42.010565 K 3"
+  "Amidation of protein C-term" : "-0.984016 ]^ 1"
+  "13C_6_ 15N_4_ Silac label of R" : "10.008269 R 3"
+  "Carbamylation of K" : "43.005814 K 3"
+  "Carbamilation of protein N-term" : "43.00581365643 [^ 1"
+  "Deamidation of N" : "0.984016 NQK 3"
+  "Deamidation of Q" : "0.984016 NQK 3"
+  "Dimethylation of K" : "0.984016 NQK 3"
+  "Dimethyl-Medium of K" : "34.068961 K 3"
+  "Dimethylation of peptide N-term" : "28.031300128279995 [^ 1"
+  "Dimethyl-Medium of peptide N-term" : "34.068961 [^ 1"
+  "13C_6_ Silac label of K" : "6.020129 K 3"
+  "4_4_5_5-D4 Lysine of K" : "4.025107 K 3"
+  "Methylation of K" : "14.01565 K 3"
+  "Oxidation or Hydroxylation of P" : "15.994915 P 3"
+  "Phosphorylation of S" : "79.966331 STY 3"
+  "Phosphorylation of T" : "79.966331 STY 3"
+  "Phosphorylation of Y" : "79.966331 STY 3"
+  "Acrylamide adduct of C" : "71.037114 C 3"
+  "Loss of ammonia of C" : "-17.026549 C 3"
+  "Ubiquitination of K" : "383.228103 K 3"
+  "Representative mass and accurate mass for 116 _ 117 of Y" : "144.102063 Y 3"
+  # TO DO: add here codes for all variable modifications
+ms_type:
+  high :
+    "msfragger.fragment_mass_tolerance": 35
+    "msfragger.fragment_mass_units":  1 # "default" 1=ppm, but put explicitly for PeptideShaker
+    "msfragger.precursor_true_tolerance": 70
+    "msfragger.precursor_true_units": 1  # 1=ppm #also in PeptideShaker
+  low :
+    "msfragger.fragment_mass_tolerance": 0.5
+    "msfragger.fragment_mass_units": 0 # 0=Da
+    "msfragger.precursor_true_tolerance": 0.5
+    "msfragger.precursor_true_units": 0 # 0=Da
+  inter :
+    "msfragger.fragment_mass_tolerance": 0.1
+    "msfragger.fragment_mass_units": 0 # 0=Da
+    "msfragger.precursor_true_tolerance": 0.006
+    "msfragger.precursor_true_units": 0 # 0=Da
+mandatory:
+    "msfragger.misc.fragger.precursor-charge-hi": 5
+    "msfragger.misc.fragger.clear-mz-lo": 50 #correct param_name?
+    "msfragger.max_variable_mods_per_peptide": 5
+    "msfragger.digest_min_length": 8
+    "msfragger.digest_max_length": 30 # according to PeptideShaker
+    "msfragger.clip_nTerm_M": 0
+    "msfragger.mass_diff_to_variable_mod": 2 # for DMO, put mass offsets into modification_info
+# referenced from https://github.com/calculs-ca/OpenProt/blob/mai-28/src/openprot_pipelines/mass_spec/entrapment_analysis.py
+enzyme_list:
+  "no_cut":
+      "msfragger.search_enzyme_cut_1": "@"
+      "msfragger.search_enzyme_cut_2": ""
+      "msfragger.search_enzyme_name_1": "nocleavage"
+      "msfragger.search_enzyme_name_2": ""
+      "msfragger.search_enzyme_nocut_1": ""
+      "msfragger.search_enzyme_nocut_2": ""
+      "msfragger.search_enzyme_sense_1": "C"
+      "msfragger.search_enzyme_sense_2": "C"
+  "CT":
+      "msfragger.search_enzyme_cut_1": "FWY"
+      "msfragger.search_enzyme_cut_2": ""
+      "msfragger.search_enzyme_name_1": ""
+      "msfragger.search_enzyme_name_2": ""
+      "msfragger.search_enzyme_nocut_1": "P" #?
+      "msfragger.search_enzyme_nocut_2": ""
+      "msfragger.search_enzyme_sense_1": "C"
+      "msfragger.search_enzyme_sense_2": "C"
+  "GC":
+      "msfragger.search_enzyme_cut_1": "E"
+      "msfragger.search_enzyme_cut_2": ""
+      "msfragger.search_enzyme_name_1": ""
+      "msfragger.search_enzyme_name_2": ""
+      "msfragger.search_enzyme_nocut_1": "P" #?
+      "msfragger.search_enzyme_nocut_2": ""
+      "msfragger.search_enzyme_sense_1": "C"
+      "msfragger.search_enzyme_sense_2": "C"
+  "LC":
+      "msfragger.search_enzyme_cut_1": "K"
+      "msfragger.search_enzyme_cut_2": ""
+      "msfragger.search_enzyme_name_1": ""
+      "msfragger.search_enzyme_name_2": ""
+      "msfragger.search_enzyme_nocut_1": "P" #?
+      "msfragger.search_enzyme_nocut_2": ""
+      "msfragger.search_enzyme_sense_1": "C"
+      "msfragger.search_enzyme_sense_2": "C"
+  "LCnP":
+      "msfragger.search_enzyme_cut_1": "K"
+      "msfragger.search_enzyme_cut_2": ""
+      "msfragger.search_enzyme_name_1": ""
+      "msfragger.search_enzyme_name_2": ""
+      "msfragger.search_enzyme_nocut_1": ""
+      "msfragger.search_enzyme_nocut_2": ""
+      "msfragger.search_enzyme_sense_1": "C"
+      "msfragger.search_enzyme_sense_2": "C"
+  "T":
+      "msfragger.search_enzyme_cut_1": "KR"
+      "msfragger.search_enzyme_cut_2": ""
+      "msfragger.search_enzyme_name_1": "stricttrypsin"
+      "msfragger.search_enzyme_name_2": ""
+      "msfragger.search_enzyme_nocut_1": "P"
+      "msfragger.search_enzyme_nocut_2": ""
+      "msfragger.search_enzyme_sense_1": "C"
+      "msfragger.search_enzyme_sense_2": "C"
+  "TnP":
+      "msfragger.search_enzyme_cut_1": "KR"
+      "msfragger.search_enzyme_cut_2": ""
+      "msfragger.search_enzyme_name_1": "stricttrypsin"
+      "msfragger.search_enzyme_name_2": ""
+      "msfragger.search_enzyme_nocut_1": ""
+      "msfragger.search_enzyme_nocut_2": ""
+      "msfragger.search_enzyme_sense_1": "C"
+      "msfragger.search_enzyme_sense_2": "C"
+  "TnPCT":
+      "msfragger.search_enzyme_cut_1": ".." #?
+      "msfragger.search_enzyme_cut_2": ""
+      "msfragger.search_enzyme_name_1": ".."
+      "msfragger.search_enzyme_name_2": ""
+      "msfragger.search_enzyme_nocut_1": ""
+      "msfragger.search_enzyme_nocut_2": ""
+      "msfragger.search_enzyme_sense_1": "C"
+      "msfragger.search_enzyme_sense_2": "C"

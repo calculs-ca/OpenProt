@@ -58,6 +58,9 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         msgf_fragmentation=experiment.msgf_fragmentation,
         java_big_mem_options=f"-Xmx{java_max_mem_in_gb}G",
         modFactory='$__pipeline_code_dir/dmo_params/mods/modificationFactory-5.0.42.json',
+        unimod_mininfo='$__pipeline_code_dir/dmo_params/mods/unimod_mininfo.tsv',
+        mod_excl_def='$__pipeline_code_dir/dmo_params/mods/default_unimod_exclude.yaml',
+        mod_map='$__pipeline_code_dir/dmo_params/maps/mods_sample_sheet_to_unimodfactory.yaml',
         compomics_dir_name=compomics_dir_name,
         ##sgui_name="SearchGUI-4.3.15",
         ##search_gui_java_options=search_gui_java_options,
@@ -65,16 +68,19 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         ms2pip_model_dir="/scratch/maxl/ms2pip-models",
         ms2rescore_venv="/home/maxl/openprot-v3/ms-venv"
     ).outputs(
+        unimod_mininfo_custom=dsl.file('unimod_table.tsv'),
         searchgui_id_param=dsl.file('id_params.par'),
         ##searchgui_out=dsl.file('searchgui_out.zip'),
         peptideshaker_out=dsl.file('peptideshaker_out.psdb.zip'),
         peptideshaker_report=dsl.file(f"{experiment_name}_Extended_PSM_Annotation_Report.txt"),
         converted_peptideshaker_report=dsl.file("converted-pepshake.tsv"),
         filtered_peptideshaker_report=dsl.file("filtered-pepshake.tsv"),
-        m2r_config_schema=dsl.file("dmo_params/ms2rescore/config_schema.json"),
-        m2r_config=dsl.file("dmo_params/ms2rescore/config_default.json"),
+        m2r_config_schema=dsl.file("config_schema.json"),
+        m2r_config=dsl.file("config_default.json"),
         ##m2r_proteins=dsl.file("m2r_proteins.txt"),
         ##m2r_proteins_decoys=dsl.file("m2r_proteins_decoys.txt")
+    ).calls(
+
     ).calls("""
         #!/bin/bash                    
         set -exu                                         
