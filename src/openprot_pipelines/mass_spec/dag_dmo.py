@@ -12,6 +12,8 @@ from openprot_pipelines.mass_spec.searchgui import gen_searchgui_args_from_sampl
 from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk
 from openprot_pipelines.task_confs import main_task_conf
 from openprot_pipelines.utils import SqliteHelper, get_mandatory_path_var
+from openprot_pipelines.mass_spec.dmo_src.dmo_args import gen_dmo_args_from_searchgui_args
+from openprot_pipelines.mass_spec.dmo_src.dmo_search_utils import get_dmo_params
 
 logger = logging.getLogger(__name__)
 
@@ -25,6 +27,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
 
     COMPOMICS_HOME = os.environ['COMPOMICS_HOME']
     compomics_dir_name = Path(COMPOMICS_HOME).name
+    MSFRAGGER_JAR = os.environ['MSFRAGGER_JAR']
     ##search_gui_java_options = "$__scratch_dir/compomics-tools/SearchGUI-4.3.15/resources/conf/JavaOptions.txt"
     #pepshake_java_options = "$__scratch_dir/compomics-tools/SearchGUI-4.3.15/resources/conf/JavaOptions.txt"
 
@@ -38,14 +41,28 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         logger.error(msg)
         raise ex
     
-    # remap modifications from samplesheets to unimod-compatible names
-    ...
+    # remap params from samplesheets to dmo-compatible
+    # customised DMO modifications list, save it to table
+    mod_excl_def='$__pipeline_code_dir/dmo_params/mods/default_unimod_exclude.yaml'
+    mod_map='$__pipeline_code_dir/dmo_params/maps/mods_sample_sheet_to_unimodfactory.yaml'
+    unimod_mininfo='$__pipeline_code_dir/dmo_params/mods/unimod_mininfo.tsv'
+    unimod_table=dsl.file('unimod_table.tsv')
+    dmo_args = gen_dmo_args_from_searchgui_args(experiment, searchgui_args, mod_map, mod_excl_def, unimod_mininfo, unimod_table, prot_fasta)
 
+    # list of custom params requiered to generate MSFragger params
+    custom_params_list=['database_name', 'num_threads', 'output_format', 'decoy_prefix', 'fixmods_list', 'variable_mods_list', 'ms_type','enzyme_msfr']
+    
     return dsl.task(
         key=task_key,
         task_conf=task_conf_func,
         is_slurm_array_child=True
     ).inputs(
+        fp_workflow_file = "$__pipeline_code_dir/dmo_params/msfragger/Mass-Offset-CommonPTMs_FPv23_ptm1.workflow",
+        msfrg_params_file = "$__pipeline_code_dir/dmo_params/msfragger/closed_fragger_MFv42.params",
+        unimod_table=dsl.file('unimod_table.tsv'),
+        openprot_params_map_file='$__pipeline_code_dir/dmo_params/maps/smaplesheet_openprot_param_map.yaml',
+        custom_params={k:v for k,v in dmo_args.items() if k in custom_params_list},
+        MSFRAGGER_JAR=MSFRAGGER_JAR,
         in_dataset_identifier=dataset_identifier,
         dataset_name=experiment_name,
         search_db=prot_fasta,
@@ -58,9 +75,6 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         msgf_fragmentation=experiment.msgf_fragmentation,
         java_big_mem_options=f"-Xmx{java_max_mem_in_gb}G",
         modFactory='$__pipeline_code_dir/dmo_params/mods/modificationFactory-5.0.42.json',
-        unimod_mininfo='$__pipeline_code_dir/dmo_params/mods/unimod_mininfo.tsv',
-        mod_excl_def='$__pipeline_code_dir/dmo_params/mods/default_unimod_exclude.yaml',
-        mod_map='$__pipeline_code_dir/dmo_params/maps/mods_sample_sheet_to_unimodfactory.yaml',
         compomics_dir_name=compomics_dir_name,
         ##sgui_name="SearchGUI-4.3.15",
         ##search_gui_java_options=search_gui_java_options,
@@ -68,6 +82,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         ms2pip_model_dir="/scratch/maxl/ms2pip-models",
         ms2rescore_venv="/home/maxl/openprot-v3/ms-venv"
     ).outputs(
+        msfrg_dmo_params_file=dsl.file('msfragger_dmo.params'),
         unimod_mininfo_custom=dsl.file('unimod_table.tsv'),
         searchgui_id_param=dsl.file('id_params.par'),
         ##searchgui_out=dsl.file('searchgui_out.zip'),
@@ -80,7 +95,21 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         ##m2r_proteins=dsl.file("m2r_proteins.txt"),
         ##m2r_proteins_decoys=dsl.file("m2r_proteins_decoys.txt")
     ).calls(
+        get_dmo_params # output msfrg_dmo_params_file
+    ).calls(
+        """
+        source $__pipeline_code_dir/ms-bash-helpers.sh                             
 
+        copyFastaAndSpectra
+
+        # replace path of global fasta to local fasta
+        sed -i "s|^database_name *= *.*|database_name = $local_search_db|" "$msfrg_dmo_params_file"
+
+        echo "Analyzing $local_spectra with $local_search_db"
+
+        java -Xmx100G -jar $MSFRAGGER_JAR \
+            "$msfrg_dmo_params_file" "$local_spectra"
+        """
     ).calls("""
         #!/bin/bash                    
         set -exu                                         

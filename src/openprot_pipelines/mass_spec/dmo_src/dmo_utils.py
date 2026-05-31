@@ -30,6 +30,11 @@ def get_mapped_mods(dataset, sample, param_name, SAMPLES_DF, MODS_MAP):
     mods_list = mods_str.split(", ")
     return map_mods_to_unimod(mods_list, MODS_MAP)
 
+def get_massoffsets_names(ptm_table): #, name_col="full_name", scope_col = "position_scope", residues_col="specificity"):
+    # names has to correspond to "full_name of position_scope (if any) specificity" per residue
+    df = pd.read_csv(ptm_table,sep="\t")
+    return df["unimodFactory_name"].tolist()
+
 def normalized_enzyme_list(enzyme):
     # copied on 29-05-26 from  https://github.com/calculs-ca/OpenProt/blob/dev/src/openprot_pipelines/mass_spec/samplesheets.py#L9
     if "Trypsin" in enzyme:

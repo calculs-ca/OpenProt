@@ -80,7 +80,7 @@ mandatory:
     "msfragger.clip_nTerm_M": 0
     "msfragger.mass_diff_to_variable_mod": 2 # for DMO, put mass offsets into modification_info
 # referenced from https://github.com/calculs-ca/OpenProt/blob/mai-28/src/openprot_pipelines/mass_spec/entrapment_analysis.py
-enzyme_list:
+enzyme_msfr:
   "no_cut":
       "msfragger.search_enzyme_cut_1": "@"
       "msfragger.search_enzyme_cut_2": ""

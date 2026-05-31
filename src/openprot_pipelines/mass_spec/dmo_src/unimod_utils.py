@@ -4,6 +4,7 @@ from pyteomics.mass.unimod import Unimod
 from sqlalchemy import text
 import json
 from pyteomics import mass
+from openprot_pipelines.mass_spec.dmo_src.dmo_utils import parce_yaml
 
 import json
 
@@ -522,3 +523,18 @@ def build_unimod_mininfo_table(
         unimod_exclude,
         unimod_include,
         output_path)
+    
+def custom_dmo_mods(unimod_mininfo,mod_excl_def, mod_include):
+    unimod_mininfo = pd.read_csv(unimod_mininfo, sep='\t')
+    unimod_exclude = parce_yaml(mod_excl_def)
+    unimod_mininfo_filt = unimod_mininfo.copy()
+    mask_exclude = pd.Series(False, index=unimod_mininfo.index)
+    for col, patterns in unimod_exclude.items():
+            if patterns:
+                if patterns not in mod_include:
+                    regex = "|".join(patterns)  # combine patterns
+                    m = unimod_mininfo[col].str.contains(regex, na=False)
+                    mask_exclude |= m
+                    n_excl_exp += m.sum()
+    unimod_mininfo_filt = unimod_mininfo.loc[~mask_exclude]
+    return unimod_mininfo_filt
