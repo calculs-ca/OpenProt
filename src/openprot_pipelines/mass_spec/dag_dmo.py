@@ -72,7 +72,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         output_format = dmo_args['output_format'],
         decoy_prefix = dmo_args['decoy_prefix'],
         fixmods_list = ','.join(dmo_args['fixmods_list']),
-        variable_mods_list = dmo_args['variable_mods_list'],
+        variable_mods_list = ','.join(dmo_args['variable_mods_list']),
         ms_type = dmo_args['ms_type'],
         enzyme_msfr = dmo_args['enzyme_msfr'],
         MSFRAGGER_JAR=MSFRAGGER_JAR,
