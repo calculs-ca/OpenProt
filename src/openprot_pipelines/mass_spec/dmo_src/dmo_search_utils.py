@@ -135,7 +135,7 @@ def get_dmo_params(
     if "variable_mods_list" in custom_params:
         var_mod_count = 3  # two var modes are default
 
-        for mod_value in custom_params["variable_mods_list"]:
+        for mod_value in custom_params["variable_mods_list"].split(","):
             var_mod_indx = f"0{var_mod_count}" if var_mod_count < 10 else str(var_mod_count)
             var_mods_list.append(
                 var_mod_template.replace("?", var_mod_indx) + mod_value
@@ -518,7 +518,7 @@ def get_dmo_params(
                     and "fixmods_list" in custom_params
                 ):
 
-                    for fixmod in custom_params["fixmods_list"]:
+                    for fixmod in custom_params["fixmods_list"].split(","):
 
                         if param_name.startswith(fixmod.split(" = ")[0]):
                             file.write(
