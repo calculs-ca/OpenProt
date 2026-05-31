@@ -44,3 +44,25 @@ function copyFastaAndSpectra {
     #    cp $search_fmi $tmp_dir/db.fmi
     #fi
 }
+
+function prepareCompomicsToolsDMO {
+  pepshake="PeptideShaker-3.0.11-dmo"
+
+  export peptideshaker_jar_path="$__scratch_dir/$compomics_dir_name/$pepshake/${pepshake}.jar"
+
+  module add java
+
+  export JAVA_USER_HOME=$__scratch_dir/fake_home
+  mkdir -p $JAVA_USER_HOME
+
+  unset JAVA_TOOL_OPTIONS
+  unset _JAVA_OPTIONS
+
+  if [ ! -f "searchgui_jar_path" ]; then
+      cp -R $COMPOMICS_HOME $__scratch_dir
+  fi
+
+  #  -XX:+UseStringDeduplication introduces non determinism, and problems !
+
+  export JAVA_TOOL_OPTIONS="-Xms128M -Xmx14G -XX:+UseG1GC -XX:ParallelGCThreads=4 -XX:ConcGCThreads=1"
+}
