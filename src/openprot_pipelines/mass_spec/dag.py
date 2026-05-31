@@ -156,6 +156,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         # -ptm_configuration $MOD_FACT_FOLDER \\
     
         java -Duser.home=$JAVA_USER_HOME -cp $peptideshaker_jar_path eu.isas.peptideshaker.cmd.PeptideShakerCLI \\
+            -project_type 0 \\
             -reference $dataset_name \\
             -fasta_file $local_search_db \\
             -identification_files $local_searchgui_out \\
@@ -476,17 +477,26 @@ def dag_v3(dsl):
                 entrap_db = Path(ms_prot_dir, f"output/entrap-{sn}-{enzyme}/prots-{sn}-{enzyme}-{seed}.fasta")
                 entrap_db_fmi = Path(ms_prot_dir, f"output/entrap-{sn}-{enzyme}/prots-{sn}-{enzyme}-{seed}.fmi")
                 spectra_file = Path(ms_mgf_dir, experiment.dataset_path)
+                task_key = f"ms-{sn}-{experiment.dataset_identifier}-{experiment.experiment_name}.{enzyme}-{seed}"
 
-                yield ms_anaysis_task(
-                    dsl,
-                    f"ms-{sn}-{experiment.dataset_identifier}-{experiment.experiment_name}.{enzyme}-{seed}",
-                    experiment,
-                    entrap_db,
-                    entrap_db_fmi,
-                    spectra_file,
-                    task_conf_func,
-                    java_max_mem_in_gb=node_mem_in_gb - 5
-                )
+                def t(k):
+                    return ms_anaysis_task(
+                        dsl,
+                        k,
+                        experiment,
+                        entrap_db,
+                        entrap_db_fmi,
+                        spectra_file,
+                        task_conf_func,
+                        java_max_mem_in_gb=node_mem_in_gb - 5
+                    )
+
+                yield t(task_key)
+                #if task_key == "ms-HS-TCGA_BRCA-TCGA_A2-A0SW_AO-A0JL_BH-A0BV_117C_W_BI_20131024_H-PM_f03.TnP-s1":
+                #    for i in range(1, 8):
+                #        yield t(f"CRASH_TEST_{i}_{task_key}")
+                #else:
+                #    yield t(task_key)
 
     all_tasks = list(gen_all_tasks())
 
@@ -499,9 +509,9 @@ def dag_v3(dsl):
             extra_env=task_env,
         ).with_sbatch_options(
             account="def-xroucou",
-            mem=f"{node_mem_in_gb}G",
-            cpus_per_task="2",
-            time="32:00:00"
+            mem=f"20G",
+            cpus_per_task="5",
+            time="20:00:00"
             #extra_option_list=["--nodelist=cp41"]
         )
     ).slurm_array_parent(
@@ -530,11 +540,6 @@ def convert_report(filtered_peptideshaker_report, converted_peptideshaker_report
             with open(modFactory, 'r') as fac:
                 facto = json.load(fac)
                 for mod, infos in param['searchParameters']['modificationParameters']['backUp'].items():
-                    print("=============================")
-                    print(f"shortName: {infos['shortName']}")
-                    print(f"{mod}: {mod}")
-                    print(json.dumps(facto['modificationMap'], indent=2))
-                    print("=============================")
                     mod.replace('TMT 10-plex', 'TMT 6-plex')
                     uni_mod[infos['shortName']] = facto['modificationMap'][mod]['shortName']
         return uni_mod

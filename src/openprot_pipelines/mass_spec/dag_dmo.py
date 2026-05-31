@@ -537,10 +537,9 @@ def dag_v3(dsl):
             extra_env=task_env,
         ).with_sbatch_options(
             account="def-xroucou",
-            mem=f"{node_mem_in_gb}G",
-            cpus_per_task="2",
-            time="32:00:00"
-            #extra_option_list=["--nodelist=cp41"]
+            mem="16G",
+            cpus_per_task="8",
+            time="32:00:00",
         )
     ).slurm_array_parent(
         children_tasks=all_tasks

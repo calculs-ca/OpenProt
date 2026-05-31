@@ -246,6 +246,8 @@ class Cli:
 
 
             print(f"{chunk.name}, {len(experiments)}")
+        print(f"TOTAL experiments: {total}")
+
 
 
 def run(args):
