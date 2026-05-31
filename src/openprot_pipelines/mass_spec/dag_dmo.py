@@ -43,10 +43,16 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
     
     # remap params from samplesheets to dmo-compatible
     # customised DMO modifications list, save it to table
-    mod_excl_def='$__pipeline_code_dir/dmo_params/mods/default_unimod_exclude.yaml'
-    mod_map='$__pipeline_code_dir/dmo_params/maps/mods_sample_sheet_to_unimodfactory.yaml'
-    unimod_mininfo='$__pipeline_code_dir/dmo_params/mods/unimod_mininfo.tsv'
-    unimod_table=dsl.file('unimod_table.tsv')
+
+
+    dmo_params_src =  Path(__file__).parent.joinpath("dmo_params")
+    dmo_params_mods = dmo_params_src.joinpath("mods")
+    mod_excl_def = dmo_params_mods.joinpath("default_unimod_exclude.yaml")
+    mod_map = dmo_params_src.joinpath("maps").joinpath("mods_sample_sheet_to_unimodfactory.yaml")
+    unimod_mininfo= dmo_params_mods.joinpath("unimod_mininfo.tsv")
+
+    # ?
+    # unimod_table=dsl.file('unimod_table.tsv')
     dmo_args = gen_dmo_args_from_searchgui_args(experiment, searchgui_args, mod_map, mod_excl_def, unimod_mininfo, unimod_table, prot_fasta)
 
     # list of custom params requiered to generate MSFragger params
