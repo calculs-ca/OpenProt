@@ -81,15 +81,15 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         prepareCompomicsTools
         copyFastaAndSpectra
             
-        # MOD_FACT_FOLDER=$JAVA_USER_HOME/.compomics/
-        # mkdir -p $MOD_FACT_FOLDER
+        MOD_FACT_FOLDER=$JAVA_USER_HOME/.compomics/
+        mkdir -p $MOD_FACT_FOLDER
         
-        # cp $__pipeline_code_dir/closed_search_ptmfactory/modificationFactory-5.0.42.json $MOD_FACT_FOLDER                          
+        cp $__pipeline_code_dir/closed_search_ptmfactory/modificationFactory-5.0.42.json $MOD_FACT_FOLDER                          
 
         java -Duser.home=$JAVA_USER_HOME -cp $searchgui_jar_path eu.isas.searchgui.cmd.PathSettingsCLI \\
             -temp_folder $tmp_dir \\
+            -ptm_configuration $MOD_FACT_FOLDER \\
             -use_log_folder 0
-            # -ptm_configuration $MOD_FACT_FOLDER
 
         java -Duser.home=$JAVA_USER_HOME -cp $searchgui_jar_path eu.isas.searchgui.cmd.IdentificationParametersCLI \\
             -fixed_mods {fixed_mods} \\
@@ -111,8 +111,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
             -msgf_fragmentation {msgf_fragmentation} \\
             -use_log_folder 0 \\
             -out $searchgui_id_param
-
-        # -ptm_configuration $tmp_dir/
+        
         
         java -Duser.home=$JAVA_USER_HOME -cp $searchgui_jar_path eu.isas.searchgui.cmd.SearchCLI \\
             -spectrum_files $local_spectra \\
@@ -140,23 +139,22 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         prepareCompomicsTools
         copyFastaAndSpectra
                 
-        # MOD_FACT_FOLDER=$JAVA_USER_HOME/.compomics/
-        # mkdir -p $MOD_FACT_FOLDER        
-        # cp $__pipeline_code_dir/closed_search_ptmfactory/modificationFactory-5.0.42.json $MOD_FACT_FOLDER
+        MOD_FACT_FOLDER=$JAVA_USER_HOME/.compomics/
+        mkdir -p $MOD_FACT_FOLDER        
+        cp $__pipeline_code_dir/closed_search_ptmfactory/modificationFactory-5.0.42.json $MOD_FACT_FOLDER
                 
         java -Duser.home=$JAVA_USER_HOME -cp $peptideshaker_jar_path eu.isas.peptideshaker.cmd.PathSettingsCLI \\
             -temp_folder $tmp_dir \\
+            -ptm_configuration $MOD_FACT_FOLDER \\
             -use_log_folder 0
-        
-        # -ptm_configuration $MOD_FACT_FOLDER \\
         
         local_searchgui_out=$tmp_dir/searchgui_out.zip
         cp $searchgui_out $local_searchgui_out
-        
-        # -ptm_configuration $MOD_FACT_FOLDER \\
+                
     
         java -Duser.home=$JAVA_USER_HOME -cp $peptideshaker_jar_path eu.isas.peptideshaker.cmd.PeptideShakerCLI \\
             -project_type 0 \\
+            -ptm_configuration $MOD_FACT_FOLDER \\
             -reference $dataset_name \\
             -fasta_file $local_search_db \\
             -identification_files $local_searchgui_out \\
@@ -192,9 +190,11 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
                 
         mkdir -p $JAVA_USER_HOME/.peptideshaker
         cp $__pipeline_code_dir/exportFactory.json $JAVA_USER_HOME/.peptideshaker
-            
+        
+        local_peptideshaker_out=$__scratch_dir/peptideshaker_out.psdb.zip
+        cp $peptideshaker_out $local_peptideshaker_out
         java -Duser.home=$JAVA_USER_HOME -cp $peptideshaker_jar_path eu.isas.peptideshaker.cmd.ReportCLI \\
-            -in $peptideshaker_out \\
+            -in $local_peptideshaker_out \\
             -out_reports $__task_output_dir \\
             -use_log_folder 0 \\
             -reports "0,13"
