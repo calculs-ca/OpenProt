@@ -280,7 +280,7 @@ def dag(dsl):
         ).with_sbatch_options(
             account="def-xroucou",
             mem="16G",
-            cpu_per_task="8",
+            cpus_per_task="8",
             time="32:00:00",
         )
     ).slurm_array_parent(
