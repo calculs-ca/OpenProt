@@ -46,9 +46,10 @@ function copyFastaAndSpectra {
 }
 
 function prepareCompomicsToolsDMO {
-  pepshake="PeptideShaker-3.0.11-dmo"
+  pepshake_dir="PeptideShaker-3.0.11-dmo"
+  pepshake="PeptideShaker-3.0.11"
 
-  export peptideshaker_jar_path="$__scratch_dir/$compomics_dir_name/$pepshake/${pepshake}.jar"
+  export peptideshaker_jar_path="$__scratch_dir/$compomics_dir_name/$pepshake_dir/${pepshake}.jar"
 
   module add java
 
@@ -58,11 +59,29 @@ function prepareCompomicsToolsDMO {
   unset JAVA_TOOL_OPTIONS
   unset _JAVA_OPTIONS
 
-  if [ ! -f "searchgui_jar_path" ]; then
+  if [ ! -f "$peptideshaker_jar_path" ]; then
       cp -R $COMPOMICS_HOME $__scratch_dir
   fi
 
   #  -XX:+UseStringDeduplication introduces non determinism, and problems !
 
   export JAVA_TOOL_OPTIONS="-Xms128M -Xmx14G -XX:+UseG1GC -XX:ParallelGCThreads=4 -XX:ConcGCThreads=1"
+}
+
+function copyOriginalPepXML {
+
+    export local_pepxml=$tmp_dir/local_spectra.pepXML
+
+    if [ ! -f "$local_pepxml" ]; then
+        cp $pepxml $local_pepxml
+    fi
+}
+
+function copyFixedPepXML {
+
+    export local_pepxml=$tmp_dir/local_spectra_fixed_filtx.pep.xml
+
+    if [ ! -f "$local_pepxml" ]; then
+        cp $final_pepxml $local_pepxml
+    fi
 }

@@ -535,6 +535,5 @@ def custom_dmo_mods(unimod_mininfo,mod_excl_def, mod_include):
                     regex = "|".join(patterns)  # combine patterns
                     m = unimod_mininfo[col].str.contains(regex, na=False)
                     mask_exclude |= m
-                    n_excl_exp += m.sum()
     unimod_mininfo_filt = unimod_mininfo.loc[~mask_exclude]
     return unimod_mininfo_filt

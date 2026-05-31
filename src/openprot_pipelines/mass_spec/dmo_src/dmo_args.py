@@ -1,11 +1,11 @@
 from openprot_pipelines.mass_spec.dmo_src.dmo_utils import (map_mods_to_unimod, parce_yaml)
 from openprot_pipelines.mass_spec.dmo_src.unimod_utils import custom_dmo_mods
 
-def gen_dmo_args_from_searchgui_args(experiment, searchgui_args, mod_map, mod_excl_def, unimod_mininfo, unimod_table, prot_fasta):
+def gen_dmo_args_from_searchgui_args(experiment, searchgui_args, mod_map, mod_excl_def, unimod_mininfo, prot_fasta):
     dmo_args = searchgui_args.copy()
     # map sample sheet ptm names to dmo
-    variable_mods_maped = map_mods_to_unimod(dmo_args['variable_mods'].split(','), mod_map)
-    fixed_mods_maped = map_mods_to_unimod(dmo_args['fixed_mods'].split(','), mod_map)
+    variable_mods_maped = map_mods_to_unimod(dmo_args['variable_mods'].rstrip("'").lstrip("'").split(','), mod_map)
+    fixed_mods_maped = map_mods_to_unimod(dmo_args['fixed_mods'].rstrip("'").lstrip("'").split(','), mod_map)
     dmo_args['variable_mods_maped'] = ', '.join(variable_mods_maped)
     dmo_args['fixed_mods_maped'] = ', '.join(fixed_mods_maped)
     # add
@@ -15,8 +15,6 @@ def gen_dmo_args_from_searchgui_args(experiment, searchgui_args, mod_map, mod_ex
     # include variable_mods_maped & fixed_mods_maped
     mod_include = variable_mods_maped + fixed_mods_maped
     unimod_mininfo_filtered = custom_dmo_mods(unimod_mininfo, mod_excl_def, mod_include)
-    # save 
-    unimod_mininfo_filtered.to_csv(unimod_table, sep='\t')
     var_dmo = ', '.join(unimod_mininfo_filtered['unimodFactory_name'].tolist())
     # add DMO mods, which will be read as variable by MSFragger and PeptideShaker
     dmo_args['var_dmo'] = var_dmo

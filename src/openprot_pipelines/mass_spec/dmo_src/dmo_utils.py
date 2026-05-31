@@ -35,6 +35,11 @@ def get_massoffsets_names(ptm_table): #, name_col="full_name", scope_col = "posi
     df = pd.read_csv(ptm_table,sep="\t")
     return df["unimodFactory_name"].tolist()
 
+def get_max_abs_offset(ptm_table, mass_col="monoisotopic_mass", mass_tol=1000):
+    # make sure import mass filter sets to number much higher than max mass offset (basicaly, disable filter)
+    df = pd.read_csv(ptm_table,sep="\t")
+    return (abs(df[mass_col])).max()+mass_tol
+
 def normalized_enzyme_list(enzyme):
     # copied on 29-05-26 from  https://github.com/calculs-ca/OpenProt/blob/dev/src/openprot_pipelines/mass_spec/samplesheets.py#L9
     if "Trypsin" in enzyme:
@@ -55,3 +60,32 @@ def normalized_enzyme_list(enzyme):
     if '(no P rule)' in enzyme:
         enz += 'nP'
     return enz
+
+def filter_deeplc_unsupported_mods(mods_file):
+    import json
+    import pandas as pd
+
+    # atoms supported by DeepLC
+    # https://www.nature.com/articles/s41592-021-01301-5#Sec7
+    supported_atoms = ['C', 'H', 'N', 'O', 'P', 'S']
+
+    with open(mods_file, 'r') as file:
+        data = json.load(file)
+
+    unsupported_mods = {}
+
+    for mod_name, mod_info in data['modificationMap'].items():
+
+        for atom_info in mod_info['atomChainAdded']['atomChain']:
+            atom = atom_info['atomSymbol'].split('[')[0]
+
+            if atom not in supported_atoms:
+                unsupported_mods[mod_name] = mod_info['shortName']
+                break
+
+        for atom_info in mod_info['atomChainRemoved']['atomChain']:
+            atom = atom_info['atomSymbol'].split('[')[0]
+
+            if atom not in supported_atoms:
+                unsupported_mods[mod_name] = mod_info['shortName']
+                break

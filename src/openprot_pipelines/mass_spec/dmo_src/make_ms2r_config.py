@@ -1,7 +1,7 @@
 import json
 import os
-from dmo_utils import normalized_enzyme_list
-
+from openprot_pipelines.mass_spec.dmo_src.dmo_utils import normalized_enzyme_list
+from dry_pipe import DryPipe
 
 #config_schema_default = snakemake.input.config_schema_default
 #config_default = snakemake.input.config_default
@@ -14,23 +14,6 @@ from dmo_utils import normalized_enzyme_list
 #msgf_protocol = snakemake.params.msgf_protocol
 #msgf_fragmentation = snakemake.params.msgf_fragmentation
 
-# remap mod to Felix notation and pull to needed enzym
-enzyme_list = normalized_enzyme_list(enzyme_list)
-
-# compatible with Percolator https://github.com/percolator/percolator/wiki/Command-line-options
-#Type of enzyme "no_enzyme","elastase","pepsin","proteinasek","thermolysin","trypsinp","chymotrypsin","lys-n","lys-c","arg-c","asp-n","glu-c","trypsin" default="trypsin"
-
-op_to_percolator_enzyme = {
-    "" : "trypsin", # including P-rule
-    "CT" : "chymotrypsin",
-    "GC" : "glu-c",
-    "LC" : "lys-c", # no P-rule
-    "LCnP" : "lys-c", #?
-    "T" : "trypsin", # including P-rule
-    "TnP" : "trypsinp", #no P-rule
-    "TnPCT" : "trypsinp" #?
-}
-
 def update_default_schema(config_schema_default, m2r_config_schema):
     # read json config_schema_default
     with open(config_schema_default, "r") as f:
@@ -40,18 +23,35 @@ def update_default_schema(config_schema_default, m2r_config_schema):
     with open(m2r_config_schema, "w") as f:
         json.dump(config_schema, f, indent=4)
 
-def make_m2r_config(config_schema_default, 
+
+@DryPipe.python_call()
+def make_ms2r_config(config_schema_default, 
                     config_default, 
                     m2r_config, 
                     m2r_config_schema, 
-                    task_output_dir,
+                    __task_output_dir,
                     spectra_file, 
-                    m2r_proteins, 
-                    m2r_proteins_decoys, 
                     search_db, 
                     enzyme_list,
                     msgf_protocol, 
                     msgf_fragmentation):
+    
+    # remap mod to Felix notation and pull to needed enzym
+    enzyme_list = normalized_enzyme_list(enzyme_list)
+
+    # compatible with Percolator https://github.com/percolator/percolator/wiki/Command-line-options
+    #Type of enzyme "no_enzyme","elastase","pepsin","proteinasek","thermolysin","trypsinp","chymotrypsin","lys-n","lys-c","arg-c","asp-n","glu-c","trypsin" default="trypsin"
+
+    op_to_percolator_enzyme = {
+        "" : "trypsin", # including P-rule
+        "CT" : "chymotrypsin",
+        "GC" : "glu-c",
+        "LC" : "lys-c", # no P-rule
+        "LCnP" : "lys-c", #?
+        "T" : "trypsin", # including P-rule
+        "TnP" : "trypsinp", #no P-rule
+        "TnPCT" : "trypsinp" #?
+    }
     
     update_default_schema(config_schema_default, m2r_config_schema)
 
@@ -96,7 +96,7 @@ def make_m2r_config(config_schema_default,
     config["ms2rescore"]["feature_generators"]["ms2pip"]["model"] = ms2pip_model
     config["ms2rescore"]["rescoring_engine"]["percolator"]["protein-enzyme"] = enzyme
     config["ms2rescore"]["spectrum_path"] = spectra_file
-    config["ms2rescore"]["output_path"] = task_output_dir
+    config["ms2rescore"]["output_path"] = __task_output_dir
 
     config["ms2rescore"]["fasta_file"] = search_db
     config["ms2rescore"]["id_decoy_pattern"] = "_REVERSED"
@@ -105,13 +105,13 @@ def make_m2r_config(config_schema_default,
         f.write(json.dumps(config, indent=4))
 
 # run
-make_m2r_config(config_schema_default, 
-                    config_default, 
-                    m2r_config, 
-                    m2r_config_schema, 
-                    task_output_dir,
-                    spectra_file,
-                    search_db, 
-                    enzyme_list,
-                    msgf_protocol, 
-                    msgf_fragmentation)
+# make_ms2r_config(config_schema_default, 
+#                     config_default, 
+#                     m2r_config, 
+#                     m2r_config_schema, 
+#                     __task_output_dir,
+#                     spectra_file,
+#                     search_db, 
+#                     enzyme_list,
+#                     msgf_protocol, 
+#                     msgf_fragmentation)

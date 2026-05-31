@@ -14,6 +14,8 @@ from openprot_pipelines.task_confs import main_task_conf
 from openprot_pipelines.utils import SqliteHelper, get_mandatory_path_var
 from openprot_pipelines.mass_spec.dmo_src.dmo_args import gen_dmo_args_from_searchgui_args
 from openprot_pipelines.mass_spec.dmo_src.dmo_search_utils import get_dmo_params
+from openprot_pipelines.mass_spec.dmo_src.dmo_utils import get_max_abs_offset , filter_deeplc_unsupported_mods
+from openprot_pipelines.mass_spec.dmo_src.make_ms2r_config import make_ms2r_config
 
 logger = logging.getLogger(__name__)
 
@@ -51,24 +53,30 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
     mod_map = dmo_params_src.joinpath("maps").joinpath("mods_sample_sheet_to_unimodfactory.yaml")
     unimod_mininfo= dmo_params_mods.joinpath("unimod_mininfo.tsv")
 
-    # ?
-    # unimod_table=dsl.file('unimod_table.tsv')
-    dmo_args = gen_dmo_args_from_searchgui_args(experiment, searchgui_args, mod_map, mod_excl_def, unimod_mininfo, unimod_table, prot_fasta)
+    dmo_args = gen_dmo_args_from_searchgui_args(experiment, searchgui_args, mod_map, mod_excl_def, unimod_mininfo, prot_fasta)
 
-    # list of custom params requiered to generate MSFragger params
-    custom_params_list=['database_name', 'num_threads', 'output_format', 'decoy_prefix', 'fixmods_list', 'variable_mods_list', 'ms_type','enzyme_msfr']
-    
+    max_abs_offset=get_max_abs_offset(unimod_mininfo)
+
     return dsl.task(
         key=task_key,
         task_conf=task_conf_func,
         is_slurm_array_child=True
     ).inputs(
+        unimod_mininfo = unimod_mininfo,
+        dmo_args_var_dmo = dmo_args['var_dmo'],
         fp_workflow_file = "$__pipeline_code_dir/dmo_params/msfragger/Mass-Offset-CommonPTMs_FPv23_ptm1.workflow",
         msfrg_params_file = "$__pipeline_code_dir/dmo_params/msfragger/closed_fragger_MFv42.params",
-        unimod_table=dsl.file('unimod_table.tsv'),
         openprot_params_map_file='$__pipeline_code_dir/dmo_params/maps/smaplesheet_openprot_param_map.yaml',
-        custom_params={k:v for k,v in dmo_args.items() if k in custom_params_list},
+        database_name = dmo_args['database_name'],
+        num_threads = dmo_args['num_threads'],
+        output_format = dmo_args['output_format'],
+        decoy_prefix = dmo_args['decoy_prefix'],
+        fixmods_list = dmo_args['fixmods_list'],
+        variable_mods_list = dmo_args['variable_mods_list'],
+        ms_type = dmo_args['ms_type'],
+        enzyme_msfr = dmo_args['enzyme_msfr'],
         MSFRAGGER_JAR=MSFRAGGER_JAR,
+        max_abs_offset=max_abs_offset,
         in_dataset_identifier=dataset_identifier,
         dataset_name=experiment_name,
         search_db=prot_fasta,
@@ -76,10 +84,12 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         spectra_file=spectra_file,
         #enzyme=searchgui_args['enzyme'],
         COMPOMICS_HOME=COMPOMICS_HOME,
+        config_schema_default= '$__pipeline_code_dir/dmo_params/ms2rescore/config_schema.json',
+        config_default= '$__pipeline_code_dir/dmo_params/ms2rescore/config_default.json',
         enzyme_list=experiment.enzyme_list,
         msgf_protocol=experiment.msgf_protocol,
         msgf_fragmentation=experiment.msgf_fragmentation,
-        java_big_mem_options=f"-Xmx{java_max_mem_in_gb}G",
+        ##java_big_mem_options=f"-Xmx{java_max_mem_in_gb}G",
         modFactory='$__pipeline_code_dir/dmo_params/mods/modificationFactory-5.0.42.json',
         compomics_dir_name=compomics_dir_name,
         ##sgui_name="SearchGUI-4.3.15",
@@ -88,11 +98,17 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         ms2pip_model_dir="/scratch/maxl/ms2pip-models",
         ms2rescore_venv="/home/maxl/openprot-v3/ms-venv"
     ).outputs(
+        unimod_table=dsl.file('unimod_table.tsv'),
         msfrg_dmo_params_file=dsl.file('msfragger_dmo.params'),
-        unimod_mininfo_custom=dsl.file('unimod_table.tsv'),
-        searchgui_id_param=dsl.file('id_params.par'),
+        pepxml=dsl.file('local_spectra.pepXML'),
+        pepxml_fixed=dsl.file('local_spectra_fixed.pep.xml'),
+        pepxml_fixed_ptm=dsl.file('local_spectra_fixed_ptm.pep.xml'),
+        filtered_pepxml=dsl.file('local_spectra_fixed_fmd.pep.xml'),
+        final_pepxml=dsl.file('local_spectra_fixed_filtx.pep.xml'),
+        #unimod_mininfo_custom=dsl.file('unimod_table.tsv'),
+        peptideshaker_id_param=dsl.file('id_params.par'),
         ##searchgui_out=dsl.file('searchgui_out.zip'),
-        peptideshaker_out=dsl.file('peptideshaker_out.psdb.zip'),
+        peptideshaker_out_pepxml=dsl.file('peptideshaker_out.psdb.zip'),
         peptideshaker_report=dsl.file(f"{experiment_name}_Extended_PSM_Annotation_Report.txt"),
         converted_peptideshaker_report=dsl.file("converted-pepshake.tsv"),
         filtered_peptideshaker_report=dsl.file("filtered-pepshake.tsv"),
@@ -104,128 +120,152 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         get_dmo_params # output msfrg_dmo_params_file
     ).calls(
         """
+        #!/bin/bash                    
+        set -exu
+
+        echo "Init DMO search variables"
+        date
+
         source $__pipeline_code_dir/ms-bash-helpers.sh                             
 
         copyFastaAndSpectra
 
-        # replace path of global fasta to local fasta
+        echo "Replace path of global fasta to local fasta"
+        date
         sed -i "s|^database_name *= *.*|database_name = $local_search_db|" "$msfrg_dmo_params_file"
 
         echo "Analyzing $local_spectra with $local_search_db"
+        date
 
-        java -Xmx100G -jar $MSFRAGGER_JAR \
-            "$msfrg_dmo_params_file" "$local_spectra"
+        java -Xmx100G -jar $MSFRAGGER_JAR "$msfrg_dmo_params_file" "$local_spectra"
+
+        echo "Sanity check for MSFragger step"
+        date
+        ls $pepxml
+
+        echo "Copy essential files to the __task_output_dir: parameters, pepxml"
+        date
+
+        cp $msfrg_dmo_params_file $__task_output_dir/
+        cp $pepxml $__task_output_dir/
+
+        """
+    ).calls(
+        """
+        #!/bin/bash                    
+        set -exu
+
+        source $__pipeline_code_dir/ms-bash-helpers.sh
+
+        copyOriginalPepXML
+
+        echo "Remove spectrumNativeID from pepXML and rename into .pep.xml"
+        date
+
+        cp $local_pepxml $pepxml_fixed
+        sed -E -i 's/[[:space:]]*spectrumNativeID="[^"]*"//g' $pepxml_fixed
+
+        echo "Correct .pep.xml for terminal PTMs notation, non-dmo massdiff and X-containing peptides"
+        date
+
+        python $__pipeline_code_dir/dmo_src/correct_pepxml_pipeline.py \\
+            --pepxml-fixed $pepxml \\
+            --pepxml-fixed-ptm $pepxml_fixed_ptm \\
+            --filtered-pepxml $filtered_pepxml \\
+            --final-pepxml $final_pepxml
+
+        echo "Sanity check for pepXML correction step"
+        date
+        ls $pepxml_fixed_ptm
+        ls $filtered_pepxml
+        ls $final_pepxml
+
+        echo "Copy essential files to the __task_output_dir: final pepxml"
+        date
+
+        cp $final_pepxml $__task_output_dir/
         """
     ).calls("""
         #!/bin/bash                    
-        set -exu                                         
+        set -exu         
+
+        echo "Configure PeptideShaker run workspace"  
+        date                              
         
         source $__pipeline_code_dir/ms-bash-helpers.sh                             
 
-        prepareCompomicsTools
+        prepareCompomicsToolsDMO
         copyFastaAndSpectra
+        copyFixedPepXML
             
-        # MOD_FACT_FOLDER=$JAVA_USER_HOME/.compomics/
-        # mkdir -p $MOD_FACT_FOLDER
-        
-        # cp $__pipeline_code_dir/closed_search_ptmfactory/modificationFactory-5.0.42.json $MOD_FACT_FOLDER                          
+        MOD_FACT_FOLDER=$JAVA_USER_HOME/.compomics/
+        mkdir -p $MOD_FACT_FOLDER
+        cp $modFactory $MOD_FACT_FOLDER                          
 
-        java -Duser.home=$JAVA_USER_HOME -cp $searchgui_jar_path eu.isas.searchgui.cmd.PathSettingsCLI \\
+        java -Duser.home=$JAVA_USER_HOME -cp $peptideshaker_jar_path eu.isas.peptideshaker.cmd.PathSettingsCLI \\
             -temp_folder $tmp_dir \\
-            -use_log_folder 0
-            # -ptm_configuration $MOD_FACT_FOLDER
+            -use_log_folder 0 \\
+            -ptm_configuration $MOD_FACT_FOLDER
 
-        java -Duser.home=$JAVA_USER_HOME -cp $searchgui_jar_path eu.isas.searchgui.cmd.IdentificationParametersCLI \\
+        echo "Create id_params.par"
+        date
+
+        java -Duser.home=$JAVA_USER_HOME -cp $peptideshaker_jar_path eu.isas.peptideshaker.cmd.IdentificationParametersCLI \\
             -fixed_mods {fixed_mods} \\
-            -digestion 2 \\
-            -enzyme {enzyme} \\
             -max_charge {max_charge} \\
-            -xtandem_min_frag_mz {xtandem_min_frag_mz} \\
-            -myrimatch_num_ptms {myrimatch_num_ptms} \\
-            -ms_amanda_instrument {ms_amanda_instrument} \\
-            -comet_num_ptms {comet_num_ptms} \\
-            -comet_remove_meth {comet_remove_meth} \\
-            -variable_mods {variable_mods} \\
+            -variable_mods '{var_dmo}' \\
             -frag_tol {frag_tol} \\
             -frag_ppm {frag_ppm} \\
             -prec_tol {prec_tol} \\
             -prec_ppm {prec_ppm} \\
-            -msgf_instrument {msgf_instrument} \\
-            -msgf_protocol {msgf_protocol} \\
-            -msgf_fragmentation {msgf_fragmentation} \\
+            -out $peptideshaker_id_param \\
+            -ptm_configuration $MOD_FACT_FOLDER \\
             -use_log_folder 0 \\
-            -out $searchgui_id_param
+            -fasta_decoy_tag "_REVERSED" \\
+            -import_precursor_mz $max_abs_offset \\
+            -import_precursor_mz_ppm 0 \\
+            -useGeneMapping 0 \\
+            -updateGeneMapping 0 
 
-        # -ptm_configuration $tmp_dir/
-        
-        java -Duser.home=$JAVA_USER_HOME -cp $searchgui_jar_path eu.isas.searchgui.cmd.SearchCLI \\
-            -spectrum_files $local_spectra \\
-            -fasta_file $local_search_db \\
-            -output_folder $__task_output_dir \\
-            -id_params $searchgui_id_param \\
-            -andromeda 0 \\
-            -omssa 0 \\
-            -xtandem 1 \\
-            -msgf 1 \\
-            -ms_amanda 0 \\
-            -myrimatch 0 \\
-            -comet {use_commet} \\
-            -tide 0 \\
-            -protein_fdr 1 \\
-            -use_log_folder 0
-    """.format(
-        **searchgui_args
-    )).calls(f"""
-        #!/bin/bash
-        set -exu
-        
-        source $__pipeline_code_dir/ms-bash-helpers.sh
-                
-        prepareCompomicsTools
-        copyFastaAndSpectra
-                
-        # MOD_FACT_FOLDER=$JAVA_USER_HOME/.compomics/
-        # mkdir -p $MOD_FACT_FOLDER        
-        # cp $__pipeline_code_dir/closed_search_ptmfactory/modificationFactory-5.0.42.json $MOD_FACT_FOLDER
-                
-        java -Duser.home=$JAVA_USER_HOME -cp $peptideshaker_jar_path eu.isas.peptideshaker.cmd.PathSettingsCLI \\
-            -temp_folder $tmp_dir \\
-            -use_log_folder 0
-        
-        # -ptm_configuration $MOD_FACT_FOLDER \\
-        
-        local_searchgui_out=$tmp_dir/searchgui_out.zip
-        cp $searchgui_out $local_searchgui_out
-        
-        # -ptm_configuration $MOD_FACT_FOLDER \\
-    
-        java -Duser.home=$JAVA_USER_HOME -cp $peptideshaker_jar_path eu.isas.peptideshaker.cmd.PeptideShakerCLI \\
+        echo "Run PeptideShakerCLI"
+        date
+
+        java -Duser.home="$JAVA_USER_HOME" -Xss1G -Xms16G -Xmx32G -cp $peptideshaker_jar_path eu.isas.peptideshaker.cmd.PeptideShakerCLI \\
+            -project_type 0 \\
+            -id_params $peptideshaker_id_param \\
+            -ptm_configuration $MOD_FACT_FOLDER \\
             -reference $dataset_name \\
             -fasta_file $local_search_db \\
-            -identification_files $local_searchgui_out \\
-            -spectrum_files $local_spectra \\
+            -identification_files "$local_pepxml" \\
+            -spectrum_files "$local_spectra" \\
             -out $__task_output_dir/peptideshaker_out.psdb \\
             -use_log_folder 0 \\
-            -zip $peptideshaker_out
+            -zip $peptideshaker_out \\
+            -useGeneMapping 0         
 
-        echo "Sanity check PeptideShakerCLI with ls on outputs:  peptideshaker_out.psdb.zip and searchgui_out.zip"
-        ls $__task_output_dir/searchgui_out.zip
+        echo "Sanity check PeptideShakerCLI with ls on outputs: archive"
+        date
         ls $__task_output_dir/peptideshaker_out.psdb.zip
-        
+            
         if [ ! -f "$search_fmi" ]; then
             echo "will save FMI $search_fmi"
             cp $tmp_dir/db.fmi $search_fmi
         fi
     
         echo "peptideshaker done."
-    """).calls(
+        date
+
+    """.format(
+        **dmo_args
+        )
+    ).calls(
         """                    
         #!/bin/bash
         set -exu
         
         source $__pipeline_code_dir/ms-bash-helpers.sh
         
-        prepareCompomicsTools
+        prepareCompomicsToolsDMO
         export tmp_dir=$__scratch_dir/tmp
         mkdir -p $tmp_dir                
             
@@ -235,22 +275,32 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
                 
         mkdir -p $JAVA_USER_HOME/.peptideshaker
         cp $__pipeline_code_dir/exportFactory.json $JAVA_USER_HOME/.peptideshaker
+
+        MOD_FACT_FOLDER=$JAVA_USER_HOME/.compomics/
+        mkdir -p $MOD_FACT_FOLDER
+        cp $modFactory $MOD_FACT_FOLDER  
             
-        java -Duser.home=$JAVA_USER_HOME -cp $peptideshaker_jar_path eu.isas.peptideshaker.cmd.ReportCLI \\
+        java -Duser.home=$JAVA_USER_HOME  -Xss1G -Xms16G -Xmx32G -cp $peptideshaker_jar_path eu.isas.peptideshaker.cmd.ReportCLI \\
             -in $peptideshaker_out \\
             -out_reports $__task_output_dir \\
+            -ptm_configuration $MOD_FACT_FOLDER \\
             -use_log_folder 0 \\
             -reports "0,13"
             
-        # ensure a fail if $peptideshaker_report doesn't exist
+        echo "ensure a fail if $peptideshaker_report doesn't exist"
+        date
         ls $peptideshaker_report
         
+        echo "Extract PSM rows from PeptideShaker report"
+        date
         awk 'NR==1 || /^[0-9]+\\t/' $peptideshaker_report > $filtered_peptideshaker_report
             
     """).calls(
         convert_report
     ).calls(
-        make_m2r_config
+        remove_metal_mods_ids
+    ).calls(
+        make_ms2r_config
     ).calls("""
         #!/bin/bash
         set -xe                
@@ -276,14 +326,23 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         mkdir -p $HOME/.ms2pip
         
         cp $ms2pip_model_dir/* $HOME/.ms2pip/
+            
+        echo "Run MS2Rescore"
+        date
         
         ms2rescore -c $m2r_config \\
-           -n 7 \\
-           -t tsv \\
-           -l info \\
-           -p $converted_peptideshaker_report \\
-           -s $local_spectra \\
-           -o $__task_output_dir/ms2out.tsv 
+            -c $m2r_config \\
+            -n 7 \\
+            -t tsv \\
+            -l info \\
+            -p $converted_peptideshaker_report \\
+            -s $local_spectra \\
+            -o $__task_output_dir/ms2out.tsv 
+
+        echo "Sanity check of MS2Rescore and Percolator"
+        date
+        ls $__task_output_dir/ms2out.tsv
+        ls $__task_output_dir/*percolator*
                           
     """)()
 
@@ -369,7 +428,7 @@ def dag_v3(dsl):
     )()
 
 @DryPipe.python_call()
-def convert_report(filtered_peptideshaker_report, converted_peptideshaker_report, searchgui_id_param, modFactory):
+def convert_report(filtered_peptideshaker_report, converted_peptideshaker_report):
 
     import re
     import pandas as pd
@@ -382,25 +441,36 @@ def convert_report(filtered_peptideshaker_report, converted_peptideshaker_report
     def _is_decoy(value):
         return True if value==1 else False if value==0 else 'wtf'
     
-    def get_uni_mod(id_params, modFactory):
-        import json
-        uni_mod = {}
-        with open(id_params, 'r') as par:
-            param = json.load(par)
-            with open(modFactory, 'r') as fac:
-                facto = json.load(fac)
-                for mod, infos in param['searchParameters']['modificationParameters']['backUp'].items():
-                    print("=============================")
-                    print(f"shortName: {infos['shortName']}")
-                    print(f"{mod}: {mod}")
-                    print(json.dumps(facto['modificationMap'], indent=2))
-                    print("=============================")
-                    mod.replace('TMT 10-plex', 'TMT 6-plex')
-                    uni_mod[infos['shortName']] = facto['modificationMap'][mod]['shortName']
-        return uni_mod
+    def _replace_term(mod_seq):
+        parts = mod_seq.split('-')
 
-    cols_tsv = ["spectrum_id","peptidoform", "score","protein_list","is_decoy", "charge", "sequence", "retention_time", "precursor_mz"]
-    cols_report = ["Spectrum Title", "Modified Sequence", "Confidence [%]", "Protein(s)", "Decoy", "Measured Charge", "Sequence", "RT", "m/z"] #@ take Confidence [%] as score according to Seb code
+        nterm = None
+        cterm = None
+
+        # detect N-term
+        if len(parts) > 1 and parts[0].startswith("U"):
+            nterm = parts.pop(0)
+
+        # detect C-term
+        if len(parts) > 1 and parts[-1].startswith("U"):
+            cterm = parts.pop(-1)
+
+        core = "-".join(parts)
+
+        result = []
+
+        if nterm:
+            result.append(f"[{nterm}]-")
+
+        result.append(core)
+
+        if cterm:
+            result.append(f"-[{cterm}]")
+
+        return "".join(result)
+
+    cols_tsv = ["spectrum_id","peptidoform", "score","protein_list","is_decoy", "charge", "sequence", "retention_time", "precursor_mz", "probabilistic_ptm_score"]
+    cols_report = ["Spectrum Title", "Modified Sequence", "Confidence [%]", "Protein(s)", "Decoy", "Measured Charge", "Sequence", "RT", "m/z", "Probabilistic PTM score"] #@ take Confidence [%] as score according to Seb code
     cols_report_tsv = dict(zip(cols_report, cols_tsv))
 
     psm_attrs = pd.read_csv(filtered_peptideshaker_report, sep="\t")
@@ -411,23 +481,18 @@ def convert_report(filtered_peptideshaker_report, converted_peptideshaker_report
     #df["spectrum_id"] = df["spectrum_id"].astype(int)
     df["score"] = df["score"].astype(float)
     df["protein_list"] = df["protein_list"].apply(_cleanup_protein_ids)
+    # select most likely match header
+    #df["protein_list"] = df.apply(lambda x: _get_true_header(x['protein_list'], x['sequence']), axis=1)
     df["is_decoy"] = df["is_decoy"].apply(_is_decoy)
     df["charge"] = df["charge"].str.strip("+").astype(int)
     df["retention_time"] = df["retention_time"].astype(float)
     df["precursor_mz"] = df["precursor_mz"].astype(float)
+    df["probabilistic_ptm_score"] = df["probabilistic_ptm_score"].astype(float)
  
     # replace breakets
     df["peptidoform"] = df["peptidoform"].str.replace(r'^NH2-', '', regex=True).str.replace(r'-COOH.*$', '', regex=True).str.replace(r'<([^<>]+)>', r'[\1]', regex=True)
     # rename n/c-term modifications
-
-    #iTRAQ tag at N-terminus
-    df["peptidoform"] = df["peptidoform"].str.replace(r'^iTRAQ-', '[iTRAQ]-', regex=True)
-
-    #Tmp handeling of shortnames
-    for osn, nsn in get_uni_mod(searchgui_id_param, modFactory).items():
-        df["peptidoform"] = df["peptidoform"].str.replace(f'[{osn}]', f'[{nsn}]')
-        df["peptidoform"] = df["peptidoform"].str.replace(fr'^{osn}-', f'[{nsn}]-', regex=True)
-        df["peptidoform"] = df["peptidoform"].str.replace(fr'-{osn}$', f'-[{nsn}]', regex=True)
+    df["peptidoform"] = df["peptidoform"].apply(lambda x: _replace_term(x) if "-" in x else x)
         
     # add charge
     df["peptidoform"] = df["peptidoform"] + "/" + df["charge"].astype(str)
@@ -442,7 +507,24 @@ def convert_report(filtered_peptideshaker_report, converted_peptideshaker_report
     # save
     df.to_csv(converted_peptideshaker_report, sep="\t", index = False)
 
+@DryPipe.python_call()
+def remove_metal_mods_ids(converted_peptideshaker_report, modFactory):
+    import pandas as pd
+
+    unsupported_mods=filter_deeplc_unsupported_mods(modFactory)
+
+    df = pd.read_csv(converted_peptideshaker_report, sep="\t")
+
+    df["ptm_unsupported_deeplc"] = df["peptidoform"].apply(
+        lambda x: any(f'[{s}]' in x for s in unsupported_mods.values())
+    )
+    # WHRE CAN I SAVE THIS INFO
+    stats = round(((df["ptm_unsupported_deeplc"].value_counts()[True] / len(df)) * 100), 2)
+    print(f'{stats} % PSMs filtered out due to unsupported atoms by DeepLC in modifications from {converted_peptideshaker_report}.')
+
+    df[~df["ptm_unsupported_deeplc"]].to_csv(converted_peptideshaker_report, sep="\t", index=False)
 
 if __name__ == '__main__':
     pass
+
 

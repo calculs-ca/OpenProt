@@ -1,10 +1,24 @@
+from dry_pipe import DryPipe
+from openprot_pipelines.mass_spec.dmo_src.unimod_utils import custom_dmo_mods
+
+@DryPipe.python_call()
 def get_dmo_params(
     fp_workflow_file,
     msfrg_params_file,
     msfrg_dmo_params_file,
     custom_params,
     openprot_params_map_file,
-    unimod_table
+    #unimod_table,
+    unimod_mininfo,
+    dmo_args_var_dmo,
+    database_name,
+    num_threads,
+    output_format,
+    decoy_prefix,
+    fixmods_list,
+    variable_mods_list,
+    ms_type,
+    enzyme_msfr
 ):
     """
     Docstring for workflow.scripts.get_dmo_params
@@ -14,8 +28,21 @@ def get_dmo_params(
     4. Save new MSFragger params file.
     """
 
+    custom_params = {"database_name" : database_name,
+                    "num_threads" : num_threads,
+                    "output_format" : output_format,
+                    "decoy_prefix" : decoy_prefix,
+                     "fixmods_list" : fixmods_list,
+                    "variable_mods_list" : variable_mods_list,
+                    "ms_type" : ms_type,
+                    "enzyme_msfr" : enzyme_msfr 
+                    }
+
     import pandas as pd
     import yaml
+
+    unimod_mininfo = pd.read_csv(unimod_mininfo, sep='\t')
+    unimod_table = unimod_mininfo[unimod_mininfo['unimodFactory_name'].isin(dmo_args_var_dmo.split(', '))]
 
     pd.options.mode.chained_assignment = None
 
@@ -122,7 +149,7 @@ def get_dmo_params(
 
     # Parce custom unimod_table into mass offsets string, if available
     if unimod_table:
-        unimod_df = pd.read_csv(unimod_table, sep="\t")
+        unimod_df = unimod_table #pd.read_csv(unimod_table, sep="\t")
         unimod_df.sort_values("monoisotopic_mass", inplace=True, ascending=False)
 
     # maximum of 16 mods - amino acid codes, * for any amino acid, [ and ] specifies protein termini, n and c specifies peptide termini
