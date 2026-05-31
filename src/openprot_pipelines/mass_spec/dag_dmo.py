@@ -399,7 +399,7 @@ def dag_v3(dsl):
 
                 yield ms_anaysis_task(
                     dsl,
-                    f"ms-{sn}-{experiment.dataset_identifier}-{experiment.experiment_name}.{enzyme}-{seed}",
+                    f"msdmo-{sn}-{experiment.dataset_identifier}-{experiment.experiment_name}.{enzyme}-{seed}",
                     experiment,
                     entrap_db,
                     entrap_db_fmi,
@@ -413,7 +413,7 @@ def dag_v3(dsl):
     yield from all_tasks
 
     yield dsl.task(
-        key="ms-array",
+        key="msdmo-array",
         task_conf=TaskConf(
             executer_type="slurm",
             extra_env=task_env,
