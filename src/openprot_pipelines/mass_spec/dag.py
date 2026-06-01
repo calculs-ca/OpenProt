@@ -544,8 +544,8 @@ def convert_report(filtered_peptideshaker_report, converted_peptideshaker_report
                     uni_mod[infos['shortName']] = facto['modificationMap'][mod]['shortName']
         return uni_mod
 
-    cols_tsv = ["spectrum_id","peptidoform", "score","protein_list","is_decoy", "charge", "sequence", "retention_time", "precursor_mz"]
-    cols_report = ["Spectrum Title", "Modified Sequence", "Confidence [%]", "Protein(s)", "Decoy", "Measured Charge", "Sequence", "RT", "m/z"] #@ take Confidence [%] as score according to Seb code
+    cols_tsv = ["spectrum_id","peptidoform", "score","protein_list","is_decoy", "charge", "sequence", "retention_time", "precursor_mz", "probabilistic_ptm_score"]
+    cols_report = ["Spectrum Title", "Modified Sequence", "Confidence [%]", "Protein(s)", "Decoy", "Measured Charge", "Sequence", "RT", "m/z", "Probabilistic PTM score"] #@ take Confidence [%] as score according to Seb code
     cols_report_tsv = dict(zip(cols_report, cols_tsv))
 
     psm_attrs = pd.read_csv(filtered_peptideshaker_report, sep="\t")
@@ -560,6 +560,7 @@ def convert_report(filtered_peptideshaker_report, converted_peptideshaker_report
     df["charge"] = df["charge"].str.strip("+").astype(int)
     df["retention_time"] = df["retention_time"].astype(float)
     df["precursor_mz"] = df["precursor_mz"].astype(float)
+    df["probabilistic_ptm_score"] = df["probabilistic_ptm_score"].astype(float)
  
     # replace breakets
     df["peptidoform"] = df["peptidoform"].str.replace(r'^NH2-', '', regex=True).str.replace(r'-COOH.*$', '', regex=True).str.replace(r'<([^<>]+)>', r'[\1]', regex=True)

@@ -156,8 +156,8 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         echo "Copy essential files to the __task_output_dir: parameters, pepxml"
         date
 
-        cp $msfrg_dmo_params_file $__task_output_dir/
-        cp $pepxml $__task_output_dir/
+        #cp $msfrg_dmo_params_file $__task_output_dir/
+        #cp $pepxml $__task_output_dir/
 
         """
     ).calls(
