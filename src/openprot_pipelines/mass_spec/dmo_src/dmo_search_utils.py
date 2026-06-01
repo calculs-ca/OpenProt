@@ -6,7 +6,7 @@ def get_dmo_params(
     fp_workflow_file,
     msfrg_params_file,
     msfrg_dmo_params_file,
-    custom_params,
+    #custom_params,
     openprot_params_map_file,
     #unimod_table,
     unimod_mininfo,
@@ -32,8 +32,8 @@ def get_dmo_params(
                     "num_threads" : num_threads,
                     "output_format" : output_format,
                     "decoy_prefix" : decoy_prefix,
-                     "fixmods_list" : fixmods_list,
-                    "variable_mods_list" : variable_mods_list,
+                     "fixmods_list" : fixmods_list.split(', '),
+                    "variable_mods_list" : variable_mods_list.split(', '),
                     "ms_type" : ms_type,
                     "enzyme_msfr" : enzyme_msfr 
                     }
@@ -135,7 +135,7 @@ def get_dmo_params(
     if "variable_mods_list" in custom_params:
         var_mod_count = 3  # two var modes are default
 
-        for mod_value in custom_params["variable_mods_list"].split(","):
+        for mod_value in custom_params["variable_mods_list"]: #.split(","):
             var_mod_indx = f"0{var_mod_count}" if var_mod_count < 10 else str(var_mod_count)
             var_mods_list.append(
                 var_mod_template.replace("?", var_mod_indx) + mod_value
@@ -148,9 +148,9 @@ def get_dmo_params(
     openprot_mandatory_params = openprot_params_map["mandatory"]
 
     # Parce custom unimod_table into mass offsets string, if available
-    if unimod_table:
-        unimod_df = unimod_table #pd.read_csv(unimod_table, sep="\t")
-        unimod_df.sort_values("monoisotopic_mass", inplace=True, ascending=False)
+    #if unimod_table:
+    unimod_df = unimod_table #pd.read_csv(unimod_table, sep="\t")
+    unimod_df.sort_values("monoisotopic_mass", inplace=True, ascending=False)
 
     # maximum of 16 mods - amino acid codes, * for any amino acid, [ and ] specifies protein termini, n and c specifies peptide termini
     # [^ protein N-term regardless residue
@@ -422,11 +422,11 @@ def get_dmo_params(
     params_pairs['fragpipe_value'] = params_pairs['fragpipe_value'].apply(parse_value)
 
     # Replace FragPipe default mass offsets with custom unimod mass offsets from unimod_table
-    if unimod_table:
-        params_pairs.loc[
-            params_pairs['fragpipe_param'] == 'msfragger.mass_offsets_detailed',
-            'fragpipe_value'
-        ] = mass_offsets_detailed
+    #if unimod_table:
+    params_pairs.loc[
+        params_pairs['fragpipe_param'] == 'msfragger.mass_offsets_detailed',
+        'fragpipe_value'
+    ] = mass_offsets_detailed
 
     # Transfer FragPipe values to MSFragger where applicable
     # Concider when FragPipe has no matching param
@@ -518,7 +518,7 @@ def get_dmo_params(
                     and "fixmods_list" in custom_params
                 ):
 
-                    for fixmod in custom_params["fixmods_list"].split(","):
+                    for fixmod in custom_params["fixmods_list"]:#.split(","):
 
                         if param_name.startswith(fixmod.split(" = ")[0]):
                             file.write(

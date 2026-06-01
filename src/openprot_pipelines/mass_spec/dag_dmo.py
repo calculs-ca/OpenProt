@@ -71,8 +71,8 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         num_threads = dmo_args['num_threads'],
         output_format = dmo_args['output_format'],
         decoy_prefix = dmo_args['decoy_prefix'],
-        fixmods_list = ','.join(dmo_args['fixmods_list']),
-        variable_mods_list = ','.join(dmo_args['variable_mods_list']),
+        fixmods_list = ', '.join(dmo_args['fixmods_list']),
+        variable_mods_list = ', '.join(dmo_args['variable_mods_list']),
         ms_type = dmo_args['ms_type'],
         enzyme_msfr = dmo_args['enzyme_msfr'],
         MSFRAGGER_JAR=MSFRAGGER_JAR,
@@ -126,6 +126,10 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         echo "Init DMO search variables"
         date
 
+        module add java
+        echo "$USER"
+        ls -al $__pipeline_code_dir/ms-bash-helpers.sh
+        id 
         source $__pipeline_code_dir/ms-bash-helpers.sh                             
 
         copyFastaAndSpectra
@@ -138,6 +142,12 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         date
 
         java -Xmx100G -jar $MSFRAGGER_JAR "$msfrg_dmo_params_file" "$local_spectra"
+
+        local_pepxml=$__scratch_dir/tmp/local_spectra.pepXML
+
+        echo "Copy pepXML to destination dir"
+        date
+        cp $local_pepxml $pepxml
 
         echo "Sanity check for MSFragger step"
         date
