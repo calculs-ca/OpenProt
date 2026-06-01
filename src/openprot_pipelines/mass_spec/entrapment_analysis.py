@@ -11,14 +11,14 @@ from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk
 from openprot_pipelines.utils import SqliteHelper
 
 denormalized_enzyme_table = {
-    "" : "",
+    "" : "", # By default to trypsin
     "CT" : "chymotrypsin",
     "GC" : "gluc",
     "LC" : "lysc",
     "LCnP" : "lysc-p",
     "T" : "trypsin",
     "TnP" : "trypsin-p",
-    "TnPCT" : ""
+    "TnPCT" : "try-p+chymo"
 }
 
 
@@ -168,133 +168,7 @@ def dag(dsl, use_array=False):
             """
             ).calls(
                 rework_fasta
-            ).calls("""
-            #!/bin/bash                    
-            set -ex
-            
-            start=$SECONDS
-
-            # sanity check: 
-            ls $prots_decoys_0_fasta
-            ls $prots_decoys_1_fasta
-            ls $prots_decoys_2_fasta
-            ls $prots_decoys_3_fasta
-                   
-            mkdir -p $JAVA_USER_HOME                        
-
-            echo "dummy spectra file for fmi creation"
-
-            tmp_dir=$__scratch_dir/tmp
-            mkdir -p $tmp_dir
-            {copy_compomics_home_cmd}
-                                        
-            dummy_spectra=$tmp_dir/dummy_spectra.mgf
-                    
-            cp $dummy_mgf $dummy_spectra
-            
-            module add java  
-
-            path_cmd="java -Duser.home=$JAVA_USER_HOME -cp {searchgui_jar_path} eu.isas.searchgui.cmd.PathSettingsCLI \\
-                -temp_folder $tmp_dir \\
-                -use_log_folder 0" 
-                    
-            id_cmd="java -Duser.home=$JAVA_USER_HOME -cp {searchgui_jar_path} eu.isas.searchgui.cmd.IdentificationParametersCLI \\
-                -out $searchgui_id_param"
-
-            fmi_cmd="java -Duser.home=$JAVA_USER_HOME -Xmx30g -cp {searchgui_jar_path} eu.isas.searchgui.cmd.SearchCLI \\
-                -spectrum_files $dummy_spectra \\
-                -id_params $searchgui_id_param \\
-                -comet 1 \\
-                -omssa 0 \\
-                -xtandem 1 \\
-                -msgf 1"
-                   
-            mkdir -p $__task_output_dir/d0
-            {copy_compomics_home_cmd}
-            $path_cmd
-            $id_cmd
-            $fmi_cmd -fasta_file $prots_seed_0_final_fasta -output_folder $__task_output_dir/d0 
-                    
-            mkdir -p $__task_output_dir/d1
-            {copy_compomics_home_cmd}
-            $path_cmd
-            $id_cmd
-            $fmi_cmd -fasta_file $prots_seed_1_final_fasta -output_folder $__task_output_dir/d1
-                    
-            mkdir -p $__task_output_dir/d2
-            {copy_compomics_home_cmd}
-            $path_cmd
-            $id_cmd
-            $fmi_cmd -fasta_file $prots_seed_2_final_fasta -output_folder $__task_output_dir/d2
-                    
-            mkdir -p $__task_output_dir/d3
-            {copy_compomics_home_cmd}
-            $path_cmd
-            $id_cmd
-            $fmi_cmd -fasta_file $prots_seed_3_final_fasta -output_folder $__task_output_dir/d3
-            
-            duration=$(( SECONDS - start ))
-            echo "----> : $duration"
-        """.format(
-            copy_compomics_home_cmd=copy_compomics_home_cmd,
-            searchgui_jar_path=searchgui_jar_path,
-                )).calls(f"""
-            #!/bin/bash
-            set -ex
-
-            date
-
-            echo "HOSTNAME: $HOSTNAME"
-        
-            tmp_dir=$__scratch_dir/tmp
-            mkdir -p $tmp_dir        
-            dummy_spectra=$tmp_dir/dummy_spectra.mgf
-                    
-            {copy_compomics_home_cmd}            
-            
-            if [ ! -f "$dummy_spectra" ]; then
-                cp $dummy_mgf $dummy_spectra
-            fi
-            
-            module add java
-            
-            path_cmd="java -Duser.home=$JAVA_USER_HOME -cp {peptideshaker_jar_path} eu.isas.peptideshaker.cmd.PathSettingsCLI \\
-                -temp_folder $tmp_dir \\
-                -use_log_folder 0"
-
-            date
-            peptideshaker_out="peptideshaker_out.psdb.zip"
-                
-            pepcmd="java -Duser.home=$JAVA_USER_HOME -Xmx30g -cp {peptideshaker_jar_path} eu.isas.peptideshaker.cmd.PeptideShakerCLI \\
-                -ptm_configuration $__pipeline_code_dir/closed_search_ptmfactory/modificationFactory-5.0.42.json \\
-                -reference dummy \\
-                -spectrum_files $dummy_spectra \\
-                -use_log_folder 0 \\
-                -zip $peptideshaker_out"
-
-            $path_cmd
-            $pepcmd -fasta_file $prots_seed_0_final_fasta -identification_files $__task_output_dir/d0/searchgui_out.zip -out $__task_output_dir/d0/peptideshaker_out.psdb
-            $path_cmd
-            $pepcmd -fasta_file $prots_seed_1_final_fasta -identification_files $__task_output_dir/d1/searchgui_out.zip -out $__task_output_dir/d1/peptideshaker_out.psdb
-            $path_cmd
-            $pepcmd -fasta_file $prots_seed_2_final_fasta -identification_files $__task_output_dir/d2/searchgui_out.zip -out $__task_output_dir/d2/peptideshaker_out.psdb
-            $path_cmd
-            $pepcmd -fasta_file $prots_seed_3_final_fasta -identification_files $__task_output_dir/d3/searchgui_out.zip -out $__task_output_dir/d3/peptideshaker_out.psdb
-
-            echo "Sanity check PeptideShakerCLI with ls on outputs:  peptideshaker_out.psdb.zip and searchgui_out.zip"
-            ls $fasta_index_0
-            ls $fasta_index_1
-            ls $fasta_index_2
-            ls $fasta_index_3
-
-
-            rm $__task_output_dir/*.canno
-            rm $__task_output_dir/*.cnlcp
-            rm $__task_output_dir/*.csarr
-            rm $__task_output_dir/*.cseq
-        
-            echo "peptideshaker done."
-        """)()
+            )()
 
             yield entrap_task
 
@@ -431,14 +305,14 @@ def rework_fasta(
     prots_seed_3_final_fasta
 ):
     def fix_decoy_seq(seq, enzyme):
-        cut_sites = {"" : [True, []], # Double check
+        cut_sites = {"" : [True, []], # By default change to trypsin
                     "CT" : [True, ['Y','W','F']], #True means after the aa, False would mean before
                     "GC" : [True, ['E']],
                     "LC" : [True, ['K']],
                     "LCnP" : [True, ['K']],
                     "T" : [True, ['R','K']],
                     "TnP" : [True, ['R','K']],
-                    "TnPCT" : [True, ['']]} # Double check
+                    "TnPCT" : [True, ['Y','W','F','R','K']]}
 
         sens, aas = cut_sites[enzyme]
         if sens == True:
