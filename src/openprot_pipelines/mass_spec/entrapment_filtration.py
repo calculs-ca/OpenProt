@@ -1,0 +1,319 @@
+import os
+from pathlib import Path
+import pandas as pd
+import pyteomics.auxiliary as aux
+import re
+import ast
+from dry_pipe import DryPipe, TaskConf
+from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk
+import math
+
+
+def ms_filtration(dsl, dataset_identifier, experiment_name, entrap_db_path, ms_task_names, sn, use_array=False):
+
+    pg_dir = os.environ['PG_PIPELINE_DIR']
+    fdrbench_jar = os.environ['FDR_BENCH_JAR']
+    ms_results = os.environ['MS_RESULTS']
+
+    task_0 = [task for task in ms_task_names if task.endswith('-s0')][0]
+    task_1 = [task for task in ms_task_names if task.endswith('-s1')][0]
+    task_2 = [task for task in ms_task_names if task.endswith('-s2')][0]
+    task_3 = [task for task in ms_task_names if task.endswith('-s3')][0]
+
+    filtration_task = dsl.task(
+        f"ms_filtration-{dataset_identifier}-{experiment_name}.{sn}",
+        is_slurm_array_child=use_array
+    ).inputs(
+        m2r_psms_0=dsl.file(f"{ms_results}/{task_0}/ms2out.tsv.psms.psms.txt"),
+        m2r_psms_1=dsl.file(f"{ms_results}/{task_1}/ms2out.tsv.psms.psms.txt"),
+        m2r_psms_2=dsl.file(f"{ms_results}/{task_2}/ms2out.tsv.psms.psms.txt"),
+        m2r_psms_3=dsl.file(f"{ms_results}/{task_3}/ms2out.tsv.psms.psms.txt"),
+        db_txt_1=dsl.file(f"{entrap_db_path}/prot_db_1.txt"),
+        db_txt_2=dsl.file(f"{entrap_db_path}/prot_db_2.txt"),
+        db_txt_3=dsl.file(f"{entrap_db_path}/prot_db_3.txt"),
+    ).outputs(
+        c_tsv_1=dsl.file("c1.tsv"), 
+        nc_tsv_1=dsl.file("nc1.tsv"),
+        c_tsv_2=dsl.file("c2.tsv"), 
+        nc_tsv_2=dsl.file("nc2.tsv"),
+        c_tsv_3=dsl.file("c3.tsv"), 
+        nc_tsv_3=dsl.file("nc3.tsv"),
+        c_fdr_1=dsl.file("fdr_c1.tsv"), 
+        nc_fdr_1=dsl.file("fdr_nc1.tsv"),
+        c_fdr_2=dsl.file("fdr_c2.tsv"), 
+        nc_fdr_2=dsl.file("fdr_nc2.tsv"),
+        c_fdr_3=dsl.file("fdr_c3.tsv"), 
+        nc_fdr_3=dsl.file("fdr_nc3.tsv"),
+        can_final_id=dsl.file("final-c-detection.tsv"),
+        nc_final_id=dsl.file("final-nc-detection.tsv"),
+        
+    ).calls(
+        run_all_split
+    ).calls(
+        """
+        #!/usr/bin/env bash            
+        set -xe
+        
+        module add java
+
+        fdr_cmd="java -Xmx10G -jar $fdr_bench_path -fold 1 -level peptide"
+
+        $fdr_cmd -i $c_tsv_1 -pep $db_txt_1 -o $c_fdr_1
+        $fdr_cmd -i $nc_tsv_1 -pep $db_txt_1 -o $nc_fdr_1
+
+        $fdr_cmd -i $c_tsv_2 -pep $db_txt_2 -o $c_fdr_2
+        $fdr_cmd -i $nc_tsv_2 -pep $db_txt_2 -o $nc_fdr_2
+
+        $fdr_cmd -i $c_tsv_3 -pep $db_txt_3 -o $c_fdr_3
+        $fdr_cmd -i $nc_tsv_3 -pep $db_txt_3 -o $nc_fdr_3
+
+
+        """
+    ).calls(
+        filtration
+    )()
+
+    yield filtration_task
+
+
+def dag(dsl):
+
+    import pandas as pd
+    import pyteomics.auxiliary as aux
+
+    ms_prot_dir = os.environ['MS_PROT_DBS']
+
+    task_env = {"PYTHONPATH": os.environ['PYTHONPATH']}
+
+    def task_conf_func(task_key):
+        if os.environ.get('MS_NO_SLURM') == "True":
+            return TaskConf.default().override(extra_env=task_env)
+        else:
+            return TaskConf(
+                executer_type="slurm",
+                extra_env=task_env
+            ).with_sbatch_options(
+                account="def-xroucou"
+            )
+
+    pipeline_instance_dir = Path(dsl.pipeline_instance_dir())
+
+    studies_chunk = StudiesWorkChunk.create_from_chunk_name(pipeline_instance_dir.name)
+
+    studies_chunk.load_extra_filter_from_env_if_exists()
+
+    experiments = studies_chunk.experiments_as_list()
+
+    dsl.logger.info("%s experiments in %s", len(experiments), pipeline_instance_dir.name)
+
+
+    node_mem_in_gb = 9
+
+    def gen_all_tasks():
+        for experiment in experiments:
+
+            enzyme = experiment.normalized_enzyme_list
+
+            dsl.logger.debug("experiment %s", experiment.experiment_name)
+
+
+            sn = experiment.species_sn
+
+            entrap_db_path = Path(ms_prot_dir, f"output/entrap-{sn}-{enzyme}/")
+            ms_task_names = [f"ms-{sn}-{experiment.dataset_identifier}-{experiment.experiment_name}.{enzyme}-{seed}" for seed in ["s0", "s1", "s2", "s3"]]
+
+
+            yield ms_filtration(
+                dsl, experiment.dataset_identifier, experiment.experiment_name, entrap_db_path, ms_task_names, sn
+            )
+
+    all_tasks = list(gen_all_tasks())
+
+    yield from all_tasks
+
+    yield dsl.task(
+        key="ms-array",
+        task_conf=TaskConf(
+            executer_type="slurm",
+            extra_env=task_env,
+        ).with_sbatch_options(
+            account="def-xroucou",
+            mem=f"{node_mem_in_gb}G",
+            cpus_per_task="2",
+            time="32:00:00"
+            #extra_option_list=["--nodelist=cp41"]
+        )
+    ).slurm_array_parent(
+        children_tasks=all_tasks
+    )()
+
+
+def get_type(prots):
+    if any(prot.startswith('CAN_') for prot in prots):
+        return 'CANONICAL'
+    elif any(prot.startswith('NC_') for prot in prots):
+        return 'NON CANONICAL'
+    else:
+        print(prots)
+
+def clear_peptide(peptidoform):
+    return re.sub(r"[^A-Z]", "", peptidoform.replace('UNIMOD',''))
+
+def clean_df(df, outfile):
+    # deduplicate by highest score
+    df.sort_values('score', ascending=False) # bigger-better
+    df.drop_duplicates('peptide', keep='first', inplace=True)
+    # recalculate q-value
+    df = aux.target_decoy.qvalues(df,
+                                key="score",
+                                reverse=True,
+                                is_decoy=(df.is_decoy),
+                                q_label='q_value',
+                                formula=1,
+                                full_output=True)
+    # remove decoys
+    df = df[~df['is_decoy']]
+    df[['peptide','score','q_value']].to_csv(outfile, sep='\t', index=False)
+
+def split_results(rescored_peptides, c_tsv, nc_tsv):
+    df = pd.read_csv(rescored_peptides, sep='\t')
+
+    df['peptide'] = df['peptidoform'].apply(clear_peptide)
+    df['protein_list'] = df['protein_list'].apply(ast.literal_eval)
+    # The categories are defined in modify_header
+    # Iterate through all identifications and update type column
+    df['TYPE'] = 'None'
+    df['TYPE'] = df['protein_list'].apply(get_type)
+
+    all_type = df['TYPE'].unique()
+    if 'None' in all_type:
+        print(f'WARNING some peptides do not have assigned type: {len(df[df["TYPE"] == "None"])}')
+
+    canonicals = df[df['TYPE'] == 'CANONICAL']
+    non_canonicals = df[df['TYPE'] == 'NON CANONICAL']
+    print(f"All peptides n={len(df)}, canonical+non-canonical n={len(canonicals)+len(non_canonicals)}")
+
+    clean_df(canonicals, c_tsv)
+    clean_df(non_canonicals, nc_tsv)
+
+@DryPipe.python_call()
+def run_all_split(m2r_psms_1, c_tsv_1, nc_tsv_1,
+                  m2r_psms_2, c_tsv_2, nc_tsv_2,
+                  m2r_psms_3, c_tsv_3, nc_tsv_3):
+    
+    split_results(m2r_psms_1, c_tsv_1, nc_tsv_1)
+    split_results(m2r_psms_2, c_tsv_2, nc_tsv_2)
+    split_results(m2r_psms_3, c_tsv_3, nc_tsv_3)
+
+
+def get_entrapment_peptides(FILE):
+    df = pd.read_csv(FILE, sep='\t')
+    ent_pep = {}
+    for i, peptide in df.iterrows():
+        if peptide['peptide_type'] == 'p_target':
+            ent_pep[peptide['sequence']] = True
+        elif peptide['peptide_type'] == 'target':
+            ent_pep[peptide['sequence']] = False
+        else:
+            print(peptide['sequence'], ' : Not Target NOR Entrapment')
+    return ent_pep
+
+print("FDR empirical threshold")
+# To remove entrapment peptide for the ranking
+def remove_entrapment(df, ent_pep):
+    df['is_entrapment'] = None
+    for i, line in df.iterrows():
+        peptide=line['peptide']
+        if ent_pep[peptide] == True:
+            df.at[i,'is_entrapment'] = True
+        elif ent_pep[peptide] == False:
+            df.at[i,'is_entrapment'] = False
+    return df
+
+def get_max_rank(FDR_df):
+    sorted_df = FDR_df.sort_values(by='score', ascending=False)
+    sorted_df['Rank'] = sorted_df['score'].rank(method='dense',ascending=False)
+    first_index = sorted_df[sorted_df["paired_fdp"] > 0.01].index[0]  # Here we want to select the first rank where FDP is higher than 1%
+    fdp_df = sorted_df[:first_index]                                    # We don't want to keep the higher rank if FDP goes back to <1%
+    if len(fdp_df) == 0:
+        return 0
+    max_rank = max(fdp_df['Rank'])
+    return max_rank
+
+def get_final_df(m2r_no_ent, max_rank):
+    sorted_df= m2r_no_ent.sort_values(by='mokapot score', ascending=False)
+    df_no_duplicates = sorted_df.drop_duplicates(subset=['peptide'], keep='first')
+    df_no_duplicates['Rank'] = df_no_duplicates['mokapot score'].rank(method='dense',ascending=False)
+    final_df = df_no_duplicates[df_no_duplicates['Rank'] <= max_rank]
+    return final_df
+
+@DryPipe.python_call()
+def filtration(m2r_psms_0,
+                c_tsv_1, nc_tsv_1, db_txt_1,
+                c_tsv_2, nc_tsv_2, db_txt_2,
+                c_tsv_3, nc_tsv_3, db_txt_3,
+                can_final_id, nc_final_id):
+
+    ranks = {'CAN':[], 'NC':[]}
+    for (FDR_C, FDR_NC, DB_TXTs) in [(c_tsv_1, nc_tsv_1, db_txt_1), (c_tsv_2, nc_tsv_2, db_txt_2), (c_tsv_3, nc_tsv_3, db_txt_3)]:
+
+        print(FDR_C)
+        print(FDR_NC)
+        print(DB_TXTs)
+
+        entrapment_pep = get_entrapment_peptides(DB_TXTs)
+
+        can_FDR_df = pd.read_csv(FDR_C, sep=',')
+        nc_FDR_df = pd.read_csv(FDR_NC, sep=',')
+
+        ent_can_FDR = remove_entrapment(can_FDR_df, entrapment_pep)
+        ent_nc_FDR = remove_entrapment(nc_FDR_df, entrapment_pep)
+
+        clean_can_FDR = ent_can_FDR[ent_can_FDR['is_entrapment'] == False]
+        clean_nc_FDR = ent_nc_FDR[ent_nc_FDR['is_entrapment'] == False]
+
+        clean_can_FDR.reset_index(drop=True, inplace=True)
+        clean_nc_FDR.reset_index(drop=True, inplace=True)
+
+        can_max_rank = get_max_rank(clean_can_FDR)
+        nc_max_rank = get_max_rank(clean_nc_FDR)
+        ranks['CAN'].append(can_max_rank)
+        ranks['NC'].append(nc_max_rank)
+
+    print('CALCULATING THE MEAN')
+
+    CAN_RANK = int(math.floor(sum(ranks['CAN'])/len(ranks['CAN'])))
+    NC_RANK = int(math.floor(sum(ranks['NC'])/len(ranks['NC'])))
+
+    print(CAN_RANK, NC_RANK)
+
+    print("No Entrapment Filtration")
+
+    m2r_no_ent = pd.read_csv(m2r_psms_0, sep='\t')
+
+    m2r_no_ent['TYPE'] = None
+    for i, line in m2r_no_ent.iterrows():
+        pep_list = ast.literal_eval(line['protein_list'])
+        if any(item.startswith('CAN_') for item in pep_list):
+            m2r_no_ent.at[i,'TYPE'] = 'canonical'
+        elif any(item.startswith('NC_') for item in pep_list):
+            m2r_no_ent.at[i,'TYPE'] = 'non-canonical'
+        elif any(item.endswith('_REVERSED') for item in pep_list):
+            m2r_no_ent.at[i,'TYPE'] = 'decoy'
+        else:
+            print(line['peptide'], ' : WARNING NO ASSIGNED PROTEIN')
+
+    decoy_df = m2r_no_ent[m2r_no_ent["TYPE"] == 'decoy']
+    can_df = m2r_no_ent[m2r_no_ent["TYPE"] == 'canonical']
+    no_can_df = m2r_no_ent[m2r_no_ent["TYPE"] == 'non-canonical']
+
+    missing_pep = len(m2r_no_ent) - (len(decoy_df) + len(can_df) + len(no_can_df))
+
+    print(f"{missing_pep} missing peptides | {m2r_psms_0}")
+    print(f"{len(decoy_df)} decoy peptides | {m2r_psms_0}")
+    if missing_pep > 0:
+        print('WARNING WARNING WARNING')
+
+
+    get_final_df(can_df, CAN_RANK).to_csv(can_final_id, sep='\t', index=False)
+    get_final_df(no_can_df, NC_RANK).to_csv(nc_final_id, sep='\t', index=False)
