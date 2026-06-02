@@ -540,6 +540,7 @@ def remove_metal_mods_ids(converted_peptideshaker_report, modFactory):
     # WHRE CAN I SAVE THIS INFO
     stats = round(((df["ptm_unsupported_deeplc"].value_counts()[True] / len(df)) * 100), 2)
     print(f'{stats} % PSMs filtered out due to unsupported atoms by DeepLC in modifications from {converted_peptideshaker_report}.')
+    # Count psms per each ptm?
 
     df[~df["ptm_unsupported_deeplc"]].to_csv(converted_peptideshaker_report, sep="\t", index=False)
 
