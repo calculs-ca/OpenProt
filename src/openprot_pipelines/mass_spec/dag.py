@@ -560,7 +560,7 @@ def convert_report(filtered_peptideshaker_report, converted_peptideshaker_report
     df["charge"] = df["charge"].str.strip("+").astype(int)
     df["retention_time"] = df["retention_time"].astype(float)
     df["precursor_mz"] = df["precursor_mz"].astype(float)
-    df["probabilistic_ptm_score"] = df["probabilistic_ptm_score"].astype(float)
+    #df["probabilistic_ptm_score"] = df["probabilistic_ptm_score"].astype(float)
  
     # replace breakets
     df["peptidoform"] = df["peptidoform"].str.replace(r'^NH2-', '', regex=True).str.replace(r'-COOH.*$', '', regex=True).str.replace(r'<([^<>]+)>', r'[\1]', regex=True)
