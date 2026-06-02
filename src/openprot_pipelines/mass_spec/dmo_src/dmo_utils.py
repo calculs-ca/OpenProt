@@ -89,3 +89,4 @@ def filter_deeplc_unsupported_mods(mods_file):
             if atom not in supported_atoms:
                 unsupported_mods[mod_name] = mod_info['shortName']
                 break
+    return unsupported_mods
