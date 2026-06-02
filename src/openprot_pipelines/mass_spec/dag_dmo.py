@@ -96,7 +96,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         ##search_gui_java_options=search_gui_java_options,
         #pepshake_java_options=pepshake_java_options,
         ms2pip_model_dir="/scratch/maxl/ms2pip-models",
-        ms2rescore_venv="/home/maxl/openprot-v3/ms-venv"
+        ms2rescore_venv=os.environ['MS2_VENV']
     ).outputs(
         unimod_table=dsl.file('unimod_table.tsv'),
         msfrg_dmo_params_file=dsl.file('msfragger_dmo.params'),
@@ -230,7 +230,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         date
 
         java -Duser.home=$JAVA_USER_HOME -cp $peptideshaker_jar_path eu.isas.peptideshaker.cmd.IdentificationParametersCLI \\
-            -fixed_mods {fixed_mods} \\
+            -fixed_mods '{fixed_mods_maped}' \\
             -max_charge {max_charge} \\
             -variable_mods '{var_dmo}' \\
             -frag_tol {frag_tol} \\
@@ -329,6 +329,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         module load python/3.11
         module load scipy-stack/2026a
         module load arrow/23.0.1
+        module load percolator/3.8
         
         source $ms2rescore_venv/bin/activate
 
@@ -344,7 +345,9 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         
         mkdir -p $HOME/.ms2pip
         
-        cp $ms2pip_model_dir/* $HOME/.ms2pip/
+        if [ -r "$ms2pip_model_dir" ] && [ -w "$HOME/.ms2pip" ]; then
+            cp "$ms2pip_model_dir"/* "$HOME/.ms2pip/"
+        fi
             
         echo "Run MS2Rescore"
         date
@@ -356,11 +359,11 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
             -l info \\
             -p $converted_peptideshaker_report \\
             -s $local_spectra \\
-            -o $__task_output_dir/ms2out.tsv 
+            -o $__task_output_dir/ms2out 
 
         echo "Sanity check of MS2Rescore and Percolator"
         date
-        ls $__task_output_dir/ms2out.tsv
+        ls $__task_output_dir/ms2out.psms.tsv
         ls $__task_output_dir/*percolator*
                           
     """)()

@@ -87,7 +87,7 @@ def main():
     # As ptmFactory is used for PTM interpretation and not search,
     # it is okay to include full unimod and not only.
     build_unimod_ptm_factory(
-        old_mods=args.unimod_factory,
+        old_mods= None, #args.unimod_factory,
         user_mods=args.user_mods,
         old_overwrite_unimod=args.old_overwrite_unimod,
         unimodFactory=args.unimod_factory
