@@ -65,10 +65,13 @@ function prepareCompomicsToolsDMO {
 
   #  -XX:+UseStringDeduplication introduces non determinism, and problems !
 
-  export JAVA_TOOL_OPTIONS="-Xms128M -Xmx14G -XX:+UseG1GC -XX:ParallelGCThreads=4 -XX:ConcGCThreads=1"
+  export JAVA_TOOL_OPTIONS="-Xss1G -Xms16G -Xmx32G -XX:+UseG1GC -XX:ParallelGCThreads=4 -XX:ConcGCThreads=1"
 }
 
 function copyOriginalPepXML {
+
+    export tmp_dir=$__scratch_dir/tmp
+    mkdir -p $tmp_dir
 
     export local_pepxml=$tmp_dir/local_spectra.pepXML
 
@@ -78,6 +81,9 @@ function copyOriginalPepXML {
 }
 
 function copyFixedPepXML {
+
+    export tmp_dir=$__scratch_dir/tmp
+    mkdir -p $tmp_dir
 
     export local_pepxml=$tmp_dir/local_spectra_fixed_filtx.pep.xml
 

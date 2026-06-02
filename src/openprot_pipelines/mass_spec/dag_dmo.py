@@ -108,7 +108,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         #unimod_mininfo_custom=dsl.file('unimod_table.tsv'),
         peptideshaker_id_param=dsl.file('id_params.par'),
         ##searchgui_out=dsl.file('searchgui_out.zip'),
-        peptideshaker_out_pepxml=dsl.file('peptideshaker_out.psdb.zip'),
+        peptideshaker_out=dsl.file('peptideshaker_out.psdb.zip'),
         peptideshaker_report=dsl.file(f"{experiment_name}_Extended_PSM_Annotation_Report.txt"),
         converted_peptideshaker_report=dsl.file("converted-pepshake.tsv"),
         filtered_peptideshaker_report=dsl.file("filtered-pepshake.tsv"),
@@ -142,6 +142,10 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         date
 
         java -Xmx100G -jar $MSFRAGGER_JAR "$msfrg_dmo_params_file" "$local_spectra"
+
+        # src/openprot_pipelines/mass_spec/msfragger_split is copied from FragPipe-23.0
+        # I am not sure if msfragger params will work. fragpipe params may be needed
+        # python $__pipeline_code_dir/msfragger_split/msfragger_pep_split.py 2 "java -jar -Dfile.encoding=UTF-8 -Xmx100G" $MSFRAGGER_JAR $msfrg_dmo_params_file $local_spectra
 
         local_pepxml=$__scratch_dir/tmp/local_spectra.pepXML
 
@@ -178,8 +182,13 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         echo "Correct .pep.xml for terminal PTMs notation, non-dmo massdiff and X-containing peptides"
         date
 
+        # ad missing packages
+        python3 -m venv venv
+        . ./venv/bin/activate
+        pip install pyteomics lxml
+
         python $__pipeline_code_dir/dmo_src/correct_pepxml_pipeline.py \\
-            --pepxml-fixed $pepxml \\
+            --pepxml-fixed $pepxml_fixed \\
             --pepxml-fixed-ptm $pepxml_fixed_ptm \\
             --filtered-pepxml $filtered_pepxml \\
             --final-pepxml $final_pepxml
@@ -190,10 +199,10 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         ls $filtered_pepxml
         ls $final_pepxml
 
-        echo "Copy essential files to the __task_output_dir: final pepxml"
-        date
+        #echo "Copy essential files to the __task_output_dir: final pepxml"
+        #date
 
-        cp $final_pepxml $__task_output_dir/
+        #cp $final_pepxml $__task_output_dir/
         """
     ).calls("""
         #!/bin/bash                    

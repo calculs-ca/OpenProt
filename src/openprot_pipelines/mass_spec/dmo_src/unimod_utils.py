@@ -255,7 +255,7 @@ def build_unimod_ptm_factory(
             "shortName": short_name,
             "mass": mod_mass,
             "neutralLosses": [],
-            "reporterIons": [],
+            #"reporterIons": [],
             "pattern": {"length": 0},
             "ambiguityKey": str(mod_mass),
             "category": "Common",
@@ -347,8 +347,10 @@ def build_unimod_ptm_factory(
             if name in ptmFactory["modificationMap"]:
                 if old_overwrite_unimod:
                     ptmFactory["modificationMap"][name] = ptm_dict
+                    del ptmFactory["modificationMap"][name]["reporterIons"]
             else:
                 ptmFactory["modificationMap"][name] = ptm_dict
+                del ptmFactory["modificationMap"][name]["reporterIons"]
                 defaultMods.append(name)
 
         if len(old_mods_dict["userMods"]) > 0:
