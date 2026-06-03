@@ -172,11 +172,17 @@ def dag(dsl, use_array=False):
             set -xe
 
             qc_cmd="python $qc_script --enzym $enzyme_id --max-miscleavages $misscut --min-length $min_l --max-length $max_l" 
+            failed=0
 
-            $qc_cmd -i $prots_seed_0_final_fasta > $db_qc_0 2>&1
-            $qc_cmd -i $prots_seed_1_final_fasta > $db_qc_1 2>&1
-            $qc_cmd -i $prots_seed_2_final_fasta > $db_qc_2 2>&1
-            $qc_cmd -i $prots_seed_3_final_fasta > $db_qc_3 2>&1
+            $qc_cmd -i $prots_seed_0_final_fasta > $db_qc_0 2> >(tee -a $db_qc_0 >&2) || failed=1
+            $qc_cmd -i $prots_seed_1_final_fasta > $db_qc_1 2> >(tee -a $db_qc_1 >&2) || failed=1
+            $qc_cmd -i $prots_seed_2_final_fasta > $db_qc_2 2> >(tee -a $db_qc_2 >&2) || failed=1
+            $qc_cmd -i $prots_seed_3_final_fasta > $db_qc_3 2> >(tee -a $db_qc_3 >&2) || failed=1
+
+            if [ "$failed" -ne 0 ]; then
+                echo "One or more QC checks failed."
+                exit 1
+            fi
             """
             )()
 
