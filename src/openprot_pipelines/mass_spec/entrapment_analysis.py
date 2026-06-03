@@ -38,7 +38,7 @@ def dag(dsl, use_array=False):
 
         species_prots = Path(pg_dir, f"output/pg_gen-prot-fasta-for-species.{sn}", f"proteome-{sn}.fasta")
         g_t_tt_database = Path(pg_dir, f"output/pg_gen-g-t-tt-db.{sn}", f"genes-transcripts-transcript-translations-{sn}.db")
-        dummy_mgf = Path("/home/felix6/Repos/OpenProt/src/openprot_pipelines/mass_spec/entrapment_db/dummy.mgf")
+        qc_script = Path("/home/felix6/Repos/OpenProt/src/openprot_pipelines/mass_spec/entrapment_db/scripts/db_qc.py")
 
         can_seq = dsl.task(
             key=f"can-seq.{sn}"
@@ -71,7 +71,7 @@ def dag(dsl, use_array=False):
                 fdrbench_jar=fdrbench_jar,
                 canonicals_seq_pkl=can_seq.outputs.canonicals_seq_pkl,
                 searchgui_jar_path=searchgui_jar_path,
-                dummy_mgf=dummy_mgf
+                qc_script=qc_script
             ).outputs(
                 digested_db=dsl.file("digested_db.txt"),
                 prots_seed_1_txt=dsl.file("prot_db_1.txt"),
@@ -89,12 +89,10 @@ def dag(dsl, use_array=False):
                 prots_seed_1_final_fasta=dsl.file(f"prots-{sn}-{enzyme}-s1.fasta"),
                 prots_seed_2_final_fasta=dsl.file(f"prots-{sn}-{enzyme}-s2.fasta"),
                 prots_seed_3_final_fasta=dsl.file(f"prots-{sn}-{enzyme}-s3.fasta"),
-                fasta_index_0=dsl.file(f"prots-{sn}-{enzyme}-s0.fmi"),
-                fasta_index_1=dsl.file(f"prots-{sn}-{enzyme}-s1.fmi"),
-                fasta_index_2=dsl.file(f"prots-{sn}-{enzyme}-s2.fmi"),
-                fasta_index_3=dsl.file(f"prots-{sn}-{enzyme}-s3.fmi"),
-                JAVA_USER_HOME=dsl.file("java_user_home"),
-                searchgui_id_param=dsl.file('id_params.par')
+                db_qc_0=dsl.file(f"db-qc-{sn}-{enzyme}-s0.log"),
+                db_qc_1=dsl.file(f"db-qc-{sn}-{enzyme}-s1.log"),
+                db_qc_2=dsl.file(f"db-qc-{sn}-{enzyme}-s2.log"),
+                db_qc_3=dsl.file(f"db-qc-{sn}-{enzyme}-s3.log"),
             ).calls(
                 """
                 #!/usr/bin/env bash            
@@ -168,6 +166,18 @@ def dag(dsl, use_array=False):
             """
             ).calls(
                 rework_fasta
+            ).calls(
+            f"""
+            #!/usr/bin/env bash            
+            set -xe
+
+            qc_cmd="python $qc_script --enzym $enzyme_id --max-miscleavages $misscut --min-length $min_l --max-length $max_l" 
+
+            $qc_cmd -i $prots_seed_0_final_fasta > $db_qc_0 2>&1
+            $qc_cmd -i $prots_seed_1_final_fasta > $db_qc_1 2>&1
+            $qc_cmd -i $prots_seed_2_final_fasta > $db_qc_2 2>&1
+            $qc_cmd -i $prots_seed_3_final_fasta > $db_qc_3 2>&1
+            """
             )()
 
             yield entrap_task

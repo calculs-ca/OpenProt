@@ -100,7 +100,7 @@ def expected_decoys(counts):
     n_no_decoy = sum([c for g, c in counts.items() if '_REVERSED' not in g])
     tot = sum([c for g, c in counts.items()])
     print(f"Recieved: {n_decoy}")
-    print(f"Recieved: {n_no_decoy}")
+    print(f"Expected: {n_no_decoy}")
     if n_decoy!=n_no_decoy:
         print("Number of decoys is unequal number of target/entrapments.")
         print(f"{('More' if n_decoy>n_no_decoy else 'Less')} decoys than targets/entrapment : {abs(n_decoy-n_no_decoy)}")
@@ -375,22 +375,18 @@ def main():
     # Header pattern counts
     print("=== Header pattern counts ===")
 
-    pattern_counts, combo_counts = count_header_patterns(headers, ent_db)
+    counts = count_header_patterns(headers, ent_db)
 
-    for k, v in pattern_counts.items():
+    for k, v in counts.items():
         print(f"{k}: {v}")
 
-    if combo_counts:
-        print("\nPattern combinations:")
-        for k, v in sorted(combo_counts.items()):
-            print(f"{k}: {v}")
 
     print()
 
     # Expected decoys
     print("=== Decoys number ===")
 
-    expected_decoys(pattern_counts)
+    expected_decoys(counts)
 
     print()
 
