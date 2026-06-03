@@ -57,11 +57,18 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
 
     max_abs_offset=get_max_abs_offset(unimod_mininfo)
 
+    # decide on number of splits
+    if len(dmo_args['fixmods_list'])<=1 and len(dmo_args['variable_mods_list'])<=2:
+        split_n = 1
+    else:
+        split_n = 2
+
     return dsl.task(
         key=task_key,
         task_conf=task_conf_func,
         is_slurm_array_child=True
     ).inputs(
+        split_n = split_n,
         unimod_mininfo = unimod_mininfo,
         dmo_args_var_dmo = dmo_args['var_dmo'],
         fp_workflow_file = "$__pipeline_code_dir/dmo_params/msfragger/Mass-Offset-CommonPTMs_FPv23_ptm1.workflow",
@@ -141,11 +148,22 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         echo "Analyzing $local_spectra with $local_search_db"
         date
 
-        java -Xmx100G -jar $MSFRAGGER_JAR "$msfrg_dmo_params_file" "$local_spectra"
+        ###java -Xmx100G -jar $MSFRAGGER_JAR "$msfrg_dmo_params_file" "$local_spectra"
 
-        # src/openprot_pipelines/mass_spec/msfragger_split is copied from FragPipe-23.0
+        # src/openprot_pipelines/mass_spec/msfragger_split is copied from FragPipe-23.0/tools
         # I am not sure if msfragger params will work. fragpipe params may be needed
-        # python $__pipeline_code_dir/msfragger_split/msfragger_pep_split.py 2 "java -jar -Dfile.encoding=UTF-8 -Xmx100G" $MSFRAGGER_JAR $msfrg_dmo_params_file $local_spectra
+        
+        module load StdEnv/2023
+        module load gcc/12.3
+        module load python/3.11
+        module load scipy-stack/2026a
+        
+        # ad missing packages
+        #python3 -m venv venv
+        #. ./venv/bin/activate
+        #pip install numpy
+
+        python $__pipeline_code_dir/msfragger_split/msfragger_pep_split.py $split_n "java -jar -Dfile.encoding=UTF-8 -Xmx100G" $MSFRAGGER_JAR $msfrg_dmo_params_file $local_spectra
 
         local_pepxml=$__scratch_dir/tmp/local_spectra.pepXML
 
