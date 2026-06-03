@@ -12,6 +12,7 @@ from openprot_pipelines.mass_spec.searchgui import gen_searchgui_args_from_sampl
 from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk
 from openprot_pipelines.task_confs import main_task_conf
 from openprot_pipelines.utils import SqliteHelper, get_mandatory_path_var
+from openprot_pipelines.mass_spec.dmo_src.make_ms2r_config import make_ms2r_config
 
 logger = logging.getLogger(__name__)
 
@@ -59,8 +60,11 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         sgui_name="SearchGUI-4.3.15",
         search_gui_java_options=search_gui_java_options,
         pepshake_java_options=pepshake_java_options,
+        config_schema_default= '$__pipeline_code_dir/dmo_params/ms2rescore/config_schema.json',
+        config_default= '$__pipeline_code_dir/dmo_params/ms2rescore/config_default.json',
         ms2pip_model_dir="/scratch/maxl/ms2pip-models",
-        ms2rescore_venv="/home/maxl/openprot-v3/ms-venv"
+        #ms2rescore_venv="/home/maxl/openprot-v3/ms-venv",
+        ms2rescore_venv=os.environ['MS2_VENV']
     ).outputs(
         searchgui_id_param=dsl.file('id_params.par'),
         searchgui_out=dsl.file('searchgui_out.zip'),
@@ -68,10 +72,12 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         peptideshaker_report=dsl.file(f"{experiment_name}_Extended_PSM_Annotation_Report.txt"),
         converted_peptideshaker_report=dsl.file("converted-pepshake.tsv"),
         filtered_peptideshaker_report=dsl.file("filtered-pepshake.tsv"),
+        #m2r_config_schema=dsl.file("config_schema.json"),
+        #m2r_config=dsl.file("m2r_config.json"),
         m2r_config_schema=dsl.file("config_schema.json"),
-        m2r_config=dsl.file("m2r_config.json"),
-        m2r_proteins=dsl.file("m2r_proteins.txt"),
-        m2r_proteins_decoys=dsl.file("m2r_proteins_decoys.txt")
+        m2r_config=dsl.file("config_default.json"),
+        #m2r_proteins=dsl.file("m2r_proteins.txt"),
+        #m2r_proteins_decoys=dsl.file("m2r_proteins_decoys.txt")
     ).calls("""
         #!/bin/bash                    
         set -exu                                         
@@ -207,7 +213,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
     """).calls(
         convert_report
     ).calls(
-        make_m2r_config
+        make_ms2r_config
     ).calls("""
         #!/bin/bash
         set -xe                
@@ -217,6 +223,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         module load python/3.11
         module load scipy-stack/2026a
         module load arrow/23.0.1
+        module load percolator/3.8
         
         source $ms2rescore_venv/bin/activate
 
@@ -232,15 +239,26 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         
         mkdir -p $HOME/.ms2pip
         
-        cp $ms2pip_model_dir/* $HOME/.ms2pip/
+        #cp $ms2pip_model_dir/* $HOME/.ms2pip/
+        if [ -r "$ms2pip_model_dir" ] && [ -w "$HOME/.ms2pip" ]; then
+            cp "$ms2pip_model_dir"/* "$HOME/.ms2pip/"
+        fi
         
+        echo "Run MS2Rescore"
+        date
+
         ms2rescore -c $m2r_config \\
            -n 7 \\
            -t tsv \\
            -l info \\
            -p $converted_peptideshaker_report \\
            -s $local_spectra \\
-           -o $__task_output_dir/ms2out.tsv 
+           -o $__task_output_dir/ms2out
+
+        echo "Sanity check of MS2Rescore and Percolator"
+        date
+        ls $__task_output_dir/ms2out.psms.tsv
+        ls $__task_output_dir/*percolator* 
                           
     """)()
 
