@@ -22,6 +22,7 @@ cleavage_site = {
     "glun": r"(?=E)",
     "chymotrypsin+": r"(?<=[YWFLM])",
     "chymotrypsin": r"(?<=[YWF])",
+    "try-p+chymo": r"(?:(?<=[YWF])|(?<=[RK])(?!P))",
 }
 
 def run_command(cmd):
@@ -69,35 +70,41 @@ def read_fasta(fasta_path):
     return headers, sequences
 
 
-def count_header_patterns(headers):
-    patterns = [">CAN_", ">NC_", "_TGT_", "_ENT_", "_REVERSED"]
+def count_header_patterns(headers, ent_db):
+    if ent_db == True:
+        groups = {"CE":['CE', False], 
+                  "CT":['CT', False], 
+                  "CE_REVERSED":['CE', True], 
+                  "CT_REVERSED":['CT', True], 
+                  "NE":['NE', False], 
+                  "NT":['NT', False], 
+                  "NE_REVERSED":['NE', True], 
+                  "NT_REVERSED":['NT', True]}
+    elif ent_db == False:
+        groups = {"C":['C', False], 
+                  "C_REVERSED":['C', True], 
+                  "N":['N', False], 
+                  "N_REVERSED":['N', True]}
 
     counts = {}
 
     # Individual patterns
-    for p in patterns:
-        counts[p] = sum(p in ">"+h for h in headers)
+    for g, infos in groups.items():
+        counts[g] = len([h for h in headers if h.startswith(infos[0]) and h.endswith("_REVERSED")==infos[1]])
 
-    # Combinations
-    combo_counts = defaultdict(int)
+    return counts
 
-    for h in headers:
-        present = sorted([p for p in patterns if p in ">"+h])
-
-        if len(present) > 1:
-            combo_key = " + ".join(present)
-            combo_counts[combo_key] += 1
-
-    return counts, combo_counts
 
 def expected_decoys(counts):
-    n_decoy = counts["_REVERSED"]
-    n_exp_decoy = (counts[">CAN_"] + counts[">NC_"])/2 # assumes that decoys are in set
-    print(f"Expected: {n_exp_decoy}")
+    n_decoy = sum([c for g, c in counts.items() if '_REVERSED' in g])
+    n_no_decoy = sum([c for g, c in counts.items() if '_REVERSED' not in g])
+    tot = sum([c for g, c in counts.items()])
     print(f"Recieved: {n_decoy}")
-    if n_decoy!=n_exp_decoy:
+    print(f"Recieved: {n_no_decoy}")
+    if n_decoy!=n_no_decoy:
         print("Number of decoys is unequal number of target/entrapments.")
-        print(f"{('More' if n_decoy>n_exp_decoy else 'Less')} decoys than targets/entrapment : {abs(n_decoy-n_exp_decoy)}")
+        print(f"{('More' if n_decoy>n_no_decoy else 'Less')} decoys than targets/entrapment : {abs(n_decoy-n_no_decoy)}")
+        print(f"% of difference {(n_decoy-n_no_decoy)/tot * 100}")
 
 
 
@@ -223,6 +230,7 @@ def check_enzymatic(peptides, enzyme="trypsin"):
             "gluc",
             "chymotrypsin+",
             "chymotrypsin",
+            "try-p+chymo"
         ]:
             matches = list(re.finditer(pattern, pep))
 
@@ -293,6 +301,12 @@ def bash_sequence_count(fasta_path):
     cmd = f"grep -c '^>' {fasta_path}"
     return int(run_command(cmd))
 
+def db_type(path):
+    if path.endswith('-s0.fasta'):
+        return False
+    else:
+        return True
+
 
 def main():
     parser = argparse.ArgumentParser(
@@ -344,6 +358,8 @@ def main():
 
     fasta_path = args.input
 
+    ent_db = db_type(fasta_path)
+
     print("=== FASTA QC ===")
     print(f"Input FASTA: {fasta_path}")
     print()
@@ -359,7 +375,7 @@ def main():
     # Header pattern counts
     print("=== Header pattern counts ===")
 
-    pattern_counts, combo_counts = count_header_patterns(headers)
+    pattern_counts, combo_counts = count_header_patterns(headers, ent_db)
 
     for k, v in pattern_counts.items():
         print(f"{k}: {v}")
