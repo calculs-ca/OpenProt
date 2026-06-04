@@ -1,0 +1,15 @@
+
+[workspace]
+name = "OpenProt"
+version = "3.0"
+channels = ["conda-forge", "bioconda"]
+platforms = ["linux-64"]
+
+[dependencies]
+python = "3.*"
+
+
+[system-requirements]
+
+[activation.env]
+PYTHONPATH = "$PIXI_PROJECT_ROOT/src:$PIXI_PROJECT_ROOT/DryPipe"
