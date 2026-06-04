@@ -6,6 +6,8 @@ import tempfile
 import os
 from collections import Counter, defaultdict
 import re
+import logging
+import sys
 
 # from Kiwi https://github.com/Labo-MAB/Kiwi/blob/main/src/kiwi/enzyme.py
 
@@ -67,7 +69,7 @@ def read_fasta(fasta_path):
             headers.append(header)
             sequences.append("".join(seq_chunks))
 
-    return headers, sequences
+    return dict(zip(headers, sequences))
 
 
 def count_header_patterns(headers, ent_db):
@@ -92,6 +94,14 @@ def count_header_patterns(headers, ent_db):
     for g, infos in groups.items():
         counts[g] = len([h for h in headers if h.startswith(infos[0]) and h.endswith("_REVERSED")==infos[1]])
 
+    if "CE" in groups:
+        if counts["CE"] != counts["CT"]:
+            logging.error("Difference canonical target-entrapment")
+            sys.exit(1)
+        if counts["NE"] != counts["NT"]:
+            logging.error("Difference non-canonical target-entrapment")
+            sys.exit(1)
+
     return counts
 
 
@@ -104,7 +114,14 @@ def expected_decoys(counts):
     if n_decoy!=n_no_decoy:
         print("Number of decoys is unequal number of target/entrapments.")
         print(f"{('More' if n_decoy>n_no_decoy else 'Less')} decoys than targets/entrapment : {abs(n_decoy-n_no_decoy)}")
-        print(f"% of difference {(n_decoy-n_no_decoy)/tot * 100}")
+        diff_perc = (n_decoy-n_no_decoy)/tot * 100
+        print(f"% of difference {diff_perc}")
+
+        if abs(diff_perc) > 0.1:
+            logging.error("High Decoy-Target difference")
+            sys.exit(1)
+        elif abs(diff_perc) > 0:
+            logging.warning("Acceptable Decoy-Target difference")
 
 
 
@@ -360,6 +377,10 @@ def main():
 
     ent_db = db_type(fasta_path)
 
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(levelname)s: %(message)s")
+
     print("=== FASTA QC ===")
     print(f"Input FASTA: {fasta_path}")
     print()
@@ -370,7 +391,14 @@ def main():
     print(f"Total FASTA entries (bash grep): {n_entries}")
     print()
 
-    headers, peptides = read_fasta(fasta_path)
+    fasta = read_fasta(fasta_path)
+    headers = list(fasta.keys())
+    all_peptides = list(fasta.values())
+    
+    if ent_db == False:
+        real_tgt_pep = [seq for h, seq in fasta.items() if h.endswith('_REVERSED')==False]
+    elif ent_db == True:
+        real_tgt_pep = [seq for h, seq in fasta.items() if h[1] == 'T' and h.endswith('_REVERSED')==False]
 
     # Header pattern counts
     print("=== Header pattern counts ===")
@@ -400,6 +428,9 @@ def main():
 
         for h, c in duplicates.items():
             print(f"{c}x\t{h}")
+
+        logging.error("Duplicate Header")
+        sys.exit(1)
     else:
         print("No duplicated headers found")
 
@@ -407,7 +438,7 @@ def main():
 
     print("=== Duplicate peptides ===")
 
-    duplicated_peptides = count_duplicate_peptides(peptides)
+    duplicated_peptides = count_duplicate_peptides(all_peptides)
 
     print(
         f"Number of duplicated peptide sequences: "
@@ -437,6 +468,9 @@ def main():
         )[:20]:
 
             print(f"{count}x\t{pep}")
+        
+        logging.error("Duplicate peptide sequence")
+        sys.exit(1)
 
     print()
 
@@ -445,7 +479,7 @@ def main():
 
     #mc_counts = count_miscleavages(peptides, args.enzyme)
     mc_counts , examples_mc_overflow = count_miscleavages(
-        peptides,
+        real_tgt_pep,
         enzyme=args.enzyme,
         mc_max = args.max_miscleavages
     )
@@ -464,6 +498,9 @@ def main():
         for pep in examples_mc_overflow[:20]:
             print(pep)
 
+        logging.error("Misscleaved peptides")
+        sys.exit(1)
+
     print()
 
     # Enzymatic validity
@@ -471,7 +508,7 @@ def main():
 
     #non_enzymatic = check_enzymatic(peptides, args.enzyme)
     non_enzymatic = check_enzymatic(
-        peptides,
+        real_tgt_pep,
         enzyme=args.enzyme
     )
 
@@ -483,12 +520,14 @@ def main():
         for pep in non_enzymatic[:20]:
             print(pep)
 
+        logging.warning("Non enzymatic peptides (Could be N-term)")
+
     print()
     
     print("=== Peptide length check ===")
 
     length_counter, too_short, too_long = check_peptide_length(
-        peptides,
+        all_peptides,
         min_length=args.min_length,
         max_length=args.max_length
     )
@@ -503,6 +542,7 @@ def main():
         f"{len(too_long)}"
     )
 
+
     print("\nLength distribution:")
 
     for l in sorted(length_counter):
@@ -512,13 +552,19 @@ def main():
         print("\nExamples of short peptides:")
         for pep in too_short[:10]:
             print(pep)
+        logging.error("Too Short peptides")
+        sys.exit(1)
 
     if too_long:
         print("\nExamples of long peptides:")
         for pep in too_long[:10]:
             print(pep)
+        logging.error("Too Long peptides")
+        sys.exit(1)
 
     print()
+    logging.error("Test")
+    sys.exit(1)
 
 
 if __name__ == "__main__":
