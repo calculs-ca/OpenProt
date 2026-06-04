@@ -91,3 +91,37 @@ function copyFixedPepXML {
         cp $final_pepxml $local_pepxml
     fi
 }
+
+function prepareMsfraggerTools {
+
+  module add java
+  module load StdEnv/2023
+  module load gcc/12.3
+  module load python/3.11
+  module load scipy-stack/2026a
+  
+  msfrg="MSFragger-4.2"
+
+  export msfragger_jar_path="$__scratch_dir/$msfragger_dir_name/$msfrg/${msfrg}.jar"
+  export msfragger_py_path="$__scratch_dir/$msfragger_dir_name/msfragger_pep_split.py"
+
+  module add java
+
+  export JAVA_USER_HOME=$__scratch_dir/fake_home
+  mkdir -p $JAVA_USER_HOME
+
+  unset JAVA_TOOL_OPTIONS
+  unset _JAVA_OPTIONS
+
+  if [ ! -f "msfragger_jar_path" ]; then
+      cp -R $MSFRAGGER_HOME $__scratch_dir
+  fi
+
+  if [ ! -f "msfragger_py_path" ]; then
+      cp $__pipeline_code_dir/msfragger_split/msfragger_pep_split.py $msfragger_py_path
+  fi
+
+  #  -XX:+UseStringDeduplication introduces non determinism, and problems !
+
+  #export JAVA_TOOL_OPTIONS="-Xms128M -Xmx14G -XX:+UseG1GC -XX:ParallelGCThreads=4 -XX:ConcGCThreads=1"
+}

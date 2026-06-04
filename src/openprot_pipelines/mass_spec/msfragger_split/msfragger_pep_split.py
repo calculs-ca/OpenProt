@@ -67,7 +67,8 @@ msfragger_jar_path = pathlib.Path(msfragger_jar_path_str).resolve()
 param_path = pathlib.Path(param_path_str)
 infiles: typing.List[pathlib.Path] = [pathlib.Path(e) for e in infiles_str]
 msfragger_cmd = jvm_cmd + [msfragger_jar_path]
-tempdir = pathlib.Path('./split_peptide_index_tempdir')
+#tempdir = pathlib.Path('./split_peptide_index_tempdir')
+tempdir = msfragger_jar_path.parent.parent / 'split_peptide_index_tempdir'
 params_txt = param_path.read_bytes().decode()
 output_file_extension_mo = re.compile(r'^output_file_extension *= *(\S+)', re.MULTILINE).search(params_txt)
 output_file_extension = output_file_extension_mo.group(1) if output_file_extension_mo else 'pepXML'

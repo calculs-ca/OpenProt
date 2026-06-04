@@ -29,7 +29,9 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
 
     COMPOMICS_HOME = os.environ['COMPOMICS_HOME']
     compomics_dir_name = Path(COMPOMICS_HOME).name
-    MSFRAGGER_JAR = os.environ['MSFRAGGER_JAR']
+    #MSFRAGGER_JAR = os.environ['MSFRAGGER_JAR']
+    MSFRAGGER_HOME = os.environ['MSFRAGGER_HOME']
+    msfragger_dir_name = Path(MSFRAGGER_HOME).name
     ##search_gui_java_options = "$__scratch_dir/compomics-tools/SearchGUI-4.3.15/resources/conf/JavaOptions.txt"
     #pepshake_java_options = "$__scratch_dir/compomics-tools/SearchGUI-4.3.15/resources/conf/JavaOptions.txt"
 
@@ -62,6 +64,9 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         split_n = 1
     else:
         split_n = 2
+    split_n=1
+
+    MSFRAGGER_MEM='85'
 
     return dsl.task(
         key=task_key,
@@ -82,7 +87,10 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         variable_mods_list = ', '.join(dmo_args['variable_mods_list']),
         ms_type = dmo_args['ms_type'],
         enzyme_msfr = dmo_args['enzyme_msfr'],
-        MSFRAGGER_JAR=MSFRAGGER_JAR,
+        #MSFRAGGER_JAR=MSFRAGGER_JAR,
+        MSFRAGGER_HOME = MSFRAGGER_HOME,
+        msfragger_dir_name = msfragger_dir_name,
+        MSFRAGGER_MEM = MSFRAGGER_MEM,
         max_abs_offset=max_abs_offset,
         in_dataset_identifier=dataset_identifier,
         dataset_name=experiment_name,
@@ -133,13 +141,13 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         echo "Init DMO search variables"
         date
 
-        module add java
         echo "$USER"
         ls -al $__pipeline_code_dir/ms-bash-helpers.sh
         id 
         source $__pipeline_code_dir/ms-bash-helpers.sh                             
 
         copyFastaAndSpectra
+        prepareMsfraggerTools
 
         echo "Replace path of global fasta to local fasta"
         date
@@ -148,22 +156,18 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         echo "Analyzing $local_spectra with $local_search_db"
         date
 
-        ###java -Xmx100G -jar $MSFRAGGER_JAR "$msfrg_dmo_params_file" "$local_spectra"
+        ###java -Xmx${MSFRAGGER_MEM}G -jar $MSFRAGGER_JAR "$msfrg_dmo_params_file" "$local_spectra"
 
         # src/openprot_pipelines/mass_spec/msfragger_split is copied from FragPipe-23.0/tools
         # I am not sure if msfragger params will work. fragpipe params may be needed
-        
-        module load StdEnv/2023
-        module load gcc/12.3
-        module load python/3.11
-        module load scipy-stack/2026a
         
         # ad missing packages
         #python3 -m venv venv
         #. ./venv/bin/activate
         #pip install numpy
 
-        python $__pipeline_code_dir/msfragger_split/msfragger_pep_split.py $split_n "java -jar -Dfile.encoding=UTF-8 -Xmx100G" $MSFRAGGER_JAR $msfrg_dmo_params_file $local_spectra
+        #python $__pipeline_code_dir/msfragger_split/msfragger_pep_split.py $split_n "java -jar -Dfile.encoding=UTF-8 -Xmx${MSFRAGGER_MEM}G" $MSFRAGGER_JAR $msfrg_dmo_params_file $local_spectra
+        python $msfragger_py_path $split_n "java -jar -Dfile.encoding=UTF-8 -Xmx${MSFRAGGER_MEM}G" $msfragger_jar_path $msfrg_dmo_params_file $local_spectra
 
         local_pepxml=$__scratch_dir/tmp/local_spectra.pepXML
 
