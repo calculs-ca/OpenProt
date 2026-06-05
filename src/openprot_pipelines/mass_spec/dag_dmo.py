@@ -205,9 +205,9 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         date
 
         # ad missing packages
-        python3 -m venv venv
-        . ./venv/bin/activate
-        pip install pyteomics lxml
+        #python3 -m venv venv
+        #. ./venv/bin/activate
+        #pip install pyteomics lxml
 
         python $__pipeline_code_dir/dmo_src/correct_pepxml_pipeline.py \\
             --pepxml-fixed $pepxml_fixed \\
