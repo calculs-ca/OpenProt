@@ -384,7 +384,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
                           
     """)()
 
-def has_to_many_mods(experiment):
+def has_too_many_mods(experiment):
     return (len(experiment.fixmods_list)>1 and len(experiment.variable_mods_list)>2)
 
 
@@ -425,9 +425,10 @@ def dag_v3(dsl):
     def gen_all_tasks():
         for experiment in experiments:
             # skip samples with too many modifications to avoid MSFragger crush
-            if has_to_many_mods(experiment):
-                dsl.logger.debug(f'Skip {experiment.dataset_identifier} due to many modifications.')
-                continue
+            if False:
+                if has_too_many_mods(experiment):
+                    dsl.logger.debug(f'Skip {experiment.dataset_identifier} due to many modifications.')
+                    continue
 
             enzyme = experiment.normalized_enzyme_list
 
