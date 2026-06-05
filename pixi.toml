@@ -4,12 +4,17 @@ name = "OpenProt"
 version = "3.0"
 channels = ["conda-forge", "bioconda"]
 platforms = ["linux-64"]
+preview = ["pixi-build"]
 
 [dependencies]
-python = "3.*"
+python = "==3.11"
+openjdk = "17.0.*"
+pyyaml = "6.0.*"
 
+[pypi-dependencies]
+ms2rescore = { git = "https://github.com/vvsbiocode/ms2rescore-dmo-op", rev = "c289ddcb8c2a7bf62181e040e2a43c91a911fa72" }
 
-[system-requirements]
 
 [activation.env]
 PYTHONPATH = "$PIXI_PROJECT_ROOT/src:$PIXI_PROJECT_ROOT/DryPipe"
+

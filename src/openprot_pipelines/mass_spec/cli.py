@@ -164,7 +164,7 @@ class Cli:
         if self.parsed_args.generator == 'ms':
             pipeline_gen = "openprot_pipelines.mass_spec.dag:dag_v3"
         else:
-            pipeline_gen = "openprot_pipelines.mass_spec.dag_dmo:dag"
+            pipeline_gen = "openprot_pipelines.mass_spec.dag_dmo:dag_v3"
 
         for chunk in StudiesWorkChunk.all_work_chunks():
             experiments = chunk.experiments_as_list()

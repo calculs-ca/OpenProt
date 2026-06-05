@@ -156,15 +156,12 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         echo "Analyzing $local_spectra with $local_search_db"
         date
 
+
         ###java -Xmx${MSFRAGGER_MEM}G -jar $MSFRAGGER_JAR "$msfrg_dmo_params_file" "$local_spectra"
 
         # src/openprot_pipelines/mass_spec/msfragger_split is copied from FragPipe-23.0/tools
         # I am not sure if msfragger params will work. fragpipe params may be needed
         
-        # ad missing packages
-        #python3 -m venv venv
-        #. ./venv/bin/activate
-        #pip install numpy
 
         #python $__pipeline_code_dir/msfragger_split/msfragger_pep_split.py $split_n "java -jar -Dfile.encoding=UTF-8 -Xmx${MSFRAGGER_MEM}G" $MSFRAGGER_JAR $msfrg_dmo_params_file $local_spectra
         python $msfragger_py_path $split_n "java -jar -Dfile.encoding=UTF-8 -Xmx${MSFRAGGER_MEM}G" $msfragger_jar_path $msfrg_dmo_params_file $local_spectra
@@ -203,11 +200,6 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
 
         echo "Correct .pep.xml for terminal PTMs notation, non-dmo massdiff and X-containing peptides"
         date
-
-        # ad missing packages
-        python3 -m venv venv
-        . ./venv/bin/activate
-        pip install pyteomics lxml
 
         python $__pipeline_code_dir/dmo_src/correct_pepxml_pipeline.py \\
             --pepxml-fixed $pepxml_fixed \\
