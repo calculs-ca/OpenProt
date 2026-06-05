@@ -59,11 +59,12 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
 
     max_abs_offset=get_max_abs_offset(unimod_mininfo)
 
+    # Omit files that requier splits!
     # decide on number of splits
-    if len(dmo_args['fixmods_list'])<=1 and len(dmo_args['variable_mods_list'])<=2:
-        split_n = 1
-    else:
-        split_n = 2    
+    #if len(dmo_args['fixmods_list'])<=1 and len(dmo_args['variable_mods_list'])<=2:
+    #    split_n = 1
+    #else:
+    #    split_n = 2    
 
     MSFRAGGER_MEM='85'
 
@@ -72,7 +73,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         task_conf=task_conf_func,
         is_slurm_array_child=True
     ).inputs(
-        split_n = split_n,
+        #split_n = split_n,
         unimod_mininfo = unimod_mininfo,
         dmo_args_var_dmo = dmo_args['var_dmo'],
         fp_workflow_file = "$__pipeline_code_dir/dmo_params/msfragger/Mass-Offset-CommonPTMs_FPv23_ptm1.workflow",
@@ -156,14 +157,14 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         date
 
 
-        ###java -Xmx${MSFRAGGER_MEM}G -jar $MSFRAGGER_JAR "$msfrg_dmo_params_file" "$local_spectra"
+        java -Xmx${MSFRAGGER_MEM}G -jar $MSFRAGGER_JAR "$msfrg_dmo_params_file" "$local_spectra"
 
         # src/openprot_pipelines/mass_spec/msfragger_split is copied from FragPipe-23.0/tools
         # I am not sure if msfragger params will work. fragpipe params may be needed
         
 
         #python $__pipeline_code_dir/msfragger_split/msfragger_pep_split.py $split_n "java -jar -Dfile.encoding=UTF-8 -Xmx${MSFRAGGER_MEM}G" $MSFRAGGER_JAR $msfrg_dmo_params_file $local_spectra
-        python $msfragger_py_path $split_n "java -jar -Dfile.encoding=UTF-8 -Xmx${MSFRAGGER_MEM}G" $msfragger_jar_path $msfrg_dmo_params_file $local_spectra
+        #python $msfragger_py_path $split_n "java -jar -Dfile.encoding=UTF-8 -Xmx${MSFRAGGER_MEM}G" $msfragger_jar_path $msfrg_dmo_params_file $local_spectra
 
         local_pepxml=$__scratch_dir/tmp/local_spectra.pepXML
 
@@ -258,7 +259,9 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
             -import_precursor_mz_ppm 0 \\
             -useGeneMapping 0 \\
             -updateGeneMapping 0 
-
+        
+        #-enzym {enzyme_list} #correct?
+        
         echo "Run PeptideShakerCLI"
         date
 
