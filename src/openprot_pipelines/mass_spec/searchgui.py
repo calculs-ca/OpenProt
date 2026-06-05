@@ -79,7 +79,7 @@ def gen_searchgui_args_from_samplesheet_row(experiment):
         'comet_remove_meth': "1",
         'tide_num_ptms': "1",
         'tide_use_neutral_losses': "1",
-        'enzyme': "Trypsin",  # overide
+        'enzyme': experiment.enzyme_list, #"Trypsin",  # overide
         'variable_mods': variable_mods,
         'fixed_mods': fixed_mods,
         'use_commet': use_comet(),
