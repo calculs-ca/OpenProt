@@ -63,8 +63,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
     if len(dmo_args['fixmods_list'])<=1 and len(dmo_args['variable_mods_list'])<=2:
         split_n = 1
     else:
-        split_n = 2
-    split_n=1
+        split_n = 2    
 
     MSFRAGGER_MEM='85'
 
