@@ -157,7 +157,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         date
 
 
-        java -Xmx${MSFRAGGER_MEM}G -jar $MSFRAGGER_JAR "$msfrg_dmo_params_file" "$local_spectra"
+        java -Xmx${MSFRAGGER_MEM}G -jar $msfragger_jar_path "$msfrg_dmo_params_file" "$local_spectra"
 
         # src/openprot_pipelines/mass_spec/msfragger_split is copied from FragPipe-23.0/tools
         # I am not sure if msfragger params will work. fragpipe params may be needed
