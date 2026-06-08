@@ -247,7 +247,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
             -fixed_mods '{fixed_mods_maped}' \\
             -max_charge {max_charge} \\
             -variable_mods '{var_dmo}' \\
-            -enzym '{enzyme}' \\
+            -enzyme '{enzyme}' \\
             -frag_tol {frag_tol} \\
             -frag_ppm {frag_ppm} \\
             -prec_tol {prec_tol} \\
