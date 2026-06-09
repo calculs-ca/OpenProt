@@ -204,7 +204,7 @@ function trimPepShakeZip {
     mv $local_bundle_dir/data/db.fmi $tmp_hide_dir/
     mv $local_bundle_dir/data/local_spectra.mgf $tmp_hide_dir/
 
-    (cd $local_bundle_dir && zip -0 -r $lean_peptideshaker_out .)
+    (cd $local_bundle_dir && zip -9 -r $lean_peptideshaker_out .)
     echo "mv from $tmp_hide_dir/"
     mv $tmp_hide_dir/* $local_bundle_dir/data/            
 
