@@ -114,6 +114,8 @@ class Cli:
 
         self.add_subparser("create-sub-pipelines", base_ms_dir, chose_generator)
 
+        self.add_subparser("work-table")
+
         self.logger = logging.getLogger(__name__)
         self.logger.handlers.clear()
         stdout_handler = logging.StreamHandler(sys.stdout)
@@ -151,6 +153,16 @@ class Cli:
         except Exception as e:
             self.logger.exception(e)
             raise e
+        
+    def work_table(self):
+
+        def s(chunk):
+            return chunk.species_sn, chunk.name
+
+        for chunk in sorted(StudiesWorkChunk.all_work_chunks(), key=s):
+            row = [chunk.species_sn, chunk.name, str(len(chunk.experiments_as_list()))]
+            print("\t".join(row))
+
 
     def create_sub_pipelines(self):
 
