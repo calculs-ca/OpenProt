@@ -87,7 +87,6 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         variable_mods_list = ', '.join(dmo_args['variable_mods_list']),
         ms_type = dmo_args['ms_type'],
         enzyme_msfr = dmo_args['enzyme_msfr'],
-        #MSFRAGGER_JAR=MSFRAGGER_JAR,
         MSFRAGGER_HOME = MSFRAGGER_HOME,
         msfragger_dir_name = msfragger_dir_name,
         MSFRAGGER_MEM = MSFRAGGER_MEM,
@@ -97,21 +96,17 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         search_db=prot_fasta,
         search_fmi=prot_fmi,
         spectra_file=spectra_file,
-        #enzyme=searchgui_args['enzyme'],
         COMPOMICS_HOME=COMPOMICS_HOME,
         config_schema_default= '$__pipeline_code_dir/dmo_params/ms2rescore/config_schema.json',
         config_default= '$__pipeline_code_dir/dmo_params/ms2rescore/config_default.json',
         enzyme_list=experiment.enzyme_list,
         msgf_protocol=experiment.msgf_protocol,
         msgf_fragmentation=experiment.msgf_fragmentation,
-        ##java_big_mem_options=f"-Xmx{java_max_mem_in_gb}G",
         modFactory='$__pipeline_code_dir/dmo_params/mods/modificationFactory-5.0.42.json',
         compomics_dir_name=compomics_dir_name,
-        ##sgui_name="SearchGUI-4.3.15",
-        ##search_gui_java_options=search_gui_java_options,
-        #pepshake_java_options=pepshake_java_options,
         ms2pip_model_dir="/scratch/maxl/ms2pip-models",
-        ms2rescore_venv=os.environ['MS2_VENV']
+        ms2rescore_venv=os.environ['MS2_VENV'],
+        LOCAL_UNIMOD_TABLE=os.environ['LOCAL_UNIMOD_TABLE']
     ).outputs(
         unimod_table=dsl.file('unimod_table.tsv'),
         msfrg_dmo_params_file=dsl.file('msfragger_dmo.params'),
@@ -120,17 +115,13 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         pepxml_fixed_ptm=dsl.file('local_spectra_fixed_ptm.pep.xml'),
         filtered_pepxml=dsl.file('local_spectra_fixed_fmd.pep.xml'),
         final_pepxml=dsl.file('local_spectra_fixed_filtx.pep.xml'),
-        #unimod_mininfo_custom=dsl.file('unimod_table.tsv'),
-        peptideshaker_id_param=dsl.file('id_params.par'),
-        ##searchgui_out=dsl.file('searchgui_out.zip'),
+        peptideshaker_id_param=dsl.file('id_params.par'),        
         peptideshaker_out=dsl.file('peptideshaker_out.psdb.zip'),
         peptideshaker_report=dsl.file(f"{experiment_name}_Extended_PSM_Annotation_Report.txt"),
         converted_peptideshaker_report=dsl.file("converted-pepshake.tsv"),
         filtered_peptideshaker_report=dsl.file("filtered-pepshake.tsv"),
         m2r_config_schema=dsl.file("config_schema.json"),
-        m2r_config=dsl.file("config_default.json"),
-        ##m2r_proteins=dsl.file("m2r_proteins.txt"),
-        ##m2r_proteins_decoys=dsl.file("m2r_proteins_decoys.txt")
+        m2r_config=dsl.file("config_default.json")
     ).calls(
         get_dmo_params # output msfrg_dmo_params_file
     ).calls(
@@ -344,8 +335,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         module load python/3.11
         module load scipy-stack/2026a
         module load arrow/23.0.1
-        module load percolator/3.8
-        
+        module load percolator/3.8        
         source $ms2rescore_venv/bin/activate
 
         tmp_dir=$__scratch_dir/tmp
@@ -367,11 +357,12 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         echo "Run MS2Rescore"
         date
         
-        ms2rescore -c $m2r_config \\
+        ms2rescore \\
             -c $m2r_config \\
             -n 7 \\
             -t tsv \\
-            -l info \\
+            -l debug \\
+            --disable-update-check \\
             -p $converted_peptideshaker_report \\
             -s $local_spectra \\
             -o $__task_output_dir/ms2out 
@@ -418,16 +409,13 @@ def dag_v3(dsl):
 
     dsl.logger.info("%s experiments in %s", len(experiments), pipeline_instance_dir.name)
 
-
     node_mem_in_gb = 9
 
     def gen_all_tasks():
-        for experiment in experiments:
-            # skip samples with too many modifications to avoid MSFragger crush
-            if False:
-                if has_too_many_mods(experiment):
-                    dsl.logger.debug(f'Skip {experiment.dataset_identifier} due to many modifications.')
-                    continue
+        for experiment in experiments:            
+            if has_too_many_mods(experiment):
+                dsl.logger.debug(f'Skip {experiment.dataset_identifier} due to many modifications.')
+                continue
 
             enzyme = experiment.normalized_enzyme_list
 
