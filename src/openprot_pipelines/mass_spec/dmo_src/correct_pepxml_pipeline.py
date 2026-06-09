@@ -32,13 +32,19 @@ def main():
         required=True,
         help="Final filtered pepXML output without identifications with X residue (memory-intensive for PeptideShaker)."
     )
+    parser.add_argument(
+        "--unimod-table",
+        required=True,
+        help="mininfo"
+    )
 
     args = parser.parse_args()
 
     # fix_term_ptm
     process_file(
         args.pepxml_fixed,
-        args.pepxml_fixed_ptm
+        args.pepxml_fixed_ptm,
+        args.unimod_table
     )
 
     clean_nondmo_massdiff_from_mods_info(
