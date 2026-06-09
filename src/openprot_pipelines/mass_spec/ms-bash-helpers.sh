@@ -200,13 +200,12 @@ function trimPepShakeZip {
 
     mkdir -p $tmp_hide_dir
         
-    mv $local_bundle_dir/data/db.fasta $tmp_hide_dir/
-    mv $local_bundle_dir/data/db.fmi $tmp_hide_dir/
-    mv $local_bundle_dir/data/local_spectra.mgf $tmp_hide_dir/
+    rm $local_bundle_dir/data/db.fasta
+    rm $local_bundle_dir/data/db.fmi
+    rm -f $local_bundle_dir/data/local_spectra.mgf
 
     (cd $local_bundle_dir && zip -9 -r $lean_peptideshaker_out .)
-    echo "mv from $tmp_hide_dir/"
-    mv $tmp_hide_dir/* $local_bundle_dir/data/            
+    echo "mv from $tmp_hide_dir/"    
 
     echo "lean_peptideshaker_out created: $lean_peptideshaker_out"
     unzip -l $lean_peptideshaker_out
