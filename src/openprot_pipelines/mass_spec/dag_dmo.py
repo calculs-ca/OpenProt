@@ -192,17 +192,28 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         echo "Correct .pep.xml for terminal PTMs notation, non-dmo massdiff and X-containing peptides"
         date
 
+        #module load scipy-stack/2026a
+        # tmp, delte this!
+        # ad missing packages
+        #python3 -m venv venv
+        #. ./venv/bin/activate
+        #pip install pyteomics lxml pandas
+
         python $__pipeline_code_dir/dmo_src/correct_pepxml_pipeline.py \\
             --pepxml-fixed $pepxml_fixed \\
             --pepxml-fixed-ptm $pepxml_fixed_ptm \\
             --filtered-pepxml $filtered_pepxml \\
-            --final-pepxml $final_pepxml
+            --final-pepxml $final_pepxml \\
+            --unimod-table $unimod_mininfo
 
         echo "Sanity check for pepXML correction step"
         date
         ls $pepxml_fixed_ptm
         ls $filtered_pepxml
         ls $final_pepxml
+
+        #echo "Stop dag"
+        #ls psm.tsv
 
         #echo "Copy essential files to the __task_output_dir: final pepxml"
         #date
@@ -238,6 +249,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
             -fixed_mods '{fixed_mods_maped}' \\
             -max_charge {max_charge} \\
             -variable_mods '{var_dmo}' \\
+            -enzyme '{enzyme}' \\
             -enzyme '{enzyme}' \\
             -frag_tol {frag_tol} \\
             -frag_ppm {frag_ppm} \\
@@ -376,8 +388,6 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
 
 def has_too_many_mods(experiment):
     return (len(experiment.fixmods_list.split(", "))>1 and len(experiment.variable_mods_list.split(", "))>2)
-    
-
 
 def dag_v3(dsl):
 
@@ -413,6 +423,12 @@ def dag_v3(dsl):
     node_mem_in_gb = 9
 
     def gen_all_tasks():
+        for experiment in experiments:
+            # skip samples with too many modifications to avoid MSFragger crush
+            if True:
+                if has_too_many_mods(experiment):
+                    dsl.logger.debug(f'Skip {experiment.dataset_identifier} due to many modifications.')
+                    continue
         for experiment in experiments:            
             if has_too_many_mods(experiment):
                 dsl.logger.debug(f'Skip {experiment.dataset_identifier} due to many modifications.')
