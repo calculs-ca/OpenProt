@@ -63,21 +63,17 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         config_schema_default= '$__pipeline_code_dir/dmo_params/ms2rescore/config_schema.json',
         config_default= '$__pipeline_code_dir/dmo_params/ms2rescore/config_default.json',
         ms2pip_model_dir="/scratch/maxl/ms2pip-models",
-        #ms2rescore_venv="/home/maxl/openprot-v3/ms-venv",
-        ms2rescore_venv=os.environ['MS2_VENV']
+        ms2rescore_venv=os.environ['MS2_VENV'],
+        LOCAL_UNIMOD_TABLE=os.environ['LOCAL_UNIMOD_TABLE']
     ).outputs(
         searchgui_id_param=dsl.file('id_params.par'),
-        searchgui_out=dsl.file('searchgui_out.zip'),
-        peptideshaker_out=dsl.file('peptideshaker_out.psdb.zip'),
+        searchgui_out=dsl.file('searchgui_out.zip'),        
+        lean_peptideshaker_out=dsl.file('lean_peptideshaker_out.psdb.zip'),
         peptideshaker_report=dsl.file(f"{experiment_name}_Extended_PSM_Annotation_Report.txt"),
         converted_peptideshaker_report=dsl.file("converted-pepshake.tsv"),
         filtered_peptideshaker_report=dsl.file("filtered-pepshake.tsv"),
-        #m2r_config_schema=dsl.file("config_schema.json"),
-        #m2r_config=dsl.file("m2r_config.json"),
         m2r_config_schema=dsl.file("config_schema.json"),
-        m2r_config=dsl.file("config_default.json"),
-        #m2r_proteins=dsl.file("m2r_proteins.txt"),
-        #m2r_proteins_decoys=dsl.file("m2r_proteins_decoys.txt")
+        m2r_config=dsl.file("config_default.json")
     ).calls("""
         #!/bin/bash                    
         set -exu                                         
@@ -100,7 +96,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         java -Duser.home=$JAVA_USER_HOME -cp $searchgui_jar_path eu.isas.searchgui.cmd.IdentificationParametersCLI \\
             -fixed_mods {fixed_mods} \\
             -digestion 2 \\
-            -enzyme {enzyme} \\
+            -enzyme '{enzyme}' \\
             -max_charge {max_charge} \\
             -xtandem_min_frag_mz {xtandem_min_frag_mz} \\
             -myrimatch_num_ptms {myrimatch_num_ptms} \\
@@ -133,7 +129,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
             -comet {use_commet} \\
             -tide 0 \\
             -protein_fdr 1 \\
-            -use_log_folder 0
+            -use_log_folder 0            
     """.format(
         **searchgui_args
     )).calls(f"""
@@ -156,7 +152,8 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         
         local_searchgui_out=$tmp_dir/searchgui_out.zip
         cp $searchgui_out $local_searchgui_out
-                
+             
+        local_peptideshaker_out=$__scratch_dir/peptideshaker_out.psdb.zip                
     
         java -Duser.home=$JAVA_USER_HOME -cp $peptideshaker_jar_path eu.isas.peptideshaker.cmd.PeptideShakerCLI \\
             -project_type 0 \\
@@ -167,17 +164,25 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
             -spectrum_files $local_spectra \\
             -out $__task_output_dir/peptideshaker_out.psdb \\
             -use_log_folder 0 \\
-            -zip $peptideshaker_out
+            -zip $local_peptideshaker_out
 
-        echo "Sanity check PeptideShakerCLI with ls on outputs:  peptideshaker_out.psdb.zip and searchgui_out.zip"
+        echo "Sanity check PeptideShakerCLI with ls on outputs:  peptideshaker_out.psdb.zip and searchgui_out.zip"        
         ls $__task_output_dir/searchgui_out.zip
-        ls $__task_output_dir/peptideshaker_out.psdb.zip
+        ls $local_peptideshaker_out
         
+        # DANGER: POTENTIAL RACE CONDITION (possible even if unlikely): 
+        # each .fmi should be pre generated with by running a single MS task (for each .fmi), before running in mass
         if [ ! -f "$search_fmi" ]; then
             echo "will save FMI $search_fmi"
             cp $tmp_dir/db.fmi $search_fmi
         fi
-    
+             
+        # will create $lean_peptideshaker_out, by removing db.fasta and db.fmi from $local_peptideshaker_out
+        trimPepShakeZip
+
+        echo "created trimmed pepshake output: $lean_peptideshaker_out"
+        ls $lean_peptideshaker_out
+             
         echo "peptideshaker done."
     """).calls(
         """                    
@@ -186,7 +191,12 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         
         source $__pipeline_code_dir/ms-bash-helpers.sh
         
-        prepareCompomicsTools
+        prepareCompomicsTools        
+
+        # will recreate $local_peptideshaker_out, by adding db.fasta and fmi.fasta to lean_peptideshaker_out :
+        # unless $local_peptideshaker_out already exists (the normal case, when no crash between this and the previous step)
+        fixPepShakeZip
+
         export tmp_dir=$__scratch_dir/tmp
         mkdir -p $tmp_dir                
             
@@ -195,10 +205,8 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         JAVA_USER_HOME=$__scratch_dir/compomics
                 
         mkdir -p $JAVA_USER_HOME/.peptideshaker
-        cp $__pipeline_code_dir/exportFactory.json $JAVA_USER_HOME/.peptideshaker
+        cp $__pipeline_code_dir/exportFactory.json $JAVA_USER_HOME/.peptideshaker                        
         
-        local_peptideshaker_out=$__scratch_dir/peptideshaker_out.psdb.zip
-        cp $peptideshaker_out $local_peptideshaker_out
         java -Duser.home=$JAVA_USER_HOME -cp $peptideshaker_jar_path eu.isas.peptideshaker.cmd.ReportCLI \\
             -in $local_peptideshaker_out \\
             -out_reports $__task_output_dir \\

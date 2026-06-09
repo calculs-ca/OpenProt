@@ -375,7 +375,8 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
     """)()
 
 def has_too_many_mods(experiment):
-    return (len(experiment.fixmods_list)>1 and len(experiment.variable_mods_list)>2)
+    return (len(experiment.fixmods_list.split(", "))>1 and len(experiment.variable_mods_list.split(", "))>2)
+    
 
 
 def dag_v3(dsl):

@@ -6,6 +6,7 @@ import textwrap
 from pathlib import Path
 
 from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk
+from openprot_pipelines.mass_spec.dag_dmo import has_too_many_mods
 
 
 
@@ -160,7 +161,15 @@ class Cli:
             return chunk.species_sn, chunk.name
 
         for chunk in sorted(StudiesWorkChunk.all_work_chunks(), key=s):
-            row = [chunk.species_sn, chunk.name, str(len(chunk.experiments_as_list()))]
+
+            experiments = chunk.experiments_as_list()
+            n_exp = len(experiments)
+
+            dmo_count = len([
+                e for e in experiments
+                if not has_too_many_mods(e)
+            ])            
+            row = [chunk.species_sn, chunk.name, str(n_exp), str(dmo_count)]
             print("\t".join(row))
 
 

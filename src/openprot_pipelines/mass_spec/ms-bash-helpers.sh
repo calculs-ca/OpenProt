@@ -1,5 +1,5 @@
 #!/bin/bash
-set -exu
+set -ex
 
 function prepareCompomicsTools {
   sgui="SearchGUI-4.3.15"
@@ -39,10 +39,10 @@ function copyFastaAndSpectra {
     if [ ! -f "$local_search_db" ]; then
         cp $search_db $local_search_db
     fi
-    #if [ -f "$search_fmi" ]; then
-    #    echo "Will use cached fmi : $search_fmi"
-    #    cp $search_fmi $tmp_dir/db.fmi
-    #fi
+    if [ -f "$search_fmi" ]; then
+        echo "Will use cached fmi : $search_fmi"
+        cp $search_fmi $tmp_dir/db.fmi
+    fi
 }
 
 function prepareCompomicsToolsDMO {
@@ -124,4 +124,112 @@ function prepareMsfraggerTools {
   #  -XX:+UseStringDeduplication introduces non determinism, and problems !
 
   #export JAVA_TOOL_OPTIONS="-Xms128M -Xmx14G -XX:+UseG1GC -XX:ParallelGCThreads=4 -XX:ConcGCThreads=1"
+}
+
+
+function pepshakeTrimAndFixVARS {
+    export local_peptideshaker_out=$__scratch_dir/peptideshaker_out.psdb.zip
+    export local_bundle_dir="$__scratch_dir/local_bundle_dir"
+    export tmp_hide_dir="$__scratch_dir/tmp_hide_dir"
+}
+
+function pepshakeTrimAndFixTEST_clean {
+    echo "clean up for test"
+    rm -Rf $local_bundle_dir   
+    rm -Rf $tmp_hide_dir
+}
+
+function pepshakeTrimAndFixTEST_VARS {
+
+    test_data_dir=/home/maxl/dev/OpenProt/test-pepshake-zip-tweak
+
+    export __scratch_dir=/home/maxl/dev/OpenProt/tmp2
+    export search_db=$test_data_dir/db.fasta
+    export search_fmi=$test_data_dir/db.fmi        
+    export lean_peptideshaker_out=$test_data_dir/lean_peptideshaker_out.psdb.zip    
+    export fat_pepshake_out=$test_data_dir/fat_peptideshaker_out.psdb.zip
+
+    pepshakeTrimAndFixVARS        
+}
+
+function test_1_PepshakeTrimAndFix {
+
+    pepshakeTrimAndFixTEST_VARS    
+    pepshakeTrimAndFixTEST_clean
+
+    find $__scratch_dir
+
+    cp $fat_pepshake_out $local_peptideshaker_out
+
+    trimPepShakeZip
+
+    find $__scratch_dir
+
+    echo "expect 'nothing to do'"
+    fixPepShakeZip
+}
+
+function test_2_PepshakeTrimAndFix {
+
+    pepshakeTrimAndFixTEST_VARS 
+    pepshakeTrimAndFixTEST_clean   
+
+    rm -Rf $local_bundle_dir
+
+    echo "test 2"
+
+    cp $fat_pepshake_out $local_peptideshaker_out    
+
+    find $__scratch_dir
+
+    trimPepShakeZip
+
+    rm $local_peptideshaker_out        
+    rm -Rf $local_bundle_dir
+
+    echo "expect 'need to recreate pepshake out'"
+
+    fixPepShakeZip
+}
+
+function trimPepShakeZip {
+
+    pepshakeTrimAndFixVARS
+    
+    unzip "$local_peptideshaker_out" -d $local_bundle_dir    
+
+    mkdir -p $tmp_hide_dir
+        
+    mv $local_bundle_dir/data/db.fasta $tmp_hide_dir/
+    mv $local_bundle_dir/data/db.fmi $tmp_hide_dir/
+    mv $local_bundle_dir/data/local_spectra.mgf $tmp_hide_dir/
+
+    (cd $local_bundle_dir && zip -0 -r $lean_peptideshaker_out .)
+    echo "mv from $tmp_hide_dir/"
+    mv $tmp_hide_dir/* $local_bundle_dir/data/            
+
+    echo "lean_peptideshaker_out created: $lean_peptideshaker_out"
+    unzip -l $lean_peptideshaker_out
+}
+
+
+function fixPepShakeZip {            
+
+    pepshakeTrimAndFixVARS
+    
+    if [ -f "$local_peptideshaker_out" ]; then
+        echo "'complete' local_peptideshaker_out still around: $local_peptideshaker_out"
+        echo "nothing to do"
+    else
+        echo "must recreate 'full' local_peptideshaker_out : $local_peptideshaker_out, from $lean_peptideshaker_out"
+        unzip "$lean_peptideshaker_out" -d "$local_bundle_dir"
+        cp $search_db $local_bundle_dir/data/db.fasta
+        cp $search_fmi $local_bundle_dir/data/db.fmi
+        cp $spectra_file $local_bundle_dir/data/local_spectra.mgf
+
+        (cd $local_bundle_dir && zip -o -0 -r $local_peptideshaker_out .)
+
+        echo "local_peptideshaker_out ready: $local_peptideshaker_out"
+        unzip -l $local_peptideshaker_out
+    fi
 }
