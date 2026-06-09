@@ -115,8 +115,8 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         pepxml_fixed_ptm=dsl.file('local_spectra_fixed_ptm.pep.xml'),
         filtered_pepxml=dsl.file('local_spectra_fixed_fmd.pep.xml'),
         final_pepxml=dsl.file('local_spectra_fixed_filtx.pep.xml'),
-        peptideshaker_id_param=dsl.file('id_params.par'),        
-        peptideshaker_out=dsl.file('peptideshaker_out.psdb.zip'),
+        peptideshaker_id_param=dsl.file('id_params.par'),
+        lean_peptideshaker_out=dsl.file('lean_peptideshaker_out.psdb.zip'),
         peptideshaker_report=dsl.file(f"{experiment_name}_Extended_PSM_Annotation_Report.txt"),
         converted_peptideshaker_report=dsl.file("converted-pepshake.tsv"),
         filtered_peptideshaker_report=dsl.file("filtered-pepshake.tsv"),
@@ -277,17 +277,20 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
             -spectrum_files "$local_spectra" \\
             -out $__task_output_dir/peptideshaker_out.psdb \\
             -use_log_folder 0 \\
-            -zip $peptideshaker_out \\
+            -zip local_peptideshaker_out \\
             -useGeneMapping 0         
 
-        echo "Sanity check PeptideShakerCLI with ls on outputs: archive"
         date
-        ls $__task_output_dir/peptideshaker_out.psdb.zip
-            
-        if [ ! -f "$search_fmi" ]; then
-            echo "will save FMI $search_fmi"
-            cp $tmp_dir/db.fmi $search_fmi
-        fi
+
+        echo "sanity check: " 
+        ls $local_peptideshaker_out
+
+        # will create $lean_peptideshaker_out, by removing db.fasta and db.fmi from $local_peptideshaker_out
+        trimPepShakeZip
+
+        echo "created trimmed pepshake output: $lean_peptideshaker_out"
+        ls $lean_peptideshaker_out
+
     
         echo "peptideshaker done."
         date
@@ -305,6 +308,11 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         prepareCompomicsToolsDMO
         export tmp_dir=$__scratch_dir/tmp
         mkdir -p $tmp_dir                
+
+        # will recreate $local_peptideshaker_out, by adding db.fasta and fmi.fasta to lean_peptideshaker_out :
+        # unless $local_peptideshaker_out already exists (the normal case, when no crash between this and the previous step)
+        fixPepShakeZip
+
             
         java -cp $peptideshaker_jar_path eu.isas.peptideshaker.cmd.PathSettingsCLI -temp_folder $tmp_dir
                 
@@ -318,7 +326,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         cp $modFactory $MOD_FACT_FOLDER  
             
         java -Duser.home=$JAVA_USER_HOME  -Xss1G -Xms16G -Xmx32G -cp $peptideshaker_jar_path eu.isas.peptideshaker.cmd.ReportCLI \\
-            -in $peptideshaker_out \\
+            -in $local_peptideshaker_out \\
             -out_reports $__task_output_dir \\
             -ptm_configuration $MOD_FACT_FOLDER \\
             -use_log_folder 0 \\
