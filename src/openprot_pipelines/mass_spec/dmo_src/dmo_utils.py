@@ -1,10 +1,3 @@
-from pyteomics.mass import Unimod
-from datetime import datetime
-from pathlib import Path
-import json
-import os
-import pandas as pd
-from glob import glob
 
 
 def parce_yaml(file):
@@ -32,11 +25,13 @@ def get_mapped_mods(dataset, sample, param_name, SAMPLES_DF, MODS_MAP):
     return map_mods_to_unimod(mods_list, MODS_MAP)
 
 def get_massoffsets_names(ptm_table): #, name_col="full_name", scope_col = "position_scope", residues_col="specificity"):
+    import pandas as pd
     # names has to correspond to "full_name of position_scope (if any) specificity" per residue
     df = pd.read_csv(ptm_table,sep="\t")
     return df["unimodFactory_name"].tolist()
 
 def get_max_abs_offset(ptm_table, mass_col="monoisotopic_mass", mass_tol=1000):
+    import pandas as pd
     # make sure import mass filter sets to number much higher than max mass offset (basicaly, disable filter)
     df = pd.read_csv(ptm_table,sep="\t")
     return (abs(df[mass_col])).max()+mass_tol
