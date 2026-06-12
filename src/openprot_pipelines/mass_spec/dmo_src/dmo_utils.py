@@ -5,9 +5,10 @@ import json
 import os
 import pandas as pd
 from glob import glob
-import yaml
+
 
 def parce_yaml(file):
+    import yaml
     return yaml.safe_load(open(file, "r"))
 
 def get_custom_params(samples_df, dataset, sample, param_name):
