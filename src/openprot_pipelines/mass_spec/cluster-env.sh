@@ -12,10 +12,16 @@ export PYTHONPATH=$SCRIPT_DIR/OpenProt/src:$SCRIPT_DIR/DryPipe
 
 # apptainer exec mspipe4.sif bash -c "cat \$APPTAINER_ENVIRONMENT" 
 
-export MS_CONTAINER=$SCRIPT_DIR/mspipe6.sif
+# SET ME :
+# export MS_CONTAINER=$SCRIPT_DIR/mspipe6.sif
 
 
 : "${MS_CONTAINER:?Error: MS_CONTAINER must be set}"
+
+if [ ! -f "$MS_CONTAINER" ]; then
+    echo "container file doesn't exist: $MS_CONTAINER"
+fi                     
+
 
 export APPTAINER_BIND="/scratch/maxl/openprot-v3,/cvmfs"
 
