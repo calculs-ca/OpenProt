@@ -262,7 +262,7 @@ class Cli:
                     write_download_cmd(
                         "./entrap-dbs.txt",
                         "/project/def-xroucou/openprot-v3/ms/entrap/",
-                        "./entrap-fastas/"
+                        "./prot-dbs/"
                     )
 
 
