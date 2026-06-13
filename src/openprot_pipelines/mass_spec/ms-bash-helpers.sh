@@ -8,7 +8,7 @@ function prepareCompomicsTools {
   export searchgui_jar_path="$__scratch_dir/$compomics_dir_name/$sgui/${sgui}.jar"
   export peptideshaker_jar_path="$__scratch_dir/$compomics_dir_name/$pepshake/${pepshake}.jar"
 
-  module add java
+  # module add java
 
   export JAVA_USER_HOME=$__scratch_dir/fake_home
   mkdir -p $JAVA_USER_HOME
@@ -22,7 +22,9 @@ function prepareCompomicsTools {
 
   #  -XX:+UseStringDeduplication introduces non determinism, and problems !
 
-  export JAVA_TOOL_OPTIONS="-Xms128M -Xmx14G -XX:+UseG1GC -XX:ParallelGCThreads=4 -XX:ConcGCThreads=1"
+  #export JAVA_TOOL_OPTIONS="-Xms128M -Xmx14G -XX:+UseG1GC -XX:ParallelGCThreads=4 -XX:ConcGCThreads=1"
+
+  export JAVA_TOOL_OPTIONS=$OP_JAVA_TOOL_OPTIONS
 }
 
 
@@ -51,7 +53,7 @@ function prepareCompomicsToolsDMO {
 
   export peptideshaker_jar_path="$__scratch_dir/$compomics_dir_name/$pepshake_dir/${pepshake}.jar"
 
-  module add java
+  # module add java
 
   export JAVA_USER_HOME=$__scratch_dir/fake_home
   mkdir -p $JAVA_USER_HOME
@@ -94,18 +96,18 @@ function copyFixedPepXML {
 
 function prepareMsfraggerTools {
 
-  module add java
-  module load StdEnv/2023
-  module load gcc/12.3
-  module load python/3.11
-  module load scipy-stack/2026a
+  # module add java
+  # module load StdEnv/2023
+  # module load gcc/12.3
+  # module load python/3.11
+  # module load scipy-stack/2026a
   
   msfrg="MSFragger-4.2"
 
   export msfragger_jar_path="$__scratch_dir/$msfragger_dir_name/$msfrg/${msfrg}.jar"
   export msfragger_py_path="$__scratch_dir/$msfragger_dir_name/msfragger_pep_split.py"
 
-  module add java
+  # module add java
 
   export JAVA_USER_HOME=$__scratch_dir/fake_home
   mkdir -p $JAVA_USER_HOME

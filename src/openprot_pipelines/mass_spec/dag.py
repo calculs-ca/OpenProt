@@ -12,16 +12,10 @@ logger = logging.getLogger(__name__)
 
 
 
-def analysis_task_key_func(dataset_identifier, experiment_name, prot_fasta_short_name, sn):
-    return f"ms_analysis-{dataset_identifier}-{experiment_name}-{prot_fasta_short_name}.{sn}"
-
-
 def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_file, task_conf_func, java_max_mem_in_gb):
 
     COMPOMICS_HOME = os.environ['COMPOMICS_HOME']
-    compomics_dir_name = Path(COMPOMICS_HOME).name
-    search_gui_java_options = "$__scratch_dir/compomics-tools/SearchGUI-4.3.15/resources/conf/JavaOptions.txt"
-    pepshake_java_options = "$__scratch_dir/compomics-tools/SearchGUI-4.3.15/resources/conf/JavaOptions.txt"
+    compomics_dir_name = Path(COMPOMICS_HOME).name        
 
     dataset_identifier = experiment.dataset_identifier
     experiment_name = experiment.experiment_name
@@ -47,17 +41,11 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         COMPOMICS_HOME=COMPOMICS_HOME,
         enzyme_list=experiment.enzyme_list,
         msgf_protocol=experiment.msgf_protocol,
-        msgf_fragmentation=experiment.msgf_fragmentation,
-        java_big_mem_options=f"-Xmx{java_max_mem_in_gb}G",
+        msgf_fragmentation=experiment.msgf_fragmentation,        
         modFactory='$__pipeline_code_dir/closed_search_ptmfactory/modificationFactory-5.0.42.json',
-        compomics_dir_name=compomics_dir_name,
-        sgui_name="SearchGUI-4.3.15",
-        search_gui_java_options=search_gui_java_options,
-        pepshake_java_options=pepshake_java_options,
+        compomics_dir_name=compomics_dir_name,        
         config_schema_default= '$__pipeline_code_dir/dmo_params/ms2rescore/config_schema.json',
-        config_default= '$__pipeline_code_dir/dmo_params/ms2rescore/config_default.json',
-        ms2pip_model_dir="/scratch/maxl/ms2pip-models",
-        ms2rescore_venv=os.environ['MS2_VENV'],
+        config_default= '$__pipeline_code_dir/dmo_params/ms2rescore/config_default.json',        
         LOCAL_UNIMOD_TABLE=os.environ['LOCAL_UNIMOD_TABLE']
     ).outputs(
         searchgui_id_param=dsl.file('id_params.par'),
@@ -220,14 +208,14 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         #!/bin/bash
         set -xe                
         
-        module load StdEnv/2023
-        module load gcc/12.3
-        module load python/3.11
-        module load scipy-stack/2026a
-        module load arrow/23.0.1
-        module load percolator/3.8
+        # module load StdEnv/2023
+        # module load gcc/12.3
+        # module load python/3.11
+        # module load scipy-stack/2026a
+        # module load arrow/23.0.1        
+        # module load percolator/3.8
         
-        source $ms2rescore_venv/bin/activate
+        source $MS2_VENV/bin/activate
 
         tmp_dir=$__scratch_dir/tmp
         mkdir -p $tmp_dir        
@@ -235,17 +223,18 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         
         if [ ! -f "$local_spectra" ]; then
             cp $spectra_file $local_spectra
-        fi     
+        fi                     
         
-        export HOME=$__scratch_dir
+        # mkdir -p $HOME/.ms2pip        
+        # cp $ms2pip_model_dir/* $HOME/.ms2pip/
+        # if [ -r "$ms2pip_model_dir" ] && [ -w "$HOME/.ms2pip" ]; then
+        #    cp "$ms2pip_model_dir"/* "$HOME/.ms2pip/"
+        # fi
         
-        mkdir -p $HOME/.ms2pip
-        
-        #cp $ms2pip_model_dir/* $HOME/.ms2pip/
-        if [ -r "$ms2pip_model_dir" ] && [ -w "$HOME/.ms2pip" ]; then
-            cp "$ms2pip_model_dir"/* "$HOME/.ms2pip/"
-        fi
-        
+        export HOME=/ms2-data
+        export MPLCONFIGDIR=$__scratch_dir/mplconfdir
+        export XDG_CACHE_HOME=$__scratch_dir/xdg_cache
+            
         echo "Run MS2Rescore"
         date
 
@@ -294,17 +283,26 @@ def dag_v3(dsl):
     ms_mgf_dir = os.environ['MS_MGF_DIR']
     ms_prot_dir = os.environ['MS_PROT_DBS']
 
-    task_env = {"PYTHONPATH": os.environ['PYTHONPATH']}
+    task_env = {
+        "PYTHONPATH": os.environ['PYTHONPATH'],
+        "OP_JAVA_TOOL_OPTIONS": os.environ["OP_JAVA_TOOL_OPTIONS"],
+        "MS2_VENV": os.environ["MS2_VENV"],
+        "APPTAINER_BIND": os.environ["APPTAINER_BIND"]
+    }
+
+    sbatch_options=os.environ["SBATCH_OPTIONS"].split(" ")
 
     def task_conf_func(task_key):
         if os.environ.get('MS_NO_SLURM') == "True":
             return TaskConf.default().override(extra_env=task_env)
         else:
             return TaskConf(
-                executer_type="slurm",
-                extra_env=task_env
-            ).with_sbatch_options(
-                account="def-xroucou"
+                executer_type="slurm",                
+                extra_env=task_env,
+                python_bin="/ms2-venv/bin/python3",
+                container=os.environ.get("MS_CONTAINER"),
+                command_before_task="module add apptainer",                
+                sbatch_options=sbatch_options
             )
 
     pipeline_instance_dir = Path(dsl.pipeline_instance_dir())
@@ -364,12 +362,7 @@ def dag_v3(dsl):
         task_conf=TaskConf(
             executer_type="slurm",
             extra_env=task_env,
-        ).with_sbatch_options(
-            account="def-xroucou",
-            mem=f"20G",
-            cpus_per_task="5",
-            time="20:00:00"
-            #extra_option_list=["--nodelist=cp41"]
+            sbatch_options=sbatch_options
         )
     ).slurm_array_parent(
         children_tasks=all_tasks

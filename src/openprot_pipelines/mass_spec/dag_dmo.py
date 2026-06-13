@@ -399,9 +399,6 @@ def has_too_many_mods(experiment):
 
 def dag_v3(dsl):
 
-    import pandas as pd
-    import pyteomics.auxiliary as aux
-
     ms_mgf_dir = os.environ['MS_MGF_DIR']
     ms_prot_dir = os.environ['MS_PROT_DBS']
 
