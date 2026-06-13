@@ -211,6 +211,7 @@ class Cli:
                     env_file.write(f"export MS_PROT_DBS={pid}/prot-dbs\n")
 
                     env_file.write(f". ../../env.sh\n")
+                    env_file.write(". ./work-chunk-options.sh\n")
 
                 if chunk.name == "HS-1-TCGA_BRCA":
                     s1 = experiment_set_for_perf_test()

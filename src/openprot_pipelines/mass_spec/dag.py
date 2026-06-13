@@ -286,7 +286,7 @@ def dag_v3(dsl):
     task_env = {
         "PYTHONPATH": os.environ['PYTHONPATH'],
         "OP_JAVA_TOOL_OPTIONS": os.environ["OP_JAVA_TOOL_OPTIONS"],
-        "MS2_VENV": os.environ["MS2_VENV"],
+        "MS2_VENV": "/ms2-venv",
         "APPTAINER_BIND": os.environ["APPTAINER_BIND"]
     }
 
