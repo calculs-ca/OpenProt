@@ -1,0 +1,82 @@
+BootStrap: docker
+From: ubuntu:24.04
+
+#Bootstrap: localimage
+#From: mspipe6.sif
+
+
+%post
+
+    export PIP_CACHE_DIR=/mnt/external_pip_cache
+
+    set_env() {
+        export "$1=$2"
+        echo "export $1=\"$2\"" >> $APPTAINER_ENVIRONMENT
+    }
+
+    echo "" > $APPTAINER_ENVIRONMENT
+
+    set_env LOCAL_DATA "/ms2-data"
+    set_env LOCAL_UNIMOD_TABLE "$LOCAL_DATA/unimod_tables.xml.gz"    
+
+    # MS2PIP_MODELS_DIR is the model folder, 
+    # ms2rescore must run with export HOME=$LOCAL_DATA (the parent dir of .ms2pip)
+    # in order for it to find the models
+
+    set_env MS2PIP_MODELS_DIR "$LOCAL_DATA/.ms2pip"
+
+    set_env COMPOMICS_TOOLS "$LOCAL_DATA/compomics-tools"
+    set_env MPLCONFIGDIR "$LOCAL_DATA/.mplconf"
+    set_env MSFRAGGER_HOME "$LOCAL_DATA/msfragger"
+    set_env MPLCONFIGDIR "/fake_home/.matplotlib"
+    set_env MATPLOTLIBRC "/fake_home/.matplotlib"
+
+    set_env PATH "/ms2-venv/bin:$PATH"
+
+
+    phase1() {
+        apt-get -y update
+        apt-get -y install software-properties-common
+        apt-get install -y python3 python3-pip python3-venv git zip unzip openjdk-17-jdk                
+        apt-get clean        
+        git clone https://github.com/vvsbiocode/ms2rescore-dmo-op.git /ms2rescore-dmo-op
+    }
+
+    
+    phase2() {
+        python3 -m venv /ms2-venv
+        . /ms2-venv/bin/activate
+        cd /ms2rescore-dmo-op
+        pip install .    
+    }
+
+    phase3() {
+        . /ms2-venv/bin/activate
+        mkdir -p $LOCAL_DATA
+        cd $LOCAL_DATA
+        mkdir -p $MS2PIP_MODELS_DIR
+        python3 -c "from ms2pip.core import download_models; import os; download_models(['HCD2021'], os.environ['MS2PIP_MODELS_DIR'])"
+    }
+
+    phase4() {
+        cp -r /mnt/external-src/msfragger $MSFRAGGER_HOME
+        cp -r /mnt/external-src/compomics-tools $COMPOMICS_TOOLS
+
+        cp /mnt/external-src/unimod_tables.xml.gz $LOCAL_UNIMOD_TABLE        
+    }
+
+    phase5() {
+        apt-get install -y /mnt/external-src/percolator-v3-08-linux-amd64.deb
+    }
+
+
+    phase1
+    phase2
+    phase3
+    phase4    
+    phase5
+
+
+%runscript
+    . /ms2-venv/bin/activate
+    exec "$@"
