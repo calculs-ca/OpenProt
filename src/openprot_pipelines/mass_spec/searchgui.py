@@ -67,6 +67,15 @@ def gen_searchgui_args_from_samplesheet_row(experiment):
             }
         else:
             raise Exception(f"unknown ms_type {ms_type}")
+        
+
+    def fix_enzyme_list(enzyme_list):
+
+        if enzyme_list == "Trypsin (no P rule) (no P rule)":
+            return "Trypsin (no P rule)"
+        else:
+            return enzyme_list
+
 
     return {
         'ms_low_mem_mode': "0",
@@ -79,7 +88,7 @@ def gen_searchgui_args_from_samplesheet_row(experiment):
         'comet_remove_meth': "1",
         'tide_num_ptms': "1",
         'tide_use_neutral_losses': "1",
-        'enzyme': experiment.enzyme_list, #"Trypsin",  # overide
+        'enzyme': fix_enzyme_list(experiment.enzyme_list), #"Trypsin",  # overide
         'variable_mods': variable_mods,
         'fixed_mods': fixed_mods,
         'use_commet': use_comet(),

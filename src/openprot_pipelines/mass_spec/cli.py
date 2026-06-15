@@ -213,6 +213,16 @@ class Cli:
                     env_file.write(f". ../../env.sh\n")
                     env_file.write(". ./work-chunk-options.sh\n")
 
+                with open() as wcf:
+                    wcf.write(
+                        textwrap.dedent(
+                        """#!/bin/bash
+                        export SBATCH_OPTIONS="--account=def-xroucou --mem=20G --cpus-per-task=5 --time=12:00:00"
+                        export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx14G -XX:+UseG1GC -XX:ParallelGCThreads=4 -XX:ConcGCThreads=1"                    
+                        """)
+                    )
+
+
                 if chunk.name == "HS-1-TCGA_BRCA":
                     s1 = experiment_set_for_perf_test()
                     with open(pid.joinpath("perf-set.tsv"), "w") as f:
