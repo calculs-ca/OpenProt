@@ -212,7 +212,7 @@ class Cli:
                     env_file.write(f". ../../env.sh\n")
                     env_file.write(". ./work-chunk-options.sh\n")
 
-                with open() as wcf:
+                with open(pid.joinpath("work-chunk-options.sh"), "w") as wcf:
                     wcf.write(
                         textwrap.dedent(
                         """#!/bin/bash
