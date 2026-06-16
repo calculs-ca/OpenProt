@@ -106,7 +106,7 @@ class Cli:
             parser.add_argument(
                 '--base-ms-dir',
                 type=Path,
-                default="/scratch/maxl/openprot-v3"
+                default=Path("/scratch/maxl/openprot-v3")
             )
 
         def chose_generator(parser):
