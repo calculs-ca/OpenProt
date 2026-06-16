@@ -251,6 +251,10 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         ls $__task_output_dir/ms2out.psms.tsv
         ls $__task_output_dir/*percolator* 
                           
+            
+        echo "__scratch_dir usage:"
+        du -sh $__scratch_dir
+
     """)()
 
 
