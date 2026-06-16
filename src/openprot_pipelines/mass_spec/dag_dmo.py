@@ -1,17 +1,11 @@
 import os
 
 import logging
-import sqlite3
 from pathlib import Path
 
 from dry_pipe import TaskConf, DryPipe
-from openprot_pipelines import OpenProtPipelineConf
-from openprot_pipelines.mass_spec import funcs
-##from openprot_pipelines.mass_spec.ms2_rescore_config import make_m2r_config
 from openprot_pipelines.mass_spec.searchgui import gen_searchgui_args_from_samplesheet_row
 from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk
-from openprot_pipelines.task_confs import main_task_conf
-from openprot_pipelines.utils import SqliteHelper, get_mandatory_path_var
 from openprot_pipelines.mass_spec.dmo_src.dmo_args import gen_dmo_args_from_searchgui_args
 from openprot_pipelines.mass_spec.dmo_src.dmo_search_utils import get_dmo_params
 from openprot_pipelines.mass_spec.dmo_src.dmo_utils import get_max_abs_offset , filter_deeplc_unsupported_mods
