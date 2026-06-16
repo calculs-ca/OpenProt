@@ -242,7 +242,8 @@ class Cli:
                     for enzyme in chunk.enzymes_combos_in_chunk():
                         for seed in ["s0", "s1", "s2", "s3"]:
                             edb_txt.write(f"output/entrap-{sn}-{enzyme}/prots-{sn}-{enzyme}-{seed}.fasta\n")
-
+                            edb_txt.write(f"output/entrap-{sn}-{enzyme}/prots-{sn}-{enzyme}-{seed}.fmi\n")            
+                
 
                 with open(pid.joinpath("readme.md"), "w") as f:
                     f.write(f"## enzymes in this work chunk {chunk.name} :\n")
@@ -258,7 +259,8 @@ class Cli:
                     user = os.environ.get("USER")
                     host = "ip40.ccs.usherbrooke.ca"
 
-                    tunnel = f'ssh -M -S ~/.ssh/rsync-ssh-share -fN {user}@{host}'
+                    user_at_host = f"{user}@{host}"
+                    tunnel = f'ssh -M -S ~/.ssh/rsync-ssh-share -fN {user_at_host}'
 
                     f.write(f"# tunnel:   {tunnel}\n\n")
 
@@ -282,6 +284,13 @@ class Cli:
                         "/project/def-xroucou/openprot-v3/ms/entrap/",
                         "./prot-dbs/"
                     )
+
+                    f.write("Export .fmi back home : \n\n");
+
+                    for enzyme in chunk.enzymes_combos_in_chunk():
+                        for seed in ["s0", "s1", "s2", "s3"]:
+                            f.write(f"scp output/entrap-{sn}-{enzyme}/prots-{sn}-{enzyme}-{seed}.fmi {user_at_host}:/project/def-xroucou/openprot-v3/ms/entrap/output/entrap-{sn}-{enzyme}/\n")
+
 
 
             print(f"{chunk.name}, {len(experiments)}")
