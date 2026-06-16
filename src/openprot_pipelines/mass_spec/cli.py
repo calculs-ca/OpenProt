@@ -5,8 +5,7 @@ import sys
 import textwrap
 from pathlib import Path
 
-from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk
-from openprot_pipelines.mass_spec.dag_dmo import has_too_many_mods
+from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk, has_too_many_mods
 
 
 

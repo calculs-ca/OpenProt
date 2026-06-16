@@ -6,6 +6,10 @@ from pathlib import Path
 from types import SimpleNamespace
 
 
+def has_too_many_mods(experiment):
+    return (len(experiment.fixmods_list.split(", "))>1 and len(experiment.variable_mods_list.split(", "))>2)
+
+
 def normalized_enzyme_list(enzyme):
     if "Trypsin" in enzyme:
         enz = 'T'
