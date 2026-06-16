@@ -106,11 +106,11 @@ class Cli:
             parser.add_argument(
                 '--base-ms-dir',
                 type=Path,
-                default=os.getcwd()
+                default="/scratch/maxl/openprot-v3"
             )
 
         def chose_generator(parser):
-            parser.add_argument('--generator', required=True, choices=['ms', 'dmo'], help="")
+            parser.add_argument('--generator', '-g', required=True, choices=['ms', 'dmo'], help="")
 
         self.add_subparser("create-sub-pipelines", base_ms_dir, chose_generator)
 
@@ -177,14 +177,22 @@ class Cli:
         base_dir = self.parsed_args.base_ms_dir
         dry_run = self.parsed_args.dry_run
 
-        print(f"will create sub pipelines in {base_dir}")
+        if base_dir != "/scratch/maxl/openprot-v3":
+            raise Exception(f"non standard base dire supported yet : {base_dir}")
+        
 
         total = 0
 
+
         if self.parsed_args.generator == 'ms':
             pipeline_gen = "openprot_pipelines.mass_spec.dag:dag_v3"
+            base_dir = Path(base_dir, "ms")
         else:
             pipeline_gen = "openprot_pipelines.mass_spec.dag_dmo:dag_v3"
+            base_dir = Path(base_dir, "msdmo")
+        
+
+        print(f"will create sub pipelines in {base_dir}")
 
         for chunk in StudiesWorkChunk.all_work_chunks():
             experiments = chunk.experiments_as_list()
