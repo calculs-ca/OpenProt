@@ -177,8 +177,8 @@ class Cli:
         base_dir = self.parsed_args.base_ms_dir
         dry_run = self.parsed_args.dry_run
 
-        if base_dir != "/scratch/maxl/openprot-v3":
-            raise Exception(f"non standard base dire supported yet : {base_dir}")
+        if str(base_dir) != "/scratch/maxl/openprot-v3":
+            raise Exception(f"non standard base dir supported yet : {base_dir} != '/scratch/maxl/openprot-v3'")
         
 
         total = 0
