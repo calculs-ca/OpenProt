@@ -289,7 +289,7 @@ class Cli:
 
                     for enzyme in chunk.enzymes_combos_in_chunk():
                         for seed in ["s0", "s1", "s2", "s3"]:
-                            f.write(f"scp output/entrap-{sn}-{enzyme}/prots-{sn}-{enzyme}-{seed}.fmi {user_at_host}:/project/def-xroucou/openprot-v3/ms/entrap/output/entrap-{sn}-{enzyme}/\n")
+                            f.write(f"scp prot-dbs/output/entrap-{sn}-{enzyme}/prots-{sn}-{enzyme}-{seed}.fmi {user_at_host}:/project/def-xroucou/openprot-v3/ms/entrap/output/entrap-{sn}-{enzyme}/\n")
 
 
 
