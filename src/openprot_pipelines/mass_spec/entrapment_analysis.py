@@ -73,7 +73,7 @@ def dag(dsl, use_array=False):
             entrap_task = dsl.task(
                 f"entrap-{sn}-{enzyme}",
                 is_slurm_array_child=use_array,
-                task_conf_func=entrap_task_conf_func()
+                task_conf=entrap_task_conf_func()
             ).inputs(
                 species_prots=species_prots,
                 min_l=8,
