@@ -224,7 +224,11 @@ class Cli:
                     wcf.write(
                         textwrap.dedent(
                         """#!/bin/bash
-export SBATCH_OPTIONS="--account=def-xroucou --mem=20G --cpus-per-task=5 --time=12:00:00 --tmp=19G"
+if [[ ! -v $SLURM_ACCOUNT ]]; then
+    export SLURM_ACCOUNT="def-xroucou"
+fi
+
+export SBATCH_OPTIONS="--account=$SLURM_ACCOUNT --mem=20G --cpus-per-task=5 --time=12:00:00 --tmp=19G"
 export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx14G -XX:+UseG1GC -XX:ParallelGCThreads=4 -XX:ConcGCThreads=1"                    
 """)
                     )
