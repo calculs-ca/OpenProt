@@ -411,7 +411,7 @@ def convert_report(filtered_peptideshaker_report, converted_peptideshaker_report
     df["score"] = df["score"].astype(float)
     df["protein_list"] = df["protein_list"].apply(_cleanup_protein_ids)
     df["is_decoy"] = df["is_decoy"].apply(_is_decoy)
-    df["charge"] = df["charge"].str.strip("+").astype(int)
+    df["charge"] = df["charge"].astype(int)
     df["retention_time"] = df["retention_time"].astype(float)
     df["precursor_mz"] = df["precursor_mz"].astype(float)
     #df["probabilistic_ptm_score"] = df["probabilistic_ptm_score"].astype(float)
