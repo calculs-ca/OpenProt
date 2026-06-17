@@ -224,7 +224,7 @@ class Cli:
                     wcf.write(
                         textwrap.dedent(
                         """#!/bin/bash
-if [[ ! -v $SLURM_ACCOUNT ]]; then
+if [[ ! -v SLURM_ACCOUNT ]]; then
     export SLURM_ACCOUNT="def-xroucou"
 fi
 
