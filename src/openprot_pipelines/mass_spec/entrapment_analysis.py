@@ -31,7 +31,8 @@ def entrap_task_conf_func():
             "--time=8:00:00", 
             "--cpus-per-task=8",
             "--nodelist=cp41"
-        ]
+        ],
+        use_squeue=True
     )
 
 def dag(dsl, use_array=False):
