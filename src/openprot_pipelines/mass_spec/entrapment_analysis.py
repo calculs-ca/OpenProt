@@ -1,4 +1,5 @@
 
+from itertools import groupby
 import os
 from pathlib import Path
 from Bio import SeqIO
@@ -8,7 +9,7 @@ from multiprocessing import Pool
 import numpy as np
 from dry_pipe import DryPipe, TaskConf
 from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk
-from openprot_pipelines.utils import SqliteHelper
+from openprot_pipelines.utils import SqliteHelper, TimeLogger
 
 denormalized_enzyme_table = {
     "" : "", # By default to trypsin
@@ -293,7 +294,7 @@ def write_fasta(results, FINAL):
                 f.writelines(['>', header, '\n', pep, '\n'])
 
 @DryPipe.python_call()
-def digest_fa(digested_db, canonicals_seq_pkl, prots_seed_0_fasta):
+def digest_fa_old(digested_db, canonicals_seq_pkl, prots_seed_0_fasta):
     
     KIWI = digested_db
     PKL = canonicals_seq_pkl
@@ -329,6 +330,73 @@ def digest_fa(digested_db, canonicals_seq_pkl, prots_seed_0_fasta):
         results = pool.map(partial_function, result_lists)
 
     write_fasta(results, FINAL)
+
+
+@DryPipe.python_call()
+def digest_fa(digested_db, canonicals_seq_pkl, prots_seed_0_fasta):            
+  
+    with open(canonicals_seq_pkl, 'rb') as _f:
+        can_infos = pkl.load(_f)
+        can_infos_keys = set(can_infos.keys())
+        can_infos_values_i2l = set([I_to_L(s) for s in can_infos.values()])
+        can_infos = None
+
+    print(f"loaded {canonicals_seq_pkl}")
+
+    seq_dict = {}
+    
+    limit = None
+    with open(digested_db, 'r') as f:
+        c = 0
+        for l in f:
+            line = l.split(",")
+            prot = line[1].strip()
+            seq = line[0].strip()
+            if seq in seq_dict:
+                seq_dict[seq].append(prot)
+            else:
+                seq_dict[seq] = [prot]    
+            c += 1
+
+            if limit is not None and c > limit:
+                break
+
+    print(f"loaded {digested_db}")
+
+    def get_head(seq_dict):
+
+        can_count = 0 
+        nc_count = 0
+        
+        index = 0
+        for pep, prots in seq_dict.items():
+
+            if any(prot in can_infos_keys for prot in prots):
+                cat = 'CAN'
+                can_count += 1
+            else:
+                if I_to_L(pep) in can_infos_values_i2l:
+                    cat = 'CAN'
+                    can_count += 1
+                else:
+                    cat = 'NC'    
+                    nc_count += 1            
+
+            new_name = '_'.join([cat, str(index), pep])
+
+            yield pep, new_name
+
+            index += 1
+
+        print(f"can: {can_count}, nc: {nc_count}")
+    
+    print(f"will write {len(seq_dict)} prots")
+
+    with open(prots_seed_0_fasta, 'w') as f:        
+        with TimeLogger("write fasta") as tl:
+            for pep, header in get_head(seq_dict):
+                f.writelines(['>', header, '\n', pep, '\n'])                
+                tl.log_once_every("prots written", 1000000)
 
 
 @DryPipe.python_call()
@@ -508,3 +576,12 @@ def rework_fasta(
     write_ent(prots_seed_2_txt, prots_decoys_2_fasta, prots_seed_2_final_fasta, enzyme)
     write_ent(prots_seed_3_txt, prots_decoys_3_fasta, prots_seed_3_final_fasta, enzyme)
 
+
+
+if __name__ == '__main__':
+
+    digest_fa.func(
+        "/home/maxl/dev/OpenProt/tmp-entr/digested_db.txt",
+        "/home/maxl/dev/OpenProt/tmp-entr/canonicals_seq.pkl",
+        "/home/maxl/dev/OpenProt/tmp-entr/prot_db_0.fasta"
+    )
