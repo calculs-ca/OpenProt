@@ -22,6 +22,18 @@ denormalized_enzyme_table = {
 }
 
 
+def entrap_task_conf_func():
+    return TaskConf(
+        executer_type="slurm",
+        slurm_account="def-xroucou",
+        sbatch_options=[
+            "--mem=16G", 
+            "--time=8:00:00", 
+            "--cpus-per-task=8",
+            "--nodelist=cp41"
+        ]
+    )
+
 def dag(dsl, use_array=False):
 
     copy_compomics_home_cmd = "cp -R $COMPOMICS_HOME $__scratch_dir/"
@@ -60,7 +72,8 @@ def dag(dsl, use_array=False):
 
             entrap_task = dsl.task(
                 f"entrap-{sn}-{enzyme}",
-                is_slurm_array_child=use_array
+                is_slurm_array_child=use_array,
+                task_conf_func=entrap_task_conf_func()
             ).inputs(
                 species_prots=species_prots,
                 min_l=8,
@@ -196,7 +209,7 @@ def dag_array(dsl):
     for match in dsl.query_all_or_nothing(f"entrap-*", state="ready"):
         yield dsl.task(
             "entrap-array",
-            task_conf=TaskConf(executer_type="slurm").with_sbatch_options(mem="16G", time="8:00:00", cpus_per_task=8)
+            task_conf=entrap_task_conf_func()
         ).slurm_array_parent(
             children_tasks=match.tasks
         )()
