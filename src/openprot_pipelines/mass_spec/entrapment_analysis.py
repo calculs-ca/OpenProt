@@ -32,6 +32,10 @@ def entrap_task_conf_func():
             "--cpus-per-task=8",
             "--nodelist=cp41"
         ],
+        python_bin="/project/def-xroucou/openprot-v3/code/ms2rescore-dmo-op/venv/bin/python3",
+        extra_env={
+            "VENV": "/project/def-xroucou/openprot-v3/code/ms2rescore-dmo-op/venv"
+        },
         use_squeue=True
     )
 
@@ -111,6 +115,8 @@ def dag(dsl, use_array=False):
                 """
                 #!/usr/bin/env bash            
                 set -xe
+
+                source $VENV/bin/activate
                                 
                 kiwi $species_prots -l $min_l -L $max_l -M $misscut -u -e $enzyme_id -o $digested_db
                 """
@@ -119,6 +125,8 @@ def dag(dsl, use_array=False):
             ).calls("""                          
                 #!/usr/bin/env bash            
                 set -xe
+                    
+                source $VENV/bin/activate
                 
                 module add java
 
@@ -131,6 +139,8 @@ def dag(dsl, use_array=False):
             f"""
             #!/usr/bin/env bash            
             set -xe
+
+            source $VENV/bin/activate
             
             echo COMPOMICS_HOME=$COMPOMICS_HOME            
             {copy_compomics_home_cmd}
@@ -184,6 +194,8 @@ def dag(dsl, use_array=False):
             f"""
             #!/usr/bin/env bash            
             set -xe
+
+            source $VENV/bin/activate
 
             qc_cmd="python $qc_script --enzym $enzyme_id --max-miscleavages $misscut --min-length $min_l --max-length $max_l" 
             failed=0
