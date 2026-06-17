@@ -399,7 +399,7 @@ def convert_report(filtered_peptideshaker_report, converted_peptideshaker_report
         return uni_mod
 
     cols_tsv = ["spectrum_id","peptidoform", "score","protein_list","is_decoy", "charge", "sequence", "retention_time", "precursor_mz", "probabilistic_ptm_score"]
-    cols_report = ["Spectrum Title", "Modified Sequence", "Confidence [%]", "Protein(s)", "Decoy", "Measured Charge", "Sequence", "RT", "m/z", "Probabilistic PTM score"] #@ take Confidence [%] as score according to Seb code
+    cols_report = ["Spectrum Title", "Modified Sequence", "Confidence [%]", "Protein(s)", "Decoy", "Identification Charge", "Sequence", "RT", "m/z", "Probabilistic PTM score"] #@ take Confidence [%] as score according to Seb code
     cols_report_tsv = dict(zip(cols_report, cols_tsv))
 
     psm_attrs = pd.read_csv(filtered_peptideshaker_report, sep="\t")
