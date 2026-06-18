@@ -217,7 +217,7 @@ class Cli:
 
                 is_active = pid.joinpath("active")
 
-                if is_active.exists():
+                if not is_active.exists():
                     continue
 
                 print(f"dumping {chunk.name}")
