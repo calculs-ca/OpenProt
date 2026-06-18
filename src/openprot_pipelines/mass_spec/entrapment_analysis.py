@@ -23,9 +23,11 @@ def entrap_task_conf_func():
 
     task_env = {
         "PYTHONPATH": os.environ['PYTHONPATH'],        
-        "VENV": "/ms2-venv",
-        "APPTAINER_BIND": os.environ["APPTAINER_BIND"]
+        "VENV": "/ms2-venv",         
     }
+
+    if 'APPTAINER_BIND' in os.environ:
+        task_env["APPTAINER_BIND"] = os.environ["APPTAINER_BIND"]
 
     return TaskConf(
         executer_type="slurm",
