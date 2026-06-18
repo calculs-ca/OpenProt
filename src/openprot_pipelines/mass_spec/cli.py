@@ -205,7 +205,7 @@ class Cli:
             from openprot_pipelines.mass_spec.dag_dmo import dag_v3 as dmo_dag
             pipeline = DryPipe.create_pipeline(dmo_dag)
         
-        prog_tsv = Path(base_dir, f"progress-{cluster_name}.tsv")
+        prog_tsv = Path(base_dir).parent.joinpath(f"progress-{self.parsed_args.generator}-{cluster_name}.tsv")
 
         print(f"will dump report {prog_tsv}")
 
