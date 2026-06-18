@@ -211,9 +211,7 @@ class Cli:
 
         with open(prog_tsv, "w") as progress_tsv:
 
-            for chunk in StudiesWorkChunk.all_work_chunks():
-                experiments = chunk.experiments_as_list()
-                total += len(experiments)
+            for chunk in StudiesWorkChunk.all_work_chunks():                
 
                 pid = Path(base_dir, chunk.name)
 
