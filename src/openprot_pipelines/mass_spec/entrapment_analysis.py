@@ -25,6 +25,14 @@ denormalized_enzyme_table = {
 
 
 def entrap_task_conf_func():
+
+    task_env = {
+        "PYTHONPATH": os.environ['PYTHONPATH'],
+        "OP_JAVA_TOOL_OPTIONS": os.environ["OP_JAVA_TOOL_OPTIONS"],
+        "VENV": "/ms2-venv",
+        "APPTAINER_BIND": os.environ["APPTAINER_BIND"]
+    }
+
     return TaskConf(
         executer_type="slurm",
         slurm_account="def-xroucou",
@@ -34,10 +42,9 @@ def entrap_task_conf_func():
             "--cpus-per-task=8",
             "--nodelist=cp41"
         ],
+        container=os.environ.get("MS_CONTAINER"),
         python_bin="/project/def-xroucou/openprot-v3/code/ms2rescore-dmo-op/venv/bin/python3",
-        extra_env={
-            "VENV": "/project/def-xroucou/openprot-v3/code/ms2rescore-dmo-op/venv"
-        },
+        extra_env=task_env,
         use_squeue=True
     )
 
@@ -56,8 +63,7 @@ def dag(dsl, use_array=False):
     for sn in species:
 
         species_prots = Path(pg_dir, f"output/pg_gen-prot-fasta-for-species.{sn}", f"proteome-{sn}.fasta")
-        g_t_tt_database = Path(pg_dir, f"output/pg_gen-g-t-tt-db.{sn}", f"genes-transcripts-transcript-translations-{sn}.db")
-        qc_script = Path("/home/felix6/Repos/OpenProt/src/openprot_pipelines/mass_spec/entrapment_db/scripts/db_qc.py")
+        g_t_tt_database = Path(pg_dir, f"output/pg_gen-g-t-tt-db.{sn}", f"genes-transcripts-transcript-translations-{sn}.db")        
 
         can_seq = dsl.task(
             key=f"can-seq.{sn}"
@@ -87,8 +93,7 @@ def dag(dsl, use_array=False):
                 max_l=30,
                 misscut=2,
                 enzyme=enzyme,
-                enzyme_id=denormalized_enzyme_table[enzyme],
-                fdrbench_jar=fdrbench_jar,
+                enzyme_id=denormalized_enzyme_table[enzyme],                
                 canonicals_seq_pkl=can_seq.outputs.canonicals_seq_pkl,
                 searchgui_jar_path=searchgui_jar_path,
                 qc_script=qc_script
@@ -120,7 +125,7 @@ def dag(dsl, use_array=False):
 
                 source $VENV/bin/activate
                                 
-                kiwi $species_prots -l $min_l -L $max_l -M $misscut -u -e $enzyme_id -o $digested_db
+                $kiwi $species_prots -l $min_l -L $max_l -M $misscut -u -e $enzyme_id -o $digested_db
                 """
             ).calls(
                 digest_fa
@@ -129,10 +134,9 @@ def dag(dsl, use_array=False):
                 set -xe
                     
                 source $VENV/bin/activate
-                
-                module add java
+                                
 
-                fdr_cmd="java -Xmx50g -jar $fdrbench_jar -enzyme 8 -fix_nc c -level peptide -db $prots_seed_0_fasta -check -I2L -miss_c 2 -minLength 8 -maxLength 30"
+                fdr_cmd="java -Xmx50g -jar $FDR_BENCH_JAR_PATH -enzyme 8 -fix_nc c -level peptide -db $prots_seed_0_fasta -check -I2L -miss_c 2 -minLength 8 -maxLength 30"
                 
                 $fdr_cmd -seed 1 -o $prots_seed_1_txt
                 $fdr_cmd -seed 2 -o $prots_seed_2_txt
@@ -141,12 +145,12 @@ def dag(dsl, use_array=False):
             f"""
             #!/usr/bin/env bash            
             set -xe
-
-            source $VENV/bin/activate
             
-            echo COMPOMICS_HOME=$COMPOMICS_HOME            
-            {copy_compomics_home_cmd}
-            ls -al {searchgui_jar_path}
+            source $VENV/bin/activate
+
+            source $__pipeline_code_dir/ms-bash-helpers.sh
+            
+            prepareSearchGui
             
             tmp_0_fasta=$__scratch_dir/tmp_0.fasta
             cp $prots_seed_0_fasta $tmp_0_fasta
@@ -198,6 +202,8 @@ def dag(dsl, use_array=False):
             set -xe
 
             source $VENV/bin/activate
+
+            qc_script=$__pipeline_code_dir/entrapment_db/scripts/db_qc.py
 
             qc_cmd="python $qc_script --enzym $enzyme_id --max-miscleavages $misscut --min-length $min_l --max-length $max_l" 
             failed=0

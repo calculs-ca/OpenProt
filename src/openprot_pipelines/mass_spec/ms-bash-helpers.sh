@@ -1,6 +1,28 @@
 #!/bin/bash
 set -ex
 
+
+function prepareSearchGui {
+    # works only in mspipe.sif container 
+    COMPOMICS_HOME="/ms2-data/compomics-tools"
+    compomics_dir_name=compomics-tools
+    sgui="SearchGUI-4.3.15"
+
+    export searchgui_jar_path="$__scratch_dir/compomics-tools/$sgui/${sgui}.jar"
+    export JAVA_USER_HOME=$__scratch_dir/fake_home
+
+    
+    mkdir -p $__scratch_dir/compomics-tools
+    mkdir -p $JAVA_USER_HOME
+
+    unset JAVA_TOOL_OPTIONS
+    unset _JAVA_OPTIONS
+
+    if [ ! -f "searchgui_jar_path" ]; then       
+       cp -R /ms2-data/compomics-tools/$sgui  $__scratch_dir/compomics-tools/
+    fi
+}
+
 function prepareCompomicsTools {
   sgui="SearchGUI-4.3.15"
   pepshake="PeptideShaker-3.0.11"
