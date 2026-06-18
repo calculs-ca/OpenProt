@@ -215,9 +215,9 @@ class Cli:
 
                 pid = Path(base_dir, chunk.name)
 
-                pid_work_dir = pid.joinpath(".drypipe")
+                is_active = pid.joinpath("active")
 
-                if pid_work_dir.exists():
+                if is_active.exists():
                     continue
 
                 print(f"dumping {chunk.name}")
