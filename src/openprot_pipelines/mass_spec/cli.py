@@ -232,6 +232,9 @@ class Cli:
                     task_key, state, step = state_file.key_state_step()
                     key_parts = task_key.split("-")
 
+                    if len(key_parts) < 3:
+                        continue
+
                     sn = key_parts[1]
                     study = key_parts[2]                    
 
