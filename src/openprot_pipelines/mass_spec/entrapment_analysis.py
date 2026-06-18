@@ -22,8 +22,7 @@ denormalized_enzyme_table = {
 def entrap_task_conf_func():
 
     task_env = {
-        "PYTHONPATH": os.environ['PYTHONPATH'],
-        "OP_JAVA_TOOL_OPTIONS": os.environ["OP_JAVA_TOOL_OPTIONS"],
+        "PYTHONPATH": os.environ['PYTHONPATH'],        
         "VENV": "/ms2-venv",
         "APPTAINER_BIND": os.environ["APPTAINER_BIND"]
     }
