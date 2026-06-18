@@ -22,10 +22,12 @@ parent_dir = Path(__file__).parent.parent.parent
 
 def entrap_task_conf_func(pid):
 
+    pg_dir = os.environ['PG_PIPELINE_DIR']
+
     task_env = {
         "PYTHONPATH": os.environ['PYTHONPATH'],        
         "VENV": "/ms2-venv",
-        "APPTAINER_BIND": f"{pid},{parent_dir}"
+        "APPTAINER_BIND": f"{pid},{parent_dir},{pg_dir}"
     }
 
     #if 'APPTAINER_BIND' in os.environ:
