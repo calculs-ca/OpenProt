@@ -562,7 +562,7 @@ def rework_fasta(
                         for_fasta[seq] = mirror_pep(for_fasta[seq],header)
                     else:
                         for_fasta[seq]=header # Add in dict after each sequence
-        print(for_fasta)
+        #print(for_fasta)
         return for_fasta
         
 
