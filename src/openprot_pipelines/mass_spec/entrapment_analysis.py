@@ -1,12 +1,7 @@
 
-from collections import defaultdict
 import os
 from pathlib import Path
-from Bio import SeqIO
 import pickle as pkl
-from functools import partial
-from multiprocessing import Pool
-import numpy as np
 from dry_pipe import DryPipe, TaskConf
 from openprot_pipelines.kmer import create_kmer_matcher
 from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk
@@ -240,6 +235,7 @@ def dag_array(dsl):
 
 @DryPipe.python_call()
 def can_list(prots_fasta, g_t_tt_database, canonicals_seq_pkl):
+    from Bio import SeqIO
 
     with SqliteHelper(g_t_tt_database) as db:
 
