@@ -6,7 +6,6 @@
       "shortName": "U:1",
       "mass": 42.010565,
       "neutralLosses": [],
-      "reporterIons": [],
       "pattern": {
         "length": 0,
         "residueTargeted": {
@@ -66,7 +65,6 @@
       "shortName": "U:1",
       "mass": 42.010565,
       "neutralLosses": [],
-      "reporterIons": [],
       "pattern": {
         "length": 0
       },
@@ -121,7 +119,6 @@
       "shortName": "U:2",
       "mass": -0.984016,
       "neutralLosses": [],
-      "reporterIons": [],
       "pattern": {
         "length": 0
       },
@@ -170,7 +167,6 @@
       "shortName": "U:4",
       "mass": 57.021464,
       "neutralLosses": [],
-      "reporterIons": [],
       "pattern": {
         "length": 0,
         "residueTargeted": {
@@ -238,7 +234,6 @@
       "shortName": "U:5",
       "mass": 43.005814,
       "neutralLosses": [],
-      "reporterIons": [],
       "pattern": {
         "length": 0,
         "residueTargeted": {
@@ -288,13 +283,62 @@
         "value": "43.005814"
       }
     },
+    "Carbamilation of protein N-term": {
+      "name": "Carbamilation of protein N-term",
+      "modificationType": "modn_protein",
+      "shortName": "U:5",
+      "mass": 43.005814,
+      "neutralLosses": [],
+      "pattern": {
+        "length": 0
+      },
+      "ambiguityKey": "43.005814",
+      "category": "Common",
+      "atomChainAdded": {
+        "atomChain": [
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          }
+        ],
+        "mass": 43.00581365643,
+        "stringValue": "H(1)C(1)N(1)O(1)"
+      },
+      "atomChainRemoved": {
+        "atomChain": [],
+        "mass": -1.0
+      },
+      "unimodCvTerm": {
+        "ontology": "UNIMOD",
+        "accession": "UNIMOD:5",
+        "name": "Carbamyl",
+        "value": "43.005814"
+      },
+      "psimodCvTerm": {
+        "ontology": "PSI-MOD",
+        "accession": "MOD:5",
+        "name": "Carbamyl",
+        "value": "43.005814"
+      }
+    },
     "Carboxymethylation of C": {
       "name": "Carboxymethylation of C",
       "modificationType": "modaa",
       "shortName": "U:6",
       "mass": 58.005479,
       "neutralLosses": [],
-      "reporterIons": [],
       "pattern": {
         "length": 0,
         "residueTargeted": {
@@ -358,7 +402,6 @@
       "shortName": "U:7",
       "mass": 0.984016,
       "neutralLosses": [],
-      "reporterIons": [],
       "pattern": {
         "length": 0,
         "residueTargeted": {
@@ -412,7 +455,6 @@
       "shortName": "U:7",
       "mass": 0.984016,
       "neutralLosses": [],
-      "reporterIons": [],
       "pattern": {
         "length": 0,
         "residueTargeted": {
@@ -466,7 +508,6 @@
       "shortName": "U:21",
       "mass": 79.966331,
       "neutralLosses": [],
-      "reporterIons": [],
       "pattern": {
         "length": 0,
         "residueTargeted": {
@@ -526,7 +567,6 @@
       "shortName": "U:21",
       "mass": 79.966331,
       "neutralLosses": [],
-      "reporterIons": [],
       "pattern": {
         "length": 0,
         "residueTargeted": {
@@ -586,7 +626,6 @@
       "shortName": "U:21",
       "mass": 79.966331,
       "neutralLosses": [],
-      "reporterIons": [],
       "pattern": {
         "length": 0,
         "residueTargeted": {
@@ -646,7 +685,6 @@
       "shortName": "U:21",
       "mass": 79.966331,
       "neutralLosses": [],
-      "reporterIons": [],
       "pattern": {
         "length": 0,
         "residueTargeted": {
@@ -706,7 +744,6 @@
       "shortName": "U:21",
       "mass": 79.966331,
       "neutralLosses": [],
-      "reporterIons": [],
       "pattern": {
         "length": 0,
         "residueTargeted": {
@@ -766,7 +803,6 @@
       "shortName": "U:21",
       "mass": 79.966331,
       "neutralLosses": [],
-      "reporterIons": [],
       "pattern": {
         "length": 0,
         "residueTargeted": {
@@ -826,7 +862,6 @@
       "shortName": "U:24",
       "mass": 71.037114,
       "neutralLosses": [],
-      "reporterIons": [],
       "pattern": {
         "length": 0,
         "residueTargeted": {
@@ -906,7 +941,6 @@
       "shortName": "U:27",
       "mass": -18.010565,
       "neutralLosses": [],
-      "reporterIons": [],
       "pattern": {
         "length": 0,
         "residueTargeted": {
@@ -958,7 +992,6 @@
       "shortName": "U:28",
       "mass": -17.026549,
       "neutralLosses": [],
-      "reporterIons": [],
       "pattern": {
         "length": 0,
         "residueTargeted": {
@@ -1014,7 +1047,6 @@
       "shortName": "U:28",
       "mass": -17.026549,
       "neutralLosses": [],
-      "reporterIons": [],
       "pattern": {
         "length": 0,
         "residueTargeted": {
@@ -1070,7 +1102,6 @@
       "shortName": "U:34",
       "mass": 14.01565,
       "neutralLosses": [],
-      "reporterIons": [],
       "pattern": {
         "length": 0,
         "residueTargeted": {
@@ -1122,7 +1153,6 @@
       "shortName": "U:35",
       "mass": 15.994915,
       "neutralLosses": [],
-      "reporterIons": [],
       "pattern": {
         "length": 0,
         "residueTargeted": {
@@ -1166,7 +1196,6 @@
       "shortName": "U:35",
       "mass": 15.994915,
       "neutralLosses": [],
-      "reporterIons": [],
       "pattern": {
         "length": 0,
         "residueTargeted": {
@@ -1210,7 +1239,6 @@
       "shortName": "U:39",
       "mass": 45.987721,
       "neutralLosses": [],
-      "reporterIons": [],
       "pattern": {
         "length": 0,
         "residueTargeted": {
@@ -1266,7 +1294,6 @@
       "shortName": "U:188",
       "mass": 6.020129,
       "neutralLosses": [],
-      "reporterIons": [],
       "pattern": {
         "length": 0,
         "residueTargeted": {
@@ -1356,7 +1383,6 @@
       "shortName": "U:188",
       "mass": 6.020129,
       "neutralLosses": [],
-      "reporterIons": [],
       "pattern": {
         "length": 0,
         "residueTargeted": {
@@ -1446,7 +1472,6 @@
       "shortName": "U:213",
       "mass": 541.06111,
       "neutralLosses": [],
-      "reporterIons": [],
       "pattern": {
         "length": 0,
         "residueTargeted": {
@@ -1710,7 +1735,6 @@
       "shortName": "U:213",
       "mass": 541.06111,
       "neutralLosses": [],
-      "reporterIons": [],
       "pattern": {
         "length": 0,
         "residueTargeted": {
@@ -1974,7 +1998,6 @@
       "shortName": "U:213",
       "mass": 541.06111,
       "neutralLosses": [],
-      "reporterIons": [],
       "pattern": {
         "length": 0,
         "residueTargeted": {
@@ -2238,7 +2261,6 @@
       "shortName": "U:213",
       "mass": 541.06111,
       "neutralLosses": [],
-      "reporterIons": [],
       "pattern": {
         "length": 0,
         "residueTargeted": {
@@ -2502,7 +2524,6 @@
       "shortName": "U:213",
       "mass": 541.06111,
       "neutralLosses": [],
-      "reporterIons": [],
       "pattern": {
         "length": 0,
         "residueTargeted": {
@@ -2766,7 +2787,6 @@
       "shortName": "U:213",
       "mass": 541.06111,
       "neutralLosses": [],
-      "reporterIons": [],
       "pattern": {
         "length": 0,
         "residueTargeted": {
@@ -3030,7 +3050,6 @@
       "shortName": "U:213",
       "mass": 541.06111,
       "neutralLosses": [],
-      "reporterIons": [],
       "pattern": {
         "length": 0,
         "residueTargeted": {
@@ -3294,7 +3313,6 @@
       "shortName": "U:214",
       "mass": 144.102063,
       "neutralLosses": [],
-      "reporterIons": [],
       "pattern": {
         "length": 0,
         "residueTargeted": {
@@ -3422,7 +3440,6 @@
       "shortName": "U:214",
       "mass": 144.102063,
       "neutralLosses": [],
-      "reporterIons": [],
       "pattern": {
         "length": 0
       },
@@ -3545,7 +3562,6 @@
       "shortName": "U:214",
       "mass": 144.102063,
       "neutralLosses": [],
-      "reporterIons": [],
       "pattern": {
         "length": 0,
         "residueTargeted": {
@@ -3673,7 +3689,6 @@
       "shortName": "U:259",
       "mass": 8.014199,
       "neutralLosses": [],
-      "reporterIons": [],
       "pattern": {
         "length": 0,
         "residueTargeted": {
@@ -3779,7 +3794,6 @@
       "shortName": "U:267",
       "mass": 10.008269,
       "neutralLosses": [],
-      "reporterIons": [],
       "pattern": {
         "length": 0,
         "residueTargeted": {
@@ -3895,13 +3909,169 @@
         "value": "10.008269"
       }
     },
+    "Dimethylation of K": {
+      "name": "Dimethylation of K",
+      "modificationType": "modaa",
+      "shortName": "U:330",
+      "mass": 36.07567,
+      "neutralLosses": [],
+      "pattern": {
+        "length": 0,
+        "residueTargeted": {
+          "0": [
+            "K"
+          ]
+        }
+      },
+      "ambiguityKey": "36.07567",
+      "category": "Common",
+      "atomChainAdded": {
+        "atomChain": [
+          {
+            "atomSymbol": "H[2]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H[2]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H[2]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H[2]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H[2]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H[2]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          }
+        ],
+        "mass": 36.07567027826,
+        "stringValue": "H(-2)H[2](6)C[13](2)"
+      },
+      "atomChainRemoved": {
+        "atomChain": [
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          }
+        ],
+        "mass": 36.07567027826,
+        "stringValue": "H(-2)H[2](6)C[13](2)"
+      },
+      "unimodCvTerm": {
+        "ontology": "UNIMOD",
+        "accession": "UNIMOD:330",
+        "name": "Dimethyl-Heavy",
+        "value": "36.07567"
+      },
+      "psimodCvTerm": {
+        "ontology": "PSI-MOD",
+        "accession": "MOD:330",
+        "name": "Dimethyl-Heavy",
+        "value": "36.07567"
+      }
+    },
+    "Dimethylation of peptide N-term": {
+      "name": "Dimethylation of peptide N-term",
+      "modificationType": "modn_peptide",
+      "shortName": "U:330",
+      "mass": 36.07567,
+      "neutralLosses": [],
+      "pattern": {
+        "length": 0
+      },
+      "ambiguityKey": "36.07567",
+      "category": "Common",
+      "atomChainAdded": {
+        "atomChain": [
+          {
+            "atomSymbol": "H[2]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H[2]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H[2]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H[2]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H[2]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H[2]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C[13]",
+            "isotope": 0
+          }
+        ],
+        "mass": 36.07567027826,
+        "stringValue": "H(-2)H[2](6)C[13](2)"
+      },
+      "atomChainRemoved": {
+        "atomChain": [
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          }
+        ],
+        "mass": 36.07567027826,
+        "stringValue": "H(-2)H[2](6)C[13](2)"
+      },
+      "unimodCvTerm": {
+        "ontology": "UNIMOD",
+        "accession": "UNIMOD:330",
+        "name": "Dimethyl-Heavy",
+        "value": "36.07567"
+      },
+      "psimodCvTerm": {
+        "ontology": "PSI-MOD",
+        "accession": "MOD:330",
+        "name": "Dimethyl-Heavy",
+        "value": "36.07567"
+      }
+    },
     "Pyrolidone from carbamidomethylated C": {
       "name": "Pyrolidone from carbamidomethylated C",
       "modificationType": "modnaa_peptide",
       "shortName": "U:385",
       "mass": -17.026549,
       "neutralLosses": [],
-      "reporterIons": [],
       "pattern": {
         "length": 0,
         "residueTargeted": {
@@ -3957,7 +4127,6 @@
       "shortName": "U:481",
       "mass": 4.025107,
       "neutralLosses": [],
-      "reporterIons": [],
       "pattern": {
         "length": 0,
         "residueTargeted": {
@@ -4031,7 +4200,6 @@
       "shortName": "U:535",
       "mass": 383.228103,
       "neutralLosses": [],
-      "reporterIons": [],
       "pattern": {
         "length": 0,
         "residueTargeted": {
@@ -4295,7 +4463,6 @@
       "shortName": "U:731",
       "mass": 304.19904,
       "neutralLosses": [],
-      "reporterIons": [],
       "pattern": {
         "length": 0,
         "residueTargeted": {
@@ -4515,7 +4682,6 @@
       "shortName": "U:731",
       "mass": 304.19904,
       "neutralLosses": [],
-      "reporterIons": [],
       "pattern": {
         "length": 0
       },
@@ -4730,7 +4896,6 @@
       "shortName": "U:731",
       "mass": 304.19904,
       "neutralLosses": [],
-      "reporterIons": [],
       "pattern": {
         "length": 0,
         "residueTargeted": {
@@ -4950,7 +5115,6 @@
       "shortName": "U:737",
       "mass": 229.162932,
       "neutralLosses": [],
-      "reporterIons": [],
       "pattern": {
         "length": 0,
         "residueTargeted": {
@@ -5134,7 +5298,6 @@
       "shortName": "U:737",
       "mass": 229.162932,
       "neutralLosses": [],
-      "reporterIons": [],
       "pattern": {
         "length": 0,
         "residueTargeted": {
@@ -5318,7 +5481,6 @@
       "shortName": "U:737",
       "mass": 229.162932,
       "neutralLosses": [],
-      "reporterIons": [],
       "pattern": {
         "length": 0,
         "residueTargeted": {
@@ -5502,7 +5664,6 @@
       "shortName": "U:737",
       "mass": 229.162932,
       "neutralLosses": [],
-      "reporterIons": [],
       "pattern": {
         "length": 0
       },
@@ -5681,7 +5842,6 @@
       "shortName": "U:737",
       "mass": 229.162932,
       "neutralLosses": [],
-      "reporterIons": [],
       "pattern": {
         "length": 0
       },
@@ -5860,7 +6020,6 @@
       "shortName": "U:737",
       "mass": 229.162932,
       "neutralLosses": [],
-      "reporterIons": [],
       "pattern": {
         "length": 0
       },
@@ -6039,7 +6198,6 @@
       "shortName": "U:1291",
       "mass": 34.068961,
       "neutralLosses": [],
-      "reporterIons": [],
       "pattern": {
         "length": 0,
         "residueTargeted": {
@@ -6121,7 +6279,6 @@
       "shortName": "U:1291",
       "mass": 34.068961,
       "neutralLosses": [],
-      "reporterIons": [],
       "pattern": {
         "length": 0
       },
@@ -6192,186 +6349,12 @@
         "value": "34.068961"
       }
     },
-    "Dimethylation of peptide N-term": {
-      "modificationType": "modn_peptide",
-      "name": "Dimethylation of peptide N-term",
-      "shortName": "dimeth",
-      "mass": 28.031300128279995,
-      "neutralLosses": [],
-      "reporterIons": [],
-      "pattern": {
-        "length": 0
-      },
-      "atomChainAdded": {
-        "atomChain": [
-          {
-            "atomSymbol": "C",
-            "isotope": 0
-          },
-          {
-            "atomSymbol": "C",
-            "isotope": 0
-          },
-          {
-            "atomSymbol": "H",
-            "isotope": 0
-          },
-          {
-            "atomSymbol": "H",
-            "isotope": 0
-          },
-          {
-            "atomSymbol": "H",
-            "isotope": 0
-          },
-          {
-            "atomSymbol": "H",
-            "isotope": 0
-          }
-        ],
-        "mass": 28.031300128279995
-      },
-      "atomChainRemoved": {
-        "atomChain": [],
-        "mass": -1.0
-      },
-      "unimodCvTerm": {
-        "ontology": "UNIMOD",
-        "accession": "UNIMOD:36",
-        "name": "Dimethyl",
-        "value": "28.031300128279995"
-      },
-      "category": "Common",
-      "psiModCvTerm": {
-        "ontology": "MOD",
-        "accession": "MOD:36",
-        "name": "Dimethyl",
-        "value": "28.031300128279995"
-      },
-      "ambiguityKey": "28.031300128279995"
-    },
-    "Dimethylation of K": {
-      "modificationType": "modaa",
-      "name": "Dimethylation of K",
-      "shortName": "dimeth",
-      "mass": 28.031300128279995,
-      "neutralLosses": [],
-      "reporterIons": [],
-      "pattern": {
-        "length": 0,
-        "residueTargeted": {
-          "0": [
-            "K"
-          ]
-        }
-      },
-      "atomChainAdded": {
-        "atomChain": [
-          {
-            "atomSymbol": "C",
-            "isotope": 0
-          },
-          {
-            "atomSymbol": "C",
-            "isotope": 0
-          },
-          {
-            "atomSymbol": "H",
-            "isotope": 0
-          },
-          {
-            "atomSymbol": "H",
-            "isotope": 0
-          },
-          {
-            "atomSymbol": "H",
-            "isotope": 0
-          },
-          {
-            "atomSymbol": "H",
-            "isotope": 0
-          }
-        ],
-        "mass": 28.031300128279995,
-        "stringValue": "C(2)H(4)"
-      },
-      "atomChainRemoved": {
-        "atomChain": [],
-        "mass": -1.0
-      },
-      "unimodCvTerm": {
-        "ontology": "UNIMOD",
-        "accession": "UNIMOD:36",
-        "name": "Dimethyl",
-        "value": "28.031300128279995"
-      },
-      "category": "Common",
-      "psiModCvTerm": {
-        "ontology": "MOD",
-        "accession": "MOD:36",
-        "name": "Dimethyl",
-        "value": "28.031300128279995"
-      },
-      "ambiguityKey": "28.031300128279995"
-    },
-    "Carbamilation of protein N-term": {
-      "modificationType": "modn_protein",
-      "name": "Carbamilation of protein N-term",
-      "shortName": "cm",
-      "mass": 43.00581365643,
-      "neutralLosses": [],
-      "reporterIons": [],
-      "pattern": {
-        "length": 0
-      },
-      "atomChainAdded": {
-        "atomChain": [
-          {
-            "atomSymbol": "C",
-            "isotope": 0
-          },
-          {
-            "atomSymbol": "H",
-            "isotope": 0
-          },
-          {
-            "atomSymbol": "N",
-            "isotope": 0
-          },
-          {
-            "atomSymbol": "O",
-            "isotope": 0
-          }
-        ],
-        "mass": 43.00581365643,
-        "stringValue": "CHNO"
-      },
-      "atomChainRemoved": {
-        "atomChain": [],
-        "mass": -1.0
-      },
-      "unimodCvTerm": {
-        "ontology": "UNIMOD",
-        "accession": "UNIMOD:5",
-        "name": "Carbamyl",
-        "value": "43.00581365643"
-      },
-      "category": "Common",
-      "psiModCvTerm": {
-        "ontology": "MOD",
-        "accession": "MOD:5",
-        "name": "Carbamyl",
-        "value": "43.00581365643"
-      },
-      "ambiguityKey": "43.00581365643"
-    },
     "ADP-ribo-H": {
       "name": "ADP-ribo-H",
       "modificationType": "modaa",
       "shortName": "U:213",
       "mass": 541.06111,
       "neutralLosses": [],
-      "reporterIons": [],
       "pattern": {
         "length": 0,
         "residueTargeted": {
@@ -6635,7 +6618,6 @@
       "shortName": "U:213",
       "mass": 541.06111,
       "neutralLosses": [],
-      "reporterIons": [],
       "pattern": {
         "length": 0,
         "residueTargeted": {
