@@ -236,7 +236,7 @@ class Cli:
                     study = key_parts[2]                    
 
                     progress_tsv.write("\t".join([
-                        cluster_name, chunk.name, study, sn, state, step, task_key
+                        cluster_name, chunk.name, study, sn, state, "" if step is None else f"{step}", task_key
                     ]))                    
                 
 
