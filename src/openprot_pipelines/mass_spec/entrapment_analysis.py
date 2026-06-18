@@ -1,5 +1,5 @@
 
-from itertools import groupby
+from collections import defaultdict
 import os
 from pathlib import Path
 from Bio import SeqIO
@@ -8,6 +8,7 @@ from functools import partial
 from multiprocessing import Pool
 import numpy as np
 from dry_pipe import DryPipe, TaskConf
+from openprot_pipelines.kmer import create_kmer_matcher
 from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk
 from openprot_pipelines.utils import SqliteHelper, TimeLogger
 
@@ -335,13 +336,21 @@ def digest_fa_old(digested_db, canonicals_seq_pkl, prots_seed_0_fasta):
 @DryPipe.python_call()
 def digest_fa(digested_db, canonicals_seq_pkl, prots_seed_0_fasta):            
   
+    
+    min_pep_length = 8
+
     with open(canonicals_seq_pkl, 'rb') as _f:
         can_infos = pkl.load(_f)
-        can_infos_keys = set(can_infos.keys())
-        can_infos_values_i2l = set([I_to_L(s) for s in can_infos.values()])
-        can_infos = None
 
-    print(f"loaded {canonicals_seq_pkl}")
+
+    can_infos_keys = set(can_infos.keys())                
+    is_can = create_kmer_matcher([I_to_L(s) for s in can_infos.values()], min_pep_length)
+    def is_can_i_to_l(pep):
+        return is_can(I_to_L(pep))
+    
+    can_infos = None
+
+    print(f"loaded {canonicals_seq_pkl}")        
 
     seq_dict = {}
     
@@ -363,6 +372,7 @@ def digest_fa(digested_db, canonicals_seq_pkl, prots_seed_0_fasta):
 
     print(f"loaded {digested_db}")
 
+
     def get_head(seq_dict):
 
         can_count = 0 
@@ -375,7 +385,7 @@ def digest_fa(digested_db, canonicals_seq_pkl, prots_seed_0_fasta):
                 cat = 'CAN'
                 can_count += 1
             else:
-                if I_to_L(pep) in can_infos_values_i2l:
+                if is_can_i_to_l(pep):
                     cat = 'CAN'
                     can_count += 1
                 else:

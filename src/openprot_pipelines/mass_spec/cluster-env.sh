@@ -22,6 +22,8 @@ if [ ! -f "$MS_CONTAINER" ]; then
 fi                     
 
 
+export 
+
 export APPTAINER_BIND="/scratch/maxl/openprot-v3,/cvmfs"
 
 export LOCAL_DATA="/ms2-data"
