@@ -66,6 +66,11 @@ def convert_report(filtered_peptideshaker_report, converted_peptideshaker_report
     df["peptidoform"] = df["peptidoform"].str.replace(r'^NH2-', '', regex=True).str.replace(r'-COOH.*$', '', regex=True).str.replace(r'<([^<>]+)>', r'[\1]', regex=True)
     # rename n/c-term modifications
     df["peptidoform"] = df["peptidoform"].apply(lambda x: _replace_term(x) if "-" in x else x)
+
+    # --- patch probable, but not nesseseraly, a bug ---
+    notu_shortnames={'[dimeth]':"U:330", '[cm]':"U:5"}
+    for notu, ush in notu_shortnames.items():
+        df["peptidoform"] = df["peptidoform"].str.replace(notu, ush)
         
     # add charge
     df["peptidoform"] = df["peptidoform"] + "/" + df["charge"].astype(str)
