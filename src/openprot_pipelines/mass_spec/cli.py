@@ -4,9 +4,10 @@ import os
 import sys
 import textwrap
 from pathlib import Path
-
+import subprocess
 from dry_pipe import DryPipe
 from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk, has_too_many_mods
+from openprot_pipelines.utils import SqliteHelper
 
 
 
@@ -118,6 +119,8 @@ class Cli:
         self.add_subparser("work-table")
 
         self.add_subparser("site-status", base_ms_dir, chose_generator)
+
+        self.add_subparser("report-all")
 
         self.logger = logging.getLogger(__name__)
         self.logger.handlers.clear()
@@ -241,10 +244,42 @@ class Cli:
                     progress_tsv.write("\t".join([
                         cluster_name, chunk.name, study, sn, state, "" if step is None else f"{step}", task_key
                     ]))                    
+                    progress_tsv.write("\n")
                 
 
-            
+    def report_all(self):
 
+        repo_root = Path(__file__).parent.parent.parent.parent.absolute()
+
+        report_dir = repo_root.joinpath("report-all")
+
+        report_dir.mkdir(exist_ok=True)
+        
+        #for host in ["rorqual", "fir", "nibi"]:
+        #    cmd = f"scp {host}:/scratch/maxl/openprot-v3/progress-ms-*.tsv {report_dir}/"
+        #    subprocess.run(cmd, shell=True)
+
+        create_table = """
+        create table ms_tasks (
+            cluster_name text, 
+            work_chunk text, 
+            study text, 
+            sn text, 
+            state text, 
+            step int, 
+            task_key text
+        )
+        """
+
+        with SqliteHelper(report_dir.joinpath("ms-status.db"), delete_if_exists=True) as h:
+
+            h.execute(create_table)
+
+            h.swallow_tsv_files("ms_tasks", report_dir.glob("progress-ms-*.tsv"))
+
+            h.commit()
+
+        
 
 
     def create_sub_pipelines(self):
