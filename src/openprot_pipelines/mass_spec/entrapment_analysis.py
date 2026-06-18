@@ -117,7 +117,7 @@ def dag(dsl, use_array=False):
 
                 source $VENV/bin/activate
                                 
-                $kiwi $species_prots -l $min_l -L $max_l -M $misscut -u -e $enzyme_id -o $digested_db
+                kiwi $species_prots -l $min_l -L $max_l -M $misscut -u -e $enzyme_id -o $digested_db
                 """
             ).calls(
                 digest_fa
