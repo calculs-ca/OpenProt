@@ -41,7 +41,7 @@ def entrap_task_conf_func(pid):
             "--nodelist=cp41"
         ],
         container=os.environ.get("MS_CONTAINER"),
-        python_bin="/project/def-xroucou/openprot-v3/code/ms2rescore-dmo-op/venv/bin/python3",
+        python_bin="/ms2-venv/bin/python",
         extra_env=task_env,
         use_squeue=True
     )
