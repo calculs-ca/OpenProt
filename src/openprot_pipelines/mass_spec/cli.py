@@ -209,7 +209,7 @@ class Cli:
 
         print(f"will dump report {prog_tsv}")
 
-        with open(prog_tsv) as progress_tsv:
+        with open(prog_tsv, "w") as progress_tsv:
 
             for chunk in StudiesWorkChunk.all_work_chunks():
                 experiments = chunk.experiments_as_list()
