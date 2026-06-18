@@ -19,15 +19,16 @@ denormalized_enzyme_table = {
 }
 
 
-def entrap_task_conf_func():
+def entrap_task_conf_func(pid):
 
     task_env = {
         "PYTHONPATH": os.environ['PYTHONPATH'],        
-        "VENV": "/ms2-venv",         
+        "VENV": "/ms2-venv",
+        "APPTAINER_BIND": f"{pid}"
     }
 
-    if 'APPTAINER_BIND' in os.environ:
-        task_env["APPTAINER_BIND"] = os.environ["APPTAINER_BIND"]
+    #if 'APPTAINER_BIND' in os.environ:
+    #    task_env["APPTAINER_BIND"] = os.environ["APPTAINER_BIND"]
 
     return TaskConf(
         executer_type="slurm",
@@ -76,7 +77,7 @@ def dag(dsl, use_array=False):
             entrap_task = dsl.task(
                 f"entrap-{sn}-{enzyme}",
                 is_slurm_array_child=use_array,
-                task_conf=entrap_task_conf_func()
+                task_conf=entrap_task_conf_func(dsl.pipeline_instance_dir())
             ).inputs(
                 species_prots=species_prots,
                 min_l=8,
@@ -218,7 +219,7 @@ def dag_array(dsl):
     for match in dsl.query_all_or_nothing(f"entrap-*", state="ready"):
         yield dsl.task(
             "entrap-array",
-            task_conf=entrap_task_conf_func()
+            task_conf=entrap_task_conf_func(dsl.pipeline_instance_dir())
         ).slurm_array_parent(
             children_tasks=match.tasks
         )()
