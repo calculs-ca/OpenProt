@@ -117,6 +117,8 @@ class Cli:
 
         self.add_subparser("work-table")
 
+        self.add_subparser("site-status", base_ms_dir, chose_generator)
+
         self.logger = logging.getLogger(__name__)
         self.logger.handlers.clear()
         stdout_handler = logging.StreamHandler(sys.stdout)
