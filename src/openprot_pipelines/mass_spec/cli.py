@@ -5,6 +5,7 @@ import sys
 import textwrap
 from pathlib import Path
 
+from dry_pipe import DryPipe
 from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk, has_too_many_mods
 
 
@@ -172,16 +173,11 @@ class Cli:
             print("\t".join(row))
 
 
-    def create_sub_pipelines(self):
-
-        base_dir = self.parsed_args.base_ms_dir
-        dry_run = self.parsed_args.dry_run
+    def base_dir_and_generator(self):
+        base_dir = self.parsed_args.base_ms_dir        
 
         if str(base_dir) != "/scratch/maxl/openprot-v3":
-            raise Exception(f"non standard base dir supported yet : {base_dir} != '/scratch/maxl/openprot-v3'")
-        
-
-        total = 0
+            raise Exception(f"non standard base dir supported yet : {base_dir} != '/scratch/maxl/openprot-v3'")                
 
 
         if self.parsed_args.generator == 'ms':
@@ -190,9 +186,72 @@ class Cli:
         else:
             pipeline_gen = "openprot_pipelines.mass_spec.dag_dmo:dag_v3"
             base_dir = Path(base_dir, "msdmo")
+
+        return base_dir, pipeline_gen
+
+    def site_status(self):
+
+        base_dir, pipeline_gen = self.base_dir_and_generator()
+
+        cluster_name = os.environ['CLUSTER_NAME']
+
         
+        if self.parsed_args.generator == 'ms':
+            from openprot_pipelines.mass_spec.dag import dag_v3 as cs_dag
+            pipeline = DryPipe.create_pipeline(cs_dag)
+        else:
+            from openprot_pipelines.mass_spec.dag_dmo import dag_v3 as dmo_dag
+            pipeline = DryPipe.create_pipeline(dmo_dag)
+        
+        prog_tsv = Path(base_dir, f"progress-{cluster_name}.tsv")
+
+        print(f"will dump report {prog_tsv}")
+
+        with open(prog_tsv) as progress_tsv:
+
+            for chunk in StudiesWorkChunk.all_work_chunks():
+                experiments = chunk.experiments_as_list()
+                total += len(experiments)
+
+                pid = Path(base_dir, chunk.name)
+
+                pid_work_dir = pid.joinpath(".drypipe")
+
+                if pid_work_dir.exists():
+                    continue
+
+                print(f"dumping {chunk.name}")
+
+                pipeline_instance = pipeline.create_pipeline_instance(pid)
+
+                for state_file in pipeline_instance.iterate_key_state_steps():                
+
+                    #"ms-HS-TCGA_BRCA-TCGA_E2-A159_A2-A0T3_A2-A0YD_117C_W_BI_20130823_H-PM_fA.TnP-s2"
+                    # f"ms-{sn}-{experiment.dataset_identifier}-{experiment.experiment_name}.{enzyme}-{seed}"
+
+                    task_key, state, step = state_file.key_state_step()
+                    key_parts = task_key.split("-")
+
+                    sn = key_parts[1]
+                    study = key_parts[2]                    
+
+                    progress_tsv.write("\t".join([
+                        cluster_name, chunk.name, study, sn, state, step, task_key
+                    ]))                    
+                
+
+            
+
+
+
+    def create_sub_pipelines(self):
+
+        base_dir, pipeline_gen = self.base_dir_and_generator()
+        
+        dry_run = self.parsed_args.dry_run
 
         print(f"will create sub pipelines in {base_dir}")
+        total = 0
 
         for chunk in StudiesWorkChunk.all_work_chunks():
             experiments = chunk.experiments_as_list()

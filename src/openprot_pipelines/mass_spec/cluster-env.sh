@@ -13,16 +13,17 @@ export PYTHONPATH=$SCRIPT_DIR/OpenProt/src:$SCRIPT_DIR/DryPipe
 
 # SET ME :
 # export MS_CONTAINER=$SCRIPT_DIR/mspipe6.sif
+# export CLUSTER_NAME=
 
 
 : "${MS_CONTAINER:?Error: MS_CONTAINER must be set}"
+: "${CLUSTER_NAME:?Error: CLUSTER_NAME must be set}"
 
 if [ ! -f "$MS_CONTAINER" ]; then
     echo "container file doesn't exist: $MS_CONTAINER"
 fi                     
 
 
-export 
 
 export APPTAINER_BIND="/scratch/maxl/openprot-v3,/cvmfs"
 
