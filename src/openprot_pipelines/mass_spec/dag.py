@@ -4,6 +4,7 @@ import logging
 from pathlib import Path
 
 from dry_pipe import TaskConf, DryPipe
+from openprot_pipelines.mass_spec.convert_ms_report import convert_report
 from openprot_pipelines.mass_spec.searchgui import gen_searchgui_args_from_samplesheet_row
 from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk
 from openprot_pipelines.mass_spec.dmo_src.make_ms2r_config import make_ms2r_config
@@ -373,7 +374,7 @@ def dag_v3(dsl):
     )()
 
 @DryPipe.python_call()
-def convert_report(filtered_peptideshaker_report, converted_peptideshaker_report, searchgui_id_param, modFactory):
+def _obsolete_convert_report(filtered_peptideshaker_report, converted_peptideshaker_report, searchgui_id_param, modFactory):
 
     import re
     import pandas as pd
