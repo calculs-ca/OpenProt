@@ -45,13 +45,7 @@ def entrap_task_conf_func():
 
 def dag(dsl, use_array=False):
 
-    copy_compomics_home_cmd = "cp -R $COMPOMICS_HOME $__scratch_dir/"
-    pg_dir = os.environ['PG_PIPELINE_DIR']
-    fdrbench_jar = os.environ['FDR_BENCH_JAR']
-    COMPOMICS_HOME = os.environ['COMPOMICS_HOME']
-    compomics_dir_name = Path(COMPOMICS_HOME).name
-    searchgui_jar_path = f'$__scratch_dir/{compomics_dir_name}/SearchGUI-4.3.15/SearchGUI-4.3.15.jar'
-    peptideshaker_jar_path = f'$__scratch_dir/{compomics_dir_name}/PeptideShaker-3.0.11/PeptideShaker-3.0.11.jar'
+    pg_dir = os.environ['PG_PIPELINE_DIR']            
 
     species = ['AT', 'BT', 'CE', 'DM', 'DR', 'HS', 'MM', 'OA', 'PT', 'RN', 'SC', 'XT']
 
@@ -89,9 +83,7 @@ def dag(dsl, use_array=False):
                 misscut=2,
                 enzyme=enzyme,
                 enzyme_id=denormalized_enzyme_table[enzyme],                
-                canonicals_seq_pkl=can_seq.outputs.canonicals_seq_pkl,
-                searchgui_jar_path=searchgui_jar_path,
-                qc_script=qc_script
+                canonicals_seq_pkl=can_seq.outputs.canonicals_seq_pkl
             ).outputs(
                 digested_db=dsl.file("digested_db.txt"),
                 prots_seed_1_txt=dsl.file("prot_db_1.txt"),
