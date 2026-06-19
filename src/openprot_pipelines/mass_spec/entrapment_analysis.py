@@ -1,4 +1,5 @@
 
+from collections import defaultdict
 import os
 from pathlib import Path
 import pickle as pkl
@@ -117,7 +118,7 @@ def dag(dsl, use_array=False):
 
                 source $VENV/bin/activate
                                 
-                kiwi $species_prots -l $min_l -L $max_l -M $misscut -u -e $enzyme_id -o $digested_db
+                kiwi $species_prots -l $min_l -L $max_l -M $misscut -u -e $enzyme_id -clip_nterm_m True -o $digested_db
                 """
             ).calls(
                 digest_fa
@@ -335,39 +336,41 @@ def digest_fa_old(digested_db, canonicals_seq_pkl, prots_seed_0_fasta):
 @DryPipe.python_call()
 def digest_fa(digested_db, canonicals_seq_pkl, prots_seed_0_fasta):            
   
-    
-    min_pep_length = 8
+    min_pep_length = 7
+
+    print(f"will load {canonicals_seq_pkl}")
 
     with open(canonicals_seq_pkl, 'rb') as _f:
         can_infos = pkl.load(_f)
 
 
-    can_infos_keys = set(can_infos.keys())                
+    can_infos_keys = set([int(i) for i in can_infos.keys()])
+
     is_can = create_kmer_matcher([I_to_L(s) for s in can_infos.values()], min_pep_length)
+
     def is_can_i_to_l(pep):
         return is_can(I_to_L(pep))
     
-    can_infos = None
+    print(f"loaded {len(can_infos)} entries from {canonicals_seq_pkl}")
 
-    print(f"loaded {canonicals_seq_pkl}")        
+    can_infos = None    
 
-    seq_dict = {}
+    seq_dict = defaultdict(set)
     
     limit = None
+    print(f"will parse {digested_db}")
     with open(digested_db, 'r') as f:
         c = 0
         for l in f:
             line = l.split(",")
             prot = line[1].strip()
             seq = line[0].strip()
-            if seq in seq_dict:
-                seq_dict[seq].append(prot)
-            else:
-                seq_dict[seq] = [prot]    
+            seq_dict[seq].add(int(prot))
             c += 1
 
             if limit is not None and c > limit:
                 break
+        print(f"read {c} fows from {digested_db}")
 
     print(f"loaded {digested_db}")
 
@@ -587,10 +590,86 @@ def rework_fasta(
 
 
 
+def diff_fastas(base_dir):    
+
+    def fasta_into_dict(f):
+        c = 0
+        def g():
+            nonlocal c
+            with open(f, "r") as _f:
+                for line in _f:
+                    line = line.strip()
+                    if line.startswith(">"):
+                        header = line[1:]  # Strip the '>' character                    
+                        sequence = next(_f).strip()
+                        c += 1
+                        yield sequence, header
+        return dict(g()), c
+
+    def dump(fname, keys, dic):
+        with open(base_dir.joinpath(fname), "w") as _f:
+            for s in keys:
+                header = dic.get(s)
+                _f.write(f">{header}\n")
+                _f.write(s)
+                _f.write("\n")
+
+    def load_set_of_digested():        
+        with open(base_dir.joinpath("digested_db.txt"), 'r') as f:        
+            for l in f:
+                line = l.split(",")
+                prot = line[1].strip()
+                seq = line[0].strip()
+                yield seq
+
+
+    set_of_digested = set(load_set_of_digested())
+
+    f1 = base_dir.joinpath("prot_db_0.fasta")    
+    f2 = base_dir.joinpath("ng2-prot_db_0.fasta")
+
+    d1, c1 = fasta_into_dict(f1)
+    d2, c2 = fasta_into_dict(f2)
+
+    k1 = set(d1.keys())
+    k2 = set(d2.keys())
+
+    print(f"k1: {len(k1)} fasta: {c1}")
+    print(f"k2: {len(k2)} fasta: {c2}")
+
+    print(f"k1 + k2 -> {len(k2.union(k1))}")
+
+    only_in_k1 = k1 - k2
+    only_in_k2 = k2 - k1
+
+    print(f"k1 excl -> {len(only_in_k1)}")
+    print(f"k2 excl -> {len(only_in_k2)}")
+
+    k1_not_in_digest = only_in_k1 - set_of_digested
+
+    k1_in_digest_with_m_prefix = set([f"M{s}" for s in only_in_k1]) - set_of_digested
+
+    print(f"k1-excl not in digest: {len(k1_not_in_digest)}")
+    print(f"k1-excl in digest with M prefix: {len(k1_in_digest_with_m_prefix)}")
+
+    dump("k1-excl.fasta", only_in_k1, d1)
+    dump("k2-excl.fasta", only_in_k2, d2)
+
+
+def dump_pkl(base_dir):
+    with open(base_dir.joinpath("canonicals_seq.pkl"), 'rb') as _f:
+        can_infos = pkl.load(_f)
+        with open(base_dir.joinpath("canonicals_seq.tsv"), "w") as z:
+            for k, v in can_infos.items():
+                z.write(f"{k}\t{v}\n")
+
+
 if __name__ == '__main__':
 
-    digest_fa.func(
-        "/home/maxl/dev/OpenProt/tmp-entr/digested_db.txt",
-        "/home/maxl/dev/OpenProt/tmp-entr/canonicals_seq.pkl",
-        "/home/maxl/dev/OpenProt/tmp-entr/prot_db_0.fasta"
-    )
+    base_dir = Path("/home/maxl/dev/OpenProt/tmp-entr/pak-SC")    
+
+    digest_fa.func(base_dir.joinpath("digested_db.txt"),base_dir.joinpath("canonicals_seq.pkl"), base_dir.joinpath("ng2-prot_db_0.fasta"))
+
+    diff_fastas(base_dir)
+
+    
