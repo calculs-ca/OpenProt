@@ -429,8 +429,7 @@ def main():
         for h, c in duplicates.items():
             print(f"{c}x\t{h}")
 
-        logging.error("Duplicate Header")
-        sys.exit(1)
+        raise Exception("Duplicate Header")        
     else:
         print("No duplicated headers found")
 
@@ -469,8 +468,7 @@ def main():
 
             print(f"{count}x\t{pep}")
         
-        logging.error("Duplicate peptide sequence")
-        sys.exit(1)
+        raise Exception("Duplicate peptide sequence")        
 
     print()
 
@@ -498,10 +496,8 @@ def main():
         for pep in examples_mc_overflow[:20]:
             print(pep)
 
-        logging.error("Misscleaved peptides")
-        sys.exit(1)
-
-    print()
+        raise Exception("Misscleaved peptides")        
+    
 
     # Enzymatic validity
     print("=== Enzymatic pattern check ===")
@@ -552,19 +548,14 @@ def main():
         print("\nExamples of short peptides:")
         for pep in too_short[:10]:
             print(pep)
-        logging.error("Too Short peptides")
-        sys.exit(1)
+        raise Exception("Too Short peptides")        
 
     if too_long:
         print("\nExamples of long peptides:")
         for pep in too_long[:10]:
             print(pep)
-        logging.error("Too Long peptides")
-        sys.exit(1)
-
-    print()
-    logging.error("Test")
-    sys.exit(1)
+        raise Exception("Too Long peptides")
+        
 
 
 if __name__ == "__main__":

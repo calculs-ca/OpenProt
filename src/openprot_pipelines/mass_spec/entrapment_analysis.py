@@ -623,10 +623,10 @@ def diff_fastas(base_dir):
                 yield seq
 
 
-    set_of_digested = set(load_set_of_digested())
+    #set_of_digested = set(load_set_of_digested())
 
     f1 = base_dir.joinpath("prot_db_0.fasta")    
-    f2 = base_dir.joinpath("ng2-prot_db_0.fasta")
+    f2 = base_dir.joinpath("ng3-prot_db_0.fasta")
 
     d1, c1 = fasta_into_dict(f1)
     d2, c2 = fasta_into_dict(f2)
@@ -645,12 +645,11 @@ def diff_fastas(base_dir):
     print(f"k1 excl -> {len(only_in_k1)}")
     print(f"k2 excl -> {len(only_in_k2)}")
 
-    k1_not_in_digest = only_in_k1 - set_of_digested
+    #k1_not_in_digest = only_in_k1 - set_of_digested
+    #k1_in_digest_with_m_prefix = set([f"M{s}" for s in only_in_k1]) - set_of_digested
 
-    k1_in_digest_with_m_prefix = set([f"M{s}" for s in only_in_k1]) - set_of_digested
-
-    print(f"k1-excl not in digest: {len(k1_not_in_digest)}")
-    print(f"k1-excl in digest with M prefix: {len(k1_in_digest_with_m_prefix)}")
+    #print(f"k1-excl not in digest: {len(k1_not_in_digest)}")
+    #print(f"k1-excl in digest with M prefix: {len(k1_in_digest_with_m_prefix)}")
 
     dump("k1-excl.fasta", only_in_k1, d1)
     dump("k2-excl.fasta", only_in_k2, d2)
@@ -666,9 +665,9 @@ def dump_pkl(base_dir):
 
 if __name__ == '__main__':
 
-    base_dir = Path("/home/maxl/dev/OpenProt/tmp-entr/pak-SC")    
+    base_dir = Path("/home/maxl/dev/OpenProt/tmp-entr/pak-HS")    
 
-    digest_fa.func(base_dir.joinpath("digested_db.txt"),base_dir.joinpath("canonicals_seq.pkl"), base_dir.joinpath("ng2-prot_db_0.fasta"))
+    #digest_fa.func(base_dir.joinpath("digested_db.txt"),base_dir.joinpath("canonicals_seq.pkl"), base_dir.joinpath("ng2-prot_db_0.fasta"))
 
     diff_fastas(base_dir)
 

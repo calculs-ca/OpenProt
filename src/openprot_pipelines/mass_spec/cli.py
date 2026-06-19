@@ -255,9 +255,14 @@ class Cli:
 
         report_dir.mkdir(exist_ok=True)
         
-        #for host in ["rorqual", "fir", "nibi"]:
-        #    cmd = f"scp {host}:/scratch/maxl/openprot-v3/progress-ms-*.tsv {report_dir}/"
-        #    subprocess.run(cmd, shell=True)
+        for host in ["rorqual", "fir", "nibi", "narval"]:
+
+            cmd = f'ssh {host} "/scratch/maxl/openprot-v3/report.sh"'
+            print(cmd)
+            subprocess.run(cmd, shell=True)
+            cmd = f"scp {host}:/scratch/maxl/openprot-v3/progress-ms-*.tsv {report_dir}/"
+            print(cmd)
+            subprocess.run(cmd, shell=True)
 
         create_table = """
         create table ms_tasks (
