@@ -2,10 +2,11 @@ from dry_pipe import DryPipe
 
 
 @DryPipe.python_call()
-def convert_report(filtered_peptideshaker_report, converted_peptideshaker_report):
+def convert_report(filtered_peptideshaker_report, converted_peptideshaker_report, modFactory):
     
     import pandas as pd
     import pyteomics.auxiliary as aux
+    import json
 
     def _cleanup_protein_ids(prot_ids):
 
@@ -71,6 +72,14 @@ def convert_report(filtered_peptideshaker_report, converted_peptideshaker_report
     notu_shortnames={'[dimeth]':"U:330", '[cm]':"U:5"}
     for notu, ush in notu_shortnames.items():
         df["peptidoform"] = df["peptidoform"].str.replace(notu, ush)
+
+    # flag modifications that could be FP for internal peptides - filter them out after
+    modf = json.load(open(modFactory, 'r'))
+    # select protein terminal
+    mod_map={mod_name: f"[{mod_d['shortName']}]" for mod_name, mod_d in modf['modificationMap'].items() if "protein N-term" in mod_name or "protein C-term" in mod_name }
+    mod_term_u = list(mod_map.values())
+    df["prot_term_mod"] = df["peptidoform"].apply(lambda x: any(mod in x for mod in mod_term_u))
+    print(f"Number of protein-term-modified peptides: {df['prot_term_mod'].value_counts()}")
         
     # add charge
     df["peptidoform"] = df["peptidoform"] + "/" + df["charge"].astype(str)
