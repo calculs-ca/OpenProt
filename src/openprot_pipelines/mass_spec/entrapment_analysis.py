@@ -190,7 +190,28 @@ def dag(dsl, use_array=False):
             ).calls(
                 rework_fasta
             ).calls(
-            f"""
+            """
+            #!/usr/bin/env bash            
+            set -xe
+
+            source $__pipeline_code_dir/ms-bash-helpers.sh
+            
+            prepareSearchGui            
+
+            echo "Will generate .fmi indexes for fastas"
+
+            pepmap="java -Xmx5G -cp $searchgui_jar_path com.compomics.cli.peptide_mapper.PeptideMapperCLI "
+
+            echo "PEPTIDE" > $__scratch_dir/dummy.txt
+            
+            $pepmap -p ./prots-SC-T-s0.fasta $__scratch_dir/dummy.txt $__scratch_dir/dummy.csv
+            $pepmap -p ./prots-SC-T-s1.fasta $__scratch_dir/dummy.txt $__scratch_dir/dummy.csv
+            $pepmap -p ./prots-SC-T-s2.fasta $__scratch_dir/dummy.txt $__scratch_dir/dummy.csv
+            $pepmap -p ./prots-SC-T-s3.fasta $__scratch_dir/dummy.txt $__scratch_dir/dummy.csv
+
+            
+            """).calls(
+            """
             #!/usr/bin/env bash            
             set -xe
 
