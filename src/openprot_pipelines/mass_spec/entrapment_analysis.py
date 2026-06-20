@@ -204,10 +204,10 @@ def dag(dsl, use_array=False):
 
             echo "PEPTIDE" > $__scratch_dir/dummy.txt
             
-            $pepmap -p ./prots-SC-T-s0.fasta $__scratch_dir/dummy.txt $__scratch_dir/dummy.csv
-            $pepmap -p ./prots-SC-T-s1.fasta $__scratch_dir/dummy.txt $__scratch_dir/dummy.csv
-            $pepmap -p ./prots-SC-T-s2.fasta $__scratch_dir/dummy.txt $__scratch_dir/dummy.csv
-            $pepmap -p ./prots-SC-T-s3.fasta $__scratch_dir/dummy.txt $__scratch_dir/dummy.csv
+            $pepmap -p $prots_seed_0_final_fasta $__scratch_dir/dummy.txt $__scratch_dir/dummy.csv
+            $pepmap -p $prots_seed_1_final_fasta $__scratch_dir/dummy.txt $__scratch_dir/dummy.csv
+            $pepmap -p $prots_seed_2_final_fasta $__scratch_dir/dummy.txt $__scratch_dir/dummy.csv
+            $pepmap -p $prots_seed_3_final_fasta $__scratch_dir/dummy.txt $__scratch_dir/dummy.csv
 
             
             """).calls(
