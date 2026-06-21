@@ -200,7 +200,7 @@ def dag(dsl, use_array=False):
 
             echo "Will generate .fmi indexes for fastas"
 
-            pepmap="java -Xmx5G -cp $searchgui_jar_path com.compomics.cli.peptide_mapper.PeptideMapperCLI "
+            pepmap="java -Xmx20G -cp $searchgui_jar_path com.compomics.cli.peptide_mapper.PeptideMapperCLI "
 
             echo "PEPTIDE" > $__scratch_dir/dummy.txt
             
