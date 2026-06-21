@@ -178,13 +178,16 @@ class Cli:
             print("\t".join(row))
 
 
-    def base_dir_and_generator(self):
+    def get_base_dir(self):
         base_dir = self.parsed_args.base_ms_dir        
 
         if str(base_dir) != "/scratch/maxl/openprot-v3":
             raise Exception(f"non standard base dir supported yet : {base_dir} != '/scratch/maxl/openprot-v3'")                
+        return base_dir
 
+    def base_dir_and_generator(self):
 
+        base_dir = self.get_base_dir()
         if self.parsed_args.generator == 'ms':
             pipeline_gen = "openprot_pipelines.mass_spec.dag:dag_v3"
             base_dir = Path(base_dir, "ms")
@@ -351,13 +354,6 @@ export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx14G -XX:+UseG1GC -XX:ParallelGCThreads
                             edb_txt.write(f"output/entrap-{sn}-{enzyme}/prots-{sn}-{enzyme}-{seed}.fmi\n")            
                 
 
-                with open(pid.joinpath("readme.md"), "w") as f:
-                    f.write(f"## enzymes in this work chunk {chunk.name} :\n")
-                    for enz in chunk.enzymes_combos_in_chunk():
-                        f.write(f"{enz}\n")
-
-                    f.write(f"### rsync -v --files-from=mgf-list.txt  /home-vhost32/xroucou_group/no_backup/public_data/ ./mgfs\n")
-
 
                 with open(pid.joinpath("rsync-import.sh"), "w") as f:
                     f.write("#!/bin/bash\n\n")
@@ -388,15 +384,10 @@ export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx14G -XX:+UseG1GC -XX:ParallelGCThreads
                     write_download_cmd(
                         "./entrap-dbs.txt",
                         "/project/def-xroucou/openprot-v3/ms/entrap/",
-                        "./prot-dbs/"
+                        "../../prot-dbs/"
                     )
 
-                    f.write("Export .fmi back home : \n\n");
-
-                    for enzyme in chunk.enzymes_combos_in_chunk():
-                        for seed in ["s0", "s1", "s2", "s3"]:
-                            f.write(f"scp prot-dbs/output/entrap-{sn}-{enzyme}/prots-{sn}-{enzyme}-{seed}.fmi {user_at_host}:/project/def-xroucou/openprot-v3/ms/entrap/output/entrap-{sn}-{enzyme}/\n")
-
+                    f.write(f"ln -s {base_dir}/prot-dbs .")
 
 
             print(f"{chunk.name}, {len(experiments)}")
