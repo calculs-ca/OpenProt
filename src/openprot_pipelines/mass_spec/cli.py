@@ -356,23 +356,12 @@ export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx14G -XX:+UseG1GC -XX:ParallelGCThreads
 
 
                 with open(pid.joinpath("rsync-import.sh"), "w") as f:
-                    f.write("#!/bin/bash\n\n")
-
-                    user = os.environ.get("USER")
-                    host = "ip40.ccs.usherbrooke.ca"
-
-                    user_at_host = f"{user}@{host}"
-                    tunnel = f'ssh -M -S ~/.ssh/rsync-ssh-share -fN {user_at_host}'
-
-                    f.write(f"# tunnel:   {tunnel}\n\n")
-
-
-                    tunnel_arg = '-e "ssh -o ControlPath=~/.ssh/rsync-ssh-share"'
+                    f.write("#!/bin/bash\n\n")                                                                                
 
 
                     def write_download_cmd(files_from, src, dst):
                         f.write(
-                            f'rsync -avz --files-from={files_from} {tunnel_arg} {user}@{host}:{src} {dst}\n\n'
+                            f'rsync -avz --files-from={files_from} ip40:{src} {dst}\n\n'
                         )
 
                     write_download_cmd(
