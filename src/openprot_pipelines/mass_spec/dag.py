@@ -140,6 +140,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
     
         java -Duser.home=$JAVA_USER_HOME -cp $peptideshaker_jar_path eu.isas.peptideshaker.cmd.PeptideShakerCLI \\
             -project_type 0 \\
+            -threads 1 \\
             -ptm_configuration $MOD_FACT_FOLDER \\
             -reference $dataset_name \\
             -fasta_file $local_search_db \\
