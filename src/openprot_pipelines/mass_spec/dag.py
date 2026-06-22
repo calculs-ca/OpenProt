@@ -152,14 +152,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
 
         echo "Sanity check PeptideShakerCLI with ls on outputs:  peptideshaker_out.psdb.zip and searchgui_out.zip"        
         ls $__task_output_dir/searchgui_out.zip
-        ls $local_peptideshaker_out
-        
-        # DANGER: POTENTIAL RACE CONDITION (possible even if unlikely): 
-        # each .fmi should be pre generated with by running a single MS task (for each .fmi), before running in mass
-        if [ ! -f "$search_fmi" ]; then
-            echo "will save FMI $search_fmi"
-            cp $tmp_dir/db.fmi $search_fmi
-        fi
+        ls $local_peptideshaker_out        
              
         # will create $lean_peptideshaker_out, by removing db.fasta and db.fmi from $local_peptideshaker_out
         trimPepShakeZip
