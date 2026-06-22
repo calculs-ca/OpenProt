@@ -179,10 +179,8 @@ class Cli:
 
 
     def get_base_dir(self):
-        base_dir = self.parsed_args.base_ms_dir        
-
-        if str(base_dir) != "/scratch/maxl/openprot-v3":
-            raise Exception(f"non standard base dir supported yet : {base_dir} != '/scratch/maxl/openprot-v3'")                
+        base_dir = self.parsed_args.base_ms_dir
+        print(f"WARNING: non standard base dir {base_dir} != '/scratch/maxl/openprot-v3'")                
         return base_dir
 
     def base_dir_and_generator(self):
@@ -356,7 +354,7 @@ export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx14G -XX:+UseG1GC -XX:ParallelGCThreads
 
 
                 with open(pid.joinpath("rsync-import.sh"), "w") as f:
-                    f.write("#!/bin/bash\n\n")                                                                                
+                    f.write("#!/bin/bash\n\n")                       
 
 
                     def write_download_cmd(files_from, src, dst):
