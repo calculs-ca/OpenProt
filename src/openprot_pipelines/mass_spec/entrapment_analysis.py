@@ -61,7 +61,8 @@ def dag(dsl, use_array=False):
         g_t_tt_database = Path(pg_dir, f"output/pg_gen-g-t-tt-db.{sn}", f"genes-transcripts-transcript-translations-{sn}.db")        
 
         can_seq = dsl.task(
-            key=f"can-seq.{sn}"
+            key=f"can-seq.{sn}",
+            task_conf=entrap_task_conf_func(dsl.pipeline_instance_dir())
         ).inputs(
             prots_fasta=species_prots,
             g_t_tt_database=g_t_tt_database
