@@ -113,6 +113,10 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
             -tide 0 \\
             -protein_fdr 1 \\
             -use_log_folder 0            
+
+        echo "failure check, $searchgui_out should exist: "
+        ls $searchgui_out
+
     """.format(
         **searchgui_args
     )).calls(f"""
