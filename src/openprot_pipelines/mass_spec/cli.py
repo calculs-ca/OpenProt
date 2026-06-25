@@ -180,7 +180,7 @@ class Cli:
 
     def get_base_dir(self):
         base_dir = self.parsed_args.base_ms_dir
-        print(f"WARNING: non standard base dir {base_dir} != '/scratch/maxl/openprot-v3'")                
+        #print(f"WARNING: non standard base dir {base_dir} != '/scratch/maxl/openprot-v3'")                
         return base_dir
 
     def base_dir_and_generator(self):
@@ -420,22 +420,21 @@ export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx14G -XX:+UseG1GC -XX:ParallelGCThreads
 
             ms_or_dmo = self.parsed_args.generator            
 
-            arc_sc = pid.joinpath("arc.sh")
+            #arc_sc = pid.joinpath("arc.sh")
+            #with(open(arc_sc), "w") as arc:
+            #    arc.write("\n".join([
+            #        "#SBATCH --time=72:00:00",
+            #        "#SBATCH --ntasks=1",
+            #        "#SBATCH --cpus-per-task=1",
+            #        "#SBATCH --mem=4G",
+            #        f"#SBATCH --account={slurm_account}",
+            #        f"cd /scratch/maxl/openprot-v3/{ms_or_dmo}/{chunk.name}/",
+            #        f"archive_name='{ms_or_dmo}-{chunk.name}'",
+            #        f'time dar -c $archive_name -z1 -@ 1 -Z "*.zip" -g output -g .drypipe',
+            #        f'time dar -t $archive_name'
+            #    ]))
 
-            with(open(arc_sc)) as arc:
-                arc.write("\n".join([
-                    "#SBATCH --time=72:00:00",
-                    "#SBATCH --ntasks=1",
-                    "#SBATCH --cpus-per-task=1",
-                    "#SBATCH --mem=4G",
-                    f"#SBATCH --account={slurm_account}",
-                    f"cd /scratch/maxl/openprot-v3/{ms_or_dmo}/{chunk.name}/",
-                    f"archive_name='{ms_or_dmo}-{chunk.name}'",
-                    f'time dar -c $archive_name -z1 -@ 1 -Z "*.zip" -g output -g .drypipe',
-                    f'time dar -t $archive_name'
-                ]))
-
-            for f in [rsync_import, arc, work_chunk_options]:
+            for f in [rsync_import, work_chunk_options]:
                 os.chmod(f, 0o764)
             
         print(f"TOTAL experiments: {total}")
