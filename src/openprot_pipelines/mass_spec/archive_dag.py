@@ -1,0 +1,56 @@
+import glob
+import os
+from pathlib import Path
+
+from dry_pipe import TaskConf
+
+
+
+def dag(dsl):
+
+
+    work_root = Path(os.environ.get("OPENPROT_WORK_ROOT", "/scratch/maxl/openprot-v3"))
+
+    def gen_completed_work_chunks():
+        for completed_flag_file in glob.glob(Path(work_root, "ms", "*", "completed")):
+            yield "ms", completed_flag_file.parent
+
+
+    for ms_or_dmo, chunk_dir_to_archive in gen_completed_work_chunks():
+
+        chunk_name = chunk_dir_to_archive.name
+
+        yield dsl.task(
+            key=f"arc-{ms_or_dmo}-{chunk_name}",
+            task_conf=TaskConf(
+                executer_type="slurm",
+                slurm_account=os.environ["SLURM_ACCOUNT"]
+            ).with_sbatch_options(cpus_per_task=1, mem="4G", time="72:00:00")
+        ).imputs(
+            chunk_root=chunk_dir_to_archive,
+            drypipe_files_dar_name=f"{ms_or_dmo}-{chunk_name}-drypipe.dar",
+            output_files_dar_name=f"{ms_or_dmo}-{chunk_name}-output.dar"
+        ).calls(
+            """
+            #!/bin/bash
+            set -xe
+
+            cd $chunk_root
+
+            dar -c $drypipe_files_dar_name -z1 -@ 1 -g .drypipe
+            """
+        ).calls(
+            """
+            #!/bin/bash
+            set -xe
+
+            cd $chunk_root
+
+            dar -c $output_files_dar_name -z1 -@ 1 -g output
+            """
+        ).calls("""
+            #!/bin/bash
+            set -xe
+            touch $chunk_root/archived
+        """)()
+        
