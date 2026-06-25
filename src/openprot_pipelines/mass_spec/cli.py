@@ -440,6 +440,23 @@ export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx14G -XX:+UseG1GC -XX:ParallelGCThreads
             
         print(f"TOTAL experiments: {total}")
 
+        site_base_dir = Path(self.get_base_dir())
+
+        arc_pipeline_dir = site_base_dir.joinpath("arc")
+
+        arc_pipeline_dir.mkdir(exist_ok=True)
+
+        env_arc = arc_pipeline_dir.joinpath("env-arc.sh")
+
+        with open(env_arc, "w") as _env_arc:
+                _env_arc.write("#!/bin/bash\n\n")
+                _env_arc.write(f"export DRYPIPE_PIPELINE_INSTANCE_DIR={arc_pipeline_dir}\n")
+                _env_arc.write(f"export DRYPIPE_PIPELINE_GENERATOR=openprot_pipelines.mass_spec.archive_dag:dag\n")
+                _env_arc.write(f". ../env.sh\n")
+
+
+        os.chmod(env_arc, 0o764)
+
 
 
 def run(args):
