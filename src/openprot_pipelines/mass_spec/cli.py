@@ -224,7 +224,7 @@ class Cli:
                     
             prog_tsv = Path(base_dir).parent.joinpath(f"progress-{self.parsed_args.generator}-{cluster_name}-{chunk.name}.tsv")
 
-            if prog_tsv.exists() and prog_tsv.stat().st_mtime > is_completed.stat().st_mtime:
+            if prog_tsv.exists() and is_completed.exists() and prog_tsv.stat().st_mtime > is_completed.stat().st_mtime:
                 print(f"{prog_tsv} exists and was created after completion, will skip")
                 continue
             else:
@@ -265,7 +265,8 @@ class Cli:
 
         db_file = report_dir.joinpath("ms-status.db")
 
-        db_file.unlink()
+        db_file.unlink(missing_ok=True)
+
 
         def fetch():
 
