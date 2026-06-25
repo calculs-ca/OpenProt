@@ -46,7 +46,7 @@ def dag(dsl):
 
             cd $chunk_root
 
-            dar -c $output_files_dar_name -z1 -@ 1 -g output
+            dar -c $output_files_dar_name -z1 -Z "*.zip" -@ 1 -g output
             """
         ).calls("""
             #!/bin/bash
