@@ -12,7 +12,7 @@ def dag(dsl):
     work_root = Path(os.environ.get("OPENPROT_WORK_ROOT", "/scratch/maxl/openprot-v3"))
 
     def gen_completed_work_chunks():
-        for completed_flag_file in glob.glob(Path(work_root, "ms", "*", "completed")):
+        for completed_flag_file in glob.glob(Path(work_root, "ms", "*", "completed").__str__()):
             yield "ms", completed_flag_file.parent
 
 
