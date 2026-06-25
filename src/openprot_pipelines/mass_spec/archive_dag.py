@@ -28,8 +28,8 @@ def dag(dsl):
             ).with_sbatch_options(cpus_per_task=1, mem="4G", time="72:00:00")
         ).inputs(
             chunk_root=chunk_dir_to_archive,
-            drypipe_files_dar_name=f"{ms_or_dmo}-{chunk_name}-drypipe.dar",
-            output_files_dar_name=f"{ms_or_dmo}-{chunk_name}-output.dar"
+            drypipe_files_dar_name=f"{ms_or_dmo}-{chunk_name}-drypipe",
+            output_files_dar_name=f"{ms_or_dmo}-{chunk_name}-output"
         ).calls(
             """
             #!/bin/bash
@@ -37,7 +37,7 @@ def dag(dsl):
 
             cd $chunk_root
 
-            dar -c $drypipe_files_dar_name -z1 -@ 1 -g .drypipe
+            dar -c $drypipe_files_dar_name -z2 -@ 1 -g .drypipe
             """
         ).calls(
             """
