@@ -249,13 +249,13 @@ def get_final_df(m2r_no_ent, max_rank):
 
 @DryPipe.python_call()
 def filtration(m2r_psms_0,
-                c_tsv_1, nc_tsv_1, db_txt_1,
-                c_tsv_2, nc_tsv_2, db_txt_2,
-                c_tsv_3, nc_tsv_3, db_txt_3,
+                c_fdr_1, nc_fdr_1, db_txt_1,
+                c_fdr_2, nc_fdr_2, db_txt_2,
+                c_fdr_3, nc_fdr_3, db_txt_3,
                 can_final_id, nc_final_id):
 
     ranks = {'CAN':[], 'NC':[]}
-    for (FDR_C, FDR_NC, DB_TXTs) in [(c_tsv_1, nc_tsv_1, db_txt_1), (c_tsv_2, nc_tsv_2, db_txt_2), (c_tsv_3, nc_tsv_3, db_txt_3)]:
+    for (FDR_C, FDR_NC, DB_TXTs) in [(c_fdr_1, nc_fdr_1, db_txt_1), (c_fdr_2, nc_fdr_2, db_txt_2), (c_fdr_3, nc_fdr_3, db_txt_3)]:
 
         print(FDR_C)
         print(FDR_NC)
