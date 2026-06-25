@@ -13,7 +13,7 @@ def dag(dsl):
 
     def gen_completed_work_chunks():
         for completed_flag_file in glob.glob(Path(work_root, "ms", "*", "completed").__str__()):
-            yield "ms", completed_flag_file.parent
+            yield "ms", Path(completed_flag_file).parent
 
 
     for ms_or_dmo, chunk_dir_to_archive in gen_completed_work_chunks():
