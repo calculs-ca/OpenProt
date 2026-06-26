@@ -63,7 +63,8 @@ def dag(dsl):
             dar -t $output_files_dar_name
                 
             a="${output_files_dar_name}.1.dar"
-            mv $a $nearline_home/
+            cp $a $nearline_home/
+            rm $a
                 
             touch $chunk_root/archived
         """)()
