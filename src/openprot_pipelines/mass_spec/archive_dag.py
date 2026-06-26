@@ -40,8 +40,8 @@ def dag(dsl):
 
             cd $chunk_root
 
-            dar -c $drypipe_files_dar_name -z2 -g .drypipe
-            dar -t $drypipe_files_dar_name
+            dar -Q -c $drypipe_files_dar_name -z2 -g .drypipe
+            dar -Q -t $drypipe_files_dar_name
 
             a="${drypipe_files_dar_name}.1.dar"
 
@@ -54,13 +54,15 @@ def dag(dsl):
 
             cd $chunk_root
 
-            dar -c $output_files_dar_name -z1 -Z "*.zip" -g output            
+            dar -Q -c $output_files_dar_name -z1 -Z "*.zip" -g output            
             """
         ).calls("""
             #!/bin/bash
             set -xe
+            
+            cd $chunk_root
                 
-            dar -t $output_files_dar_name
+            dar -Q -t $output_files_dar_name
                 
             a="${output_files_dar_name}.1.dar"
             cp $a $nearline_home/
