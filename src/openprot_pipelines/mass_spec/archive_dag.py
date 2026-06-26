@@ -69,5 +69,29 @@ def dag(dsl):
             rm $a
                 
             touch $chunk_root/archived
-        """)()
+        """).calls(
+            purge_files
+        )()
         
+
+def purge_files(chunk_root):
+
+    def purge(f):
+
+        if f.name == "ms2out.psms.tsv":
+            return False
+
+        return True
+        
+    output = Path(chunk_root, "output")
+
+    if not output.exists():
+        raise Exception(f"{output} should exist")
+
+    with os.scandir(output) as output_root_iterator:
+        for task_output in output_root_iterator:
+            if task_output.is_dir():
+                with os.scandir(task_output.path) as i:
+                    for f in i:
+                        if f.is_file() and purge(f):
+                            os.unlink(f.path)
