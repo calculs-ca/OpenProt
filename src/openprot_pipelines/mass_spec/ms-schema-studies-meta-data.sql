@@ -23,6 +23,7 @@ create table experiments (
   last_state text,
   batch text,
   flag text,
+  work_chunk_name text,
   has_extended_report int,  -- (null | 0 | 1) respectively non existent file, empty file, non empty file
   has_pout_report int, -- (null | 0 | 1) same as above
   has_good_psms int, -- (null | 0 | 1) same as above

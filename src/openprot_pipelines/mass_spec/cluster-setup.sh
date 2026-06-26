@@ -10,4 +10,14 @@ git clone git@github.com:calculs-ca/DryPipe.git
 
 mkdir -p ./ms
 
-echo "scp ip40.ccs.usherbrooke.ca:/project/def-xroucou/openprot-v3/mspipe6.sif ."
+
+cat << EOF > ~/.ssh/config
+host ip40
+    Hostname ip40.ccs.usherbrooke.ca 
+    User $USER
+    ControlPath ~/.ssh/cm-%r@%h:%p
+    ControlMaster auto
+    ControlPersist 1000m
+EOF                                        
+
+scp ip40.ccs.usherbrooke.ca:/project/def-xroucou/openprot-v3/mspipe6.sif .

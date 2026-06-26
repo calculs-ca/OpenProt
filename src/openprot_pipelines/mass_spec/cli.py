@@ -282,7 +282,7 @@ class Cli:
                 print(cmd)
                 subprocess.run(cmd, shell=True)
 
-        fetch()
+        #fetch()
 
         create_table = """
         create table ms_tasks (
@@ -303,6 +303,28 @@ class Cli:
             h.swallow_tsv_files("ms_tasks", report_dir.glob("progress-ms-*.tsv"), verbose=True)
 
             h.commit()
+
+        with SqliteHelper(db_file, delete_if_exists=False) as h:
+
+            h.execute("""
+                create table ms_tasks_totals (            
+                  work_chunk text, 
+                  cs_count int,
+                  dmo_count int
+                )
+            """)
+
+            for chunk in StudiesWorkChunk.all_work_chunks():
+
+                experiments = chunk.experiments_as_list()
+                n_exp_count = len(experiments)
+
+                dmo_count = len([
+                    e for e in experiments
+                    if not has_too_many_mods(e)
+                ])                        
+
+                h.execute(f"insert into ms_tasks_totals values ('{chunk.name}', {n_exp_count}, {dmo_count})")
 
         
     def export_results(self):
@@ -418,22 +440,6 @@ export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx14G -XX:+UseG1GC -XX:ParallelGCThreads
 
                 f.write(f"ln -s {base_dir}/prot-dbs .\n")                
 
-            ms_or_dmo = self.parsed_args.generator            
-
-            #arc_sc = pid.joinpath("arc.sh")
-            #with(open(arc_sc), "w") as arc:
-            #    arc.write("\n".join([
-            #        "#SBATCH --time=72:00:00",
-            #        "#SBATCH --ntasks=1",
-            #        "#SBATCH --cpus-per-task=1",
-            #        "#SBATCH --mem=4G",
-            #        f"#SBATCH --account={slurm_account}",
-            #        f"cd /scratch/maxl/openprot-v3/{ms_or_dmo}/{chunk.name}/",
-            #        f"archive_name='{ms_or_dmo}-{chunk.name}'",
-            #        f'time dar -c $archive_name -z1 -@ 1 -Z "*.zip" -g output -g .drypipe',
-            #        f'time dar -t $archive_name'
-            #    ]))
-
             for f in [rsync_import, work_chunk_options]:
                 os.chmod(f, 0o764)
             
@@ -448,10 +454,10 @@ export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx14G -XX:+UseG1GC -XX:ParallelGCThreads
         env_arc = arc_pipeline_dir.joinpath("env-arc.sh")
 
         with open(env_arc, "w") as _env_arc:
-                _env_arc.write("#!/bin/bash\n\n")
-                _env_arc.write(f"export DRYPIPE_PIPELINE_INSTANCE_DIR={arc_pipeline_dir}\n")
-                _env_arc.write(f"export DRYPIPE_PIPELINE_GENERATOR=openprot_pipelines.mass_spec.archive_dag:dag\n")
-                _env_arc.write(f". ../env.sh\n")
+            _env_arc.write("#!/bin/bash\n\n")
+            _env_arc.write(f"export DRYPIPE_PIPELINE_INSTANCE_DIR={arc_pipeline_dir}\n")
+            _env_arc.write(f"export DRYPIPE_PIPELINE_GENERATOR=openprot_pipelines.mass_spec.archive_dag:dag\n")
+            _env_arc.write(f". ../env.sh\n")
 
 
         os.chmod(env_arc, 0o764)
