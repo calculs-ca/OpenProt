@@ -7,25 +7,22 @@ from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk
 import math
 
 
-def ms_filtration(dsl, dataset_identifier, experiment_name, entrap_db_path, ms_task_names, sn, use_array=False):
+def ms_filtration(dsl, ms_pipeline_instance_dir, experiment, task_conf_func):
 
-    pg_dir = os.environ['PG_PIPELINE_DIR']
-    fdrbench_jar = os.environ['FDR_BENCH_JAR']
-    ms_results = os.environ['MS_RESULTS']
+    enzyme = experiment.normalized_enzyme_list
+    sn = experiment.species_sn            
+    entrap_db_path = Path(ms_pipeline_instance_dir, "prot-dbs", "output", f"entrap-{sn}-{enzyme}").__str__()
+    ms_task_key_prefix = f"ms-{sn}-{experiment.dataset_identifier}-{experiment.experiment_name}.{enzyme}"
 
-    task_0 = [task for task in ms_task_names if task.endswith('-s0')][0]
-    task_1 = [task for task in ms_task_names if task.endswith('-s1')][0]
-    task_2 = [task for task in ms_task_names if task.endswith('-s2')][0]
-    task_3 = [task for task in ms_task_names if task.endswith('-s3')][0]
-
-    filtration_task = dsl.task(
-        f"ms_filtration-{dataset_identifier}-{experiment_name}.{sn}",
-        is_slurm_array_child=use_array
+    return dsl.task(
+        key=f"ms-filter-{sn}-{experiment.dataset_identifier}-{experiment.experiment_name}",
+        is_slurm_array_child=True,
+        task_conf=task_conf_func()
     ).inputs(
-        m2r_psms_0=dsl.file(f"{ms_results}/{task_0}/ms2out.tsv.psms.psms.txt"),
-        m2r_psms_1=dsl.file(f"{ms_results}/{task_1}/ms2out.tsv.psms.psms.txt"),
-        m2r_psms_2=dsl.file(f"{ms_results}/{task_2}/ms2out.tsv.psms.psms.txt"),
-        m2r_psms_3=dsl.file(f"{ms_results}/{task_3}/ms2out.tsv.psms.psms.txt"),
+        m2r_psms_0=dsl.file(f"{ms_pipeline_instance_dir}/output/{ms_task_key_prefix}-s0/ms2out.psms.tsv"),
+        m2r_psms_1=dsl.file(f"{ms_pipeline_instance_dir}/output/{ms_task_key_prefix}-s1/ms2out.psms.tsv"),
+        m2r_psms_2=dsl.file(f"{ms_pipeline_instance_dir}/output/{ms_task_key_prefix}-s2/ms2out.psms.tsv"),
+        m2r_psms_3=dsl.file(f"{ms_pipeline_instance_dir}/output/{ms_task_key_prefix}-s3/ms2out.psms.tsv"),
         db_txt_1=dsl.file(f"{entrap_db_path}/prot_db_1.txt"),
         db_txt_2=dsl.file(f"{entrap_db_path}/prot_db_2.txt"),
         db_txt_3=dsl.file(f"{entrap_db_path}/prot_db_3.txt"),
@@ -51,10 +48,8 @@ def ms_filtration(dsl, dataset_identifier, experiment_name, entrap_db_path, ms_t
         """
         #!/usr/bin/env bash            
         set -xe
-        
-        module add java
-
-        fdr_cmd="java -Xmx10G -jar $fdr_bench_path -fold 1 -level peptide"
+                
+        fdr_cmd="java -Xmx10G -jar $FDR_BENCH_JAR_PATH -fold 1 -level peptide"
 
         $fdr_cmd -i $c_tsv_1 -pep $db_txt_1 -o $c_fdr_1
         $fdr_cmd -i $nc_tsv_1 -pep $db_txt_1 -o $nc_fdr_1
@@ -64,65 +59,65 @@ def ms_filtration(dsl, dataset_identifier, experiment_name, entrap_db_path, ms_t
 
         $fdr_cmd -i $c_tsv_3 -pep $db_txt_3 -o $c_fdr_3
         $fdr_cmd -i $nc_tsv_3 -pep $db_txt_3 -o $nc_fdr_3
-
-
         """
     ).calls(
         filtration
-    )()
-
-    yield filtration_task
+    )()    
 
 
 def dag(dsl):
 
-    import pandas as pd
-    import pyteomics.auxiliary as aux
-
-    ms_prot_dir = os.environ['MS_PROT_DBS']
 
     task_env = {"PYTHONPATH": os.environ['PYTHONPATH']}
 
-    def task_conf_func(task_key):
+    task_env = {
+        "PYTHONPATH": os.environ['PYTHONPATH'],
+        "OP_JAVA_TOOL_OPTIONS": os.environ["OP_JAVA_TOOL_OPTIONS"],
+        "MS2_VENV": "/ms2-venv",
+        "APPTAINER_BIND": os.environ["APPTAINER_BIND"]
+    }
+
+    sbatch_options=os.environ["SBATCH_OPTIONS"].split(" ")
+        
+    def task_conf_func():
         if os.environ.get('MS_NO_SLURM') == "True":
             return TaskConf.default().override(extra_env=task_env)
         else:
             return TaskConf(
-                executer_type="slurm",
-                extra_env=task_env
-            ).with_sbatch_options(
-                account="def-xroucou"
+                executer_type="slurm",                
+                extra_env=task_env,
+                python_bin="/ms2-venv/bin/python3",
+                container=os.environ.get("MS_CONTAINER"),
+                command_before_task="module add apptainer" if os.environ.get("LOAD_APPTAINER_MODULE")=="True" else None,
+                sbatch_options=sbatch_options
             )
 
-    pipeline_instance_dir = Path(dsl.pipeline_instance_dir())
 
-    studies_chunk = StudiesWorkChunk.create_from_chunk_name(pipeline_instance_dir.name)
+    pipeline_instance_dir = Path(dsl.pipeline_instance_dir())    
+
+    if not pipeline_instance_dir.name.endswith("-filter"):
+        raise Exception(f"unexpected pipeline_instance_dir {pipeline_instance_dir}")
+
+    chunk_name = pipeline_instance_dir.name[:-7]    
+
+    # we assume the ms_pipeline_instancen_dir is a sibling, with name == chunk_name
+
+    ms_pipeline_instance_dir = pipeline_instance_dir.parent.joinpath(chunk_name)
+
+    studies_chunk = StudiesWorkChunk.create_from_chunk_name(chunk_name)
 
     studies_chunk.load_extra_filter_from_env_if_exists()
 
-    experiments = studies_chunk.experiments_as_list()
+    experiments = studies_chunk.experiments_as_list()    
 
-    dsl.logger.info("%s experiments in %s", len(experiments), pipeline_instance_dir.name)
-
-
-    node_mem_in_gb = 9
+    dsl.logger.info("%s experiments in %s", len(experiments), pipeline_instance_dir.name)    
 
     def gen_all_tasks():
         for experiment in experiments:
-
-            enzyme = experiment.normalized_enzyme_list
-
             dsl.logger.debug("experiment %s", experiment.experiment_name)
 
-
-            sn = experiment.species_sn
-
-            entrap_db_path = Path(ms_prot_dir, f"output/entrap-{sn}-{enzyme}/")
-            ms_task_names = [f"ms-{sn}-{experiment.dataset_identifier}-{experiment.experiment_name}.{enzyme}-{seed}" for seed in ["s0", "s1", "s2", "s3"]]
-
-
             yield ms_filtration(
-                dsl, experiment.dataset_identifier, experiment.experiment_name, entrap_db_path, ms_task_names, sn
+                dsl, ms_pipeline_instance_dir, experiment, task_conf_func
             )
 
     all_tasks = list(gen_all_tasks())
@@ -130,16 +125,11 @@ def dag(dsl):
     yield from all_tasks
 
     yield dsl.task(
-        key="ms-array",
+        key="filter-array",
         task_conf=TaskConf(
             executer_type="slurm",
             extra_env=task_env,
-        ).with_sbatch_options(
-            account="def-xroucou",
-            mem=f"{node_mem_in_gb}G",
-            cpus_per_task="2",
-            time="32:00:00"
-            #extra_option_list=["--nodelist=cp41"]
+            sbatch_options=sbatch_options
         )
     ).slurm_array_parent(
         children_tasks=all_tasks
