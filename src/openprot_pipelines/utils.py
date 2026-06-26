@@ -182,11 +182,14 @@ class SqliteHelper:
     ):
 
         def i():
-            yield f".separator '{separator}'"
-            #yield ".mod tabs"
+            if separator == "\t":
+                yield ".mode tabs"
+            else:
+                yield f".separator '{separator}'"
+
             for a in list_of_files:
-                yield f".import {a} {table_name}"
-            yield ".quit"
+                yield f".import '{a}' {table_name}"
+            yield ".quit\n"
 
         con_was_open = False
         if self._con is not None:
@@ -194,29 +197,32 @@ class SqliteHelper:
             self._con.close()
             con_was_open = True
         try:
-            with subprocess.Popen(
+
+            _script = "\n".join(i())
+
+            result = subprocess.run(
                 ["sqlite3", self._db_file],
-                stdin=subprocess.PIPE,
+                input=_script,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
-                shell=False,
-                text=True
-            ) as p:
-                _i = list(i())
-                _script = "\n".join(_i)
-                if verbose:
-                    print(_script, file=stdout)
-                    print("\n", file=stdout)
-                out_str, err_str = p.communicate(_script)
-                if out_str is not None and out_str != "":
-                    print(out_str, file=stdout)
-                if err_str is not None and err_str != "":
-                    print(err_str, file=stderr)
-                p.wait()
-                if p.returncode != 0:
-                    raise Exception(f"sqlite3 commands failed\n {_script}")
-                else:
-                    return out_str, err_str
+                text=True,
+                check=False # We handle the exception manually below
+            )            
+
+            
+            if result.stdout:
+                print(result.stdout, end="", file=stdout)
+            if result.stderr:
+                print(result.stderr, end="", file=stderr)
+
+            if result.returncode != 0:
+                raise RuntimeError(
+                    f"sqlite3 commands failed with exit code {result.returncode}\n"
+                    f"Script sent:\n{_script}\n"
+                    f"Error output:\n{result.stderr}"
+                )
+                
+            return result.stdout, result.stderr
         finally:
             if con_was_open:
                 self._open()

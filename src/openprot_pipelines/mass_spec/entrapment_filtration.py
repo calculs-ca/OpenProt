@@ -1,7 +1,5 @@
 import os
 from pathlib import Path
-import pandas as pd
-import pyteomics.auxiliary as aux
 import re
 import ast
 from dry_pipe import DryPipe, TaskConf
@@ -160,6 +158,7 @@ def clear_peptide(peptidoform):
     return re.sub(r"[^A-Z]", "", peptidoform.replace('UNIMOD',''))
 
 def clean_df(df, outfile):
+    import pyteomics.auxiliary as aux
     # deduplicate by highest score
     df.sort_values('score', ascending=False) # bigger-better
     df.drop_duplicates('peptide', keep='first', inplace=True)
@@ -176,6 +175,8 @@ def clean_df(df, outfile):
     df[['peptide','score','q_value']].to_csv(outfile, sep='\t', index=False)
 
 def split_results(rescored_peptides, c_tsv, nc_tsv):
+    import pandas as pd
+        
     df = pd.read_csv(rescored_peptides, sep='\t')
 
     df['peptide'] = df['peptidoform'].apply(clear_peptide)
@@ -207,6 +208,8 @@ def run_all_split(m2r_psms_1, c_tsv_1, nc_tsv_1,
 
 
 def get_entrapment_peptides(FILE):
+    import pandas as pd
+    
     df = pd.read_csv(FILE, sep='\t')
     ent_pep = {}
     for i, peptide in df.iterrows():
@@ -253,6 +256,8 @@ def filtration(m2r_psms_0,
                 c_fdr_2, nc_fdr_2, db_txt_2,
                 c_fdr_3, nc_fdr_3, db_txt_3,
                 can_final_id, nc_final_id):
+    
+    import pandas as pd
 
     ranks = {'CAN':[], 'NC':[]}
     for (FDR_C, FDR_NC, DB_TXTs) in [(c_fdr_1, nc_fdr_1, db_txt_1), (c_fdr_2, nc_fdr_2, db_txt_2), (c_fdr_3, nc_fdr_3, db_txt_3)]:
