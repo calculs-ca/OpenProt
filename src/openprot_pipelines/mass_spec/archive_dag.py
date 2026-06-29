@@ -27,7 +27,7 @@ def dag(dsl):
             task_conf=TaskConf(
                 executer_type="slurm",
                 slurm_account=os.environ["SLURM_ACCOUNT"]
-            ).with_sbatch_options(cpus_per_task=1, mem="4G", time="1:00:00")
+            ).with_sbatch_options(cpus_per_task=1, mem="4G", time="72:00:00")
         ).inputs(
             nearline_home=nearline_home,
             borg="/scratch/maxl/openprot-v3/arc/borg-dir/borg.exe",
