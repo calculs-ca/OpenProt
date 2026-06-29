@@ -30,9 +30,10 @@ def dag(dsl):
             ).with_sbatch_options(cpus_per_task=1, mem="4G", time="72:00:00")
         ).inputs(
             nearline_home=nearline_home,
+            borg="/scratch/maxl/openprot-v3/arc/borg-dir/borg.exe",
             chunk_root=chunk_dir_to_archive,
-            drypipe_files_dar_name=f"{ms_or_dmo}-{chunk_name}-drypipe",
-            output_files_dar_name=f"{ms_or_dmo}-{chunk_name}-output"
+            #drypipe_files_dar_name=f"{ms_or_dmo}-{chunk_name}-drypipe",
+            archive_name=f"{ms_or_dmo}-{chunk_name}"
         ).calls(
             """
             #!/bin/bash
@@ -40,38 +41,22 @@ def dag(dsl):
 
             cd $chunk_root
 
-            dar -Q -c $drypipe_files_dar_name -z2 -g .drypipe
-            dar -Q -t $drypipe_files_dar_name
+            if [ ! -f "$chunk_root/README" ]; then
+                echo "Repository not found. Initializing new open Borg repository at $chunk_root..."
+                $borg init --encryption=none "$chunk_root"
+            fi
 
-            a="${drypipe_files_dar_name}.1.dar"
 
-            mv $a $nearline_home/
+            $borg create --compression auto,zstd,1 --exclude '*.zip' "$chunk_root"::"$archive_name" ./output .drypipe
+
+            $borg check --archive "$archive_name" "$chunk_root"
+
+            $borg extract --dry-run "$chunk_root"::"$archive_name"
             """
-        ).calls(
-            """
-            #!/bin/bash
-            set -xe
-
-            cd $chunk_root
-
-            dar -Q -c $output_files_dar_name -z1 -Z "*.zip" -g output            
-            """
-        ).calls("""
-            #!/bin/bash
-            set -xe
-            
-            cd $chunk_root
-                
-            dar -Q -t $output_files_dar_name
-                
-            a="${output_files_dar_name}.1.dar"
-            cp $a $nearline_home/
-            rm $a
-                
-            touch $chunk_root/archived
-        """).calls(
-            purge_files
-        )()
+        )() 
+        #.calls(
+        #    purge_files
+        #)()
         
 
 def purge_files(chunk_root):
