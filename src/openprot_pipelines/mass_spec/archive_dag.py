@@ -47,7 +47,7 @@ def dag(dsl):
             fi
 
 
-            $borg create --compression auto,zstd,1 --exclude '*.zip' "$chunk_root"::"$archive_name" ./output .drypipe
+            $borg create --stats --compression auto,zstd,1 --exclude '*.zip' "$chunk_root"::"$archive_name" ./output .drypipe
 
             $borg check --archive "$archive_name" "$chunk_root"
 
