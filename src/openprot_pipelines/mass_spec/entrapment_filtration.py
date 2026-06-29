@@ -211,7 +211,6 @@ def get_entrapment_peptides(FILE):
             print(peptide['sequence'], ' : Not Target NOR Entrapment')
     return ent_pep
 
-print("FDR empirical threshold")
 # To remove entrapment peptide for the ranking
 def remove_entrapment(df, ent_pep):
     df['is_entrapment'] = None
