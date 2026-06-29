@@ -27,31 +27,37 @@ def dag(dsl):
             task_conf=TaskConf(
                 executer_type="slurm",
                 slurm_account=os.environ["SLURM_ACCOUNT"]
-            ).with_sbatch_options(cpus_per_task=1, mem="4G", time="72:00:00")
+            ).with_sbatch_options(cpus_per_task=1, mem="4G", time="1:00:00")
         ).inputs(
             nearline_home=nearline_home,
             borg="/scratch/maxl/openprot-v3/arc/borg-dir/borg.exe",
             chunk_root=chunk_dir_to_archive,
-            #drypipe_files_dar_name=f"{ms_or_dmo}-{chunk_name}-drypipe",
-            archive_name=f"{ms_or_dmo}-{chunk_name}"
+            tar_name=f"{ms_or_dmo}-{chunk_name}.tar"
         ).calls(
             """
             #!/bin/bash
-            set -xe
+            set -xe            
 
-            cd $chunk_root
+            cd "$chunk_root"
+            repo_dir="$chunk_root/borg"
+            archive_name="run_$(date +%Y%m%d_%H%M%S)"
 
-            if [ ! -f "$chunk_root/README" ]; then
-                echo "Repository not found. Initializing new open Borg repository at $chunk_root..."
-                $borg init --encryption=none "$chunk_root"
+            if [ ! -f "$repo_dir/config" ]; then
+                echo "Borg repository config not found. Initializing new repo"
+                $borg init --encryption=none "$repo_dir"
             fi
 
+            $borg create --stats --compression auto,zstd,1 --exclude '*.zip' "$repo_dir"::"$archive_name" .drypipe output
 
-            $borg create --stats --compression auto,zstd,1 --exclude '*.zip' "$chunk_root"::"$archive_name" ./output .drypipe
+            $borg check "$repo_dir"::"$archive_name"
 
-            $borg check --archive "$archive_name" "$chunk_root"
+            $borg extract --dry-run "$repo_dir"::"$archive_name"
 
-            $borg extract --dry-run "$chunk_root"::"$archive_name"
+            $borg compact "$repo_dir"
+
+            tar -cf "$tar_name" -C "$chunk_root" borg
+
+            tar -tf "$tar_name" > /dev/null
             """
         )() 
         #.calls(
