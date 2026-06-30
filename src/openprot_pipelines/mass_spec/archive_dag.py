@@ -47,6 +47,8 @@ def dag(dsl):
                 $borg init --encryption=none "$repo_dir"
             fi
 
+            mkdir -p .drypipe
+
             echo "will create archive"
 
             $borg create --stats --compression auto,zstd,1 --exclude '*.zip' "$repo_dir"::"$archive_name" .drypipe output
