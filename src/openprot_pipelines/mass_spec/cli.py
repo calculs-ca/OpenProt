@@ -195,6 +195,36 @@ class Cli:
             return "msdmo"        
         raise Exception(f"unknown {self.parsed_args.generator}")
 
+
+    def gen_final_report_if_not_exists(self, generator, cluster_name, chunk_name, pid):
+
+        final_count = pid.joinpath(f"final-count-{generator}-{cluster_name}-{chunk_name}.tsv")
+
+        final_count_copy = Path(self.get_base_dir(), final_count.name)
+
+        if final_count.exists():
+
+            if not final_count_copy.exists():
+                shutil.copy(final_count, final_count_copy)
+            return
+
+        completed_count = 0
+        tasks_total = 0
+        with os.scandir(pid.joinpath("output")) as output_root_iterator:
+            for task_output in output_root_iterator:
+                if task_output.is_dir():
+                    tasks_total += 1
+                    with os.scandir(task_output.path) as i:
+                        for f in i:                            
+                            if f.is_file() and f.name == "ms2out.psms.tsv":
+                                completed_count += 1
+
+        with open(final_count, "w") as z:
+            z.write(f"{generator}\t{chunk_name}\t{cluster_name}\t{completed_count}\t{tasks_total}\n")
+        
+        shutil.copy(final_count, final_count_copy)
+        
+
     def site_status(self):        
 
         cluster_name = os.environ['CLUSTER_NAME']
@@ -204,7 +234,7 @@ class Cli:
             pipeline = DryPipe.create_pipeline(cs_dag)
         else:
             from openprot_pipelines.mass_spec.dag_dmo import dag_v3 as dmo_dag
-            pipeline = DryPipe.create_pipeline(dmo_dag)        
+            pipeline = DryPipe.create_pipeline(dmo_dag)                
 
         for chunk in StudiesWorkChunk.all_work_chunks():                
 
@@ -216,6 +246,9 @@ class Cli:
                 continue
 
             is_completed = pid.joinpath("completed")
+
+            if is_completed.exists():
+                self.gen_final_report_if_not_exists(self.parsed_args.generator, cluster_name, chunk.name, pid)
                     
             prog_tsv = Path(self.get_base_dir()).parent.joinpath(f"progress-{self.parsed_args.generator}-{cluster_name}-{chunk.name}.tsv")
 
@@ -224,7 +257,8 @@ class Cli:
                 continue                
 
             if not pid.joinpath(".drypipe").exists():
-                raise Exception(f"completed flag exists, but .drypipe has been deleted (likely archived)")
+                print(f"completed flag exists, but .drypipe has been deleted (likely archived), will not regenerate")
+                continue
             
             print(f"creating report: {prog_tsv}")
 
