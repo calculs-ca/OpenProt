@@ -219,8 +219,10 @@ class Cli:
                             if f.is_file() and f.name == "ms2out.psms.tsv":
                                 completed_count += 1
 
+        sn = chunk_name[:2]
+
         with open(final_count, "w") as z:
-            z.write(f"{generator}\t{chunk_name}\t{cluster_name}\t{completed_count}\t{tasks_total}\n")
+            z.write(f"{generator}\t{chunk_name}\t{cluster_name}\t{sn}\t{completed_count}\t{tasks_total}\n")
         
         shutil.copy(final_count, final_count_copy)
         
@@ -315,29 +317,41 @@ class Cli:
                 cmd = f'ssh {host} "/scratch/maxl/openprot-v3/report.sh"'
                 print(cmd)
                 subprocess.run(cmd, shell=True)
-                cmd = f"scp {host}:/scratch/maxl/openprot-v3/progress-ms-*.tsv {report_dir}/"
+                cmd = f"scp {host}:/scratch/maxl/openprot-v3/*.tsv {report_dir}/"
                 print(cmd)
                 subprocess.run(cmd, shell=True)
 
         fetch()
 
-        create_table = """
-        create table ms_tasks (
-            cluster_name text, 
-            work_chunk text, 
-            study text, 
-            sn text, 
-            state text, 
-            step int, 
-            task_key text
-        )
-        """        
-
         with SqliteHelper(db_file, delete_if_exists=True) as h:
 
-            h.execute(create_table)
+            h.execute("""
+                create table ms_tasks (
+                    cluster_name text, 
+                    work_chunk text, 
+                    study text, 
+                    sn text, 
+                    state text, 
+                    step int, 
+                    task_key text
+                )
+                """)
+
+            # z.write(f"{generator}\t{chunk_name}\t{cluster_name}\t{sn}\t{completed_count}\t{tasks_total}\n")
+            h.execute("""
+                create table final_counts (
+                    cs_or_dmo text, 
+                    work_chunk text, 
+                    cluster_name text, 
+                    sn text, 
+                    completed int,
+                    total int
+                )
+                """)
 
             h.swallow_tsv_files("ms_tasks", report_dir.glob("progress-ms-*.tsv"), verbose=True)
+
+            h.swallow_tsv_files("final_counts", report_dir.glob("final-count-*.tsv"), verbose=True)
 
             h.commit()
 
