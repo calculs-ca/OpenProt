@@ -47,17 +47,25 @@ def dag(dsl):
                 $borg init --encryption=none "$repo_dir"
             fi
 
+            echo "will create archive"
+
             $borg create --stats --compression auto,zstd,1 --exclude '*.zip' "$repo_dir"::"$archive_name" .drypipe output
+
+            echo "will check archive"
 
             $borg check "$repo_dir"::"$archive_name"
 
-            $borg extract --dry-run "$repo_dir"::"$archive_name"
+            $borg extract --dry-run "$repo_dir"::"$archive_name"            
 
             $borg compact "$repo_dir"
+
+            echo "will check archive"
 
             tar -cf "$tar_name" -C "$chunk_root" borg
 
             tar -tf "$tar_name" > /dev/null
+
+            echo "done"
             """
         )() 
         #.calls(

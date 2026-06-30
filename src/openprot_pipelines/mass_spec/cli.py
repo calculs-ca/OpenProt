@@ -407,13 +407,10 @@ class Cli:
 
         slurm_account = os.environ.get("SLURM_ACCOUNT", "def-xroucou")
                 
-        total = 0
+        total = 0            
 
         for chunk in StudiesWorkChunk.all_work_chunks():
-            experiments = chunk.experiments_as_list()
             total += len(experiments)
-
-        for chunk in StudiesWorkChunk.all_work_chunks():
             experiments = chunk.experiments_as_list()
             self.create_sub_pipeline_ms_or_dmo(chunk, experiments, slurm_account)
 
