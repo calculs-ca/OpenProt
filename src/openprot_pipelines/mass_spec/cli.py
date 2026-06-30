@@ -1,6 +1,7 @@
 import argparse
 import logging
 import os
+import shutil
 import sys
 import textwrap
 from pathlib import Path
@@ -220,9 +221,12 @@ class Cli:
 
             if prog_tsv.exists() and is_completed.exists() and prog_tsv.stat().st_mtime > is_completed.stat().st_mtime:
                 print(f"{prog_tsv} exists and was created after completion, will skip")
-                continue
-            else:
-                print(f"creating report: {prog_tsv}")
+                continue                
+
+            if not pid.joinpath(".drypipe").exists():
+                raise Exception(f"completed flag exists, but .drypipe has been deleted (likely archived)")
+            
+            print(f"creating report: {prog_tsv}")
 
             with open(prog_tsv, "w") as progress_tsv:                
                                 
@@ -247,6 +251,11 @@ class Cli:
                         cluster_name, chunk.name, study, sn, state, "" if step is None else f"{step}", task_key
                     ]))                    
                     progress_tsv.write("\n")
+
+            if is_completed.exists():
+                last_copy = pid.joinpath("last-report.tsv")
+                print(f"last report, will save in {last_copy}")
+                shutil.copy(prog_tsv, last_copy)
                 
 
     def report_all(self):
@@ -276,7 +285,7 @@ class Cli:
                 print(cmd)
                 subprocess.run(cmd, shell=True)
 
-        #fetch()
+        fetch()
 
         create_table = """
         create table ms_tasks (
