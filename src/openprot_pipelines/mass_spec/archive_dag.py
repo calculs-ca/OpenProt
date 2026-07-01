@@ -17,10 +17,14 @@ def dag(dsl):
         for completed_flag_file in glob.glob(Path(work_root, "ms", "*", "completed").__str__()):
             yield "ms", Path(completed_flag_file).parent
 
+    completed_work_chunks = list(gen_completed_work_chunks())
 
-    for ms_or_dmo, chunk_dir_to_archive in gen_completed_work_chunks():
+    def tar_name_for(ms_or_dmo, chunk_dir_to_archive):
+        return f"{ms_or_dmo}-{chunk_name}.tar"
+    
+    for ms_or_dmo, chunk_dir_to_archive in completed_work_chunks:
 
-        chunk_name = chunk_dir_to_archive.name
+        chunk_name = chunk_dir_to_archive.name        
 
         yield dsl.task(
             key=f"arc-{ms_or_dmo}-{chunk_name}",
@@ -32,7 +36,7 @@ def dag(dsl):
             nearline_home=nearline_home,
             borg=os.environ['borg'],
             chunk_root=chunk_dir_to_archive,
-            tar_name=f"{ms_or_dmo}-{chunk_name}.tar"
+            tar_name=tar_name_for(ms_or_dmo, chunk_dir_to_archive)
         ).calls(
             """
             #!/bin/bash
@@ -73,6 +77,24 @@ def dag(dsl):
         #.calls(
         #    purge_files
         #)()
+
+
+    for ms_or_dmo, chunk_dir_to_archive in completed_work_chunks:
+
+        is_archived = chunk_dir_to_archive.joinpath("archived")
+
+        if is_archived.exists():
+
+            tar_name = tar_name_for(ms_or_dmo, chunk_dir_to_archive)
+            a = nearline_home.joinpath(tar_name)
+            if not a.exists():
+                raise Exception(f"DANGER: {a} should exist !")
+            
+            yield dsl.task(
+                key=f"purge-{chunk_dir_to_archive.name}"
+            ).calls(purge_files)()
+            
+                    
         
 
 def purge_files(chunk_root):
@@ -95,4 +117,7 @@ def purge_files(chunk_root):
                 with os.scandir(task_output.path) as i:
                     for f in i:
                         if f.is_file() and purge(f):
-                            os.unlink(f.path)
+                            #os.unlink(f.path)
+                            print(f"purge {f.path}")
+                        else:
+                            print(f"skip : {f.path}")
