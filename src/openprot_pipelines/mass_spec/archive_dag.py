@@ -2,7 +2,7 @@ import glob
 import os
 from pathlib import Path
 
-from dry_pipe import TaskConf
+from dry_pipe import DryPipe, TaskConf
 
 
 
@@ -92,11 +92,14 @@ def dag(dsl):
             
             yield dsl.task(
                 key=f"purge-{chunk_dir_to_archive.name}"
+            ).inputs(
+                chunk_root=chunk_dir_to_archive
             ).calls(purge_files)()
             
                     
         
 
+@DryPipe.python_call()
 def purge_files(chunk_root):
 
     def purge(f):
