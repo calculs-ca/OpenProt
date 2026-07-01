@@ -120,7 +120,4 @@ def purge_files(chunk_root):
                 with os.scandir(task_output.path) as i:
                     for f in i:
                         if f.is_file() and purge(f):
-                            #os.unlink(f.path)
-                            print(f"purge {f.path}")
-                        else:
-                            print(f"skip : {f.path}")
+                            os.unlink(f.path)
