@@ -106,6 +106,12 @@ def purge_files(chunk_root):
 
         if f.name == "ms2out.psms.tsv":
             return False
+        
+        if f.name.endswith("_Extended_PSM_Annotation_Report.txt"):
+            return False
+        
+        if f.name.endswith("_Certificate_of_Analysis.txt"):
+            return False
 
         return True
         
