@@ -193,6 +193,10 @@ class StudiesWorkChunk:
                 o['line_in_samplesheet'] = n + 1
                 o['species_sn'] = species_sn_by_species_fragile_text[o['specie_name']]
                 o['normalized_enzyme_list'] = normalized_enzyme_list(o['enzyme_list'])
+
+                if 'msgf_fragmentation' not in o:
+                    raise Exception(f"samplesheet {file_path}, has no msgf_fragmentation column, cols are: {sample_sheet_fields}")
+
                 yield SimpleNamespace(**o)
 
     @staticmethod

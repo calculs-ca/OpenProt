@@ -8,6 +8,7 @@ from pathlib import Path
 import subprocess
 from dry_pipe import DryPipe
 from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk, has_too_many_mods
+from openprot_pipelines.mass_spec.searchgui import gen_searchgui_args_from_samplesheet_row
 from openprot_pipelines.utils import SqliteHelper
 
 
@@ -196,11 +197,14 @@ class Cli:
         raise Exception(f"unknown {self.parsed_args.generator}")
 
 
+    def report_dir(self) -> Path:
+        return self.get_base_dir().joinpath("reports")
+
     def gen_final_report_if_not_exists(self, generator, cluster_name, chunk_name, pid):
 
         final_count = pid.joinpath(f"final-count-{generator}-{cluster_name}-{chunk_name}.tsv")
 
-        final_count_copy = Path(self.get_base_dir(), final_count.name)
+        final_count_copy = Path(self.report_dir(), final_count.name)
 
         if final_count.exists():
 
@@ -230,6 +234,8 @@ class Cli:
     def site_status(self):        
 
         cluster_name = os.environ['CLUSTER_NAME']
+
+        self.report_dir().mkdir(exist_ok=True)
         
         if self.parsed_args.generator == 'ms':
             from openprot_pipelines.mass_spec.dag import dag_v3 as cs_dag
@@ -252,7 +258,7 @@ class Cli:
             if is_completed.exists():
                 self.gen_final_report_if_not_exists(self.parsed_args.generator, cluster_name, chunk.name, pid)
                     
-            prog_tsv = Path(self.get_base_dir()).parent.joinpath(f"progress-{self.parsed_args.generator}-{cluster_name}-{chunk.name}.tsv")
+            prog_tsv = self.report_dir().joinpath(f"progress-{self.parsed_args.generator}-{cluster_name}-{chunk.name}.tsv")
 
             if prog_tsv.exists() and is_completed.exists() and prog_tsv.stat().st_mtime > is_completed.stat().st_mtime:
                 print(f"{prog_tsv} exists and was created after completion, will skip")
@@ -317,7 +323,7 @@ class Cli:
                 cmd = f'ssh {host} "/scratch/maxl/openprot-v3/report.sh"'
                 print(cmd)
                 subprocess.run(cmd, shell=True)
-                cmd = f"scp {host}:/scratch/maxl/openprot-v3/*.tsv {report_dir}/"
+                cmd = f"scp {host}:/scratch/maxl/*.tsv {report_dir}/"
                 print(cmd)
                 subprocess.run(cmd, shell=True)
 
@@ -409,9 +415,9 @@ class Cli:
                 
         total = 0            
 
-        for chunk in StudiesWorkChunk.all_work_chunks():
-            total += len(experiments)
+        for chunk in StudiesWorkChunk.all_work_chunks():            
             experiments = chunk.experiments_as_list()
+            total += len(experiments)
             self.create_sub_pipeline_ms_or_dmo(chunk, experiments, slurm_account)
 
             self.create_filter_pipeline_ms_or_dmo(chunk, slurm_account)
