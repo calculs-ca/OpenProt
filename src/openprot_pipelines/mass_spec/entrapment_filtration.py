@@ -5,6 +5,7 @@ import ast
 from dry_pipe import DryPipe, TaskConf
 from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk
 import math
+#from pyfaidx import Fasta
 
 
 def ms_filtration(dsl, ms_pipeline_instance_dir, experiment, task_conf_func):
@@ -26,6 +27,10 @@ def ms_filtration(dsl, ms_pipeline_instance_dir, experiment, task_conf_func):
         db_txt_1=dsl.file(f"{entrap_db_path}/prot_db_1.txt"),
         db_txt_2=dsl.file(f"{entrap_db_path}/prot_db_2.txt"),
         db_txt_3=dsl.file(f"{entrap_db_path}/prot_db_3.txt"),
+        fasta_1=dsl.file(f"{entrap_db_path}/prots-SC-TnP-s1.fasta"),
+        fasta_2=dsl.file(f"{entrap_db_path}/prots-SC-TnP-s2.fasta"),
+        fasta_3=dsl.file(f"{entrap_db_path}/prots-SC-TnP-s3.fasta"),
+        kiwi=dsl.file(f"{entrap_db_path}/digested_db.txt"),
     ).outputs(
         c_tsv_1=dsl.file("c1.tsv"), 
         nc_tsv_1=dsl.file("nc1.tsv"),
@@ -137,40 +142,57 @@ def dag(dsl):
 
 
 def get_type(prots):
-    if any(prot.startswith('CAN_') for prot in prots):
+    if any(prot.startswith('C') for prot in prots):
         return 'CANONICAL'
-    elif any(prot.startswith('NC_') for prot in prots):
+    elif any(prot.startswith('N') for prot in prots):
         return 'NON CANONICAL'
     else:
         print(prots)
 
-def clear_peptide(peptidoform):
-    return re.sub(r"[^A-Z]", "", peptidoform.replace('UNIMOD',''))
+def select_pep_head(lst, prefixes=['CT', 'NT', 'CE', 'NE']):
+    for prefix in prefixes:
+        match = next((item for item in lst if item.startswith(prefix) and item.endswith('_REVERSED') == False) , None)
+        if match:
+            return match
+        else:
+            print('WARNING NO HEAD FOUND', lst)
+
+def clear_peptide(peptidoform, prot_list, seq_to_head, head_to_seq):
+    pep = re.sub(r"[^A-Z]", "", peptidoform.replace('UNIMOD',''))
+    
+    # This part is added to still consider semi-tryptic peptides in FDRbench calculation (use the associated peptide in fdrbench db)
+    if pep in seq_to_head:
+        return pep
+    else:
+        good_head = select_pep_head(prot_list)
+        return head_to_seq[good_head]
 
 def clean_df(df, outfile):
     import pyteomics.auxiliary as aux
-    # deduplicate by highest score
-    df.sort_values('score', ascending=False) # bigger-better
-    df.drop_duplicates('peptide', keep='first', inplace=True)
-    # recalculate q-value
-    df = aux.target_decoy.qvalues(df,
-                                key="score",
-                                reverse=True,
-                                is_decoy=(df.is_decoy),
-                                q_label='q_value',
-                                formula=1,
-                                full_output=True)
-    # remove decoys
-    df = df[~df['is_decoy']]
+    
+    df=df.sort_values('score', ascending=False) # bigger-better
+    df.drop_duplicates('peptide', keep='first', inplace=True) # Keep best identification/peptide
+    df=df.rename(columns={'qvalue': 'q_value'})
+
+
     df[['peptide','score','q_value']].to_csv(outfile, sep='\t', index=False)
 
-def split_results(rescored_peptides, c_tsv, nc_tsv):
+def split_results(rescored_peptides, c_tsv, nc_tsv, fasta):
     import pandas as pd
         
     df = pd.read_csv(rescored_peptides, sep='\t')
 
-    df['peptide'] = df['peptidoform'].apply(clear_peptide)
+    db = Fasta(fasta)
+    seq_to_head = {str(db[entry]): db[entry].long_name for entry in db.keys()}
+    head_to_seq = {db[entry].long_name : str(db[entry]) for entry in db.keys()}
+
+    df = df[~df['is_decoy']] #Remove decoys
+
     df['protein_list'] = df['protein_list'].apply(ast.literal_eval)
+    df['peptide'] = df.apply(
+        lambda row: clear_peptide(row['peptidoform'], row['protein_list'], seq_to_head, head_to_seq),
+        axis=1
+        )
     # The categories are defined in modify_header
     # Iterate through all identifications and update type column
     df['TYPE'] = 'None'
@@ -188,13 +210,13 @@ def split_results(rescored_peptides, c_tsv, nc_tsv):
     clean_df(non_canonicals, nc_tsv)
 
 @DryPipe.python_call()
-def run_all_split(m2r_psms_1, c_tsv_1, nc_tsv_1,
-                  m2r_psms_2, c_tsv_2, nc_tsv_2,
-                  m2r_psms_3, c_tsv_3, nc_tsv_3):
+def run_all_split(m2r_psms_1, c_tsv_1, nc_tsv_1, fasta_1,
+                  m2r_psms_2, c_tsv_2, nc_tsv_2, fasta_2,
+                  m2r_psms_3, c_tsv_3, nc_tsv_3, fasta_3):
     
-    split_results(m2r_psms_1, c_tsv_1, nc_tsv_1)
-    split_results(m2r_psms_2, c_tsv_2, nc_tsv_2)
-    split_results(m2r_psms_3, c_tsv_3, nc_tsv_3)
+    split_results(m2r_psms_1, c_tsv_1, nc_tsv_1, fasta_1)
+    split_results(m2r_psms_2, c_tsv_2, nc_tsv_2, fasta_2)
+    split_results(m2r_psms_3, c_tsv_3, nc_tsv_3, fasta_3)
 
 
 def get_entrapment_peptides(FILE):
@@ -232,15 +254,49 @@ def get_max_rank(FDR_df):
     max_rank = max(fdp_df['Rank'])
     return max_rank
 
-def get_final_df(m2r_no_ent, max_rank):
-    sorted_df= m2r_no_ent.sort_values(by='mokapot score', ascending=False)
-    df_no_duplicates = sorted_df.drop_duplicates(subset=['peptide'], keep='first')
-    df_no_duplicates['Rank'] = df_no_duplicates['mokapot score'].rank(method='dense',ascending=False)
-    final_df = df_no_duplicates[df_no_duplicates['Rank'] <= max_rank]
-    return final_df
+def get_pep(peptidoform):
+    return re.sub(r"[^A-Z]", "", peptidoform.replace('UNIMOD',''))
+
+def get_proteins_ids(peptide, kiwi_dict):
+    if peptide in kiwi_dict:
+        return str(kiwi_dict[peptide][0]), 'enzymatic', kiwi_dict[peptide][1]
+    else:
+        prots = []
+        uni = []
+        for pep, l in kiwi_dict.items():
+            if peptide in pep:
+                prots+=l[0]
+                uni+=[l[1]]
+        if len(prots) == 0 or len(uni) == 0:
+            print(f'WARNING NOTHING FOUND {peptide}')
+        if any('non-unique') in uni:
+            return str(prots), 'semi-enzymatic', 'non-unique'
+        else:
+            return str(prots), 'semi-enzymatic', 'unique'
+
+
+def get_final_df(m2r_no_ent, max_rank, kiwi_dict):
+    import pandas as pd
+    m2r_no_ent = m2r_no_ent.copy()
+    m2r_no_ent['peptide'] = m2r_no_ent['peptidoform'].apply(get_pep)
+    sorted_df = m2r_no_ent.sort_values(by='score', ascending=False).copy()
+    df_no_duplicates = sorted_df.drop_duplicates(subset=['peptide'], keep='first').copy()
+    df_no_duplicates['Rank'] = df_no_duplicates['score'].rank(method='dense', ascending=False)
+    filtered_df = df_no_duplicates[df_no_duplicates['Rank'] <= max_rank].copy()
+
+    if filtered_df.empty:
+        filtered_df[['prot_ids', 'pep_type', 'unique']] = None
+        print('No Confident Identifications')
+        return filtered_df
+
+    filtered_df[['prot_ids', 'pep_type', 'unique']] = filtered_df.apply(
+        lambda row: pd.Series(get_proteins_ids(row['peptide'], kiwi_dict)),
+        axis=1)
+
+    return filtered_df
 
 @DryPipe.python_call()
-def filtration(m2r_psms_0,
+def filtration(m2r_psms_0, kiwi,
                 c_fdr_1, nc_fdr_1, db_txt_1,
                 c_fdr_2, nc_fdr_2, db_txt_2,
                 c_fdr_3, nc_fdr_3, db_txt_3,
@@ -285,12 +341,17 @@ def filtration(m2r_psms_0,
 
     m2r_no_ent = pd.read_csv(m2r_psms_0, sep='\t')
 
+    #Remove Decoys
+    b = len(m2r_no_ent)
+    m2r_no_ent = m2r_no_ent[~m2r_no_ent['is_decoy']]
+    print(f'{b-len(m2r_no_ent)} decoys identified')
+
     m2r_no_ent['TYPE'] = None
     for i, line in m2r_no_ent.iterrows():
         pep_list = ast.literal_eval(line['protein_list'])
-        if any(item.startswith('CAN_') for item in pep_list):
+        if any(item.startswith('C') and item.endswith('_REVERSED')==False for item in pep_list):
             m2r_no_ent.at[i,'TYPE'] = 'canonical'
-        elif any(item.startswith('NC_') for item in pep_list):
+        elif any(item.startswith('N') and item.endswith('_REVERSED')==False for item in pep_list):
             m2r_no_ent.at[i,'TYPE'] = 'non-canonical'
         elif any(item.endswith('_REVERSED') for item in pep_list):
             m2r_no_ent.at[i,'TYPE'] = 'decoy'
@@ -308,6 +369,17 @@ def filtration(m2r_psms_0,
     if missing_pep > 0:
         print('WARNING WARNING WARNING')
 
+    kiwi_dict = {}
+    with open(kiwi) as f:
+        for line in f:
+            parts = line.strip().split(', ')
+            key = parts[0]
+            value = parts[1]
+            u = parts[3]
+            if key not in kiwi_dict:
+                kiwi_dict[key] = [[], None]
+            kiwi_dict[key][0].append(value)
+            kiwi_dict[key][1] = u
 
-    get_final_df(can_df, CAN_RANK).to_csv(can_final_id, sep='\t', index=False)
-    get_final_df(no_can_df, NC_RANK).to_csv(nc_final_id, sep='\t', index=False)
+    get_final_df(can_df, CAN_RANK, kiwi_dict).to_csv(can_final_id, sep='\t', index=False)
+    get_final_df(no_can_df, NC_RANK, kiwi_dict).to_csv(nc_final_id, sep='\t', index=False)
