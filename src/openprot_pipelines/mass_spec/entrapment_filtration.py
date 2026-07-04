@@ -5,7 +5,7 @@ import ast
 from dry_pipe import DryPipe, TaskConf
 from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk
 import math
-#from pyfaidx import Fasta
+
 
 
 def ms_filtration(dsl, ms_pipeline_instance_dir, experiment, task_conf_func):
@@ -154,15 +154,20 @@ def select_pep_head(lst, prefixes=['CT', 'NT', 'CE', 'NE']):
         match = next((item for item in lst if item.startswith(prefix) and item.endswith('_REVERSED') == False) , None)
         if match:
             return match
-        else:
-            print('WARNING NO HEAD FOUND', lst)
+    
+    print('WARNING NO HEAD FOUND', lst)
 
 def clear_peptide(peptidoform, prot_list, seq_to_head, head_to_seq):
     pep = re.sub(r"[^A-Z]", "", peptidoform.replace('UNIMOD',''))
     
     # This part is added to still consider semi-tryptic peptides in FDRbench calculation (use the associated peptide in fdrbench db)
+    
     if pep in seq_to_head:
-        return pep
+        if seq_to_head[pep].endswith('REVERSED') == False:
+            return pep
+        else:
+            good_head = select_pep_head(prot_list)
+            return head_to_seq[good_head]
     else:
         good_head = select_pep_head(prot_list)
         return head_to_seq[good_head]
@@ -179,6 +184,7 @@ def clean_df(df, outfile):
 
 def split_results(rescored_peptides, c_tsv, nc_tsv, fasta):
     import pandas as pd
+    from pyfaidx import Fasta
         
     df = pd.read_csv(rescored_peptides, sep='\t')
 
