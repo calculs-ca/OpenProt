@@ -87,7 +87,7 @@ def dag(dsl):
 
             tar_name = tar_name_for(ms_or_dmo, chunk_dir_to_archive)
             a = nearline_home.joinpath(tar_name)
-            if not a.exists():
+            if not (a.exists() or chunk_dir_to_archive.exists()):
                 raise Exception(f"DANGER: {a} should exist !")
             
             yield dsl.task(
