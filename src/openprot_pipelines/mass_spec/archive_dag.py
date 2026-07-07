@@ -71,6 +71,8 @@ def dag(dsl):
 
             tar -tf "$tar_name" > /dev/null
 
+            touch $chunk_root/archived
+
             echo "done"
             """
         )() 
