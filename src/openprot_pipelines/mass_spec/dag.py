@@ -258,27 +258,27 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
 
 
 
-"""
-class EntrapFasta:
+def exclude_studies(exluded_studies_str):
 
-    def __init__(self, prot_fasta: Path):
-        self.prot_fasta = prot_fasta
+    studies = {s.strip() for s in exluded_studies_str.split(",")}
 
-    def unique_identifier(self):
-        return self.prot_fasta.name.split(".")[0]
+    def f(key, state, step):
+        #task_key = f"ms-{sn}-{experiment.dataset_identifier}-{experiment.experiment_name}.{enzyme}-{seed}"
 
-    @staticmethod
-    def list_of_entrap_dbs(pipeline_instance_dir: Path):
-        entrap_dbs = os.environ.get("ENTRAP_DBS")
-        if entrap_dbs is not None:
-            for db in entrap_dbs.split(","):
-                if not Path(db).exists():
-                    raise Exception(f"{db} does not exist")
-                yield EntrapFasta(Path(db))
-        else:
-            for f in pipeline_instance_dir.joinpath("entrap-dbs").glob("*.fasta"):
-                yield EntrapFasta(f)
-"""
+        key_parts = key.split("-")
+        if len(key_parts) < 3:
+            return False
+        
+        study = key_parts[2]
+
+        if study in studies:
+            return False
+        
+        return True        
+    
+    return f
+
+
 
 def dag_v3(dsl):
     
@@ -370,76 +370,6 @@ def dag_v3(dsl):
     ).slurm_array_parent(
         children_tasks=all_tasks
     )()
-
-@DryPipe.python_call()
-def _obsolete_convert_report(filtered_peptideshaker_report, converted_peptideshaker_report, searchgui_id_param, modFactory):
-
-    import re
-    import pandas as pd
-    import pyteomics.auxiliary as aux
-
-    def _cleanup_protein_ids(prot_ids):
-
-        return [pid for pid in prot_ids.split(',')]
-
-    def _is_decoy(value):
-        return True if value==1 else False if value==0 else 'wtf'
-    
-    def get_uni_mod(id_params, modFactory):
-        import json
-        uni_mod = {}
-        with open(id_params, 'r') as par:
-            param = json.load(par)
-            with open(modFactory, 'r') as fac:
-                facto = json.load(fac)
-                for mod, infos in param['searchParameters']['modificationParameters']['backUp'].items():
-                    mod.replace('TMT 10-plex', 'TMT 6-plex')
-                    uni_mod[infos['shortName']] = facto['modificationMap'][mod]['shortName']
-        return uni_mod
-
-    cols_tsv = ["spectrum_id","peptidoform", "score","protein_list","is_decoy", "charge", "sequence", "retention_time", "precursor_mz", "probabilistic_ptm_score"]
-    cols_report = ["Spectrum Title", "Modified Sequence", "Confidence [%]", "Protein(s)", "Decoy", "Identification Charge", "Sequence", "RT", "m/z", "Probabilistic PTM score"] #@ take Confidence [%] as score according to Seb code
-    cols_report_tsv = dict(zip(cols_report, cols_tsv))
-
-    psm_attrs = pd.read_csv(filtered_peptideshaker_report, sep="\t")
-    #@ select columns for tsv and rename
-    df = psm_attrs[list(cols_report_tsv.keys())].rename(columns=cols_report_tsv)
-    #@ correct formating and types
-    df["spectrum_id"] = df["spectrum_id"].astype(str)  #apply(lambda x: re.search(r"\.(\d+)\.", x).group(1) )
-    #df["spectrum_id"] = df["spectrum_id"].astype(int)
-    df["score"] = df["score"].astype(float)
-    df["protein_list"] = df["protein_list"].apply(_cleanup_protein_ids)
-    df["is_decoy"] = df["is_decoy"].apply(_is_decoy)
-    df["charge"] = df["charge"].astype(int)
-    df["retention_time"] = df["retention_time"].astype(float)
-    df["precursor_mz"] = df["precursor_mz"].astype(float)
-    #df["probabilistic_ptm_score"] = df["probabilistic_ptm_score"].astype(float)
- 
-    # replace breakets
-    df["peptidoform"] = df["peptidoform"].str.replace(r'^NH2-', '', regex=True).str.replace(r'-COOH.*$', '', regex=True).str.replace(r'<([^<>]+)>', r'[\1]', regex=True)
-    # rename n/c-term modifications
-
-    #iTRAQ tag at N-terminus
-    df["peptidoform"] = df["peptidoform"].str.replace(r'^iTRAQ-', '[iTRAQ]-', regex=True)
-
-    #Tmp handeling of shortnames
-    for osn, nsn in get_uni_mod(searchgui_id_param, modFactory).items():
-        df["peptidoform"] = df["peptidoform"].str.replace(f'[{osn}]', f'[{nsn}]')
-        df["peptidoform"] = df["peptidoform"].str.replace(fr'^{osn}-', f'[{nsn}]-', regex=True)
-        df["peptidoform"] = df["peptidoform"].str.replace(fr'-{osn}$', f'-[{nsn}]', regex=True)
-        
-    # add charge
-    df["peptidoform"] = df["peptidoform"] + "/" + df["charge"].astype(str)
-    # calculate qval
-    df = aux.target_decoy.qvalues(df,
-                                key="score",
-                                reverse=True,
-                                is_decoy=(df.is_decoy),
-                                q_label='qvalue',
-                                formula=1,
-                                full_output=True)
-    # save
-    df.to_csv(converted_peptideshaker_report, sep="\t", index = False)
 
 
 if __name__ == '__main__':
