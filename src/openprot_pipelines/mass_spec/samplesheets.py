@@ -191,8 +191,14 @@ class StudiesWorkChunk:
 
                 o = dict(zip(sample_sheet_fields, row))
                 o['line_in_samplesheet'] = n + 1
-                o['species_sn'] = species_sn_by_species_fragile_text[o['specie_name']]
-                o['normalized_enzyme_list'] = normalized_enzyme_list(o['enzyme_list'])
+                o['species_sn'] = species_sn_by_species_fragile_text[o['specie_name']]                
+
+                nel = normalized_enzyme_list(o['enzyme_list'])
+                if not nel:
+                    nel = "T"
+
+                o['normalized_enzyme_list'] = nel
+
 
                 if 'msgf_fragmentation' not in o:
                     raise Exception(f"samplesheet {file_path}, has no msgf_fragmentation column, cols are: {sample_sheet_fields}")

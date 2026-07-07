@@ -71,6 +71,9 @@ def gen_searchgui_args_from_samplesheet_row(experiment):
 
     def fix_enzyme_list(enzyme_list):
 
+        if not enzyme_list:
+            return "Trypsin"
+
         if enzyme_list == "Trypsin (no P rule) (no P rule)":
             return "Trypsin (no P rule)"
         else:
