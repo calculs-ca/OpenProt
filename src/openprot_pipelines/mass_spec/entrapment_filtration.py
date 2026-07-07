@@ -27,9 +27,9 @@ def ms_filtration(dsl, ms_pipeline_instance_dir, experiment, task_conf_func):
         db_txt_1=dsl.file(f"{entrap_db_path}/prot_db_1.txt"),
         db_txt_2=dsl.file(f"{entrap_db_path}/prot_db_2.txt"),
         db_txt_3=dsl.file(f"{entrap_db_path}/prot_db_3.txt"),
-        fasta_1=dsl.file(f"{entrap_db_path}/prots-SC-TnP-s1.fasta"),
-        fasta_2=dsl.file(f"{entrap_db_path}/prots-SC-TnP-s2.fasta"),
-        fasta_3=dsl.file(f"{entrap_db_path}/prots-SC-TnP-s3.fasta"),
+        fasta_1=dsl.file(f"{entrap_db_path}/prots-SC-{enzyme}-s1.fasta"),
+        fasta_2=dsl.file(f"{entrap_db_path}/prots-SC-{enzyme}-s2.fasta"),
+        fasta_3=dsl.file(f"{entrap_db_path}/prots-SC-{enzyme}-s3.fasta"),
         kiwi=dsl.file(f"{entrap_db_path}/digested_db.txt"),
     ).outputs(
         c_tsv_1=dsl.file("c1.tsv"), 
