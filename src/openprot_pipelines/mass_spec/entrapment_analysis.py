@@ -112,6 +112,7 @@ def dag(dsl, use_array=False):
                 db_qc_1=dsl.file(f"db-qc-{sn}-{enzyme}-s1.log"),
                 db_qc_2=dsl.file(f"db-qc-{sn}-{enzyme}-s2.log"),
                 db_qc_3=dsl.file(f"db-qc-{sn}-{enzyme}-s3.log"),
+                term_nt_map_ct_pkl=dsl.file("term_nt_map_ct.pkl"),
             ).calls(
                 """
                 #!/usr/bin/env bash            
@@ -233,6 +234,8 @@ def dag(dsl, use_array=False):
                 exit 1
             fi
             """
+            ).calls(
+                get_term_nt_map_ct
             )()
 
             yield entrap_task
@@ -432,6 +435,117 @@ def digest_fa(digested_db, canonicals_seq_pkl, prots_seed_0_fasta):
                 f.writelines(['>', header, '\n', pep, '\n'])                
                 tl.log_once_every("prots written", 1000000)
 
+def get_term_nt_map_ct(prots_seed_0_fasta, digested_db, prots_fasta, canonicals_seq_pkl, term_nt_map_ct_pkl):
+    """Select peptides protein terminus full-enzimatic non-canonical that are substinga of non-terminal canonical peptide ("semi-enzym CT") but may hae a terminal modification, indicating its right to be to non-canon"""
+
+    from Bio import SeqIO
+    import pandas as pd
+    
+    # select only peptides mapped to canonical
+    can0 = {record.id: str(record.seq) for record in SeqIO.parse(prots_seed_0_fasta, "fasta") if record.id.startswith("CAN") and not record.id.endswith("_REVERSED")}
+    can0_rev = {v:k for k,v in can0.items()} # peptide to header
+
+    print("Number of CAN peptides from prots_seed_0_fasta : ", len(can0))
+    
+    # read kiwi - get protein ids of each peptide
+    # from entrapment_filtration.py
+    print("Reading Kiwi output")
+    
+    import subprocess
+    import tempfile
+
+    with tempfile.NamedTemporaryFile(mode="w", delete=False) as pat_file:
+        for peptide in can0.values():
+            pat_file.write(peptide + ",\n")
+        pattern_file = pat_file.name
+
+    result = subprocess.run(
+        ["grep", "-Ff", pattern_file, digested_db],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+
+    kiwi_can0_dict = {}
+
+    for line in result.stdout.splitlines():
+        parts = line.split(", ")
+        key = parts[0]
+        if key not in can0_rev:      # guard against substring false-positives
+            continue
+        protein_seq_id = parts[1]
+        kiwi_can0_dict.setdefault(key, []).append(protein_seq_id)
+
+    print("Length of kiwi_can0_dict:", len(kiwi_can0_dict))
+
+    from collections import defaultdict
+
+    # First: collect merged protein IDs for each IL peptide
+    merged = defaultdict(set)
+
+    for peptide, protein_seq_ids in kiwi_can0_dict.items():
+        merged[I_to_L(peptide)].update(protein_seq_ids)
+
+    # Second: assign the merged IDs back to each original peptide
+    kiwi_can0_il_dict = {
+        peptide: list(merged[I_to_L(peptide)])
+        for peptide in kiwi_can0_dict
+    }
+
+    print("Length of kiwi_can0_il_dict:", len(kiwi_can0_il_dict))
+
+    # read protein fasta, select relevant prot ids
+    can0_protids = set([pid for _ , protein_seq_id in kiwi_can0_il_dict.items() for pid in protein_seq_id])
+    prots_can0 = {record.id: str(record.seq) for record in SeqIO.parse(prots_fasta, "fasta") if record.id in can0_protids}
+
+    print("Length of prots_can0 : ", len(prots_can0))
+
+    # check if peptide is terminal or internal for each protein id, filter out those that are always internal
+    can0_term_df = []
+    for peptide, protein_seq_ids in kiwi_can0_il_dict.items():
+        n_term , c_term = [] , []
+        for pid in protein_seq_ids:
+            n_term.append(prots_can0[pid].startswith(peptide))
+            c_term.append(prots_can0[pid].endswith(peptide))
+        if ( not all(n_term) ) and ( not all(c_term) ):
+            continue
+        can0_term_df.extend(zip([peptide]*len(protein_seq_ids), protein_seq_ids, n_term, c_term))
+    can0_term_df = pd.DataFrame(can0_term_df, columns = ["peptide", "protein_seq_id", "n_term", "c_term"])
+    can0_term_df["either_term"] = (can0_term_df["n_term"]) | (can0_term_df["c_term"])
+    can0_term_df["both_term"] = (can0_term_df["n_term"]) & (can0_term_df["c_term"])
+    can0_term_df["neither_term"] = (can0_term_df["n_term"]==False) & (can0_term_df["c_term"]==False)
+
+    print("Number of peptides from can0_term_df : ", len(can0_term_df.peptide.unique()))
+
+    # check class of protein_seq_id
+    canonicals_seq = pkl.load(open(canonicals_seq_pkl, 'rb'))
+    can0_term_df["is_NC"] = can0_term_df['protein_seq_id'].apply(lambda x: x not in canonicals_seq)
+
+    # remove peptides that do not map to non-canonical
+    can0_term_mix_df = can0_term_df.groupby("peptide").filter(lambda x: x[x["is_NC"]==True].__len__()>0)
+    
+    print("Length mix : ", can0_term_mix_df["peptide"].nunique())
+    #can0_term_mix_df.to_pickle("./can0_term_mix_df.pkl")
+
+    # select peptides that map to only protein terminus of non-canonical and only to internal canon
+    can0_term_mix_df = can0_term_mix_df.groupby("peptide").filter(lambda x: (x[(x["is_NC"])&(x["either_term"])].__len__() + x[(x["is_NC"]==False)&(x["neither_term"])].__len__())==len(x) )
+    print("Length rescue_mb : ", can0_term_mix_df["peptide"].nunique())
+
+    # select peptides that, when mapping to non-canonical protein terminus, maps either to N or C but not both
+    can0_term_mix_df = can0_term_mix_df.groupby("peptide").filter(lambda x: x[(((x["is_NC"])&(~x["both_term"])) )].__len__()==len(x[x["is_NC"]]) )
+    print("Length rescue : ", can0_term_mix_df["peptide"].nunique())
+
+    # save peptide headers and protein ids of peptides for potential rescue, indicate the non-canon terminus
+    term_nt_map_ct = {}
+    for peptide, group in can0_term_mix_df.groupby("peptide"):
+        term = "n" if group[group["is_NC"]]["n_term"].all() else "c" if group[group["is_NC"]]["c_term"].all() else "wtf"
+        protein_seq_id_nc = group[group["is_NC"]]["protein_seq_id"].to_list()
+        protein_seq_id_can = group[~group["is_NC"]]["protein_seq_id"].to_list() # if any
+        org_header = can0_rev[peptide]
+        term_nt_map_ct[peptide] = [term, protein_seq_id_nc, protein_seq_id_can, org_header]
+
+    with open(term_nt_map_ct_pkl, 'wb') as f:
+            pkl.dump(term_nt_map_ct, f)
 
 @DryPipe.python_call()
 def rework_fasta(

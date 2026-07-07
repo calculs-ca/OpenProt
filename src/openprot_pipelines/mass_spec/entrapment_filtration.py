@@ -2,6 +2,7 @@ import os
 from pathlib import Path
 import re
 import ast
+import pickle as pkl
 from dry_pipe import DryPipe, TaskConf
 from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk
 import math
@@ -14,6 +15,7 @@ def ms_filtration(dsl, ms_pipeline_instance_dir, experiment, task_conf_func):
     sn = experiment.species_sn            
     entrap_db_path = Path(ms_pipeline_instance_dir, "prot-dbs", "output", f"entrap-{sn}-{enzyme}").__str__()
     ms_task_key_prefix = f"ms-{sn}-{experiment.dataset_identifier}-{experiment.experiment_name}.{enzyme}"
+    pg_dir = os.environ['PG_PIPELINE_DIR']
 
     return dsl.task(
         key=f"ms-filter-{sn}-{experiment.dataset_identifier}-{experiment.experiment_name}",
@@ -31,6 +33,10 @@ def ms_filtration(dsl, ms_pipeline_instance_dir, experiment, task_conf_func):
         fasta_2=dsl.file(f"{entrap_db_path}/prots-SC-TnP-s2.fasta"),
         fasta_3=dsl.file(f"{entrap_db_path}/prots-SC-TnP-s3.fasta"),
         kiwi=dsl.file(f"{entrap_db_path}/digested_db.txt"),
+        modFactory='$__pipeline_code_dir/dmo_params/mods/modificationFactory-5.0.42.json',
+        term_nt_map_ct_pkl=dsl.file(f"{entrap_db_path}/term_nt_map_ct.pkl"),
+        canonicals_seq_pkl=dsl.file(f"{entrap_db_path}/canonicals_seq.pkl"), #correct path?
+        prots_fasta = Path(pg_dir, f"output/pg_gen-prot-fasta-for-species.{sn}", f"proteome-{sn}.fasta"),
     ).outputs(
         c_tsv_1=dsl.file("c1.tsv"), 
         nc_tsv_1=dsl.file("nc1.tsv"),
@@ -142,6 +148,8 @@ def dag(dsl):
 
 
 def get_type(prots):
+    if all(prot.endswith('_TM') for prot in prots):
+        return 'NON CANONICAL'
     if any(prot.startswith('C') for prot in prots):
         return 'CANONICAL'
     elif any(prot.startswith('N') for prot in prots):
@@ -182,7 +190,78 @@ def clean_df(df, outfile):
 
     df[['peptide','score','q_value']].to_csv(outfile, sep='\t', index=False)
 
-def split_results(rescored_peptides, c_tsv, nc_tsv, fasta):
+def get_kiwi_dict(kiwi):
+    kiwi_dict = {}
+    with open(kiwi) as f:
+        for line in f:
+            parts = line.strip().split(', ')
+            key = parts[0]
+            value = parts[1]
+            u = parts[3]
+            if key not in kiwi_dict:
+                kiwi_dict[key] = [[], None]
+            kiwi_dict[key][0].append(value)
+            kiwi_dict[key][1] = u
+    return kiwi_dict
+
+def check_ct_term_nt_which_term(peptide):
+    from Bio import SeqIO
+    term_nt_map_ct = pkl.load(open(term_nt_map_ct_pkl, 'rb'))
+    if peptide in term_nt_map_ct:
+        return term_nt_map_ct[peptide][0] #n/c term
+    # check semi-enzymatic
+    is_semi_enz = peptide not in kiwi_dict
+    if is_semi_enz:
+        # check if semi-enz of peptides to rescue
+        is_semi_enz_rescue = [pep for pep in term_nt_map_ct if peptide in pep]
+        # check that always same term and does not become internal
+        is_semi_enz_rescue_term = ["n" if pep.startswith(peptide) else "c" if pep.endswith(peptide) else "internal" for pep in is_semi_enz_rescue]
+        if is_semi_enz_rescue and "internal" not in is_semi_enz_rescue_term and len(set(is_semi_enz_rescue_term))==1:
+            # if nc marked as can is semi-enz, it now can map to many more proteins and thus may loos its potential "rescue" due to prot-term-mod
+            # I assume that if full pep did not map to prot-term canonical peptides, than semi-enz form will not too...
+            # to know if it is not mapping to internal non-canonical peptides, itterate through protein database on accessions abscent from can_list (list of canonical proteins accessions)
+            # if matches are found only on either terminus - proceed
+            canonicals_seq = pkl.load(open(canonicals_seq_pkl, 'rb'))
+            prots_nc = {record.id: str(record.seq) for record in SeqIO.parse(prots_fasta, "fasta") if record.id not in canonicals_seq} #introduce!
+            term = is_semi_enz_rescue_term[0]
+            pep_nonterm_match = any(((peptide in prot_seq) and not (prot_seq.startswith(peptide) if term=="n" else prot_seq.endswith(peptide))) 
+                                    for prot_id, prot_seq in prots_nc.items())
+            if not pep_nonterm_match:
+                return term
+            
+    return 'None'
+
+def check_term_mod(peptidoform, term):
+    import json
+    modf = json.load(open(modFactory, 'r'))
+    if term=="n":
+        is_n_term = ("]-" in peptidoform)
+        if is_n_term:
+            # select protein N-term modifications from factory/ptm table
+            mod_prot_n=[f"[{mod_d['shortName']}]-".replace("U","UNIMOD") for mod_name, mod_d in modf['modificationMap'].items() if "protein N-term" in mod_name ]
+            return any(mod in  peptidoform for mod in mod_prot_n)
+    if term=="c":
+        is_c_term = ("-[" in peptidoform)
+        if is_c_term:
+            # select protein C-term modifications from factory/ptm table
+            mod_prot_c=[f"-[{mod_d['shortName']}]".replace("U","UNIMOD") for mod_name, mod_d in modf['modificationMap'].items() if "protein C-term" in mod_name ]
+            return any(mod in  peptidoform for mod in mod_prot_c)
+    return 'None'
+
+def mark_header_ct_term_nt(df):
+    df['ct_term_nt_terminus'] = df['peptide'].apply(check_ct_term_nt_which_term) #n/c term
+    df['ct_term_nt'] = df['ct_term_nt_terminus']!='None'
+    # protein N-term modification is expected only on N-term peptide
+    # protein C-term modification is expected only on C-term peptide
+    df['term_mod'] = df[['peptidoform', 'ct_term_nt_terminus']].apply(lambda x: check_term_mod(x['peptidoform'], x['ct_term_nt_terminus']), axis=1)
+    df['correct_term'] = df['ct_term_nt_terminus'] == df['term_mod']
+    df['rescue_term_nt'] = (df['ct_term_nt']) & (df['correct_term'])
+    # mark rescued identifications by adding suffix to headers - this will be accounted in get_type()
+    df['protein_list'] = df.apply(lambda x: [prot+"_TM" for prot in x['protein_list']] if x['rescue_term_nt'] else x['protein_list'], axis=1)
+    
+def split_results(rescored_peptides, c_tsv, nc_tsv, fasta, modFactory, term_nt_map_ct_pkl, kiwi_dict, canonicals_seq_pkl, prots_fasta):
+    # modFactory, term_nt_map_ct_pkl, kiwi_dict are used by check_ct_term_nt_which_term() and check_term_mod() by makk_header_ct_term_nt()
+
     import pandas as pd
     from pyfaidx import Fasta
         
@@ -199,6 +278,10 @@ def split_results(rescored_peptides, c_tsv, nc_tsv, fasta):
         lambda row: clear_peptide(row['peptidoform'], row['protein_list'], seq_to_head, head_to_seq),
         axis=1
         )
+    
+    # Check if CT canbe reassigned to NT, in case it is a protein terminus full-enz-NT substing of non-terminal-CT ("semi-enzym CT") but has a terminal modification (best PSM)
+    df = mark_header_ct_term_nt(df) 
+
     # The categories are defined in modify_header
     # Iterate through all identifications and update type column
     df['TYPE'] = 'None'
@@ -218,11 +301,11 @@ def split_results(rescored_peptides, c_tsv, nc_tsv, fasta):
 @DryPipe.python_call()
 def run_all_split(m2r_psms_1, c_tsv_1, nc_tsv_1, fasta_1,
                   m2r_psms_2, c_tsv_2, nc_tsv_2, fasta_2,
-                  m2r_psms_3, c_tsv_3, nc_tsv_3, fasta_3):
-    
-    split_results(m2r_psms_1, c_tsv_1, nc_tsv_1, fasta_1)
-    split_results(m2r_psms_2, c_tsv_2, nc_tsv_2, fasta_2)
-    split_results(m2r_psms_3, c_tsv_3, nc_tsv_3, fasta_3)
+                  m2r_psms_3, c_tsv_3, nc_tsv_3, fasta_3, modFactory, term_nt_map_ct_pkl, kiwi, canonicals_seq_pkl, prots_fasta):
+    kiwi_dict = get_kiwi_dict(kiwi)
+    split_results(m2r_psms_1, c_tsv_1, nc_tsv_1, fasta_1, modFactory, term_nt_map_ct_pkl, kiwi_dict, canonicals_seq_pkl, prots_fasta)
+    split_results(m2r_psms_2, c_tsv_2, nc_tsv_2, fasta_2, modFactory, term_nt_map_ct_pkl, kiwi_dict, canonicals_seq_pkl, prots_fasta)
+    split_results(m2r_psms_3, c_tsv_3, nc_tsv_3, fasta_3, modFactory, term_nt_map_ct_pkl, kiwi_dict, canonicals_seq_pkl, prots_fasta)
 
 
 def get_entrapment_peptides(FILE):
@@ -263,19 +346,36 @@ def get_max_rank(FDR_df):
 def get_pep(peptidoform):
     return re.sub(r"[^A-Z]", "", peptidoform.replace('UNIMOD',''))
 
-def get_proteins_ids(peptide, kiwi_dict):
+def get_proteins_ids(peptide, kiwi_dict, rescue_ct_term_nt, ct_term_nt_terminus):
+    import pickle as pkl
+    from Bio import SeqIO
+    # term_nt_map_ct_pkl, canonicals_seq_pkl and prots_fasta are introduced by filtration()->get_final_df()->get_proteins_ids()
+    term_nt_map_ct = pkl.load(open(term_nt_map_ct_pkl, "rb"))
+
     if peptide in kiwi_dict:
+        # check if peptide assigment to proteins have to be corrected to only-non-canonical
+        # in case it was detected with protein terminal modification characteristic only to non-canonical proteins in list
+        if (peptide in term_nt_map_ct) and rescue_ct_term_nt:
+            return str(term_nt_map_ct[peptide][1]), 'enzymatic', kiwi_dict[peptide][1]
+        
         return str(kiwi_dict[peptide][0]), 'enzymatic', kiwi_dict[peptide][1]
     else:
-        prots = []
-        uni = []
-        for pep, l in kiwi_dict.items():
-            if peptide in pep:
-                prots+=l[0]
-                uni+=[l[1]]
-        if len(prots) == 0 or len(uni) == 0:
+        # check if rescue needed - already accounted for semi-enz
+        if rescue_ct_term_nt:
+            # select only non-canonical acessions from prots list that start/end with this peptide
+            term = ct_term_nt_terminus
+            canonicals_seq = pkl.load(open(canonicals_seq_pkl, 'rb'))
+            prots_nc = {record.id: str(record.seq) for record in SeqIO.parse(prots_fasta, "fasta") if record.id not in canonicals_seq} #introduce!
+            prots = [prot_id for prot_id, prot_seq in prots_nc.items() if (not (peptide in prot_seq) and (prot_seq.startswith(peptide) if term=="n" else prot_seq.endswith(peptide)))]
+        else: 
+            prots = []
+            for pep, l in kiwi_dict.items():
+                if peptide in pep:
+                    prots+=l[0]
+
+        if len(prots) == 0:
             print(f'WARNING NOTHING FOUND {peptide}')
-        if any('non-unique') in uni:
+        if len(prots) > 1:
             return str(prots), 'semi-enzymatic', 'non-unique'
         else:
             return str(prots), 'semi-enzymatic', 'unique'
@@ -296,7 +396,7 @@ def get_final_df(m2r_no_ent, max_rank, kiwi_dict):
         return filtered_df
 
     filtered_df[['prot_ids', 'pep_type', 'unique']] = filtered_df.apply(
-        lambda row: pd.Series(get_proteins_ids(row['peptide'], kiwi_dict)),
+        lambda row: pd.Series(get_proteins_ids(row['peptide'], kiwi_dict, row['rescue_term_nt'], row['ct_term_nt_terminus'])),
         axis=1)
 
     return filtered_df
@@ -306,7 +406,11 @@ def filtration(m2r_psms_0, kiwi,
                 c_fdr_1, nc_fdr_1, db_txt_1,
                 c_fdr_2, nc_fdr_2, db_txt_2,
                 c_fdr_3, nc_fdr_3, db_txt_3,
-                can_final_id, nc_final_id):
+                can_final_id, nc_final_id, 
+                modFactory, term_nt_map_ct_pkl,
+                canonicals_seq_pkl, prots_fasta):
+    
+    # modFactory, term_nt_map_ct_pkl, canonicals_seq_pkl, prots_fasta are used by mark_header_ct_term_nt(), and get_proteins_ids() in get_final_df()
     
     import pandas as pd
 
@@ -352,9 +456,16 @@ def filtration(m2r_psms_0, kiwi,
     m2r_no_ent = m2r_no_ent[~m2r_no_ent['is_decoy']]
     print(f'{b-len(m2r_no_ent)} decoys identified')
 
+    kiwi_dict = get_kiwi_dict(kiwi)
+
+    # Check if CT canbe reassigned to NT, in case it is a protein terminus full-enz-NT substing of non-terminal-CT ("semi-enzym CT") but has a terminal modification (best PSM)
+    m2r_no_ent = mark_header_ct_term_nt(m2r_no_ent) # adds _TM to all headers of peptide
+
     m2r_no_ent['TYPE'] = None
     for i, line in m2r_no_ent.iterrows():
         pep_list = ast.literal_eval(line['protein_list'])
+        if all(item.endswith('_TM') for item in pep_list):
+           m2r_no_ent.at[i,'TYPE'] = 'non-canonical'
         if any(item.startswith('C') and item.endswith('_REVERSED')==False for item in pep_list):
             m2r_no_ent.at[i,'TYPE'] = 'canonical'
         elif any(item.startswith('N') and item.endswith('_REVERSED')==False for item in pep_list):
@@ -374,18 +485,6 @@ def filtration(m2r_psms_0, kiwi,
     print(f"{len(decoy_df)} decoy peptides | {m2r_psms_0}")
     if missing_pep > 0:
         print('WARNING WARNING WARNING')
-
-    kiwi_dict = {}
-    with open(kiwi) as f:
-        for line in f:
-            parts = line.strip().split(', ')
-            key = parts[0]
-            value = parts[1]
-            u = parts[3]
-            if key not in kiwi_dict:
-                kiwi_dict[key] = [[], None]
-            kiwi_dict[key][0].append(value)
-            kiwi_dict[key][1] = u
 
     get_final_df(can_df, CAN_RANK, kiwi_dict).to_csv(can_final_id, sep='\t', index=False)
     get_final_df(no_can_df, NC_RANK, kiwi_dict).to_csv(nc_final_id, sep='\t', index=False)
