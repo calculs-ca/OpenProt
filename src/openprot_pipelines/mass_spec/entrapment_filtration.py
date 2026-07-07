@@ -131,11 +131,7 @@ def dag(dsl):
 
     yield dsl.task(
         key="filter-array",
-        task_conf=TaskConf(
-            executer_type="slurm",
-            extra_env=task_env,
-            sbatch_options=sbatch_options
-        )
+        task_conf=task_conf_func()
     ).slurm_array_parent(
         children_tasks=all_tasks
     )()
