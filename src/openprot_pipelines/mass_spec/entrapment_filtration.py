@@ -53,8 +53,10 @@ def ms_filtration(dsl, ms_pipeline_instance_dir, experiment, task_conf_func):
         """
         #!/usr/bin/env bash            
         set -xe
+
+        export JAVA_TOOL_OPTIONS=$OP_JAVA_TOOL_OPTIONS
                 
-        fdr_cmd="java -Xmx10G -jar $FDR_BENCH_JAR_PATH -fold 1 -level peptide"
+        fdr_cmd="java -jar $FDR_BENCH_JAR_PATH -fold 1 -level peptide"
 
         $fdr_cmd -i $c_tsv_1 -pep $db_txt_1 -o $c_fdr_1
         $fdr_cmd -i $nc_tsv_1 -pep $db_txt_1 -o $nc_fdr_1
