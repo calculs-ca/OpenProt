@@ -1,6 +1,7 @@
 import glob
 import os
 from pathlib import Path
+import shutil
 
 from dry_pipe import DryPipe, TaskConf
 
@@ -76,7 +77,8 @@ def dag(dsl):
             echo "done"
             """
         )() 
-        #.calls(
+        # /nearline is not mounted on comput nodes : 
+        #.calls(        
         #    purge_files
         #)()
 
@@ -104,6 +106,12 @@ def dag(dsl):
 @DryPipe.python_call()
 def purge_files(chunk_root):
 
+
+    drypipe_work_dir = Path(chunk_root, ".drypipe")
+
+    if drypipe_work_dir.exists():
+        shutil.rmtree(drypipe_work_dir)
+
     def purge(f):
 
         if f.name == "ms2out.psms.tsv":
@@ -129,3 +137,5 @@ def purge_files(chunk_root):
                     for f in i:
                         if f.is_file() and purge(f):
                             os.unlink(f.path)
+
+    Path(chunk_root).joinpath("purged").touch()
