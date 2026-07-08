@@ -1,0 +1,2 @@
+[Here](https://usherbrooke-my.sharepoint.com/:u:/g/personal/vasv1101_usherbrooke_ca/IQAfkJWetqUHQYxMtnt31VC-AbhtcV60AD2o166Ie-JFL18?e=J259V5) check some database structures.
+If change db scheme - update in doc.
