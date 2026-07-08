@@ -32,12 +32,11 @@ create table peptide_spectrum_matches (
     spectrum_block_end integer,
     spec_annotation_block_start integer,
     spec_annotation_block_end integer,
-    semi_enz integer,
-    full_enz_unique integer,
-    semi_enz_unique integer,
+    qvalue float,
+    pep_type text,
+    pep_unique integer,
     rescued_ct_term_nt integer,
     peptidoform​ text,
-    diff_match_other_search​ text,
     modifications_ids​ text,
     modifications_loc_scores​ text
 ) without rowid;
@@ -52,14 +51,14 @@ create table peptide_positions (
 ) without rowid;
 
 create table protein_modification_summary (
-  id integer primary key,
-  protein_seq_id​ integer,
-  modification_id​ integer,
-  study_id​ integer,
-  experiment_id​ integer,
-  mod_prot_pos​ integer,
-  psm_count​ integer,
-  modification_category integer
+    id integer PRIMARY KEY,
+    protein_seq_id integer,
+    modification_id integer,
+    study_id integer,
+    experiment_id integer,
+    mod_prot_pos integer,
+    psm_count integer,
+    modification_category integer
 ) without rowid;
 
-CREATE INDEX idx_protein_mod_sum_protein_seq_id ON protein_modification_summary (protein_seq_id);
+CREATE INDEX idx_protein_mod_sum_protein_seq_id ON protein_modification_summary(protein_seq_id);

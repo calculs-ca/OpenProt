@@ -65,21 +65,21 @@ peak_annotation_columns = {
     'm/z Error (Da)':float
 }
 
-psm_fields = [
-    'proteinIds', 
-    'peptide', 
-    'experiment_name', 
-    'study_name', 
-    'PSMId', 
-    'score', 
-    'posterior_error_prob',
-    'spectrum_block_start', 
-    'spectrum_block_end', 
-    'spec_annotation_block_start',
-    'spec_annotation_block_end'
-]
-specificity_fields = ['is_gene_specific', 'is_mixed_match', 'is_cryptic', 'log_msg']
-psm_tsv_fields = psm_fields + specificity_fields
+# psm_fields = [
+#     'proteinIds', 
+#     'peptide', 
+#     'experiment_name', 
+#     'study_name', 
+#     'PSMId', 
+#     'score', 
+#     'posterior_error_prob',
+#     'spectrum_block_start', 
+#     'spectrum_block_end', 
+#     'spec_annotation_block_start',
+#     'spec_annotation_block_end'
+# ]
+#specificity_fields = ['is_gene_specific', 'is_mixed_match', 'is_cryptic', 'log_msg']
+#psm_tsv_fields = psm_fields + specificity_fields
 
 parallelize_process_per_experiment = True
 
@@ -162,7 +162,7 @@ def pg_pipeline_instance_dir_and_species_sn_from_env_vars():
 
     return pg_pipeline_instance_dir, species_sn
 
-
+#@vvsbiocode needed?
 cached_lazy_db = CachedLazyDb()
 
 if "__task_key" in os.environ:
@@ -172,15 +172,15 @@ if "__task_key" in os.environ:
         cached_lazy_db.get_and_init_from_env_vars()
 
 
-def load_protein_seq_id_to_type_dict(pg_pipeline_instance_dir, species_sn):
-    db = cached_lazy_db.get(pg_pipeline_instance_dir, species_sn)
-    try:
-        res = {}
-        for o in db.execute("select tt.protein_seq_id, tt.type from g_t_tt.transcript_translation tt"):
-            res[o['protein_seq_id']] = o['type']
-        return res
-    finally:
-        cached_lazy_db.close()
+# def load_protein_seq_id_to_type_dict(pg_pipeline_instance_dir, species_sn):
+#     db = cached_lazy_db.get(pg_pipeline_instance_dir, species_sn)
+#     try:
+#         res = {}
+#         for o in db.execute("select tt.protein_seq_id, tt.type from g_t_tt.transcript_translation tt"):
+#             res[o['protein_seq_id']] = o['type']
+#         return res
+#     finally:
+#         cached_lazy_db.close()
 
 
 def get_mgf_blocks(file_path):
@@ -233,286 +233,286 @@ def get_ms_report_blocks(fpath):
     return report_index
 
 
-def set_dtypes(df, dtypes):    
-    for field in df:
-        try:
-            df[field] = dtypes[field](df[field])
-        except ValueError as e:
-            print(field, e)
-    return df
+# def set_dtypes(df, dtypes):    
+#     for field in df:
+#         try:
+#             df[field] = dtypes[field](df[field])
+#         except ValueError as e:
+#             print(field, e)
+#     return df
 
 def sanitize_spectrum_title(st):
     if 'scan=' in st:
         return st.split('scan=')[-1]
     return st
 
-def parse_pout(fpath):
-    pout_dtype_proc = {
-        'PSMId':str,
-        'score':float,
-        'q-value':float,
-        'posterior_error_prob':float,
-        'peptide': lambda x: x.strip('_').strip('.'),
-        'proteinIds': str
-    }    
-    with open(fpath, 'r') as f:
-        reader = csv.reader(f, delimiter='\t')
-        for n,row in enumerate(reader):
-            if n==0:
-                cols = row
-                continue
-            prot_ids = ';'.join(row[5:])
-            row = dict(zip(cols[:5], row[:5]))
-            row['PSMId'] = sanitize_spectrum_title(row['PSMId'])
-            row.update({cols[-1]:prot_ids})
-            for k, fun in pout_dtype_proc.items():
-                row[k] = fun(row[k])
-            yield row
+# def parse_pout(fpath):
+#     pout_dtype_proc = {
+#         'PSMId':str,
+#         'score':float,
+#         'q-value':float,
+#         'posterior_error_prob':float,
+#         'peptide': lambda x: x.strip('_').strip('.'),
+#         'proteinIds': str
+#     }    
+#     with open(fpath, 'r') as f:
+#         reader = csv.reader(f, delimiter='\t')
+#         for n,row in enumerate(reader):
+#             if n==0:
+#                 cols = row
+#                 continue
+#             prot_ids = ';'.join(row[5:])
+#             row = dict(zip(cols[:5], row[:5]))
+#             row['PSMId'] = sanitize_spectrum_title(row['PSMId'])
+#             row.update({cols[-1]:prot_ids})
+#             for k, fun in pout_dtype_proc.items():
+#                 row[k] = fun(row[k])
+#             yield row
 
 
-def gen_experiments_in_study(
-    pipeline_instance_dir, studies_metadata_db_file, dataset_identifier, species_sn, query_filter, N=None
-):
+# def gen_experiments_in_study(
+#     pipeline_instance_dir, studies_metadata_db_file, dataset_identifier, species_sn, query_filter, N=None
+# ):
 
-    from openprot_pipelines.mass_spec.dag import analysis_task_key_func
+#     from openprot_pipelines.mass_spec.dag import analysis_task_key_func
 
-    studies_meta_data_cols = [
-        'dataset_identifier',
-        'id',
-        'study_id',
-        'species_sn',
-        'experiment_name',
-        'dataset_path',
-        'enzyme_list',
-        'variable_mods_list',
-        'fixmods_list',
-        'ms_type',
-        'replicate',
-        'note',
-        'msgf_protocol',
-        'msgf_fragmentation'
-    ]
+#     studies_meta_data_cols = [
+#         'dataset_identifier',
+#         'id',
+#         'study_id',
+#         'species_sn',
+#         'experiment_name',
+#         'dataset_path',
+#         'enzyme_list',
+#         'variable_mods_list',
+#         'fixmods_list',
+#         'ms_type',
+#         'replicate',
+#         'note',
+#         'msgf_protocol',
+#         'msgf_fragmentation'
+#     ]
 
-    with SqliteHelper(studies_metadata_db_file) as studies_meta_data_db:
+#     with SqliteHelper(studies_metadata_db_file) as studies_meta_data_db:
 
-        q = f"""select distinct s.dataset_identifier, e.* 
-                from studies s 
-                join experiments e on s.id = e.study_id
-                where 
-                    s.dataset_identifier = ? and 
-                    e.species_sn = ? {query_filter}                
-            """
-        print(f"query: {q}, {[dataset_identifier, species_sn]}")
+#         q = f"""select distinct s.dataset_identifier, e.* 
+#                 from studies s 
+#                 join experiments e on s.id = e.study_id
+#                 where 
+#                     s.dataset_identifier = ? and 
+#                     e.species_sn = ? {query_filter}                
+#             """
+#         print(f"query: {q}, {[dataset_identifier, species_sn]}")
 
-        result_count = 0
+#         result_count = 0
 
-        for n, row in enumerate(studies_meta_data_db.execute(
-        q,
-            (dataset_identifier, species_sn)
-        )):
-            result_count += 1
-            if N is not None and n > N:
-                print(f"WARNING: truncated run: N={N}")
-                break
-            row = dict(zip(studies_meta_data_cols, row))
-            experiment_name = row["experiment_name"]
-            study_name = row["dataset_identifier"]
-            task_key = analysis_task_key_func(study_name, experiment_name, species_sn)
-            experiment_task_output_dir = os.path.join(pipeline_instance_dir, "output", task_key)
+#         for n, row in enumerate(studies_meta_data_db.execute(
+#         q,
+#             (dataset_identifier, species_sn)
+#         )):
+#             result_count += 1
+#             if N is not None and n > N:
+#                 print(f"WARNING: truncated run: N={N}")
+#                 break
+#             row = dict(zip(studies_meta_data_cols, row))
+#             experiment_name = row["experiment_name"]
+#             study_name = row["dataset_identifier"]
+#             task_key = analysis_task_key_func(study_name, experiment_name, species_sn)
+#             experiment_task_output_dir = os.path.join(pipeline_instance_dir, "output", task_key)
 
-            pout_fpath = os.path.join(
-                experiment_task_output_dir,
-                f"{experiment_name}_searchengine_ms2pip_rt_features.pout"
-            )
+#             pout_fpath = os.path.join(
+#                 experiment_task_output_dir,
+#                 f"{experiment_name}_searchengine_ms2pip_rt_features.pout"
+#             )
 
-            # Fix: mauvaise config ms2 qui dompe les fichiers dans ./output:
-            #if not os.path.exists(pout_fpath):
-            #    task_out = os.path.join(pipeline_instance_dir, "output")
-            #    for f in glob.glob(os.path.join(task_out, f"{task_key}_searchengine_ms2pip_rt_features.*")):
-            #        os.rename(f, task_out)
+#             # Fix: mauvaise config ms2 qui dompe les fichiers dans ./output:
+#             #if not os.path.exists(pout_fpath):
+#             #    task_out = os.path.join(pipeline_instance_dir, "output")
+#             #    for f in glob.glob(os.path.join(task_out, f"{task_key}_searchengine_ms2pip_rt_features.*")):
+#             #        os.rename(f, task_out)
 
-            if not os.path.exists(pout_fpath):
-                #raise Exception(f"file {pout_fpath} not found")
-                print(f"WARNING file {pout_fpath} not found")
-                continue
-            else:
-                print(f"will filter from {pout_fpath}")
+#             if not os.path.exists(pout_fpath):
+#                 #raise Exception(f"file {pout_fpath} not found")
+#                 print(f"WARNING file {pout_fpath} not found")
+#                 continue
+#             else:
+#                 print(f"will filter from {pout_fpath}")
 
-            if os.stat(pout_fpath) == 0:
-                print(f"WARNING empty pout file, will skip: {pout_fpath}")
+#             if os.stat(pout_fpath) == 0:
+#                 print(f"WARNING empty pout file, will skip: {pout_fpath}")
 
-            report_path = os.path.join(
-                experiment_task_output_dir,
-                f"{experiment_name}_Extended_PSM_Annotation_Report.txt"
-            )
+#             report_path = os.path.join(
+#                 experiment_task_output_dir,
+#                 f"{experiment_name}_Extended_PSM_Annotation_Report.txt"
+#             )
 
-            yield row, study_name, experiment_name, pout_fpath, report_path, 0.01
+#             yield row, study_name, experiment_name, pout_fpath, report_path, 0.01
 
-        if result_count == 0:
-            print(f"WARNING: query matched nothing {q}")
+#         if result_count == 0:
+#             print(f"WARNING: query matched nothing {q}")
 
-def extract_all_good_psms_of_study_into_tsvs_per_experiment(
-    species_sn, dataset_identifier, studies_metadata_db_file, MS_MGF_DIR,
-    pipeline_instance_dir, study_out_tsv_dir, N=None, time_logger=None,
-    parallelize_process_per_experiment=True, experiment_name=None
-):
+# def extract_all_good_psms_of_study_into_tsvs_per_experiment(
+#     species_sn, dataset_identifier, studies_metadata_db_file, MS_MGF_DIR,
+#     pipeline_instance_dir, study_out_tsv_dir, N=None, time_logger=None,
+#     parallelize_process_per_experiment=True, experiment_name=None
+# ):
 
-    if experiment_name is not None:
-        query_filter = f" and e.experiment_name = '{experiment_name}'"
-        print(f"query_filter: {query_filter}")
-    else:
-        MS_BATCH = os.environ.get("MS_BATCH")
+#     if experiment_name is not None:
+#         query_filter = f" and e.experiment_name = '{experiment_name}'"
+#         print(f"query_filter: {query_filter}")
+#     else:
+#         MS_BATCH = os.environ.get("MS_BATCH")
 
-        if MS_BATCH is None:
-            query_filter = ""
-        else:
-            query_filter = f" and e.batch = '{MS_BATCH}'"
-            print(f"batch filter: {query_filter}")
+#         if MS_BATCH is None:
+#             query_filter = ""
+#         else:
+#             query_filter = f" and e.batch = '{MS_BATCH}'"
+#             print(f"batch filter: {query_filter}")
     
-    # could SqliteHelper also return list(map(lambda x: x[0], cursor.description)) when extending execute?
-    if parallelize_process_per_experiment:
-        print(f"max_workers: {max_workers}")
-        with ProcessPoolExecutor(max_workers=max_workers) as p:
-            def g():
-                for row, study_name, experiment_name, pout_fpath, report_path, fdr in gen_experiments_in_study(
-                    pipeline_instance_dir, studies_metadata_db_file, dataset_identifier, species_sn, query_filter, N
-                ):
-                    mgf_path = opj(MS_MGF_DIR, row["dataset_path"])
-                    good_psms_file = _good_psm_tsv_file(study_out_tsv_dir, experiment_name)
-                    if os.path.exists(good_psms_file):
-                        if os.stat(good_psms_file).st_size > 0:
-                            print(f"already generated, and not empty: {good_psms_file}")
-                            continue
-                        else:
-                            print(f"already generated BUT empty, will regenerate, pout_fpath: {pout_fpath}")
-                            yield study_name, experiment_name, pout_fpath, mgf_path, report_path, fdr, study_out_tsv_dir
-                            continue
+#     # could SqliteHelper also return list(map(lambda x: x[0], cursor.description)) when extending execute?
+#     if parallelize_process_per_experiment:
+#         print(f"max_workers: {max_workers}")
+#         with ProcessPoolExecutor(max_workers=max_workers) as p:
+#             def g():
+#                 for row, study_name, experiment_name, pout_fpath, report_path, fdr in gen_experiments_in_study(
+#                     pipeline_instance_dir, studies_metadata_db_file, dataset_identifier, species_sn, query_filter, N
+#                 ):
+#                     mgf_path = opj(MS_MGF_DIR, row["dataset_path"])
+#                     good_psms_file = _good_psm_tsv_file(study_out_tsv_dir, experiment_name)
+#                     if os.path.exists(good_psms_file):
+#                         if os.stat(good_psms_file).st_size > 0:
+#                             print(f"already generated, and not empty: {good_psms_file}")
+#                             continue
+#                         else:
+#                             print(f"already generated BUT empty, will regenerate, pout_fpath: {pout_fpath}")
+#                             yield study_name, experiment_name, pout_fpath, mgf_path, report_path, fdr, study_out_tsv_dir
+#                             continue
 
-                    print(f"will generate {good_psms_file}")
-                    yield study_name, experiment_name, pout_fpath, mgf_path, report_path, fdr, study_out_tsv_dir
+#                     print(f"will generate {good_psms_file}")
+#                     yield study_name, experiment_name, pout_fpath, mgf_path, report_path, fdr, study_out_tsv_dir
 
-            n_analysis_filtered = 0
-            for experiment_name, exception_if_failed_else_none in p.map(_extract_all_good_psms_of_experiment_tuple, g()):
-                if exception_if_failed_else_none is None:
-                    print(f"done filtering good psms for experiment {experiment_name}")
-                    n_analysis_filtered += 1
-                else:
-                    print(f"failed filtering psms for experiment {experiment_name}\n{exception_if_failed_else_none}")
+#             n_analysis_filtered = 0
+#             for experiment_name, exception_if_failed_else_none in p.map(_extract_all_good_psms_of_experiment_tuple, g()):
+#                 if exception_if_failed_else_none is None:
+#                     print(f"done filtering good psms for experiment {experiment_name}")
+#                     n_analysis_filtered += 1
+#                 else:
+#                     print(f"failed filtering psms for experiment {experiment_name}\n{exception_if_failed_else_none}")
 
-            print(f"{n_analysis_filtered} n analysis filtered")
-            if n_analysis_filtered == 0:
-                print(f"WARNING: 0 is a small number !")
-    else:
-        print(f"-->{experiment_name}")
-        for row, study_name, experiment_name, pout_fpath, report_path, fdr in gen_experiments_in_study(
-            pipeline_instance_dir, studies_metadata_db_file, dataset_identifier, species_sn, query_filter, N
-        ):
-            mgf_path = opj(MS_MGF_DIR, row["dataset_path"])
-            _extract_all_good_psms_of_experiment(
-                study_name, experiment_name, pout_fpath, mgf_path, report_path, fdr, study_out_tsv_dir,
-                parallelize_within_experiment=True
-            )
-            time_logger.log_once_every(f"processed psms for experiment {experiment_name}")
-
-
-def _extract_all_good_psms_of_experiment_tuple(t):
-    experiment_name = t[1]
-    try:
-        _extract_all_good_psms_of_experiment(*t)
-        return experiment_name, None
-    except Exception:
-        return experiment_name, traceback.format_exc()
+#             print(f"{n_analysis_filtered} n analysis filtered")
+#             if n_analysis_filtered == 0:
+#                 print(f"WARNING: 0 is a small number !")
+#     else:
+#         print(f"-->{experiment_name}")
+#         for row, study_name, experiment_name, pout_fpath, report_path, fdr in gen_experiments_in_study(
+#             pipeline_instance_dir, studies_metadata_db_file, dataset_identifier, species_sn, query_filter, N
+#         ):
+#             mgf_path = opj(MS_MGF_DIR, row["dataset_path"])
+#             _extract_all_good_psms_of_experiment(
+#                 study_name, experiment_name, pout_fpath, mgf_path, report_path, fdr, study_out_tsv_dir,
+#                 parallelize_within_experiment=True
+#             )
+#             time_logger.log_once_every(f"processed psms for experiment {experiment_name}")
 
 
-def _good_psm_tsv_file(study_out_tsv_dir, experiment_name):
-    return opj(study_out_tsv_dir, f'{experiment_name}_psms.tsv')
+# def _extract_all_good_psms_of_experiment_tuple(t):
+#     experiment_name = t[1]
+#     try:
+#         _extract_all_good_psms_of_experiment(*t)
+#         return experiment_name, None
+#     except Exception:
+#         return experiment_name, traceback.format_exc()
 
 
-def _extract_all_good_psms_of_experiment(
-    study_name, experiment_name, pout_fpath, mgf_path, report_path, fdr, study_out_tsv_dir,
-    parallelize_within_experiment=None
-):
-    results_tsv = _good_psm_tsv_file(study_out_tsv_dir, experiment_name)
-    current_processid = os.getpid()
-    if "SLURM_JOB_ID" in os.environ:
-        results_tsv_tmp = os.path.join(os.environ["__scratch_dir"], f"local_results-{experiment_name}.tsv")
-    else:
-        results_tsv_tmp = os.path.join(study_out_tsv_dir, f"tmp_results_{experiment_name}.tsv")
-
-    print(f"->worker {current_processid} will dump good peptides into: {results_tsv_tmp}")
-    with open(results_tsv_tmp, 'w') as out_file:
-
-        log_interval = 1 if PERF_DEBUG else 1000
-
-        with TimeLogger("scan-and-filter-good-peptides") as t:
-
-            for psm, specificity in process_expriment_psms(
-                study_name, experiment_name, pout_fpath, mgf_path, report_path, fdr,
-                parallelize_within_experiment=parallelize_within_experiment
-            ):
-                _psm = [psm[f] for f in psm_fields]
-                _specificity = [specificity[f] for f in specificity_fields]
-
-                def row():
-                    yield from map(str, _psm)
-                    yield from map(str, _specificity)
-
-                out_file.write("\t".join(row()))
-                out_file.write("\n")
-
-                t.log_once_every(f"found ", every_n=log_interval)
-
-                # flush the first row, so we know t
-                if PERF_DEBUG and t.counter % 100 == 1:
-                    out_file.flush()
-
-    if os.stat(results_tsv_tmp) == 0:
-        print(f"WARNING: empty results file, will delete: {results_tsv_tmp}")
-        os.remove(results_tsv_tmp)
-    else:
-        print(f"shutil.move completed results: {results_tsv_tmp} -> {results_tsv} ")
-        shutil.move(results_tsv_tmp, results_tsv)
-
-def validate_peptide(psm):
-    db = cached_lazy_db.get_and_init_from_env_vars()
-    peptide = psm['peptide']
-    specificity = query_specificity(db, peptide, quiet=not PERF_DEBUG)
-    for f in ['is_gene_specific', 'is_mixed_match', 'is_cryptic']:
-        specificity[f] = int(specificity[f])
-
-    if IS_DEBUG:
-        print(f"{peptide} -> {specificity}")
-
-    return psm, specificity
+# def _good_psm_tsv_file(study_out_tsv_dir, experiment_name):
+#     return opj(study_out_tsv_dir, f'{experiment_name}_psms.tsv')
 
 
-def process_expriment_psms(
-    study_name, experiment_name, pout_fpath, mgf_path, report_path, fdr, parallelize_within_experiment
-):
-    mgf_blocks = get_mgf_blocks(mgf_path)
-    report_blocks = get_ms_report_blocks(report_path)
+# def _extract_all_good_psms_of_experiment(
+#     study_name, experiment_name, pout_fpath, mgf_path, report_path, fdr, study_out_tsv_dir,
+#     parallelize_within_experiment=None
+# ):
+#     results_tsv = _good_psm_tsv_file(study_out_tsv_dir, experiment_name)
+#     current_processid = os.getpid()
+#     if "SLURM_JOB_ID" in os.environ:
+#         results_tsv_tmp = os.path.join(os.environ["__scratch_dir"], f"local_results-{experiment_name}.tsv")
+#     else:
+#         results_tsv_tmp = os.path.join(study_out_tsv_dir, f"tmp_results_{experiment_name}.tsv")
+
+#     print(f"->worker {current_processid} will dump good peptides into: {results_tsv_tmp}")
+#     with open(results_tsv_tmp, 'w') as out_file:
+
+#         log_interval = 1 if PERF_DEBUG else 1000
+
+#         with TimeLogger("scan-and-filter-good-peptides") as t:
+
+#             for psm, specificity in process_expriment_psms(
+#                 study_name, experiment_name, pout_fpath, mgf_path, report_path, fdr,
+#                 parallelize_within_experiment=parallelize_within_experiment
+#             ):
+#                 _psm = [psm[f] for f in psm_fields]
+#                 _specificity = [specificity[f] for f in specificity_fields]
+
+#                 def row():
+#                     yield from map(str, _psm)
+#                     yield from map(str, _specificity)
+
+#                 out_file.write("\t".join(row()))
+#                 out_file.write("\n")
+
+#                 t.log_once_every(f"found ", every_n=log_interval)
+
+#                 # flush the first row, so we know t
+#                 if PERF_DEBUG and t.counter % 100 == 1:
+#                     out_file.flush()
+
+#     if os.stat(results_tsv_tmp) == 0:
+#         print(f"WARNING: empty results file, will delete: {results_tsv_tmp}")
+#         os.remove(results_tsv_tmp)
+#     else:
+#         print(f"shutil.move completed results: {results_tsv_tmp} -> {results_tsv} ")
+#         shutil.move(results_tsv_tmp, results_tsv)
+
+# def validate_peptide(psm):
+#     db = cached_lazy_db.get_and_init_from_env_vars()
+#     peptide = psm['peptide']
+#     specificity = query_specificity(db, peptide, quiet=not PERF_DEBUG)
+#     for f in ['is_gene_specific', 'is_mixed_match', 'is_cryptic']:
+#         specificity[f] = int(specificity[f])
+
+#     if IS_DEBUG:
+#         print(f"{peptide} -> {specificity}")
+
+#     return psm, specificity
+
+
+# def process_expriment_psms(
+#     study_name, experiment_name, pout_fpath, mgf_path, report_path, fdr, parallelize_within_experiment
+# ):
+#     mgf_blocks = get_mgf_blocks(mgf_path)
+#     report_blocks = get_ms_report_blocks(report_path)
     
-    def iterate_psms():
-        for psm in parse_pout(pout_fpath):
-            if psm['q-value'] > fdr:
-                continue
-            yield {
-                **psm,
-                **mgf_blocks[psm['PSMId']],
-                **report_blocks[psm['PSMId']],
-                'experiment_name': experiment_name,
-                'study_name': study_name
-            }
+#     def iterate_psms():
+#         for psm in parse_pout(pout_fpath):
+#             if psm['q-value'] > fdr:
+#                 continue
+#             yield {
+#                 **psm,
+#                 **mgf_blocks[psm['PSMId']],
+#                 **report_blocks[psm['PSMId']],
+#                 'experiment_name': experiment_name,
+#                 'study_name': study_name
+#             }
 
-    if not parallelize_within_experiment:
-        for psm in iterate_psms():
-            yield validate_peptide(psm)
-    else:
-        max_workers = 8
-        print(f"will use {max_workers} workers")
-        with ProcessPoolExecutor(max_workers=max_workers) as p:
-            for res in p.map(validate_peptide, iterate_psms()):
-                yield res
+#     if not parallelize_within_experiment:
+#         for psm in iterate_psms():
+#             yield validate_peptide(psm)
+#     else:
+#         max_workers = 8
+#         print(f"will use {max_workers} workers")
+#         with ProcessPoolExecutor(max_workers=max_workers) as p:
+#             for res in p.map(validate_peptide, iterate_psms()):
+#                 yield res
 
 
 def incremental_id():
@@ -521,66 +521,75 @@ def incremental_id():
         yield num
         num += 1
 
-def set_pms_dtypes(psm):
-    psm_dtypes = {
-        'score':float, 
-        'posterior_error_prob':float, 
-        'spectrum_block_start':int,
-        'spectrum_block_end':int,
-        'spec_annotation_block_start':int,
-        'spec_annotation_block_end':int,
-        'is_mixed_match': int,
-        'is_cryptic': int,
-        'is_gene_specific': int
-    }
-    for f, dtype in psm_dtypes.items():
-        psm[f] = dtype(psm[f])
-    return psm
+# def set_pms_dtypes(psm):
+#     psm_dtypes = {
+#         'score':float, 
+#         'posterior_error_prob':float, 
+#         'spectrum_block_start':int,
+#         'spectrum_block_end':int,
+#         'spec_annotation_block_start':int,
+#         'spec_annotation_block_end':int,
+#         'is_mixed_match': int,
+#         'is_cryptic': int,
+#         'is_gene_specific': int
+#     }
+#     for f, dtype in psm_dtypes.items():
+#         psm[f] = dtype(psm[f])
+#     return psm
 
-def read_psm_tsv(psm_tsv_path):
-    with open(psm_tsv_path, 'r') as f:
-        reader = csv.reader(f, delimiter='\t')
-        line_in_tsv = 0
-        for psm in reader:
-            psm = dict(zip(psm_tsv_fields, psm))
-            o = set_pms_dtypes(psm)
-            o["line_in_tsv"] = line_in_tsv
-            o["PSMId"] = sanitize_spectrum_title(o["PSMId"])
-            line_in_tsv += 1
-            yield o
+# def read_psm_tsv(psm_tsv_path):
+#     with open(psm_tsv_path, 'r') as f:
+#         reader = csv.reader(f, delimiter='\t')
+#         line_in_tsv = 0
+#         for psm in reader:
+#             psm = dict(zip(psm_tsv_fields, psm))
+#             o = set_pms_dtypes(psm) # TODO: rename to ms2r feilds
+#             o["line_in_tsv"] = line_in_tsv
+#             o["PSMId"] = sanitize_spectrum_title(o["PSMId"])
+#             line_in_tsv += 1
+#             yield o
 
-"""
-    psm_fields = ['proteinIds', 'peptide', 'experiment_name', 'study_name', 'PSMId', 'score', 'posterior_error_prob', 'mgf_blocks', 'report_blocks']
-    specificity_fields = ['is_gene_specific', 'is_mixed_match', 'is_cryptic', 'log_msg']
+# """
+#     psm_fields = ['proteinIds', 'peptide', 'experiment_name', 'study_name', 'PSMId', 'score', 'posterior_error_prob', 'mgf_blocks', 'report_blocks']
+#     specificity_fields = ['is_gene_specific', 'is_mixed_match', 'is_cryptic', 'log_msg']
  
-    psm_id integer primary key,
-    peptide_seq text,
-    experiment_id integer,
-    study_id integer,
-    scan_number text,
-    psm_score float,
-    psm_pep float,
-    spectrum_block_start integer,
-    spectrum_block_end integer,
-    spec_annotation_block_start integer,
-    spec_annotation_block_end integer
-"""
+#     psm_id integer primary key,
+#     peptide_seq text,
+#     experiment_id integer,
+#     study_id integer,
+#     scan_number text,
+#     psm_score float,
+#     psm_pep float,
+#     spectrum_block_start integer,
+#     spectrum_block_end integer,
+#     spec_annotation_block_start integer,
+#     spec_annotation_block_end integer
+# """
 def insert_psm(psm, ms_results_db):
-    """ current 'experiment_name', 'study_name' should probably be changed to ids...
-    PSMId == scan_number
-    """
+    # """ current 'experiment_name', 'study_name' should probably be changed to ids...
+    # PSMId == scan_number
+    # """
+    # caution, mind the order! have to match db shema!!
     psm_table_cols = [
         'psm_id', 
         'peptide', 
         'experiment_name', 
         'study_name', 
-        'PSMId', 
+        'spectrum_id',
         'score', 
         'posterior_error_prob', 
         'spectrum_block_start', 
         'spectrum_block_end', 
         'spec_annotation_block_start',
-        'spec_annotation_block_end'
+        'spec_annotation_block_end',
+        # add new (v3)
+        'qvalue',
+        'pep_type',
+        'unique', # should I put this into `peptides` column and append it with semi-enz peptides from results?
+        'rescued_ct_term_nt',
+        'peptidoform',
+        'modifications_ids',
+        'modifications_loc_scores'
         ]
     values = [psm[c] for c in psm_table_cols]
     values = ', '.join([f'"{x}"' if type(x) == str else str(x) for x in values])
@@ -592,59 +601,247 @@ def insert_prot_psm(prot_psm, ms_results_db):
     ms_results_db.execute(f'insert into detection_per_prot values ({values});')
 
 
-def filter_psm_tsv_rows(psms, psm_id_gen, ms_results_db, protein_seq_id_to_type_dict):
-    """ filter psm row according to query_specificity output and yield psm per protseq_id (more than one per row...) according to assignation rules
-    """
+# def filter_psm_tsv_rows(psms, psm_id_gen, ms_results_db, protein_seq_id_to_type_dict):
+#     """ filter psm row according to query_specificity output and yield psm per protseq_id (more than one per row...) according to assignation rules
+#     """
 
-    def log_details(psm, *args):
-        pep = psm["peptide"]
-        if pep == LOG_PEPTIDE:
-            print(f"{psm}")
-            print(" ".join(map(str, args)))
+#     def log_details(psm, *args):
+#         pep = psm["peptide"]
+#         if pep == LOG_PEPTIDE:
+#             print(f"{psm}")
+#             print(" ".join(map(str, args)))
 
-    for psm in psms:
-        if not psm['is_gene_specific']:
-            log_details(psm, "not is_gene_specific")
-            continue
+#     for psm in psms:
+#         if not psm['is_gene_specific']:
+#             log_details(psm, "not is_gene_specific")
+#             continue
         
-        psm['psm_id'] = next(psm_id_gen)
-        insert_psm(psm, ms_results_db)
-        protein_seq_ids = [int(x) for x in psm.pop('proteinIds').split(',')]
-        if psm['is_mixed_match']: # assign only to ref
-            log_details(psm, "1")
-            for protein_seq_id in protein_seq_ids:
-                log_details(psm, "2")
-                if protein_seq_id not in protein_seq_id_to_type_dict or \
-                        protein_seq_id_to_type_dict[protein_seq_id] == 'reference':
-                    # assume that is prot_seq_id is missing it is a ref from uniprot?
-                    log_details(psm, "3")
-                    yield {'protein_seq_id':protein_seq_id, **psm}
-        else:
-            log_details(psm, "4")
-            # if not mixed match give peptide to all prots (will be either all refs or all cryp)
-            for protein_seq_id in protein_seq_ids:
-                log_details(psm, "5")
-                yield {'protein_seq_id':protein_seq_id, **psm}
+#         psm['psm_id'] = next(psm_id_gen)
+#         insert_psm(psm, ms_results_db)
+#         protein_seq_ids = [int(x) for x in psm.pop('proteinIds').split(',')]
+#         if psm['is_mixed_match']: # assign only to ref
+#             log_details(psm, "1")
+#             for protein_seq_id in protein_seq_ids:
+#                 log_details(psm, "2")
+#                 if protein_seq_id not in protein_seq_id_to_type_dict or \
+#                         protein_seq_id_to_type_dict[protein_seq_id] == 'reference':
+#                     # assume that is prot_seq_id is missing it is a ref from uniprot?
+#                     log_details(psm, "3")
+#                     yield {'protein_seq_id':protein_seq_id, **psm}
+#         else:
+#             log_details(psm, "4")
+#             # if not mixed match give peptide to all prots (will be either all refs or all cryp)
+#             for protein_seq_id in protein_seq_ids:
+#                 log_details(psm, "5")
+#                 yield {'protein_seq_id':protein_seq_id, **psm}
 
 
-def populate_db_with_good_psms(study_out_tsv_dir, psm_id_gen, prot_psm_id_gen, ms_results_db, protein_seq_id_to_type_dict, single_tsv):
-    """ Loops through psm tsvs of all experiments for one study
+# def populate_db_with_good_psms(study_out_tsv_dir, psm_id_gen, prot_psm_id_gen, ms_results_db, protein_seq_id_to_type_dict, single_tsv):
+#     """ Loops through psm tsvs of all experiments for one study
+#     """
+
+#     for psm_tsv_path in glob.iglob(f'{study_out_tsv_dir}/*_psms.tsv'):
+
+#         if single_tsv is not None:
+#             if single_tsv != psm_tsv_path:
+#                 continue
+
+#         print(f"will ingest {psm_tsv_path}")
+#         for prot_psm in filter_psm_tsv_rows(read_psm_tsv(psm_tsv_path), psm_id_gen, ms_results_db, protein_seq_id_to_type_dict):
+#             prot_psm['prot_psm_id'] = next(prot_psm_id_gen)
+#             insert_prot_psm(prot_psm, ms_results_db)
+
+
+def extract_modifications(peptidoform):
+    import re
     """
+    Extract modification positions and UNIMOD IDs.
 
-    for psm_tsv_path in glob.iglob(f'{study_out_tsv_dir}/*_psms.tsv'):
+    Position convention:
+      0       = N-terminus
+      len+1   = C-terminus
+      1..len  = residue positions
 
-        if single_tsv is not None:
-            if single_tsv != psm_tsv_path:
+    Returns:
+      {position: unimod_id}
+    """
+    mods = {}
+    pos = 0  # current residue position
+
+    i = 0
+    while i < len(peptidoform):
+        # stop before charge state
+        if peptidoform[i] == "/":
+            break
+
+        # N-terminal modification
+        m = re.match(r"\[UNIMOD:(\d+)\]-", peptidoform[i:])
+        if m:
+            mods[0] = int(m.group(1))
+            i += m.end()
+            continue
+
+        # amino acid
+        if peptidoform[i].isalpha():
+            pos += 1
+            i += 1
+
+            # residue modification immediately following AA
+            m = re.match(r"\[UNIMOD:(\d+)\]", peptidoform[i:])
+            if m:
+                mods[pos] = int(m.group(1))
+                i += m.end()
+            continue
+
+        # C-terminal modification
+        m = re.match(r"-\[UNIMOD:(\d+)\]", peptidoform[i:])
+        if m:
+            mods[pos + 1] = int(m.group(1))
+            i += m.end()
+            continue
+
+        i += 1
+
+    return mods
+
+def get_pep_mod_ids(peptidoform):
+    mod_dict = extract_modifications(peptidoform)
+    return "||".join([ f"{pos}|{unimod_id}" for pos, unimod_id in mod_dict.items()])
+
+def parse_ms2r(fpath, mod_loc_dict):
+    # reworked parse_pout()
+    ms2r_dtype_proc = {
+        'spectrum_id':str,
+        'score':float,
+        'qvalue':float, #global q-value from PSM level
+        'posterior_error_prob':float,
+        'peptide': lambda x: get_pep(x),
+        # add new (v3) columns
+        'peptidoform': lambda x: x.split("/")[0], #dtype str #leave as proforma though takes mem
+        'modifications_ids': lambda x: get_pep_mod_ids(x), #dtype str #this is redundant with peptidoform column
+        # skip for a test
+        'modifications_loc_scores' : str, #lambda x: map_pep_mod_loc_scores(x)
+        ##'prot_ids': str, # this will be retrieved from peptide-level file
+        ## 'rescued_ct_term_nt': bool,
+
+    }
+
+    feild_col_map = {
+        "posterior_error_prob":"pep",
+        "peptide":"peptidoform",
+        }
+    
+    with open(fpath, 'r') as f:
+        reader = csv.reader(f, delimiter='\t')
+        for n,row in enumerate(reader):
+            if n==0:
+                cols = row
+                sel_cols_indx = [ (cols.index(c) if c in cols else cols.index(feild_col_map[c])) for i, c in enumerate(ms2r_dtype_proc) if i<6]
+                cols = [cols[i] for i in sel_cols_indx]
+                print(cols)
                 continue
+            #prot_ids = ';'.join(row[5:])
+            row = dict(zip(cols, [row[i] for i in sel_cols_indx]))
+            row['spectrum_id'] = sanitize_spectrum_title(row['spectrum_id'])
+            #row.update({cols[-1]:prot_ids})
+            for k, fun in ms2r_dtype_proc.items():
+                if k in feild_col_map:
+                    row[k] = fun(row[feild_col_map[k]])
+                elif k=="modifications_ids":
+                    row[k] = fun(row["peptidoform"])
+                elif k=="modifications_loc_scores":
+                    row[k] = "none" #mod_loc_dict['spectrum_id'] # works?
+                else:
+                    row[k] = fun(row[k])
+            yield row
 
-        print(f"will ingest {psm_tsv_path}")
-        for prot_psm in filter_psm_tsv_rows(read_psm_tsv(psm_tsv_path), psm_id_gen, ms_results_db, protein_seq_id_to_type_dict):
-            prot_psm['prot_psm_id'] = next(prot_psm_id_gen)
-            insert_prot_psm(prot_psm, ms_results_db)
+# from entrapment_filtration.py
+def get_pep(peptidoform):
+    import re
+    return re.sub(r"[^A-Z]", "", peptidoform.replace('UNIMOD','')).split("/")[0]
+
+#@vvsbiocode
+def transform_filtered_ms2r(study_out_tsv_dir, experiment, parallelize_within_experiment):
+    # reworked process_expriment_psms()
+    # this function has to filter PSMs at 1% level and select those retained on peptide level after entrapment_filtration
+    import pandas as pd
+    print("hi")
+    mgf_path = os.path.join(MS_MGF_DIR, experiment.dataset_path)
+    mgf_blocks = get_mgf_blocks(mgf_path)
+
+    seed="s0"
+    task_key = f"ms-{experiment.species_sn}-{experiment.dataset_identifier}-{experiment.experiment_name}.{experiment.normalized_enzyme_list}-{seed}"
+    report_suffix = "_Extended_PSM_Annotation_Report.txt"
+    report_path = os.path.join(pipeline_instance_dir, "output", task_key , experiment.experiment_name + report_suffix)
+    report_blocks = get_ms_report_blocks(report_path)
+    print(len(mgf_blocks), len(report_blocks))
+    if mgf_blocks and report_blocks:
+        print("retrieved spec block successfully")
+        #print(mgf_blocks)
+        #print(report_blocks)
+
+    # select modification localisation scores from report
+    mod_loc_dict = {}
+    ...
+
+    ms2r_psm_basename = "ms2out.psms.tsv"
+    ms2r_psm_path = os.path.join(pipeline_instance_dir, "output", task_key , ms2r_psm_basename)
+
+    # read and concatinate nc and can filtered files from s0
+    # select retained peptides
+    basenames = ["final-c-detection.tsv", "final-nc-detection.tsv"]
+    ms2r_pep_df = pd.concat([pd.read_csv(os.path.join(study_out_tsv_dir, f), sep="\t") for f in basenames], ignore_index=True)
+    ms2r_pep_df["peptide"] = ms2r_pep_df['peptidoform'].apply(get_pep)
+    ms2r_retained_peptides = ms2r_pep_df["peptide"].unique()
+    if "rescued_ct_term_nt" in ms2r_pep_df.columns.to_list():
+        print("WARNING: no column rescued_ct_term_nt. Database ms_results_db, table peptide_spectrum_matches will have False for all rescued_ct_term_nt column values")
+    #print(ms2r_df.head())
+    
+    fdr = 0.01
+    def iterate_psms():
+            import ast
+            print("parcing",ms2r_psm_path)
+            for psm in parse_ms2r(ms2r_psm_path, mod_loc_dict):
+                if psm['qvalue'] > fdr:
+                    continue
+                if psm["peptide"] not in ms2r_retained_peptides:
+                    continue
+                sub = ms2r_pep_df[(ms2r_pep_df["peptide"]==psm["peptide"])] # expect 1 row per peptide
+                prot_ids = ';'.join(
+                    ast.literal_eval(sub["prot_ids"].iloc[0]) # prot_ids should account on rescued_ct_term_nt
+                )
+                rescued_ct_term_nt = sub["rescued_ct_term_nt"].any() if "rescued_ct_term_nt" in sub.columns.to_list() else False
+                pep_type = sub["pep_type"].iloc[0]
+                pep_type = 'e' if pep_type=='enzymatic' else 'se' if pep_type=='semi-enzymatic' else 'unexpected_value'
+                unique = sub["unique"].iloc[0] == "unique"
+                yield {
+                    **psm,
+                    **mgf_blocks[psm['spectrum_id']],
+                    **report_blocks[psm['spectrum_id']],
+                    "prot_ids" : prot_ids, #dtype str
+                    'experiment_name': experiment.experiment_name,
+                    'study_name': experiment.dataset_identifier, #study_name
+                    # add new (v3) columns
+                    "rescued_ct_term_nt" : rescued_ct_term_nt, #dtype bool
+                    'pep_type': pep_type, #dtype str
+                    'unique': unique, #dtype bool
+
+                }
+
+    #if not parallelize_within_experiment:
+    yield from iterate_psms()
+    #else:
+    #    max_workers = 8
+    #    print(f"will use {max_workers} workers")
+    #    with ProcessPoolExecutor(max_workers=max_workers) as p:
+    #        for res in p.map(iterate_psms()): #works?
+    #            yield res
+
+    
 
 
-def create_and_populate_ms_results_db(species_sn, pg_pipeline_instance_dir, good_psms_tsv_dir_iterable, ms_results_db, single_tsv=None):
-    protein_seq_id_to_type_dict = load_protein_seq_id_to_type_dict(pg_pipeline_instance_dir, species_sn)
+def create_and_populate_ms_results_db(species_sn, pg_pipeline_instance_dir, good_psms_tsv_dir_iterable, ms_results_db, experiment, single_tsv=None):
+    ##protein_seq_id_to_type_dict = load_protein_seq_id_to_type_dict(pg_pipeline_instance_dir, species_sn)
     psm_id_gen = incremental_id()
     prot_psm_id_gen = incremental_id()
     print(f"will populate {ms_results_db} with good PSMs")
@@ -655,106 +852,127 @@ def create_and_populate_ms_results_db(species_sn, pg_pipeline_instance_dir, good
 
         for study_out_tsv_dir in good_psms_tsv_dir_iterable:
             print(f"will digest psms in {study_out_tsv_dir}")
-            populate_db_with_good_psms(study_out_tsv_dir, psm_id_gen, prot_psm_id_gen, db, protein_seq_id_to_type_dict, single_tsv)
+            #@vvsbiocode looks like this function was not always here, because it assumes that the tsvs are already ready for insertion... (or they were filtered by a different code that I cant find)
+            # this function updates only `detection_per_prot` table
+            # ah ok, the inner function `insert_psm()` inside `filter_psm_tsv_rows()` also updates `peptide_spectrum_matches` table
+            # so next tables of ms-results-{sn}.db are not populated by this code: `peptides` , `detection_summary` ~~~ do we need them?
+            # I will add also a table `peptides_positions` and add columns existing tables
+            #populate_db_with_good_psms(study_out_tsv_dir, psm_id_gen, prot_psm_id_gen, db, protein_seq_id_to_type_dict, single_tsv)
 
+            #@vvsbiocode to start from actually parsing I probably need this function `extract_all_good_psms_of_study_into_tsvs_per_experiment()`
+            # but I first need to get all input arguments...
+            # `dataset_identifier` can be found in `study_out_tsv_dir`
+            # `studies_metadata_db_file` is path to `studies_meta_data_db` which has tables `studies` and `experiments`. 
+            #       The schema is in ms-schema-studies-meta-data.sql . It should be populated by `digest_sample_sheets()` in funcs.py (I guess this is outdated?).
+            #       Maybe instead I should use StudiesWorkChunks class from samplesheets.py similar to dag.py ?? ("experiments = studies_chunk.experiments_as_list()")
+            # `MS_MGF_DIR`- root to all mgf files by studies
+            # `pipeline_instance_dir` - required by `gen_experiments_in_study()` to make path to task results, same as in `study_out_tsv_dir`
+            # is taken from env?
+
+            #@vvsbiocode temporal solution
+            dataset_identifier = experiment.dataset_identifier #study_out_tsv_dir.split("/")[-1].split("-")[3]
+            studies_metadata_db_file = None
+            # dir parent to ../output/task
+            #pipeline_instance_dir = os.path.dirname(os.path.dirname(study_out_tsv_dir)) # available in function level-up
+            print(dataset_identifier, studies_metadata_db_file, pipeline_instance_dir)
+            #break
+            #@vvsbiocode make itterator on experiment_name here, so no need in `gen_experiments_in_study()` inside next function
+
+            # extract_all_good_psms_of_study_into_tsvs_per_experiment(
+            #     species_sn, dataset_identifier, studies_metadata_db_file, MS_MGF_DIR,
+            #     pipeline_instance_dir, study_out_tsv_dir, N=None, time_logger=None,
+            #     parallelize_process_per_experiment=True, experiment_name=None
+            # )
+            
+            #@vvsbiocode
+            # Actually, this big function is best suited outside of current one
+            # And I do not need this big function at all, because we have already filtered data
+            # The only missing part is selection of nessesary feilds which is handled by `process_expriment_psms()`
+            # end I have to account on that we have two filtered files: for can and nc
+            #
+            # Even better: I can handle all of that inside here before `populate_db_with_good_psms()`
+            print("hi")
+            # hoe to parallelise this?
+            line_in_tsv = 0
+            for psm in transform_filtered_ms2r(study_out_tsv_dir, experiment, parallelize_within_experiment=True):
+                # next do similar as `populate_db_with_good_psms()`
+                # this partialy takes on function `read_psm_tsv()`, skip feilds selection and dtype assigment (done above)
+                psm["line_in_tsv"] = line_in_tsv # in ms2out.psms.tsv of s0 
+                print(line_in_tsv)
+                line_in_tsv += 1
+                # this partialy takes on function `filter_psm_tsv_rows()`, 
+                # its okay that I skipp 'is_gene_specific' filtering?
+                psm['psm_id'] = next(psm_id_gen)
+                insert_psm(psm, db)
+                protein_seq_ids = [int(x) for x in psm.pop('prot_ids').split(';')]
+                for protein_seq_id in protein_seq_ids: # would it be better to do this with yeild?
+                    prot_psm = {'protein_seq_id':protein_seq_id, **psm}
+                    prot_psm['prot_psm_id'] = next(prot_psm_id_gen)
+                    insert_prot_psm(prot_psm, db)
+
+#@vvsbiocode
 new_tsvs = """
-ms_filter-good-psms-in-study-PXD002815.HS
-ms_filter-good-psms-in-study-PXD003115.HS
-ms_filter-good-psms-in-study-PXD003289.HS
-ms_filter-good-psms-in-study-PXD003431.HS
-ms_filter-good-psms-in-study-PXD003531.HS
-ms_filter-good-psms-in-study-PXD003668.HS
-ms_filter-good-psms-in-study-PXD003702.HS
-ms_filter-good-psms-in-study-PXD003937.HS
-ms_filter-good-psms-in-study-PXD003947.HS
-ms_filter-good-psms-in-study-PXD003963.HS
-ms_filter-good-psms-in-study-PXD003965.HS
-ms_filter-good-psms-in-study-PXD003966.HS
-ms_filter-good-psms-in-study-PXD003967.HS
-ms_filter-good-psms-in-study-PXD003971.HS
-ms_filter-good-psms-in-study-PXD004242.HS
-ms_filter-good-psms-in-study-PXD004352.HS
-ms_filter-good-psms-in-study-PXD004424.HS
-ms_filter-good-psms-in-study-PXD004452.HS
-ms_filter-good-psms-in-study-PXD004624.HS
-ms_filter-good-psms-in-study-PXD004625.HS
-ms_filter-good-psms-in-study-PXD004626.HS
-ms_filter-good-psms-in-study-PXD004683.HS
-ms_filter-good-psms-in-study-PXD004710.HS
-ms_filter-good-psms-in-study-PXD004724.HS
-ms_filter-good-psms-in-study-PXD004764.HS
-ms_filter-good-psms-in-study-PXD004778.HS
-ms_filter-good-psms-in-study-PXD004788.HS
-ms_filter-good-psms-in-study-PXD004796.HS
-ms_filter-good-psms-in-study-PXD004816.HS
-ms_filter-good-psms-in-study-PXD005021.HS
-ms_filter-good-psms-in-study-PXD005080.HS
-ms_filter-good-psms-in-study-PXD005123.HS
-ms_filter-good-psms-in-study-PXD005276.HS
-ms_filter-good-psms-in-study-PXD005479.HS
-ms_filter-good-psms-in-study-PXD005814.HS
-ms_filter-good-psms-in-study-PXD005846.HS
-ms_filter-good-psms-in-study-PXD007985.HS
-ms_filter-good-psms-in-study-PXD010138.HS
-ms_filter-good-psms-in-study-PXD010603.HS
-ms_filter-good-psms-in-study-PXD010756.HS
-ms_filter-good-psms-in-study-PXD011929.HS
-ms_filter-good-psms-in-study-PXD013647.HS
-ms_filter-good-psms-in-study-PXD014031.HS
-ms_filter-good-psms-in-study-PXD014557.HS
-ms_filter-good-psms-in-study-PXD015850.HS
-ms_filter-good-psms-in-study-PXD017269.HS
-ms_filter-good-psms-in-study-PXD018933.HS
-ms_filter-good-psms-in-study-PXD019678.HS
-ms_filter-good-psms-in-study-syn10142580.HS
-ms_filter-good-psms-in-study-syn10147608.HS
-ms_filter-good-psms-in-study-TCGA_BRCA.HS
-ms_filter-good-psms-in-study-TCGA_COCA.HS
-ms_filter-good-psms-in-study-TCGA_OVCA.HS
-ms_filter-good-psms-in-study-BioPlex_1.HS
-ms_filter-good-psms-in-study-BioPlex_2.HS
-ms_filter-good-psms-in-study-CCLE_2020.HS
-ms_filter-good-psms-in-study-Chorus1043.HS
-ms_filter-good-psms-in-study-CPTAC3_S041.HS
-ms_filter-good-psms-in-study-CPTAC3_S044.HS
-ms_filter-good-psms-in-study-CPTAC3_S051.HS
-ms_filter-good-psms-in-study-CPTAC3_S053.HS
-ms_filter-good-psms-in-study-MSV000082644.HS
-ms_filter-good-psms-in-study-PXD000612.HS
-ms_filter-good-psms-in-study-PXD001225.HS
-ms_filter-good-psms-in-study-PXD001874.HS
-ms_filter-good-psms-in-study-PXD001889.HS
-ms_filter-good-psms-in-study-PXD001994.HS
-ms_filter-good-psms-in-study-PXD002214.HS
-ms_filter-good-psms-in-study-PXD002516.HS
-ms_filter-good-psms-in-study-PXD002612.HS
+ms-filter-SC-PXD011929-20171013_OR15_Ag2_Leijt008_SA_Yeast_10_reinjected
 """.strip().split("\n")
 
+from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk
+from pathlib import Path
+
+# TODO: do not foget to adress diff_match_other_search​ feild for ui!!
+
 if __name__ == '__main__':
+
     new_tsvs = [
-        os.path.join("/openprot-pipelines-ssd", "ms_filter-27-mai", d)
+        os.path.join("/project/def-xroucou/openprot-v3/ms", "SC-g-a-filter", "output", d)
         for d in new_tsvs
     ]
 
-    create_and_populate_ms_results_db(
-        species_sn='HS',
-        pg_pipeline_instance_dir='/openprot-pipelines-ssd/pg/',
-        good_psms_tsv_dir_iterable=new_tsvs,
-        ms_results_db='./ms_results-HS-29-mai.db'
-        #,single_tsv="/openprot-pipelines-ssd/ms_filter-27-mai/ms_filter-good-psms-in-study-PXD002815.HS/MCP_ky_0002915_0236_30_JBA_psms.tsv"
-    )
+    #@vvsbiocode temporal solution? best if taken from env?
+    MS_MGF_DIR = "/home-vhost32/xroucou_group/no_backup/public_data"
 
-"""    pg_pipeline_instance_dir = "/openprot-pipelines/pg"
+    #@vvsbiocode TODO: code in work_chunks here?
+    # tmp? form dag.py
+    # guess
+    chunk_name = "SC-g-a"
+    pipeline_instance_dir = "/project/def-xroucou/openprot-v3/ms/SC-g-a"
 
-    good_psms_tsv_file_iglob_iterator = [
-        None
-    ]
+    # from dag.py
+    pipeline_instance_dir = Path(pipeline_instance_dir) #dsl.pipeline_instance_dir()
 
-    create_and_populate_ms_results_db(
-        "HS",
-        pg_pipeline_instance_dir,
-        good_psms_tsv_file_iglob_iterator,
-        "/openprot-pipelines/test-4j.db",
-        single_tsv="/openprot-pipelines/ms-1/output/ms_filter-good-psms-in-study-BioPlex_1.HS/b3779_psms.tsv"
-    )"""
+    studies_chunk = StudiesWorkChunk.create_from_chunk_name(chunk_name) #pipeline_instance_dir.name
+
+    studies_chunk.load_extra_filter_from_env_if_exists()
+
+    experiments = studies_chunk.experiments_as_list()
+    
+    test = "20171013_OR15_Ag2_Leijt008_SA_Yeast_10_reinjected"
+
+    for experiment in experiments:
+        if experiment.experiment_name != test: continue
+        print(experiment)
+        species_sn = experiment.species_sn
+
+        create_and_populate_ms_results_db(
+            species_sn=species_sn,
+            pg_pipeline_instance_dir='/openprot-pipelines-ssd/v3.0/pg/',
+            good_psms_tsv_dir_iterable=new_tsvs,
+            ms_results_db='/project/def-xroucou/openprot-v3/valeria-openprot/mytests/ms_results-SC-test.db', #per dmo and closed?
+            experiment=experiment
+            #,single_tsv="/openprot-pipelines-ssd/ms_filter-27-mai/ms_filter-good-psms-in-study-PXD002815.HS/MCP_ky_0002915_0236_30_JBA_psms.tsv",
+        )
+
+#@vvsbiocode
+# """    pg_pipeline_instance_dir = "/openprot-pipelines/pg"
+
+#     good_psms_tsv_file_iglob_iterator = [
+#         None
+#     ]
+
+#     create_and_populate_ms_results_db(
+#         "HS",
+#         pg_pipeline_instance_dir,
+#         good_psms_tsv_file_iglob_iterator,
+#         "/openprot-pipelines/test-4j.db",
+#         single_tsv="/openprot-pipelines/ms-1/output/ms_filter-good-psms-in-study-BioPlex_1.HS/b3779_psms.tsv"
+#     )"""
 

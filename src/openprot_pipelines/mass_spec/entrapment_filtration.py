@@ -342,7 +342,7 @@ def get_max_rank(FDR_df):
     return max_rank
 
 def get_pep(peptidoform):
-    return re.sub(r"[^A-Z]", "", peptidoform.replace('UNIMOD',''))
+    return re.sub(r"[^A-Z]", "", peptidoform.replace('UNIMOD','')).split("/")[0] #same peptide may have diff charge, so we need to remove it
 
 def get_proteins_ids(peptide, kiwi_dict, rescue_ct_term_nt, ct_term_nt_terminus):
     import pickle as pkl
