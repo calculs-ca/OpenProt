@@ -1,26 +1,29 @@
-create table peptides (
-  id integer primary key,
-  sequence text
+create table if not exists peptides (
+  peptide_id integer primary key,
+  sequence text unique,
+  pep_type integer,
+  is_unique integer
 );
+CREATE INDEX IF NOT EXISTS idx_peptides_id ON peptides (peptide_id);
 
-create table detection_summary (
+create table if not exists detection_summary (
   protein_seq_id integer,
   study_id integer,
   detection_count integer
 );
 
-CREATE INDEX idx_detection_summary_protein_seq_id ON detection_summary (protein_seq_id);
+CREATE INDEX IF NOT EXISTS idx_detection_summary_protein_seq_id ON detection_summary (protein_seq_id);
 
-create table detection_per_prot (
+create table if not exists detection_per_prot (
   prot_psm_id integer primary key,
   protein_seq_id integer,
   psm_id integer
 ) without rowid;
 
-CREATE INDEX idx_detection_per_prot_protein_seq_id ON detection_per_prot (protein_seq_id);
+CREATE INDEX IF NOT EXISTS idx_detection_per_prot_protein_seq_id ON detection_per_prot (protein_seq_id);
 
 
-create table peptide_spectrum_matches (
+create table if not exists peptide_spectrum_matches (
     psm_id integer primary key,
     peptide_seq text,
     experiment_id integer,
@@ -35,22 +38,10 @@ create table peptide_spectrum_matches (
     qvalue float,
     pep_type text,
     pep_unique integer,
-    rescued_ct_term_nt integer,
-    peptidoform​ text,
-    modifications_ids​ text,
-    modifications_loc_scores​ text
+    rescued_ct_term_nt integer
 ) without rowid;
 
--- can this columns be part of already existing table?
-create table peptide_positions (
-  id integer primary key,
-  peptide_id integer,
-  protein_seq_id integer,
-  protein_pos_start integer,
-  protein_pos_end integer
-) without rowid;
-
-create table protein_modification_summary (
+create table if not exists protein_modification_summary (
     id integer PRIMARY KEY,
     protein_seq_id integer,
     modification_id integer,
@@ -61,4 +52,15 @@ create table protein_modification_summary (
     modification_category integer
 ) without rowid;
 
-CREATE INDEX idx_protein_mod_sum_protein_seq_id ON protein_modification_summary(protein_seq_id);
+CREATE INDEX IF NOT EXISTS idx_protein_mod_sum_protein_seq_id ON protein_modification_summary(protein_seq_id);
+
+create table if not exists psm_modifications (
+  psm_id integer references peptide_spectrum_matches(psm_id),
+  psm_mod_id integer primary key,
+  mod_pep_pos integer,
+  modification_id integer references unimod(modification_id),
+  mod_bestpos_score float
+) without rowid;
+
+CREATE INDEX IF NOT EXISTS idx_psm_mod_psmid ON psm_modifications (psm_id);
+CREATE INDEX IF NOT EXISTS idx_psm_mod_modid ON psm_modifications (modification_id);

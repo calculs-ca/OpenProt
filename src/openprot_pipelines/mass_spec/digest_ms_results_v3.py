@@ -207,8 +207,10 @@ def get_mgf_blocks(file_path):
     return specs
 
 
-def get_ms_report_blocks(fpath):
+def get_ms_report_blocks_and_ptmprobs(fpath):
     report_index = dict()
+    report_ptmprobs = dict()
+    ptmprobs_i = -6
     with open(fpath, 'r') as f:
         psm_attrs = 0
         cur = 0
@@ -224,13 +226,20 @@ def get_ms_report_blocks(fpath):
             if h_level == 0:
                 block_end = cur
                 if psm_attrs:
-                    report_index[sanitize_spectrum_title(psm_attrs['Spectrum Title'])] = {'spec_annotation_block_start':block_start, 'spec_annotation_block_end':block_end}
+                    spec_title = sanitize_spectrum_title(psm_attrs['Spectrum Title'])
+                    report_index[spec_title] = {'spec_annotation_block_start':block_start, 'spec_annotation_block_end':block_end}
+                    report_ptmprobs[spec_title] = row[ptmprobs_i]
                 psm_attrs = dict(zip(psm_attr_columns.keys(), row[1:]))
                 block_start = cur
                 
             cur += len(l)
+        # Save the last PSM
+        if psm_attrs:
+            spec_title = sanitize_spectrum_title(psm_attrs['Spectrum Title'])
+            report_index[spec_title] = {'spec_annotation_block_start': block_start, 'spec_annotation_block_end': cur}
+            report_ptmprobs[spec_title] = row[ptmprobs_i]
             
-    return report_index
+    return report_index , report_ptmprobs
 
 
 # def set_dtypes(df, dtypes):    
@@ -587,9 +596,9 @@ def insert_psm(psm, ms_results_db):
         'pep_type',
         'unique', # should I put this into `peptides` column and append it with semi-enz peptides from results?
         'rescued_ct_term_nt',
-        'peptidoform',
-        'modifications_ids',
-        'modifications_loc_scores'
+        #'peptidoform',
+        #'modifications_ids',
+        #'modifications_loc_scores'
         ]
     values = [psm[c] for c in psm_table_cols]
     values = ', '.join([f'"{x}"' if type(x) == str else str(x) for x in values])
@@ -652,6 +661,40 @@ def insert_prot_psm(prot_psm, ms_results_db):
 #             insert_prot_psm(prot_psm, ms_results_db)
 
 
+def insert_mods(psm_mods, ms_results_db):
+    # ['psm_id', 'psm_mod_id', 'mod_pep_pos', 'modification_id', 'mod_bestpos_score']
+    query = f'insert into psm_modifications values (?, ?, ?, ?, ?);'
+    ms_results_db.executemany(query, psm_mods)
+
+def get_modification_score(position, localization_string):
+    # this function assumes that the best score coresponds to the actual position of a givven modification
+    # it also assumes that two or more variable/mass offset modifications are never localised on same residue
+    import re
+    """
+    Return the highest localization score for a given modification position.
+
+    Parameters
+    ----------
+    position : int
+        Modification position to query.
+    localization_string : str
+        String such as:
+        'Acetylation of protein N-term (0: 100.0), '
+        'Acetylation of protein N-term (1: 100.0)'
+
+    Returns
+    -------
+    float | None
+        Highest score for the requested position, or None if absent.
+    """
+    pattern = re.compile(r"\((\d+):\s*([\d.]+)\)")
+    scores = [
+        float(score)
+        for pos, score in pattern.findall(localization_string)
+        if int(pos) == position
+    ]
+    return float(max(scores)) if scores else None #ValueError(f" Modification on position {position} is not in {localization_string}")
+
 def extract_modifications(peptidoform):
     import re
     """
@@ -708,7 +751,41 @@ def get_pep_mod_ids(peptidoform):
     mod_dict = extract_modifications(peptidoform)
     return "||".join([ f"{pos}|{unimod_id}" for pos, unimod_id in mod_dict.items()])
 
-def parse_ms2r(fpath, mod_loc_dict):
+def select_modid_from_modinfo(position, unimod_id, peptide, unimod_db_file):
+    term = None
+    if position == 0:
+        term = "N-term"
+    elif position == len(peptide) + 1:
+        term = "C-term"
+
+    # correct position from convention to python indexing
+    specificity = peptide[position] if term=="N-term" else peptide[-1] if term=="C-term" else peptide[position-1]
+
+    query = "select u.modification_id from unimod u where u.specificity = ? and u.unimod_id = ?"
+
+    modification_id = None
+
+    with SqliteHelper(unimod_db_file) as unimod_db:
+        # first select by -term, assuming modn/c_protein/peptide
+        if term:
+            modification_id = unimod_db.execute(
+                query, (term, unimod_id)
+            ).fetchone()
+            modification_id = modification_id[0] if modification_id else None
+
+        # if none, select by specificity
+        if not modification_id:
+            modification_id = unimod_db.execute(
+                query, (specificity, unimod_id)
+            ).fetchone()
+            modification_id = modification_id[0] if modification_id else None
+
+    if modification_id:
+        return modification_id
+
+    raise ValueError(f"Modification {unimod_id} on peptide {peptide} (position {position}) with specificity {specificity} and term {term} was not found in unimod.db")
+
+def parse_ms2r(fpath, report_ptmprobs, unimod_db_file):
     # reworked parse_pout()
     ms2r_dtype_proc = {
         'spectrum_id':str,
@@ -717,10 +794,10 @@ def parse_ms2r(fpath, mod_loc_dict):
         'posterior_error_prob':float,
         'peptide': lambda x: get_pep(x),
         # add new (v3) columns
-        'peptidoform': lambda x: x.split("/")[0], #dtype str #leave as proforma though takes mem
-        'modifications_ids': lambda x: get_pep_mod_ids(x), #dtype str #this is redundant with peptidoform column
+        #'peptidoform': lambda x: x.split("/")[0], #dtype str #leave as proforma though takes mem
+        #'modifications_ids': lambda x: get_pep_mod_ids(x), #dtype str #this is redundant with peptidoform column
         # skip for a test
-        'modifications_loc_scores' : str, #lambda x: map_pep_mod_loc_scores(x)
+        #'modifications_loc_scores' : str, #lambda x: map_pep_mod_loc_scores(x)
         ##'prot_ids': str, # this will be retrieved from peptide-level file
         ## 'rescued_ct_term_nt': bool,
 
@@ -747,12 +824,20 @@ def parse_ms2r(fpath, mod_loc_dict):
             for k, fun in ms2r_dtype_proc.items():
                 if k in feild_col_map:
                     row[k] = fun(row[feild_col_map[k]])
-                elif k=="modifications_ids":
-                    row[k] = fun(row["peptidoform"])
-                elif k=="modifications_loc_scores":
-                    row[k] = "none" #mod_loc_dict['spectrum_id'] # works?
                 else:
                     row[k] = fun(row[k])
+            if "]" in row["peptidoform"]: # if modified fixed/var/mo
+                mods = extract_modifications(row["peptidoform"])
+                mod_pep_pos = sorted([int(pos) for pos in mods])
+                # match unimod_id and specificity into modification_id
+                #print(row["peptidoform"])
+                modification_id = [int(select_modid_from_modinfo(pos, mods[pos], row["peptide"], unimod_db_file)) for pos in mod_pep_pos]
+                # dtype float
+                mod_bestpos_score = [get_modification_score(pos, report_ptmprobs[row['spectrum_id']]) if report_ptmprobs[row['spectrum_id']]!='' else None  for pos in mod_pep_pos] # if None - fixed modification
+                modifications_info_tuple = tuple(zip(mod_pep_pos, modification_id, mod_bestpos_score))
+            else:
+                modifications_info_tuple = [(None,None,None)] #unmodified
+            row["modifications_info_tuple"] = modifications_info_tuple
             yield row
 
 # from entrapment_filtration.py
@@ -761,7 +846,7 @@ def get_pep(peptidoform):
     return re.sub(r"[^A-Z]", "", peptidoform.replace('UNIMOD','')).split("/")[0]
 
 #@vvsbiocode
-def transform_filtered_ms2r(study_out_tsv_dir, experiment, parallelize_within_experiment):
+def transform_filtered_ms2r(study_out_tsv_dir, experiment, unimod_db_file):
     # reworked process_expriment_psms()
     # this function has to filter PSMs at 1% level and select those retained on peptide level after entrapment_filtration
     import pandas as pd
@@ -773,16 +858,14 @@ def transform_filtered_ms2r(study_out_tsv_dir, experiment, parallelize_within_ex
     task_key = f"ms-{experiment.species_sn}-{experiment.dataset_identifier}-{experiment.experiment_name}.{experiment.normalized_enzyme_list}-{seed}"
     report_suffix = "_Extended_PSM_Annotation_Report.txt"
     report_path = os.path.join(pipeline_instance_dir, "output", task_key , experiment.experiment_name + report_suffix)
-    report_blocks = get_ms_report_blocks(report_path)
-    print(len(mgf_blocks), len(report_blocks))
+    report_blocks , report_ptmprobs = get_ms_report_blocks_and_ptmprobs(report_path) # select modification localisation scores from report
+    print(len(mgf_blocks), len(report_blocks), len(report_ptmprobs))
     if mgf_blocks and report_blocks:
         print("retrieved spec block successfully")
         #print(mgf_blocks)
         #print(report_blocks)
 
-    # select modification localisation scores from report
-    mod_loc_dict = {}
-    ...
+    #return 1
 
     ms2r_psm_basename = "ms2out.psms.tsv"
     ms2r_psm_path = os.path.join(pipeline_instance_dir, "output", task_key , ms2r_psm_basename)
@@ -801,7 +884,7 @@ def transform_filtered_ms2r(study_out_tsv_dir, experiment, parallelize_within_ex
     def iterate_psms():
             import ast
             print("parcing",ms2r_psm_path)
-            for psm in parse_ms2r(ms2r_psm_path, mod_loc_dict):
+            for psm in parse_ms2r(ms2r_psm_path, report_ptmprobs, unimod_db_file):
                 if psm['qvalue'] > fdr:
                     continue
                 if psm["peptide"] not in ms2r_retained_peptides:
@@ -837,15 +920,104 @@ def transform_filtered_ms2r(study_out_tsv_dir, experiment, parallelize_within_ex
     #        for res in p.map(iterate_psms()): #works?
     #            yield res
 
+def get_peptides_info(kiwi):
+    peptides_set = set()
+    with open(kiwi) as f:
+        for line in f:
+            parts = line.strip().split(', ')
+            key = parts[0]
+            u = parts[3]
+            if key not in peptides_set:
+                peptides_set.update(key)
+                yield {"sequence": key , "is_unique" : u=="unique"}
+
+def insert_peptide(pep, ms_results_db):
+    # check if peptide in table
+    peptide = pep['sequence']
+    peptide_exists = ms_results_db.execute(f"select exists(select 1 from peptides where sequence = '{peptide}')").fetchone()[0]
+    #print(peptide_exists)
+    if not peptide_exists:
+        values = ', '.join([f'"{pep[c]}"' if type(pep[c]) == str else str(pep[c]) for c in ['peptide_id', 'sequence', 'pep_type', 'is_unique']])
+        ms_results_db.execute(f'insert into peptides values ({values});')
+    else:
+        print(f"WARNING: peptide {peptide} is already in `peptides` table - skipping")
+
+def populate_default_peptides_table(kiwi, ms_results_db, rerun=False):
+    #from openprot_pipelines.mass_spec.entrapment_filtration import get_kiwi_dict
+    print(f"populate peptides table in {ms_results_db}") 
     
+    peptide_id_gen = incremental_id()
+    pep_type = 0 # from kiwi - always enzymatic
+
+    # should we include protein_seq_id in table ?
+    # should it be a separate db (outside ms_results_db)?
+
+    with SqliteHelper(ms_results_db) as db:
+
+        schema_file = os.path.join(os.path.dirname(__file__), "ms-schema-analysis-results.sql")
+        db.invoke_script(schema_file)
+
+        # check if table table exist
+        table_nrows= db.execute("select count(*) from peptides").fetchone()[0]
+        print(table_nrows)
+        if table_nrows:
+            print(f"WARNING: table `peptides` is not empty. Number of rows: {table_nrows}. Rerun: {rerun}")
+
+        if rerun or table_nrows==0:
+            for pep in get_peptides_info(kiwi):
+                pep["peptide_id"] = next(peptide_id_gen)
+                pep["pep_type"] = pep_type
+                insert_peptide(pep, db)
+        
 
 
-def create_and_populate_ms_results_db(species_sn, pg_pipeline_instance_dir, good_psms_tsv_dir_iterable, ms_results_db, experiment, single_tsv=None):
+def populate_unimod_db(unimod_db_file):
+    import pandas as pd
+    
+    with SqliteHelper(unimod_db_file, delete_if_exists=True) as db:
+
+        schema_file = os.path.join(os.path.dirname(__file__), "ms-schema-unimod.sql")
+        db.invoke_script(schema_file)
+
+        unimod_mininfo = os.path.join(os.path.dirname(__file__), "dmo_params", "mods", "unimod_mininfo.tsv")
+
+        unimod_df = pd.read_csv(unimod_mininfo, sep="\t")
+        # rename columns to match db schema
+        unimod_df.columns = ["full_name","specificity","position_scope","mass","mod_type","modfactory_name","unimod_id","code_name"]
+        # ignore last column
+        unimod_df = unimod_df[unimod_df.columns[:-1]]
+        # add flags (when multiple, separate by | )
+        unimod_df["flags"] = unimod_df["full_name"].apply(lambda x: "substitution" if "substitution" in x else None)
+        # add links to unimod
+        base="https://www.unimod.org/modifications_view.php?editid1="
+        unimod_df["unimod_link"] = unimod_df["unimod_id"].apply(lambda x: base+str(x))
+        # add modification_id based on sorted mass
+        unimod_df.sort_values("mass", inplace=True)
+        unimod_df.reset_index(drop=True, inplace=True)
+        unimod_df["modification_id"] = unimod_df.index
+
+        unimod_df.to_sql(
+            "unimod",
+            db,
+            if_exists="replace",
+            index=False,
+        )
+
+
+def create_and_populate_ms_results_db(species_sn, pg_pipeline_instance_dir, good_psms_tsv_dir_iterable, ms_results_db, experiment, unimod_db_file, single_tsv=None):
     ##protein_seq_id_to_type_dict = load_protein_seq_id_to_type_dict(pg_pipeline_instance_dir, species_sn)
     psm_id_gen = incremental_id()
     prot_psm_id_gen = incremental_id()
+    psm_mod_id_gen = incremental_id()
     print(f"will populate {ms_results_db} with good PSMs")
-    with SqliteHelper(ms_results_db, delete_if_exists=True) as db:
+
+    with SqliteHelper(ms_results_db) as db: #do not delete db as peptides table is long
+
+        # rerun
+        tables_to_rerun = ["peptide_spectrum_matches", "psm_modifications", "detection_per_prot"]
+        query = "drop table if exists "
+        for table in tables_to_rerun:
+            db.execute(query+table)
 
         schema_file = os.path.join(os.path.dirname(__file__), "ms-schema-analysis-results.sql")
         db.invoke_script(schema_file)
@@ -894,21 +1066,27 @@ def create_and_populate_ms_results_db(species_sn, pg_pipeline_instance_dir, good
             print("hi")
             # hoe to parallelise this?
             line_in_tsv = 0
-            for psm in transform_filtered_ms2r(study_out_tsv_dir, experiment, parallelize_within_experiment=True):
+            for psm in transform_filtered_ms2r(study_out_tsv_dir, experiment, unimod_db_file):
                 # next do similar as `populate_db_with_good_psms()`
                 # this partialy takes on function `read_psm_tsv()`, skip feilds selection and dtype assigment (done above)
                 psm["line_in_tsv"] = line_in_tsv # in ms2out.psms.tsv of s0 
                 print(line_in_tsv)
-                line_in_tsv += 1
+                line_in_tsv += 1 #is it needed?
                 # this partialy takes on function `filter_psm_tsv_rows()`, 
                 # its okay that I skipp 'is_gene_specific' filtering?
                 psm['psm_id'] = next(psm_id_gen)
                 insert_psm(psm, db)
+                # populate detection_per_prot
                 protein_seq_ids = [int(x) for x in psm.pop('prot_ids').split(';')]
                 for protein_seq_id in protein_seq_ids: # would it be better to do this with yeild?
                     prot_psm = {'protein_seq_id':protein_seq_id, **psm}
                     prot_psm['prot_psm_id'] = next(prot_psm_id_gen)
                     insert_prot_psm(prot_psm, db)
+                # new: populate psm_modification table - all psm mods at once
+                # ['psm_id', 'psm_mod_id', ('mod_pep_pos', 'modification_id', 'mod_bestpos_score')]
+                psm_mods = [(psm['psm_id'], next(psm_mod_id_gen), _3, _4, _5) for _3, _4, _5 in psm['modifications_info_tuple']]
+                print(psm_mods)
+                insert_mods(psm_mods, db)
 
 #@vvsbiocode
 new_tsvs = """
@@ -930,6 +1108,12 @@ if __name__ == '__main__':
     #@vvsbiocode temporal solution? best if taken from env?
     MS_MGF_DIR = "/home-vhost32/xroucou_group/no_backup/public_data"
 
+    ms_results_db='/project/def-xroucou/openprot-v3/valeria-openprot/mytests/ms_results-SC-test.db'
+
+    # before iterating on experiments, populate unimod.db
+    unimod_db_file = "/project/def-xroucou/openprot-v3/valeria-openprot/mytests/test_unimod.db"
+    populate_unimod_db(unimod_db_file)
+
     #@vvsbiocode TODO: code in work_chunks here?
     # tmp? form dag.py
     # guess
@@ -945,6 +1129,11 @@ if __name__ == '__main__':
 
     experiments = studies_chunk.experiments_as_list()
     
+    # TODO: populate peptide table for each species if not exist from kiwi results
+    # during experiment itteration uppend identified semi-tryptic peptides
+    kiwi = "/project/def-xroucou/openprot-v3/ms/entrap/output/entrap-SC-TnP/digested_db.txt"
+    populate_default_peptides_table(kiwi, ms_results_db, rerun=False) # has to containe peptides of one species!
+
     test = "20171013_OR15_Ag2_Leijt008_SA_Yeast_10_reinjected"
 
     for experiment in experiments:
@@ -956,8 +1145,9 @@ if __name__ == '__main__':
             species_sn=species_sn,
             pg_pipeline_instance_dir='/openprot-pipelines-ssd/v3.0/pg/',
             good_psms_tsv_dir_iterable=new_tsvs,
-            ms_results_db='/project/def-xroucou/openprot-v3/valeria-openprot/mytests/ms_results-SC-test.db', #per dmo and closed?
-            experiment=experiment
+            ms_results_db=ms_results_db, # TODO: per dmo and closed?
+            experiment=experiment,
+            unimod_db_file=unimod_db_file
             #,single_tsv="/openprot-pipelines-ssd/ms_filter-27-mai/ms_filter-good-psms-in-study-PXD002815.HS/MCP_ky_0002915_0236_30_JBA_psms.tsv",
         )
 
