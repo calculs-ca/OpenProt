@@ -28,7 +28,7 @@ def entrap_task_conf_func(pid):
     task_env = {
         "PYTHONPATH": os.environ['PYTHONPATH'],        
         "VENV": "/ms2-venv",
-        "APPTAINER_BIND": f"{pid},{parent_dir},{pg_dir}"
+        "APPTAINER_BIND": f"{pid},{parent_dir},{pg_dir},/project/def-xroucou/openprot-v3/"
     }
 
     #if 'APPTAINER_BIND' in os.environ:
