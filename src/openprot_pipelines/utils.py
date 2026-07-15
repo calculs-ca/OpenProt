@@ -200,6 +200,9 @@ class SqliteHelper:
 
             _script = "\n".join(i())
 
+            if verbose:
+                print(_script)
+
             result = subprocess.run(
                 ["sqlite3", self._db_file],
                 input=_script,

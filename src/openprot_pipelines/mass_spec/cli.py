@@ -312,18 +312,26 @@ class Cli:
 
         db_file.unlink(missing_ok=True)
 
+        clusters = [
+            "rorqual", 
+            "fir", 
+            "nibi", "narval"
+        ]
 
         def fetch():
 
-            for r in report_dir.glob("*.tsv"):
-                r.unlink()
             
-            for host in ["rorqual", "fir", "nibi", "narval"]:
+            for host in clusters:
+
+                for r in report_dir.glob("*.tsv"):
+                    if f"-{host}-" in r.name:
+                        r.unlink()
+
 
                 cmd = f'ssh {host} "/scratch/maxl/openprot-v3/report.sh"'
                 print(cmd)
                 subprocess.run(cmd, shell=True)
-                cmd = f"scp {host}:/scratch/maxl/*.tsv {report_dir}/"
+                cmd = f"scp {host}:/scratch/maxl/openprot-v3/reports/*.tsv {report_dir}/"
                 print(cmd)
                 subprocess.run(cmd, shell=True)
 
