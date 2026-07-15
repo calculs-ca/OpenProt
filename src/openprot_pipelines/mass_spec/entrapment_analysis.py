@@ -435,6 +435,8 @@ def digest_fa(digested_db, canonicals_seq_pkl, prots_seed_0_fasta):
                 f.writelines(['>', header, '\n', pep, '\n'])                
                 tl.log_once_every("prots written", 1000000)
 
+
+@DryPipe.python_call()
 def get_term_nt_map_ct(prots_seed_0_fasta, digested_db, prots_fasta, canonicals_seq_pkl, term_nt_map_ct_pkl):
     """Select peptides protein terminus full-enzimatic non-canonical that are substinga of non-terminal canonical peptide ("semi-enzym CT") but may hae a terminal modification, indicating its right to be to non-canon"""
 
