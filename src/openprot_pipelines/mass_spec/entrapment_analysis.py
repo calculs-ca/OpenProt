@@ -90,7 +90,8 @@ def dag(dsl, use_array=False):
                 misscut=2,
                 enzyme=enzyme,
                 enzyme_id=denormalized_enzyme_table[enzyme],                
-                canonicals_seq_pkl=can_seq.outputs.canonicals_seq_pkl
+                canonicals_seq_pkl=can_seq.outputs.canonicals_seq_pkl,
+                prots_fasta=can_seq.outputs.prots_fasta
             ).outputs(
                 digested_db=dsl.file("digested_db.txt"),
                 prots_seed_1_txt=dsl.file("prot_db_1.txt"),
