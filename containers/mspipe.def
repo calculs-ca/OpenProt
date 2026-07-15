@@ -1,8 +1,8 @@
-BootStrap: docker
-From: ubuntu:24.04
+Bootstrap: localimage
+From: mspipe8.sif
 
-#Bootstrap: localimage
-#From: mspipe6.sif
+#BootStrap: docker
+#From: ubuntu:24.04
 
 
 %post
@@ -23,13 +23,16 @@ From: ubuntu:24.04
     # ms2rescore must run with export HOME=$LOCAL_DATA (the parent dir of .ms2pip)
     # in order for it to find the models
 
+    FDR_NAME_VERSION=fdrbench-0.0.4
+
     set_env MS2PIP_MODELS_DIR "$LOCAL_DATA/.ms2pip"
 
     set_env COMPOMICS_TOOLS "$LOCAL_DATA/compomics-tools"
     set_env MPLCONFIGDIR "$LOCAL_DATA/.mplconf"
     set_env MSFRAGGER_HOME "$LOCAL_DATA/msfragger"
     set_env MPLCONFIGDIR "/fake_home/.matplotlib"
-    set_env MATPLOTLIBRC "/fake_home/.matplotlib"
+    set_env MATPLOTLIBRC "/fake_home/.matplotlib"  
+    set_env FDR_BENCH_JAR_PATH "$LOCAL_DATA/$FDR_NAME_VERSION/${FDR_NAME_VERSION}.jar"  
 
     set_env PATH "/ms2-venv/bin:$PATH"
 
@@ -48,6 +51,7 @@ From: ubuntu:24.04
         . /ms2-venv/bin/activate
         cd /ms2rescore-dmo-op
         pip install .    
+        pip install biopython==1.85
     }
 
     phase3() {
@@ -69,12 +73,26 @@ From: ubuntu:24.04
         apt-get install -y /mnt/external-src/percolator-v3-08-linux-amd64.deb
     }
 
+    phase6() {
+
+        cp -r /mnt/external-src/$FDR_NAME_VERSION  $LOCAL_DATA/
+        git clone https://github.com/Labo-MAB/Kiwi.git $PIP_CACHE_DIR/Kiwi
+        pip install $PIP_CACHE_DIR/Kiwi
+    }
+
+    phase7() {
+        . /ms2-venv/bin/activate
+        pip install pyfaidx
+    }
+
 
     phase1
     phase2
     phase3
     phase4    
     phase5
+    phase6
+    phase7
 
 
 %runscript
