@@ -1,8 +1,5 @@
-Bootstrap: localimage
-From: mspipe8.sif
-
-#BootStrap: docker
-#From: ubuntu:24.04
+BootStrap: docker
+From: ubuntu:24.04
 
 
 %post
