@@ -46,14 +46,19 @@ def dag(dsl, use_array=False):
         
         if fbw.exists() == False:
             raise Exception(f'Species not in RiboCrypt : {fbw}')
+        if rbw.exists() == False:
+            raise Exception(f'Species not in RiboCrypt : {rbw}')
 
         riboseq_task = dsl.task(
             f"rs-{sn}",
-            is_slurm_array_child=use_array
+            is_slurm_array_child=use_array,
+            task_conf=TaskConf(
+                python_bin=os.environ['VENV_PY']
+                )
         ).inputs(
             g_t_tt_database=g_t_tt_database,
-            fbw=g_t_tt_database,
-            rbw=g_t_tt_database,
+            fbw=fbw,
+            rbw=rbw,
         ).outputs(
             scores_tsv=dsl.file("rc_scores.tsv"),
 
@@ -207,12 +212,16 @@ def orfs_scores(g_t_tt_database, fbw, rbw, scores_tsv):
     FBW = pyBigWig.open(fbw)
     RBW = pyBigWig.open(rbw)
 
+    print('BigWig loaded')
+
     trans_coords = get_trans_coords(g_t_tt_database)
     orf_infos = get_orf_infos(g_t_tt_database)
 
     trans_cov = get_trans_cov(trans_coords, FBW, RBW)
     
     orf_scores = {}
+
+    print('Got Coverages')
 
     for orf_id, infos in orf_infos.items():
         trans = infos['trans']
@@ -234,6 +243,7 @@ def orfs_scores(g_t_tt_database, fbw, rbw, scores_tsv):
                               'RPF':RPF_count(cov, start, end), 
                               'CAT':infos['type']}
 
+    print('Saving results')
     df = pd.DataFrame(orf_scores).T
     df.index.name = "transcript_translation_id"
     df.to_csv(scores_tsv, sep="\t")
