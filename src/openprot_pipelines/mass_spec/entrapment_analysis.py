@@ -19,7 +19,7 @@ denormalized_enzyme_table = {
     "TnPCT" : "try-p+chymo"
 }
 
-parent_dir = Path(__file__).parent.parent.parent
+parent_dir = Path(__file__).parent.parent.parent.parent
 
 def entrap_task_conf_func(pid):
 
