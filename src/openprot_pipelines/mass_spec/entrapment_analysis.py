@@ -113,7 +113,7 @@ def dag(dsl, use_array=False):
                 db_qc_1=dsl.file(f"db-qc-{sn}-{enzyme}-s1.log"),
                 db_qc_2=dsl.file(f"db-qc-{sn}-{enzyme}-s2.log"),
                 db_qc_3=dsl.file(f"db-qc-{sn}-{enzyme}-s3.log"),
-                term_nt_map_ct_pkl=dsl.file("term_nt_map_ct.pkl"),
+                term_nt_map_ct_tsv=dsl.file("term_nt_map_ct.tsv"),
             ).calls(
                 """
                 #!/usr/bin/env bash            
@@ -438,7 +438,7 @@ def digest_fa(digested_db, canonicals_seq_pkl, prots_seed_0_fasta):
 
 
 @DryPipe.python_call()
-def get_term_nt_map_ct(prots_seed_0_fasta, digested_db, prots_fasta, canonicals_seq_pkl, term_nt_map_ct_pkl):
+def get_term_nt_map_ct(prots_seed_0_fasta, digested_db, prots_fasta, canonicals_seq_pkl, term_nt_map_ct_tsv):
     """Select peptides protein terminus full-enzimatic non-canonical that are substinga of non-terminal canonical peptide ("semi-enzym CT") but may hae a terminal modification, indicating its right to be to non-canon"""
 
     from Bio import SeqIO
@@ -547,8 +547,17 @@ def get_term_nt_map_ct(prots_seed_0_fasta, digested_db, prots_fasta, canonicals_
         org_header = can0_rev[peptide]
         term_nt_map_ct[peptide] = [term, protein_seq_id_nc, protein_seq_id_can, org_header]
 
-    with open(term_nt_map_ct_pkl, 'wb') as f:
-            pkl.dump(term_nt_map_ct, f)
+    # Conversion to dataframe for tsv (added by FAT for Max)
+    term_df = pd.DataFrame(
+        [[k, v[0], v[1], v[2], v[3]] for k, v in term_nt_map_ct.items()],
+        columns=["peptide", "term", "prot_seq_id_nc", "prot_seq_id_can", "org_header"],
+        )
+
+    term_df.to_csv(term_nt_map_ct_tsv, sep='\t', index=False)
+
+    #Remove by FAT
+    #with open(term_nt_map_ct_tsv, 'wb') as f:
+    #        pkl.dump(term_nt_map_ct, f)
 
 @DryPipe.python_call()
 def rework_fasta(
