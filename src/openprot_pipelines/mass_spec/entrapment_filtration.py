@@ -1,4 +1,5 @@
 import os
+import json
 from pathlib import Path
 import re
 import ast
@@ -202,44 +203,9 @@ def get_kiwi_dict(kiwi):
             kiwi_dict[key][1] = u
     return kiwi_dict
 
-def check_ct_term_nt_which_term(peptide, term_nt_map_ct_tsv, kiwi_dict, canonicals_seq_pkl,prots_fasta):
-    from Bio import SeqIO
-    import pandas as pd
 
-    # Added FAT
-    term_df = pd.read_csv(term_nt_map_ct_tsv, sep="\t")
-    term_nt_map_ct = (term_df.set_index("peptide")[["term", "prot_seq_id_nc", "prot_seq_id_can", "org_header"]].T.to_dict("list"))
-
-    #changed to tsv FAT
-    #term_nt_map_ct = pkl.load(open(term_nt_map_ct_tsv, 'rb'))
-
-    if peptide in term_nt_map_ct:
-        return term_nt_map_ct[peptide][0] #n/c term
-    # check semi-enzymatic
-    is_semi_enz = peptide not in kiwi_dict
-    if is_semi_enz:
-        # check if semi-enz of peptides to rescue
-        is_semi_enz_rescue = [pep for pep in term_nt_map_ct if peptide in pep]
-        # check that always same term and does not become internal
-        is_semi_enz_rescue_term = ["n" if pep.startswith(peptide) else "c" if pep.endswith(peptide) else "internal" for pep in is_semi_enz_rescue]
-        if is_semi_enz_rescue and "internal" not in is_semi_enz_rescue_term and len(set(is_semi_enz_rescue_term))==1:
-            # if nc marked as can is semi-enz, it now can map to many more proteins and thus may loos its potential "rescue" due to prot-term-mod
-            # I assume that if full pep did not map to prot-term canonical peptides, than semi-enz form will not too...
-            # to know if it is not mapping to internal non-canonical peptides, itterate through protein database on accessions abscent from can_list (list of canonical proteins accessions)
-            # if matches are found only on either terminus - proceed
-            canonicals_seq = pkl.load(open(canonicals_seq_pkl, 'rb'))
-            prots_nc = {record.id: str(record.seq) for record in SeqIO.parse(prots_fasta, "fasta") if record.id not in canonicals_seq} #introduce!
-            term = is_semi_enz_rescue_term[0]
-            pep_nonterm_match = any(((peptide in prot_seq) and not (prot_seq.startswith(peptide) if term=="n" else prot_seq.endswith(peptide))) 
-                                    for prot_id, prot_seq in prots_nc.items())
-            if not pep_nonterm_match:
-                return term
-            
-    return 'None'
-
-def check_term_mod(peptidoform, term, modFactory):
-    import json
-    modf = json.load(open(modFactory, 'r'))
+def check_term_mod(peptidoform, term, modf):
+        
     if term=="n":
         is_n_term = ("]-" in peptidoform)
         if is_n_term:
@@ -254,24 +220,48 @@ def check_term_mod(peptidoform, term, modFactory):
             return any(mod in  peptidoform for mod in mod_prot_c)
     return 'None'
 
-def mark_header_ct_term_nt(df, term_nt_map_ct_tsv, kiwi_dict, canonicals_seq_pkl, prots_fasta, modFactory):
-    df['ct_term_nt_terminus'] = df['peptide'].apply(
-        lambda pep: check_ct_term_nt_which_term(
-            pep, term_nt_map_ct_tsv, kiwi_dict, canonicals_seq_pkl, prots_fasta
-        )
-    )
+def mark_header_ct_term_nt(df, term_nt_map_ct, kiwi_dict, prots_nc, modf):    
+
+    def check_ct_term_nt_which_term(peptide):                
+
+        #changed to tsv FAT
+        #term_nt_map_ct = pkl.load(open(term_nt_map_ct_tsv, 'rb'))
+
+        if peptide in term_nt_map_ct:
+            return term_nt_map_ct[peptide][0] #n/c term
+        # check semi-enzymatic
+        is_semi_enz = peptide not in kiwi_dict
+        if is_semi_enz:
+            # check if semi-enz of peptides to rescue
+            is_semi_enz_rescue = [pep for pep in term_nt_map_ct if peptide in pep]
+            # check that always same term and does not become internal
+            is_semi_enz_rescue_term = ["n" if pep.startswith(peptide) else "c" if pep.endswith(peptide) else "internal" for pep in is_semi_enz_rescue]
+            if is_semi_enz_rescue and "internal" not in is_semi_enz_rescue_term and len(set(is_semi_enz_rescue_term))==1:
+                # if nc marked as can is semi-enz, it now can map to many more proteins and thus may loos its potential "rescue" due to prot-term-mod
+                # I assume that if full pep did not map to prot-term canonical peptides, than semi-enz form will not too...
+                # to know if it is not mapping to internal non-canonical peptides, itterate through protein database on accessions abscent from can_list (list of canonical proteins accessions)
+                # if matches are found only on either terminus - proceed                                
+                term = is_semi_enz_rescue_term[0]
+                pep_nonterm_match = any(((peptide in prot_seq) and not (prot_seq.startswith(peptide) if term=="n" else prot_seq.endswith(peptide))) 
+                                        for prot_id, prot_seq in prots_nc.items())
+                if not pep_nonterm_match:
+                    return term
+                
+        return 'None'
+
+    df['ct_term_nt_terminus'] = df['peptide'].apply(check_ct_term_nt_which_term)
+
     df['ct_term_nt'] = df['ct_term_nt_terminus']!='None'
     # protein N-term modification is expected only on N-term peptide
     # protein C-term modification is expected only on C-term peptide
-    df['term_mod'] = df[['peptidoform', 'ct_term_nt_terminus']].apply(lambda x: check_term_mod(x['peptidoform'], x['ct_term_nt_terminus'], modFactory), axis=1)
+    df['term_mod'] = df[['peptidoform', 'ct_term_nt_terminus']].apply(lambda x: check_term_mod(x['peptidoform'], x['ct_term_nt_terminus'], modf), axis=1)
     df['correct_term'] = df['ct_term_nt_terminus'] == df['term_mod']
     df['rescue_term_nt'] = (df['ct_term_nt']) & (df['correct_term'])
     # mark rescued identifications by adding suffix to headers - this will be accounted in get_type()
     df['protein_list'] = df.apply(lambda x: [prot+"_TM" for prot in x['protein_list']] if x['rescue_term_nt'] else x['protein_list'], axis=1)
     return df
     
-def split_results(rescored_peptides, c_tsv, nc_tsv, fasta, modFactory, term_nt_map_ct_tsv, kiwi_dict, canonicals_seq_pkl, prots_fasta):
-    # modFactory, term_nt_map_ct_tsv, kiwi_dict are used by check_ct_term_nt_which_term() and check_term_mod() by makk_header_ct_term_nt()
+def split_results(rescored_peptides, c_tsv, nc_tsv, fasta, modf, term_nt_map_ct, kiwi_dict, prots_nc):
 
     import pandas as pd
     from pyfaidx import Fasta
@@ -291,7 +281,7 @@ def split_results(rescored_peptides, c_tsv, nc_tsv, fasta, modFactory, term_nt_m
         )
     
     # Check if CT canbe reassigned to NT, in case it is a protein terminus full-enz-NT substing of non-terminal-CT ("semi-enzym CT") but has a terminal modification (best PSM)
-    df = mark_header_ct_term_nt(df, term_nt_map_ct_tsv, kiwi_dict, canonicals_seq_pkl, prots_fasta, modFactory) 
+    df = mark_header_ct_term_nt(df, term_nt_map_ct, kiwi_dict, prots_nc, modf) 
 
     # The categories are defined in modify_header
     # Iterate through all identifications and update type column
@@ -313,10 +303,24 @@ def split_results(rescored_peptides, c_tsv, nc_tsv, fasta, modFactory, term_nt_m
 def run_all_split(m2r_psms_1, c_tsv_1, nc_tsv_1, fasta_1,
                   m2r_psms_2, c_tsv_2, nc_tsv_2, fasta_2,
                   m2r_psms_3, c_tsv_3, nc_tsv_3, fasta_3, modFactory, term_nt_map_ct_tsv, kiwi, canonicals_seq_pkl, prots_fasta):
+    
+    from Bio import SeqIO
+    import pandas as pd
+
     kiwi_dict = get_kiwi_dict(kiwi)
-    split_results(m2r_psms_1, c_tsv_1, nc_tsv_1, fasta_1, modFactory, term_nt_map_ct_tsv, kiwi_dict, canonicals_seq_pkl, prots_fasta)
-    split_results(m2r_psms_2, c_tsv_2, nc_tsv_2, fasta_2, modFactory, term_nt_map_ct_tsv, kiwi_dict, canonicals_seq_pkl, prots_fasta)
-    split_results(m2r_psms_3, c_tsv_3, nc_tsv_3, fasta_3, modFactory, term_nt_map_ct_tsv, kiwi_dict, canonicals_seq_pkl, prots_fasta)
+
+    canonicals_seq = pkl.load(open(canonicals_seq_pkl, 'rb'))
+    prots_nc = {record.id: str(record.seq) for record in SeqIO.parse(prots_fasta, "fasta") if record.id not in canonicals_seq}
+
+    modf = json.load(open(modFactory, 'r'))
+
+    term_df = pd.read_csv(term_nt_map_ct_tsv, sep="\t")
+    term_nt_map_ct = (term_df.set_index("peptide")[["term", "prot_seq_id_nc", "prot_seq_id_can", "org_header"]].T.to_dict("list"))
+
+
+    split_results(m2r_psms_1, c_tsv_1, nc_tsv_1, fasta_1, modf, term_nt_map_ct, kiwi_dict, prots_nc)
+    split_results(m2r_psms_2, c_tsv_2, nc_tsv_2, fasta_2, modf, term_nt_map_ct, kiwi_dict, prots_nc)
+    split_results(m2r_psms_3, c_tsv_3, nc_tsv_3, fasta_3, modf, term_nt_map_ct, kiwi_dict, prots_nc)
 
 
 def get_entrapment_peptides(FILE):
@@ -426,8 +430,7 @@ def filtration(m2r_psms_0, kiwi,
                 can_final_id, nc_final_id, 
                 modFactory, term_nt_map_ct_tsv,
                 canonicals_seq_pkl, prots_fasta):
-    
-    # modFactory, term_nt_map_ct_tsv, canonicals_seq_pkl, prots_fasta are used by mark_header_ct_term_nt(), and get_proteins_ids() in get_final_df()
+
     
     import pandas as pd
 
@@ -483,8 +486,18 @@ def filtration(m2r_psms_0, kiwi,
 
     kiwi_dict = get_kiwi_dict(kiwi)
 
+    from Bio import SeqIO
+
+    canonicals_seq = pkl.load(open(canonicals_seq_pkl, 'rb'))
+    prots_nc = {record.id: str(record.seq) for record in SeqIO.parse(prots_fasta, "fasta") if record.id not in canonicals_seq}
+
+    
+    modf = json.load(open(modFactory, 'r'))
+    term_df = pd.read_csv(term_nt_map_ct_tsv, sep="\t")
+    term_nt_map_ct = (term_df.set_index("peptide")[["term", "prot_seq_id_nc", "prot_seq_id_can", "org_header"]].T.to_dict("list"))
+
     # Check if CT canbe reassigned to NT, in case it is a protein terminus full-enz-NT substing of non-terminal-CT ("semi-enzym CT") but has a terminal modification (best PSM)
-    m2r_no_ent = mark_header_ct_term_nt(m2r_no_ent, term_nt_map_ct_tsv, kiwi_dict, canonicals_seq_pkl, prots_fasta, modFactory) # adds _TM to all headers of peptide
+    m2r_no_ent = mark_header_ct_term_nt(m2r_no_ent, term_nt_map_ct, kiwi_dict, prots_nc, modf) # adds _TM to all headers of peptide
 
     m2r_no_ent['TYPE'] = None
     for i, line in m2r_no_ent.iterrows():
