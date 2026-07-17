@@ -15,6 +15,10 @@ def ms_filtration(dsl, ms_pipeline_instance_dir, experiment, task_conf_func):
     enzyme = experiment.normalized_enzyme_list
     sn = experiment.species_sn            
     entrap_db_path = Path(ms_pipeline_instance_dir, "prot-dbs", "output", f"entrap-{sn}-{enzyme}").__str__()
+    cannonical_seq_path = Path(ms_pipeline_instance_dir, "prot-dbs", "output", f"can-seq-{sn}").__str__()
+
+
+
     ms_task_key_prefix = f"ms-{sn}-{experiment.dataset_identifier}-{experiment.experiment_name}.{enzyme}"
     pg_dir = os.environ['PG_PIPELINE_DIR']
 
@@ -36,7 +40,7 @@ def ms_filtration(dsl, ms_pipeline_instance_dir, experiment, task_conf_func):
         kiwi=dsl.file(f"{entrap_db_path}/digested_db.txt"),
         modFactory='$__pipeline_code_dir/dmo_params/mods/modificationFactory-5.0.42.json',
         term_nt_map_ct_tsv=dsl.file(f"{entrap_db_path}/term_nt_map_ct.tsv"),
-        canonicals_seq_pkl=dsl.file(f"{entrap_db_path}/canonicals_seq.pkl"), #correct path?
+        canonicals_seq_pkl=dsl.file(f"{cannonical_seq_path}/canonicals_seq.pkl"),
         prots_fasta = Path(pg_dir, f"output/pg_gen-prot-fasta-for-species.{sn}", f"proteome-{sn}.fasta"),
     ).outputs(
         c_tsv_1=dsl.file("c1.tsv"), 
