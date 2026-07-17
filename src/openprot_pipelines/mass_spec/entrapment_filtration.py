@@ -34,7 +34,7 @@ def ms_filtration(dsl, ms_pipeline_instance_dir, experiment, task_conf_func):
         fasta_3=dsl.file(f"{entrap_db_path}/prots-SC-{enzyme}-s3.fasta"),
         kiwi=dsl.file(f"{entrap_db_path}/digested_db.txt"),
         modFactory='$__pipeline_code_dir/dmo_params/mods/modificationFactory-5.0.42.json',
-        term_nt_map_ct_pkl=dsl.file(f"{entrap_db_path}/term_nt_map_ct.pkl"),
+        term_nt_map_ct_tsv=dsl.file(f"{entrap_db_path}/term_nt_map_ct.tsv"),
         canonicals_seq_pkl=dsl.file(f"{entrap_db_path}/canonicals_seq.pkl"), #correct path?
         prots_fasta = Path(pg_dir, f"output/pg_gen-prot-fasta-for-species.{sn}", f"proteome-{sn}.fasta"),
     ).outputs(
@@ -202,9 +202,17 @@ def get_kiwi_dict(kiwi):
             kiwi_dict[key][1] = u
     return kiwi_dict
 
-def check_ct_term_nt_which_term(peptide):
+def check_ct_term_nt_which_term(peptide, term_nt_map_ct_tsv, kiwi_dict, canonicals_seq_pkl,prots_fasta):
     from Bio import SeqIO
-    term_nt_map_ct = pkl.load(open(term_nt_map_ct_pkl, 'rb'))
+    import pandas as pd
+
+    # Added FAT
+    term_df = pd.read_csv(term_nt_map_ct_tsv, sep="\t")
+    term_nt_map_ct = (term_df.set_index("peptide")[["term", "prot_seq_id_nc", "prot_seq_id_can", "org_header"]].T.to_dict("list"))
+
+    #changed to tsv FAT
+    #term_nt_map_ct = pkl.load(open(term_nt_map_ct_tsv, 'rb'))
+
     if peptide in term_nt_map_ct:
         return term_nt_map_ct[peptide][0] #n/c term
     # check semi-enzymatic
@@ -229,7 +237,7 @@ def check_ct_term_nt_which_term(peptide):
             
     return 'None'
 
-def check_term_mod(peptidoform, term):
+def check_term_mod(peptidoform, term, modFactory):
     import json
     modf = json.load(open(modFactory, 'r'))
     if term=="n":
@@ -246,19 +254,24 @@ def check_term_mod(peptidoform, term):
             return any(mod in  peptidoform for mod in mod_prot_c)
     return 'None'
 
-def mark_header_ct_term_nt(df):
-    df['ct_term_nt_terminus'] = df['peptide'].apply(check_ct_term_nt_which_term) #n/c term
+def mark_header_ct_term_nt(df, term_nt_map_ct_tsv, kiwi_dict, canonicals_seq_pkl, prots_fasta, modFactory):
+    df['ct_term_nt_terminus'] = df['peptide'].apply(
+        lambda pep: check_ct_term_nt_which_term(
+            pep, term_nt_map_ct_tsv, kiwi_dict, canonicals_seq_pkl, prots_fasta
+        )
+    )
     df['ct_term_nt'] = df['ct_term_nt_terminus']!='None'
     # protein N-term modification is expected only on N-term peptide
     # protein C-term modification is expected only on C-term peptide
-    df['term_mod'] = df[['peptidoform', 'ct_term_nt_terminus']].apply(lambda x: check_term_mod(x['peptidoform'], x['ct_term_nt_terminus']), axis=1)
+    df['term_mod'] = df[['peptidoform', 'ct_term_nt_terminus']].apply(lambda x: check_term_mod(x['peptidoform'], x['ct_term_nt_terminus'], modFactory), axis=1)
     df['correct_term'] = df['ct_term_nt_terminus'] == df['term_mod']
     df['rescue_term_nt'] = (df['ct_term_nt']) & (df['correct_term'])
     # mark rescued identifications by adding suffix to headers - this will be accounted in get_type()
     df['protein_list'] = df.apply(lambda x: [prot+"_TM" for prot in x['protein_list']] if x['rescue_term_nt'] else x['protein_list'], axis=1)
+    return df
     
-def split_results(rescored_peptides, c_tsv, nc_tsv, fasta, modFactory, term_nt_map_ct_pkl, kiwi_dict, canonicals_seq_pkl, prots_fasta):
-    # modFactory, term_nt_map_ct_pkl, kiwi_dict are used by check_ct_term_nt_which_term() and check_term_mod() by makk_header_ct_term_nt()
+def split_results(rescored_peptides, c_tsv, nc_tsv, fasta, modFactory, term_nt_map_ct_tsv, kiwi_dict, canonicals_seq_pkl, prots_fasta):
+    # modFactory, term_nt_map_ct_tsv, kiwi_dict are used by check_ct_term_nt_which_term() and check_term_mod() by makk_header_ct_term_nt()
 
     import pandas as pd
     from pyfaidx import Fasta
@@ -278,7 +291,7 @@ def split_results(rescored_peptides, c_tsv, nc_tsv, fasta, modFactory, term_nt_m
         )
     
     # Check if CT canbe reassigned to NT, in case it is a protein terminus full-enz-NT substing of non-terminal-CT ("semi-enzym CT") but has a terminal modification (best PSM)
-    df = mark_header_ct_term_nt(df) 
+    df = mark_header_ct_term_nt(df, term_nt_map_ct_tsv, kiwi_dict, canonicals_seq_pkl, prots_fasta, modFactory) 
 
     # The categories are defined in modify_header
     # Iterate through all identifications and update type column
@@ -299,11 +312,11 @@ def split_results(rescored_peptides, c_tsv, nc_tsv, fasta, modFactory, term_nt_m
 @DryPipe.python_call()
 def run_all_split(m2r_psms_1, c_tsv_1, nc_tsv_1, fasta_1,
                   m2r_psms_2, c_tsv_2, nc_tsv_2, fasta_2,
-                  m2r_psms_3, c_tsv_3, nc_tsv_3, fasta_3, modFactory, term_nt_map_ct_pkl, kiwi, canonicals_seq_pkl, prots_fasta):
+                  m2r_psms_3, c_tsv_3, nc_tsv_3, fasta_3, modFactory, term_nt_map_ct_tsv, kiwi, canonicals_seq_pkl, prots_fasta):
     kiwi_dict = get_kiwi_dict(kiwi)
-    split_results(m2r_psms_1, c_tsv_1, nc_tsv_1, fasta_1, modFactory, term_nt_map_ct_pkl, kiwi_dict, canonicals_seq_pkl, prots_fasta)
-    split_results(m2r_psms_2, c_tsv_2, nc_tsv_2, fasta_2, modFactory, term_nt_map_ct_pkl, kiwi_dict, canonicals_seq_pkl, prots_fasta)
-    split_results(m2r_psms_3, c_tsv_3, nc_tsv_3, fasta_3, modFactory, term_nt_map_ct_pkl, kiwi_dict, canonicals_seq_pkl, prots_fasta)
+    split_results(m2r_psms_1, c_tsv_1, nc_tsv_1, fasta_1, modFactory, term_nt_map_ct_tsv, kiwi_dict, canonicals_seq_pkl, prots_fasta)
+    split_results(m2r_psms_2, c_tsv_2, nc_tsv_2, fasta_2, modFactory, term_nt_map_ct_tsv, kiwi_dict, canonicals_seq_pkl, prots_fasta)
+    split_results(m2r_psms_3, c_tsv_3, nc_tsv_3, fasta_3, modFactory, term_nt_map_ct_tsv, kiwi_dict, canonicals_seq_pkl, prots_fasta)
 
 
 def get_entrapment_peptides(FILE):
@@ -344,11 +357,17 @@ def get_max_rank(FDR_df):
 def get_pep(peptidoform):
     return re.sub(r"[^A-Z]", "", peptidoform.replace('UNIMOD','')).split("/")[0] #same peptide may have diff charge, so we need to remove it
 
-def get_proteins_ids(peptide, kiwi_dict, rescue_ct_term_nt, ct_term_nt_terminus):
+def get_proteins_ids(peptide, kiwi_dict, rescue_ct_term_nt, ct_term_nt_terminus, term_nt_map_ct_tsv, canonicals_seq_pkl, prots_fasta):
     import pickle as pkl
     from Bio import SeqIO
-    # term_nt_map_ct_pkl, canonicals_seq_pkl and prots_fasta are introduced by filtration()->get_final_df()->get_proteins_ids()
-    term_nt_map_ct = pkl.load(open(term_nt_map_ct_pkl, "rb"))
+    import pandas as pd
+
+    # Added FAT
+    term_df = pd.read_csv(term_nt_map_ct_tsv, sep="\t")
+    term_nt_map_ct = (term_df.set_index("peptide")[["term", "prot_seq_id_nc", "prot_seq_id_can", "org_header"]].T.to_dict("list"))
+
+    # term_nt_map_ct_tsv, canonicals_seq_pkl and prots_fasta are introduced by filtration()->get_final_df()->get_proteins_ids()
+    #term_nt_map_ct = pkl.load(open(term_nt_map_ct_tsv, "rb"))
 
     if peptide in kiwi_dict:
         # check if peptide assigment to proteins have to be corrected to only-non-canonical
@@ -379,7 +398,7 @@ def get_proteins_ids(peptide, kiwi_dict, rescue_ct_term_nt, ct_term_nt_terminus)
             return str(prots), 'semi-enzymatic', 'unique'
 
 
-def get_final_df(m2r_no_ent, max_rank, kiwi_dict):
+def get_final_df(m2r_no_ent, max_rank, kiwi_dict, term_nt_map_ct_tsv, canonicals_seq_pkl, prots_fasta):
     import pandas as pd
     m2r_no_ent = m2r_no_ent.copy()
     m2r_no_ent['peptide'] = m2r_no_ent['peptidoform'].apply(get_pep)
@@ -394,7 +413,7 @@ def get_final_df(m2r_no_ent, max_rank, kiwi_dict):
         return filtered_df
 
     filtered_df[['prot_ids', 'pep_type', 'unique']] = filtered_df.apply(
-        lambda row: pd.Series(get_proteins_ids(row['peptide'], kiwi_dict, row['rescue_term_nt'], row['ct_term_nt_terminus'])),
+        lambda row: pd.Series(get_proteins_ids(row['peptide'], kiwi_dict, row['rescue_term_nt'], row['ct_term_nt_terminus'], term_nt_map_ct_tsv, canonicals_seq_pkl, prots_fasta)),
         axis=1)
 
     return filtered_df
@@ -405,10 +424,10 @@ def filtration(m2r_psms_0, kiwi,
                 c_fdr_2, nc_fdr_2, db_txt_2,
                 c_fdr_3, nc_fdr_3, db_txt_3,
                 can_final_id, nc_final_id, 
-                modFactory, term_nt_map_ct_pkl,
+                modFactory, term_nt_map_ct_tsv,
                 canonicals_seq_pkl, prots_fasta):
     
-    # modFactory, term_nt_map_ct_pkl, canonicals_seq_pkl, prots_fasta are used by mark_header_ct_term_nt(), and get_proteins_ids() in get_final_df()
+    # modFactory, term_nt_map_ct_tsv, canonicals_seq_pkl, prots_fasta are used by mark_header_ct_term_nt(), and get_proteins_ids() in get_final_df()
     
     import pandas as pd
 
@@ -449,6 +468,14 @@ def filtration(m2r_psms_0, kiwi,
 
     m2r_no_ent = pd.read_csv(m2r_psms_0, sep='\t')
 
+
+    #Add peptide column
+    m2r_no_ent["peptide"] = (
+        m2r_no_ent["peptidoform"]
+        .str.replace("UNIMOD", "", regex=False)
+        .str.replace(r"[^A-Z]", "", regex=True)
+    )
+
     #Remove Decoys
     b = len(m2r_no_ent)
     m2r_no_ent = m2r_no_ent[~m2r_no_ent['is_decoy']]
@@ -457,7 +484,7 @@ def filtration(m2r_psms_0, kiwi,
     kiwi_dict = get_kiwi_dict(kiwi)
 
     # Check if CT canbe reassigned to NT, in case it is a protein terminus full-enz-NT substing of non-terminal-CT ("semi-enzym CT") but has a terminal modification (best PSM)
-    m2r_no_ent = mark_header_ct_term_nt(m2r_no_ent) # adds _TM to all headers of peptide
+    m2r_no_ent = mark_header_ct_term_nt(m2r_no_ent, term_nt_map_ct_tsv, kiwi_dict, canonicals_seq_pkl, prots_fasta, modFactory) # adds _TM to all headers of peptide
 
     m2r_no_ent['TYPE'] = None
     for i, line in m2r_no_ent.iterrows():
@@ -484,5 +511,5 @@ def filtration(m2r_psms_0, kiwi,
     if missing_pep > 0:
         print('WARNING WARNING WARNING')
 
-    get_final_df(can_df, CAN_RANK, kiwi_dict).to_csv(can_final_id, sep='\t', index=False)
-    get_final_df(no_can_df, NC_RANK, kiwi_dict).to_csv(nc_final_id, sep='\t', index=False)
+    get_final_df(can_df, CAN_RANK, kiwi_dict, term_nt_map_ct_tsv, canonicals_seq_pkl, prots_fasta).to_csv(can_final_id, sep='\t', index=False)
+    get_final_df(no_can_df, NC_RANK, kiwi_dict, term_nt_map_ct_tsv, canonicals_seq_pkl, prots_fasta).to_csv(nc_final_id, sep='\t', index=False)

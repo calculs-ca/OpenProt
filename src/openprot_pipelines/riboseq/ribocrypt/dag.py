@@ -131,6 +131,7 @@ def get_trans_cov(trans_coords, fbw, rbw):
             print('WTF', strand)
         
         trans_coverage[trans] = cov
+    return trans_coverage
 
 def p_frame(values, start, end):
     frame_0 = range(start, end, 3)
@@ -225,6 +226,12 @@ def orfs_scores(g_t_tt_database, fbw, rbw, scores_tsv):
 
     for orf_id, infos in orf_infos.items():
         trans = infos['trans']
+        if trans == None:
+            print(f'Transcript is None ({trans}) for {orf_id} \n {infos}')
+            continue 
+        if trans not in trans_cov:
+            print(f'Unable to find transcript {trans} for {orf_id} \n {infos}')
+            continue
         cov = trans_cov[trans]
         start = infos['t_start']-1
         end = infos['t_stop']-1
