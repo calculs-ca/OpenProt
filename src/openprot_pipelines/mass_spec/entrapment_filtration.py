@@ -15,7 +15,7 @@ def ms_filtration(dsl, ms_pipeline_instance_dir, experiment, task_conf_func):
     enzyme = experiment.normalized_enzyme_list
     sn = experiment.species_sn            
     entrap_db_path = Path(ms_pipeline_instance_dir, "prot-dbs", "output", f"entrap-{sn}-{enzyme}").__str__()
-    cannonical_seq_path = Path(ms_pipeline_instance_dir, "prot-dbs", "output", f"can-seq-{sn}").__str__()
+    cannonical_seq_path = Path(ms_pipeline_instance_dir, "prot-dbs", "output", f"can-seq.{sn}").__str__()
 
 
 
