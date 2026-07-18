@@ -581,7 +581,7 @@ def insert_psm(psm, ms_results_db):
     # caution, mind the order! have to match db shema!!
     psm_table_cols = [
         'psm_id', 
-        'peptide', 
+        'peptide_id', 
         'experiment_name', 
         'study_name', 
         'spectrum_id',
@@ -593,12 +593,7 @@ def insert_psm(psm, ms_results_db):
         'spec_annotation_block_end',
         # add new (v3)
         'qvalue',
-        'pep_type',
-        'unique', # should I put this into `peptides` column and append it with semi-enz peptides from results?
-        'rescued_ct_term_nt',
-        #'peptidoform',
-        #'modifications_ids',
-        #'modifications_loc_scores'
+        'rescued_ct_term_nt'
         ]
     values = [psm[c] for c in psm_table_cols]
     values = ', '.join([f'"{x}"' if type(x) == str else str(x) for x in values])
@@ -895,7 +890,7 @@ def transform_filtered_ms2r(study_out_tsv_dir, experiment, unimod_db_file):
                 )
                 rescued_ct_term_nt = sub["rescued_ct_term_nt"].any() if "rescued_ct_term_nt" in sub.columns.to_list() else False
                 pep_type = sub["pep_type"].iloc[0]
-                pep_type = 'e' if pep_type=='enzymatic' else 'se' if pep_type=='semi-enzymatic' else 'unexpected_value'
+                pep_type = pep_type=='semi-enzymatic'
                 unique = sub["unique"].iloc[0] == "unique"
                 yield {
                     **psm,
@@ -906,8 +901,8 @@ def transform_filtered_ms2r(study_out_tsv_dir, experiment, unimod_db_file):
                     'study_name': experiment.dataset_identifier, #study_name
                     # add new (v3) columns
                     "rescued_ct_term_nt" : rescued_ct_term_nt, #dtype bool
-                    'pep_type': pep_type, #dtype str
-                    'unique': unique, #dtype bool
+                    'pep_type': pep_type, #dtype bool
+                    'is_unique': unique, #dtype bool
 
                 }
 
@@ -1003,9 +998,23 @@ def populate_unimod_db(unimod_db_file):
             index=False,
         )
 
+def insert_semienz_peptide(psm, ms_results_db):
+    pep_type = 1
+    # has to be the last index!!! - correct!
+    new_peptide_id = ms_results_db.execute("select p.peptide_id from peptides p").fetchone()
+    pep={'peptide_id':new_peptide_id,
+            'sequence':psm['peptide'],
+            'pep_type':pep_type,
+            'is_unique':psm['is_unique']
+            }
+    insert_peptide(pep, ms_results_db)
 
-def create_and_populate_ms_results_db(species_sn, pg_pipeline_instance_dir, good_psms_tsv_dir_iterable, ms_results_db, experiment, unimod_db_file, single_tsv=None):
-    ##protein_seq_id_to_type_dict = load_protein_seq_id_to_type_dict(pg_pipeline_instance_dir, species_sn)
+def regen_tables(tables_to_rerun, db):
+    query = "drop table if exists "
+    for table in tables_to_rerun:
+        db.execute(query+table)
+
+def create_and_populate_ms_results_db(good_psms_tsv_dir_iterable, ms_results_db, experiment, unimod_db_file):
     psm_id_gen = incremental_id()
     prot_psm_id_gen = incremental_id()
     psm_mod_id_gen = incremental_id()
@@ -1015,9 +1024,7 @@ def create_and_populate_ms_results_db(species_sn, pg_pipeline_instance_dir, good
 
         # rerun
         tables_to_rerun = ["peptide_spectrum_matches", "psm_modifications", "detection_per_prot"]
-        query = "drop table if exists "
-        for table in tables_to_rerun:
-            db.execute(query+table)
+        regen_tables(tables_to_rerun, db)
 
         schema_file = os.path.join(os.path.dirname(__file__), "ms-schema-analysis-results.sql")
         db.invoke_script(schema_file)
@@ -1067,6 +1074,11 @@ def create_and_populate_ms_results_db(species_sn, pg_pipeline_instance_dir, good
             # hoe to parallelise this?
             line_in_tsv = 0
             for psm in transform_filtered_ms2r(study_out_tsv_dir, experiment, unimod_db_file):
+                # insert semi-enzymatic peptides into `peptides` table
+                if psm['pep_type']:
+                    insert_semienz_peptide(psm, db)
+                # find existing peptide_id from `peptides` table
+                psm['peptide_id'] = db.execute(f"select p.peptide_id from peptides p where p.sequence = '{psm['peptide']}'").fetchone()
                 # next do similar as `populate_db_with_good_psms()`
                 # this partialy takes on function `read_psm_tsv()`, skip feilds selection and dtype assigment (done above)
                 psm["line_in_tsv"] = line_in_tsv # in ms2out.psms.tsv of s0 
@@ -1088,6 +1100,110 @@ def create_and_populate_ms_results_db(species_sn, pg_pipeline_instance_dir, good
                 print(psm_mods)
                 insert_mods(psm_mods, db)
 
+def assign_modcat(n_studies):
+    # rethink values ! placeholders for now
+    n = 10 ; m=3
+    if n_studies > n: return 0 #gold
+    elif n_studies < n and n_studies > m: return 1 #silver
+    else: return 2 #bronze
+
+def insert_protmod(pm, ms_results_db):
+    values = ', '.join([str(pm[c]) for c in ['protmod_id', 'protein_seq_id', 'modification_id', 'mod_pep_pos', 'mod_category']])
+    ms_results_db.execute(f'insert into protein_modification_summary values ({values});')
+    
+
+def populate_protein_modification_summary(species_sn, pg_pipeline_instance_dir, ms_results_db, unimod_db_file):
+    # aasignation rule: correct?
+    # give modification to all canonical if peptide maps to at least one canonical
+    # else give to non-canonical
+    # Alternatively? : do not give modification to any protein for peptides mapping to both can and nc ; give to one class when peptide maps to one class
+    
+    with SqliteHelper(ms_results_db) as db:
+        # rerun
+        tables_to_rerun = ["protein_modification_summary"]
+        regen_tables(tables_to_rerun, db)
+
+        #  CHECK IF CAN BE DONE EFFITIANTLY!!
+        # itterate through unique values protein_seq_id of `detection_per_prot` table
+        # protein_seq_ids = db.execute("select distinct d.protein_seq_id from detection_per_prot d").fetchone()
+        # for protein_seq_id in protein_seq_ids:
+        #     # get protein sequence from `pg`
+        #     # check!!
+        #     db_pg = cached_lazy_db.get(pg_pipeline_instance_dir, species_sn)
+        #     protein_seq = db_pg.execute("select tt.protein_seq from g_t_tt.transcript_translation tt where tt.protein_seq_id = ?", protein_seq_id).fetchone()
+            
+        #     # key lvl 1 : (modification_id, mod_prot_pos) ; keys lvl 2: psm_count , n_studies
+        #     modpos_dict = {'psm_count': 1 , 'studies': 0}
+        #     protmodsum_dict = {}            
+            
+        #     for psm_id in db.execute("select d.psm_id from detection_per_prot d where d.protein_seq_id = ?", protein_seq_id).fetchone():
+        #         # get peptide from `peptide_spectrum_matches`
+        #         peptide = db.execute("""select p.peptide 
+        #                             from peptides p
+        #                             join peptide_spectrum_matches psm on psm.peptide_id = p.peptide_id
+        #                             where psm.psm_id = ?""", psm_id).fetchone()
+        #         # get peptide position in protein to infer modification position in protein
+        #         pep_start = protein_seq.index(peptide)
+
+        #         for modification_id, mod_pep_pos in db.execute("""select pm.modification_id, mod_pep_pos
+        #                     from psm_modifications pm 
+        #                     where pm.psm_id = ?""", psm_id).fetchone():
+        #             mod_prot_pos = pep_start + mod_pep_pos
+        #             key = ()
+        #             if key not in protmodsum_dict:
+        #                 protmodsum_dict[key] = 
+
+
+        # join type revise !
+        # get peptide sequence from `peptides` by peptide_id of `peptide_spectrum_matches` selected on psm_id from `psm_modifications`
+        # get protein_seq_id from `detection_per_prot` by psm_id from `psm_modifications`
+        protmodsum_dict = {} # key - tuple, values - ...
+        # here expecting all value combinations to appear once (distinct)
+        # concider that same protein position may have different modifications on different peptides
+        for protein_seq_id, peptide, peptide_id, modification_id, mod_pep_pos in db.execute("""
+                                                                    select distinct prot.protein_seq_id pep.sequence, psm.peptide_id, m.modification_id, m.mod_pep_pos
+                                                                    from psm_modifications m
+                                                                    join peptide_spectrum_matches psm on m.psm_id = psm.psm_id
+                                                                    where  detection_per_prot d d.psm_id = m.psm_id
+                                                                   where peptides pep pep.peptide_id = psm.peptide_id
+                                                                    """).fetchone():
+            # get protein sequence from `pg`
+            # check!!
+            db_pg = cached_lazy_db.get(pg_pipeline_instance_dir, species_sn)
+            protein_seq = db_pg.execute("select tt.protein_seq from g_t_tt.transcript_translation tt where tt.protein_seq_id = ?", protein_seq_id).fetchone()
+            # get peptide position in protein to infer modification position in protein
+            mod_prot_pos = protein_seq.index(peptide) + mod_pep_pos
+            
+            key = (protein_seq_id, modification_id, mod_pep_pos)
+            if key not in protmodsum_dict[key]:
+                protmodsum_dict[key] = {'psm_count': 0 , 'n_studies': 0}
+            # select all studies where psms with this peptide_id, modification_id, mod_pep_pos - count psm and studies
+            psm_study = db.execute("""
+                                                select m.psm_id, psm.study_id
+                                                from psm_modifications m
+                                                join peptide_spectrum_matches psm on m.psm_id = psm.psm_id
+                                                where psm.peptide_id = ? and m.modification_id = ? and m.mod_pep_pos = ?
+                                                """).fetchone()
+            import numpy as np
+            new_counts = {'psm_count': len(psm_study) , 'studies': np.unique(np.array(psm_study)[:,1])}
+            protmodsum_dict[key]['psm_count'] += new_counts['psm_count']
+            protmodsum_dict[key]['studies'].append(new_counts['psm_count'])
+            
+        # insert after collecting all info
+        protmod_id_gen = incremental_id()
+        for key in protmodsum_dict:
+            protein_seq_id, modification_id, mod_pep_pos = key
+            pm = {
+                'protmod_id' : next(protmod_id_gen),
+                'protein_seq_id' : protein_seq_id,
+                'modification_id' : modification_id,
+                'mod_pep_pos' : mod_pep_pos,
+                'n_studies':np.nunique(protmodsum_dict[key]['studies'])
+            }
+            pm['mod_category'] = assign_modcat(pm['n_studies'])
+            insert_protmod(pm, db)
+
+    
 #@vvsbiocode
 new_tsvs = """
 ms-filter-SC-PXD011929-20171013_OR15_Ag2_Leijt008_SA_Yeast_10_reinjected
@@ -1129,7 +1245,7 @@ if __name__ == '__main__':
 
     experiments = studies_chunk.experiments_as_list()
     
-    # TODO: populate peptide table for each species if not exist from kiwi results
+    # populate peptide table for each species if not exist from kiwi results
     # during experiment itteration uppend identified semi-tryptic peptides
     kiwi = "/project/def-xroucou/openprot-v3/ms/entrap/output/entrap-SC-TnP/digested_db.txt"
     populate_default_peptides_table(kiwi, ms_results_db, rerun=False) # has to containe peptides of one species!
@@ -1142,14 +1258,21 @@ if __name__ == '__main__':
         species_sn = experiment.species_sn
 
         create_and_populate_ms_results_db(
-            species_sn=species_sn,
-            pg_pipeline_instance_dir='/openprot-pipelines-ssd/v3.0/pg/',
+            #species_sn=species_sn,
+            #pg_pipeline_instance_dir='/openprot-pipelines-ssd/v3.0/pg/',
             good_psms_tsv_dir_iterable=new_tsvs,
             ms_results_db=ms_results_db, # TODO: per dmo and closed?
             experiment=experiment,
             unimod_db_file=unimod_db_file
-            #,single_tsv="/openprot-pipelines-ssd/ms_filter-27-mai/ms_filter-good-psms-in-study-PXD002815.HS/MCP_ky_0002915_0236_30_JBA_psms.tsv",
         )
+
+    # TODO: when all experiments of species are populated
+    populate_protein_modification_summary(
+        species_sn=species_sn,
+        pg_pipeline_instance_dir='/openprot-pipelines-ssd/v3.0/pg/',
+        ms_results_db=ms_results_db,
+        unimod_db_file=unimod_db_file
+    )
 
 #@vvsbiocode
 # """    pg_pipeline_instance_dir = "/openprot-pipelines/pg"
