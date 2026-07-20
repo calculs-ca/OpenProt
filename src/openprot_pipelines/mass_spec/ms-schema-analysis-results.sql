@@ -25,7 +25,7 @@ CREATE INDEX IF NOT EXISTS idx_detection_per_prot_protein_seq_id ON detection_pe
 
 create table if not exists peptide_spectrum_matches (
     psm_id integer primary key,
-    peptide_seq text,
+    peptide_id text,
     experiment_id integer,
     study_id integer,
     scan_number text,
@@ -36,20 +36,16 @@ create table if not exists peptide_spectrum_matches (
     spec_annotation_block_start integer,
     spec_annotation_block_end integer,
     qvalue float,
-    pep_type text,
-    pep_unique integer,
     rescued_ct_term_nt integer
 ) without rowid;
 
 create table if not exists protein_modification_summary (
-    id integer PRIMARY KEY,
+    protmod_id integer PRIMARY KEY,
     protein_seq_id integer,
     modification_id integer,
-    study_id integer,
-    experiment_id integer,
     mod_prot_pos integer,
     psm_count integer,
-    modification_category integer
+    mod_category integer
 ) without rowid;
 
 CREATE INDEX IF NOT EXISTS idx_protein_mod_sum_protein_seq_id ON protein_modification_summary(protein_seq_id);
