@@ -161,6 +161,9 @@ class StudiesWorkChunk:
 
     @staticmethod
     def parse_samplesheet_rows(file_path):
+        class Experiment(SimpleNamespace):
+            def __repr__(self):
+                return f"Exp '{self.experiment_name}' at line {self.line_in_samplesheet} in {self.samplesheet_name}"
 
         species_sn_by_species_fragile_text = {
             'Homo sapiens': 'HS',
@@ -191,7 +194,8 @@ class StudiesWorkChunk:
 
                 o = dict(zip(sample_sheet_fields, row))
                 o['line_in_samplesheet'] = n + 1
-                o['species_sn'] = species_sn_by_species_fragile_text[o['specie_name']]                
+                o['species_sn'] = species_sn_by_species_fragile_text[o['specie_name']]          
+                o['samplesheet_name'] = Path(samplesheet).name
 
                 nel = normalized_enzyme_list(o['enzyme_list'])
                 if not nel:
@@ -203,7 +207,7 @@ class StudiesWorkChunk:
                 if 'msgf_fragmentation' not in o:
                     raise Exception(f"samplesheet {file_path}, has no msgf_fragmentation column, cols are: {sample_sheet_fields}")
 
-                yield SimpleNamespace(**o)
+                yield Experiment(**o)
 
     @staticmethod
     def parse(name_for_single=None):

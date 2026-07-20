@@ -43,11 +43,12 @@ class DmoParams:
         import pandas as pd
                 
         def map_mods_to_unimod(mods_list):
+
             def g():
                 for s in mods_list:
                     mod = s.strip()
                     if mod == '':
-                        raise Exception(f"invalid mod '{mod}' in {experiment.name}")
+                        raise Exception(f"invalid mod '{mod}' in {experiment}")
                     yield self.parsed_mod_map[mod]
             
             return list(g())
