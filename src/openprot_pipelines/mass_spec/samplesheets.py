@@ -195,7 +195,7 @@ class StudiesWorkChunk:
                 o = dict(zip(sample_sheet_fields, row))
                 o['line_in_samplesheet'] = n + 1
                 o['species_sn'] = species_sn_by_species_fragile_text[o['specie_name']]          
-                o['samplesheet_name'] = Path(samplesheet).name
+                o['samplesheet_name'] = Path(file_path).name
 
                 nel = normalized_enzyme_list(o['enzyme_list'])
                 if not nel:
