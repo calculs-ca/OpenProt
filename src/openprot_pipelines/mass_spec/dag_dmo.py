@@ -6,7 +6,7 @@ from pathlib import Path
 from dry_pipe import TaskConf, DryPipe
 from openprot_pipelines.mass_spec.convert_ms_report import convert_report
 from openprot_pipelines.mass_spec.searchgui import gen_searchgui_args_from_samplesheet_row
-from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk
+from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk, has_too_many_mods
 from openprot_pipelines.mass_spec.dmo_src.dmo_args import gen_dmo_args_from_searchgui_args
 from openprot_pipelines.mass_spec.dmo_src.dmo_search_utils import get_dmo_params
 from openprot_pipelines.mass_spec.dmo_src.dmo_utils import get_max_abs_offset , filter_deeplc_unsupported_mods
