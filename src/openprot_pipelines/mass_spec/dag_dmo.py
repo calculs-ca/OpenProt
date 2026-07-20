@@ -7,7 +7,6 @@ from dry_pipe import TaskConf, DryPipe
 from openprot_pipelines.mass_spec.convert_ms_report import convert_report
 from openprot_pipelines.mass_spec.searchgui import gen_searchgui_args_from_samplesheet_row
 from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk, has_too_many_mods
-from openprot_pipelines.mass_spec.dmo_src.dmo_args import gen_dmo_args_from_searchgui_args
 from openprot_pipelines.mass_spec.dmo_src.dmo_search_utils import get_dmo_params
 from openprot_pipelines.mass_spec.dmo_src.dmo_utils import get_max_abs_offset , filter_deeplc_unsupported_mods
 from openprot_pipelines.mass_spec.dmo_src.make_ms2r_config import make_ms2r_config
@@ -20,7 +19,73 @@ def analysis_task_key_func(dataset_identifier, experiment_name, prot_fasta_short
     return f"ms_analysis-{dataset_identifier}-{experiment_name}-{prot_fasta_short_name}.{sn}"
 
 
-def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_file, task_conf_func, java_max_mem_in_gb):
+class DmoParams:
+
+    def __init__(self):
+        import yaml
+        import pandas as pd
+        
+        dmo_params_src =  Path(__file__).parent.joinpath("dmo_params")
+        dmo_params_mods = dmo_params_src.joinpath("mods")        
+        self.unimod_mininfo_file = dmo_params_mods.joinpath("unimod_mininfo.tsv")        
+        self.unimod_mininfo = pd.read_csv(self.unimod_mininfo_file, sep='\t')
+
+        self.max_abs_offset=get_max_abs_offset(self.unimod_mininfo_file)
+
+        with open(dmo_params_src.joinpath("maps").joinpath("mods_sample_sheet_to_unimodfactory.yaml"), "r") as _f:
+            self.parsed_mod_map = yaml.safe_load(_f)        
+
+        with open(dmo_params_mods.joinpath("default_unimod_exclude.yaml")) as _f:
+            self.unimod_exclude = yaml.safe_load(_f)
+
+                    
+    def gen_dmo_args_from_searchgui_args(self, experiment, searchgui_args):
+        import pandas as pd
+                
+        def map_mods_to_unimod(mods_list):
+            mods_list = [s.strip() for s in mods_list]
+            return [self.parsed_mod_map[mod] for mod in mods_list]
+        
+        def custom_dmo_mods(self, mod_include):                                    
+            unimod_mininfo_filt = self.unimod_mininfo.copy()
+            mask_exclude = pd.Series(False, index=self.unimod_mininfo.index)
+            for col, patterns in self.unimod_exclude.items():
+                    if patterns:
+                        if patterns not in mod_include:
+                            regex = "|".join(patterns)  # combine patterns
+                            m = self.unimod_mininfo[col].str.contains(regex, na=False)
+                            mask_exclude |= m
+            unimod_mininfo_filt = self.unimod_mininfo.loc[~mask_exclude]
+            return unimod_mininfo_filt        
+
+        dmo_args = searchgui_args.copy()
+        # map sample sheet ptm names to dmo
+        variable_mods_maped = map_mods_to_unimod(dmo_args['variable_mods'].rstrip("'").lstrip("'").split(','))
+        fixed_mods_maped = map_mods_to_unimod(dmo_args['fixed_mods'].rstrip("'").lstrip("'").split(','))
+        dmo_args['variable_mods_maped'] = ', '.join(variable_mods_maped)
+        dmo_args['fixed_mods_maped'] = ', '.join(fixed_mods_maped)
+        # add
+        dmo_args['normalized_enzyme_list'] = experiment.normalized_enzyme_list
+        # get customized DMO mods
+        # exclude mod_excl_def
+        # include variable_mods_maped & fixed_mods_maped
+        mod_include = variable_mods_maped + fixed_mods_maped
+        unimod_mininfo_filtered = custom_dmo_mods(mod_include)
+        var_dmo = ', '.join(unimod_mininfo_filtered['unimodFactory_name'].tolist())
+        # add DMO mods, which will be read as variable by MSFragger and PeptideShaker
+        dmo_args['var_dmo'] = var_dmo
+        # add args for generating MSFragger params        
+        dmo_args['num_threads'] = 0
+        dmo_args['output_format'] = "pepXML"
+        dmo_args['decoy_prefix'] = "_REVERSED"
+        dmo_args['fixmods_list'] = fixed_mods_maped
+        dmo_args['variable_mods_list'] = variable_mods_maped
+        dmo_args['ms_type'] = experiment.ms_type
+        dmo_args['enzyme_msfr']="no_cut"
+        return dmo_args        
+
+
+def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_file, task_conf_func, dmo_params):
 
     COMPOMICS_HOME = os.environ['COMPOMICS_HOME']
     compomics_dir_name = Path(COMPOMICS_HOME).name
@@ -43,16 +108,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
     # remap params from samplesheets to dmo-compatible
     # customised DMO modifications list, save it to table
 
-
-    dmo_params_src =  Path(__file__).parent.joinpath("dmo_params")
-    dmo_params_mods = dmo_params_src.joinpath("mods")
-    mod_excl_def = dmo_params_mods.joinpath("default_unimod_exclude.yaml")
-    mod_map = dmo_params_src.joinpath("maps").joinpath("mods_sample_sheet_to_unimodfactory.yaml")
-    unimod_mininfo= dmo_params_mods.joinpath("unimod_mininfo.tsv")
-
-    dmo_args = gen_dmo_args_from_searchgui_args(experiment, searchgui_args, mod_map, mod_excl_def, unimod_mininfo, prot_fasta)
-
-    max_abs_offset=get_max_abs_offset(unimod_mininfo)
+    dmo_args = dmo_params.gen_dmo_args_from_searchgui_args(experiment, searchgui_args)    
 
     # Omit files that requier splits!
     # decide on number of splits
@@ -69,12 +125,12 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         is_slurm_array_child=True
     ).inputs(
         #split_n = split_n,
-        unimod_mininfo = unimod_mininfo,
+        unimod_mininfo = dmo_params.unimod_mininfo_file,
         dmo_args_var_dmo = dmo_args['var_dmo'],
         fp_workflow_file = "$__pipeline_code_dir/dmo_params/msfragger/Mass-Offset-CommonPTMs_FPv23_ptm1.workflow",
         msfrg_params_file = "$__pipeline_code_dir/dmo_params/msfragger/closed_fragger_MFv42.params",
         openprot_params_map_file='$__pipeline_code_dir/dmo_params/maps/smaplesheet_openprot_param_map.yaml',
-        database_name = dmo_args['database_name'],
+        database_name = prot_fasta,
         num_threads = dmo_args['num_threads'],
         output_format = dmo_args['output_format'],
         decoy_prefix = dmo_args['decoy_prefix'],
@@ -85,7 +141,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         MSFRAGGER_HOME = MSFRAGGER_HOME,
         msfragger_dir_name = msfragger_dir_name,
         MSFRAGGER_MEM = MSFRAGGER_MEM,
-        max_abs_offset=max_abs_offset,
+        max_abs_offset=dmo_params.max_abs_offset,
         in_dataset_identifier=dataset_identifier,
         dataset_name=experiment_name,
         search_db=prot_fasta,
@@ -418,7 +474,7 @@ def dag_v3(dsl):
 
     dsl.logger.info("%s experiments in %s", len(experiments), pipeline_instance_dir.name)
 
-    node_mem_in_gb = 9
+    dmo_params = DmoParams()
 
     def gen_all_tasks():
         for experiment in experiments:
@@ -451,8 +507,8 @@ def dag_v3(dsl):
                     entrap_db,
                     entrap_db_fmi,
                     spectra_file,
-                    task_conf_func,
-                    java_max_mem_in_gb=node_mem_in_gb - 5
+                    task_conf_func,                    
+                    dmo_params
                 )
 
     all_tasks = list(gen_all_tasks())
