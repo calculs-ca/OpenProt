@@ -114,7 +114,7 @@ class Cli:
             )
 
         def chose_generator(parser):
-            parser.add_argument('--generator', '-g', required=True, choices=['ms', 'dmo'], help="")
+            parser.add_argument('--generator', '-g', required=True, choices=['ms', 'msdmo'], help="")
 
         self.add_subparser("gen-pipelines", base_dir, chose_generator)
 
