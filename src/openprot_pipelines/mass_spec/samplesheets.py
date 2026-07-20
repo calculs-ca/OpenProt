@@ -163,7 +163,7 @@ class StudiesWorkChunk:
     def parse_samplesheet_rows(file_path):
         class Experiment(SimpleNamespace):
             def __repr__(self):
-                return f"Exp '{self.experiment_name}' at line {self.line_in_samplesheet} in {self.samplesheet_name}"
+                return f"Exp '{self.experiment_name}' at line {self.line_in_samplesheet} in {self.samplesheet_name}\n {self.__dict__}"
 
         species_sn_by_species_fragile_text = {
             'Homo sapiens': 'HS',

@@ -42,18 +42,34 @@ class DmoParams:
     def gen_dmo_args_from_searchgui_args(self, experiment, searchgui_args):
         import pandas as pd
                 
-        def map_mods_to_unimod(mods_list):
+        def map_mods_to_unimod(mods_list_str):
+
+            if mods_list_str == "''":
+                return []
+
+            mods_list = mods_list_str.split(",")
 
             def g():
                 for s in mods_list:
                     mod = s.strip()
                     if mod == '':
-                        raise Exception(f"invalid mod '{mod}' in {experiment}")
-                    yield self.parsed_mod_map[mod]
+                        raise Exception(f"invalid mod '{mod}' in {experiment}, mod list : {mods_list_str}")
+                    
+                    mod = mod.rstrip("'")
+                    mod = mod.lstrip("'")
+
+                    
+                    m = self.parsed_mod_map.get(mod)
+
+                    if m is None:
+                        one_of = self.parsed_mod_map.keys()
+                        raise Exception(f"unknown mod: '{mod}', should be one of: {one_of}\n list: {mods_list_str}")
+
+                    yield  m
             
             return list(g())
         
-        def custom_dmo_mods(self, mod_include):                                    
+        def custom_dmo_mods(mod_include):                                    
             unimod_mininfo_filt = self.unimod_mininfo.copy()
             mask_exclude = pd.Series(False, index=self.unimod_mininfo.index)
             for col, patterns in self.unimod_exclude.items():
@@ -66,9 +82,10 @@ class DmoParams:
             return unimod_mininfo_filt        
 
         dmo_args = searchgui_args.copy()
-        # map sample sheet ptm names to dmo
-        variable_mods_maped = map_mods_to_unimod(dmo_args['variable_mods'].rstrip("'").lstrip("'").split(','))
-        fixed_mods_maped = map_mods_to_unimod(dmo_args['fixed_mods'].rstrip("'").lstrip("'").split(','))
+        # map sample sheet ptm names to dmo        
+
+        variable_mods_maped = map_mods_to_unimod(searchgui_args['variable_mods'])
+        fixed_mods_maped = map_mods_to_unimod(searchgui_args['fixed_mods'])
         dmo_args['variable_mods_maped'] = ', '.join(variable_mods_maped)
         dmo_args['fixed_mods_maped'] = ', '.join(fixed_mods_maped)
         # add
