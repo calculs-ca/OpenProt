@@ -475,7 +475,13 @@ def dag_v3(dsl):
     ms_mgf_dir = os.environ['MS_MGF_DIR']
     ms_prot_dir = os.environ['MS_PROT_DBS']
 
-    task_env = {"PYTHONPATH": os.environ['PYTHONPATH']}
+    task_env = {
+        "PYTHONPATH": os.environ['PYTHONPATH'],
+        "OP_JAVA_TOOL_OPTIONS": os.environ["OP_JAVA_TOOL_OPTIONS"],
+        "MS2_VENV": "/ms2-venv",
+        "APPTAINER_BIND": os.environ["APPTAINER_BIND"]
+    }
+
 
     def task_conf_func(task_key):
         if os.environ.get('MS_NO_SLURM') == "True":
