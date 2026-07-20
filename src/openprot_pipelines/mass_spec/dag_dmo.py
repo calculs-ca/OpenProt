@@ -43,8 +43,14 @@ class DmoParams:
         import pandas as pd
                 
         def map_mods_to_unimod(mods_list):
-            mods_list = [s.strip() for s in mods_list]
-            return [self.parsed_mod_map[mod] for mod in mods_list]
+            def g():
+                for s in mods_list:
+                    mod = s.strip()
+                    if mod == '':
+                        raise Exception(f"invalid mod '{mod}' in {experiment.name}")
+                    yield self.parsed_mod_map[mod]
+            
+            return list(g())
         
         def custom_dmo_mods(self, mod_include):                                    
             unimod_mininfo_filt = self.unimod_mininfo.copy()
