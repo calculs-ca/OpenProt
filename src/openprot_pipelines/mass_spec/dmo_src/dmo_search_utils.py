@@ -69,7 +69,7 @@ def get_dmo_params(
     
             #mapped_value_dict = {v: openprot_params_map[param_name][v] for v in param_value}  # value_list
 
-            mapped_value_dict = dict(g0)
+            mapped_value_dict = dict(g0())
 
             if all(v == "default" for v in mapped_value_dict.values()):
                 return "default"
