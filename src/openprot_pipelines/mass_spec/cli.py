@@ -490,7 +490,11 @@ class Cli:
 
                 unimod_mininfo = dmo_params.unimod_mininfo_file
                 dmo_args_var_dmo = dmo_args['var_dmo']
-                fp_workflow_file = this_dir.joinpath("dmo_params/msfragger/Mass-Offset-CommonPTMs_FPv23_ptm1.workflow")
+
+                with open(this_dir.joinpath("dmo_params/msfragger/Mass-Offset-CommonPTMs_FPv23_ptm1.workflow"), 'r') as file:
+                    fp_params = file.readlines()
+
+
                 msfrg_params_file = this_dir.joinpath("dmo_params/msfragger/closed_fragger_MFv42.params")
                 openprot_params_map_file = this_dir.joinpath('dmo_params/maps/smaplesheet_openprot_param_map.yaml')
                 num_threads = dmo_args['num_threads']
@@ -505,7 +509,7 @@ class Cli:
 
                 msfrg_dmo_params_file =  all_args_dir.joinpath(f"{task_key}.frag.params").__str__()            
 
-                get_dmo_params.func(fp_workflow_file,
+                get_dmo_params.func(fp_params,
                     msfrg_params_file,
                     msfrg_dmo_params_file,
                     #custom_params,
@@ -521,6 +525,8 @@ class Cli:
                     variable_mods_list,
                     ms_type,
                     enzyme_msfr)
+                
+                print(f"wrote {msfrg_dmo_params_file}")
 
     def create_filter_pipeline_ms_or_dmo(self, chunk, slurm_account):
 
@@ -546,8 +552,8 @@ class Cli:
             wcf.write(
                 textwrap.dedent(
                 f"""#!/bin/bash
-export SBATCH_OPTIONS="--account={slurm_account} --mem=20G --cpus-per-task=5 --time=10:00:00 --tmp=19G"
-export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx14G -XX:+UseG1GC -XX:ParallelGCThreads=4 -XX:ConcGCThreads=1"                    
+export SBATCH_OPTIONS="--account={slurm_account} --mem=3G --cpus-per-task=1 --time=10:00"
+export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx2G"
 """)
         )
 

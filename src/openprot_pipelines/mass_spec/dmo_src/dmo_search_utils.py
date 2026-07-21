@@ -3,7 +3,7 @@ from openprot_pipelines.mass_spec.dmo_src.unimod_utils import custom_dmo_mods
 
 @DryPipe.python_call()
 def get_dmo_params(
-    fp_workflow_file,
+    fp_params,
     msfrg_params_file,
     msfrg_dmo_params_file,
     #custom_params,
@@ -380,10 +380,6 @@ def get_dmo_params(
         columns=["msfragger_param", "fragpipe_param"]
     )
 
-    # Read FragPipe workflow file
-    with open(fp_workflow_file, 'r') as file:
-        fp_params = file.readlines()
-
     # Select MSFragger params from FragPipe workflow file, remove indicators
     fp_msfrg_params = [
         line.rstrip('\n')
@@ -568,6 +564,4 @@ def get_dmo_params(
                     file.write(line)
 
             else:
-                file.write(line)
-
-    file.close()
+                file.write(line)    
