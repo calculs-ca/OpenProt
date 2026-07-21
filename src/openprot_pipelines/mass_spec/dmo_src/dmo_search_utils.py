@@ -25,14 +25,19 @@ def get_dmo_params(
     1. Read FragPipe and MSFragger params.
     2. Map FragPipe params values to MSFragger params.
     3. Do nessesary corrections (split ranges, booleans format etc).
-    4. Save new MSFragger params file.
+    4. Save new MSFragger params file.    
     """
+
+    if fixmods_list == "":
+        fixmods_list = []
+    else:
+        fixmods_list = fixmods_list.split(', ')
 
     custom_params = {"database_name" : database_name,
                     "num_threads" : num_threads,
                     "output_format" : output_format,
                     "decoy_prefix" : decoy_prefix,
-                     "fixmods_list" : fixmods_list.split(', '),
+                     "fixmods_list" : fixmods_list,
                     "variable_mods_list" : variable_mods_list.split(', '),
                     "ms_type" : ms_type,
                     "enzyme_msfr" : enzyme_msfr 
