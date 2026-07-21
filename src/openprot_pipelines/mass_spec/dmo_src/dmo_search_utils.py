@@ -53,11 +53,28 @@ def get_dmo_params(
         """
         if param_type == "list":  # for now tailored only for variable mods
             #value_list = param_value.split(", ") ## not appliable any more, as these (fixed/variable) are lists now - recheck!
-            mapped_value_dict = {v: openprot_params_map[param_name][v] for v in param_value}  # value_list
+
+            def g0():
+                for v in param_value:                    
+                    if param_name not in openprot_params_map:
+                        raise Exception(f"{param_name} has no value in dict {openprot_params_map}")
+                    p = openprot_params_map.get(param_name)
+                    if p is None:
+                        raise Exception(f"{param_name} has None value in {openprot_params_map}")
+                    if v not in p:
+                        raise Exception(f"{v} not in {p}")
+
+                    yield v, openprot_params_map[param_name][v]
+
+    
+            #mapped_value_dict = {v: openprot_params_map[param_name][v] for v in param_value}  # value_list
+
+            mapped_value_dict = dict(g0)
+
             if all(v == "default" for v in mapped_value_dict.values()):
                 return "default"
             else:
-                return list(set(mapped_value_dict.values()))  # deduplicate variable mods
+                return list(set(mapped_value_dict.values()))  # deduplicate variable mods            
         else:
             try:
                 mapped_value = openprot_params_map[param_name][param_value]
