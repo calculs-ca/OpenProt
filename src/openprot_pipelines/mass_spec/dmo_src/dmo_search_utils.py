@@ -514,6 +514,12 @@ def get_dmo_params(
     # Write mew MSFragger params file with param values mapped from FragPipe
     var_mods_added = False
 
+
+    mapped_lookup = dict(zip(
+        params_to_insert['msfragger_param'],
+        params_to_insert['msfragger_value_mapped']
+    ))
+
     with open(msfrg_dmo_params_file, 'w') as file:
 
         for line in open(msfrg_params_file).readlines():
@@ -553,14 +559,9 @@ def get_dmo_params(
                     custom_value = custom_params[param_name]
                     file.write(f"{param_name} = {custom_value}\n")
 
-                elif param_name in params_to_insert['msfragger_param'].values:
+                elif param_name in mapped_lookup:
 
-                    mapped_value = params_to_insert.loc[
-                        params_to_insert['msfragger_param'] == param_name,
-                        'msfragger_value_mapped'
-                    ].values[0]
-
-                    file.write(f"{param_name} = {mapped_value}\n")
+                    file.write(f"{param_name} = {mapped_lookup[param_name]}\n")
 
                 else:
                     file.write(line)
