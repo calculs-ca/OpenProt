@@ -501,9 +501,9 @@ class Cli:
                 ms_type = dmo_args['ms_type']
                 enzyme_msfr = dmo_args['enzyme_msfr']
 
-                task_key = f"msdmo-{sn}-{experiment.dataset_identifier}-{experiment.experiment_name}.{enzyme}-{seed}",
+                task_key = f"msdmo-{sn}-{experiment.dataset_identifier}-{experiment.experiment_name}.{enzyme}-{seed}"
 
-                msfrg_dmo_params_file =  all_args_dir.joinpath(f"{task_key}.frag.params")
+                msfrg_dmo_params_file =  all_args_dir.joinpath(f"{task_key}.frag.params").__str__()            
 
                 get_dmo_params.func(fp_workflow_file,
                     msfrg_params_file,
