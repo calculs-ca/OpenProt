@@ -113,9 +113,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
 
     COMPOMICS_HOME = os.environ['COMPOMICS_HOME']
     compomics_dir_name = Path(COMPOMICS_HOME).name
-    #MSFRAGGER_JAR = os.environ['MSFRAGGER_JAR']
-    MSFRAGGER_HOME = os.environ['MSFRAGGER_HOME']
-    msfragger_dir_name = Path(MSFRAGGER_HOME).name
+    #MSFRAGGER_JAR = os.environ['MSFRAGGER_JAR']        
     ##search_gui_java_options = "$__scratch_dir/compomics-tools/SearchGUI-4.3.15/resources/conf/JavaOptions.txt"
     #pepshake_java_options = "$__scratch_dir/compomics-tools/SearchGUI-4.3.15/resources/conf/JavaOptions.txt"
 
@@ -162,8 +160,6 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         variable_mods_list = ', '.join(dmo_args['variable_mods_list']),
         ms_type = dmo_args['ms_type'],
         enzyme_msfr = dmo_args['enzyme_msfr'],
-        MSFRAGGER_HOME = MSFRAGGER_HOME,
-        msfragger_dir_name = msfragger_dir_name,
         MSFRAGGER_MEM = MSFRAGGER_MEM,
         max_abs_offset=dmo_params.max_abs_offset,
         in_dataset_identifier=dataset_identifier,
@@ -179,8 +175,6 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         msgf_fragmentation=experiment.msgf_fragmentation,
         modFactory='$__pipeline_code_dir/dmo_params/mods/modificationFactory-5.0.42.json',
         compomics_dir_name=compomics_dir_name,
-        ms2pip_model_dir="/scratch/maxl/ms2pip-models",
-        ms2rescore_venv=os.environ['MS2_VENV'],
         LOCAL_UNIMOD_TABLE=os.environ['LOCAL_UNIMOD_TABLE']
     ).outputs(
         unimod_table=dsl.file('unimod_table.tsv'),
@@ -423,16 +417,10 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         make_ms2r_config
     ).calls("""
         #!/bin/bash
-        set -xe                
-        
-        module load StdEnv/2023
-        module load gcc/12.3
-        module load python/3.11
-        module load scipy-stack/2026a
-        module load arrow/23.0.1
-        module load percolator/3.8        
-        source $ms2rescore_venv/bin/activate
+        set -xe                        
 
+        source $MS2_VENV/bin/activate
+            
         tmp_dir=$__scratch_dir/tmp
         mkdir -p $tmp_dir        
         local_spectra=$tmp_dir/local_spectra.mgf            
@@ -441,14 +429,11 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
             cp $spectra_file $local_spectra
         fi     
         
-        export HOME=$__scratch_dir
-        
-        mkdir -p $HOME/.ms2pip
-        
-        if [ -r "$ms2pip_model_dir" ] && [ -w "$HOME/.ms2pip" ]; then
-            cp "$ms2pip_model_dir"/* "$HOME/.ms2pip/"
-        fi
-            
+        export HOME=/ms2-data
+        export MPLCONFIGDIR=$__scratch_dir/mplconfdir
+        export XDG_CACHE_HOME=$__scratch_dir/xdg_cache
+
+                         
         echo "Run MS2Rescore"
         date
         
