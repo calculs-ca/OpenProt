@@ -6,6 +6,7 @@ import ast
 import pickle as pkl
 from dry_pipe import DryPipe, TaskConf
 from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk
+from openprot_pipelines.utils import TimeLogger
 import math
 
 
@@ -316,6 +317,8 @@ def run_all_split(m2r_psms_1, c_tsv_1, nc_tsv_1, fasta_1,
                   m2r_psms_2, c_tsv_2, nc_tsv_2, fasta_2,
                   m2r_psms_3, c_tsv_3, nc_tsv_3, fasta_3, modFactory, term_nt_map_ct_tsv, kiwi, canonicals_seq_pkl, prots_fasta):
     
+    print(f"will run all splits")
+    
     from Bio import SeqIO
     import pandas as pd
 
@@ -330,9 +333,12 @@ def run_all_split(m2r_psms_1, c_tsv_1, nc_tsv_1, fasta_1,
     term_nt_map_ct = (term_df.set_index("peptide")[["term", "prot_seq_id_nc", "prot_seq_id_can", "org_header"]].T.to_dict("list"))
 
 
-    split_results(m2r_psms_1, c_tsv_1, nc_tsv_1, fasta_1, modf, term_nt_map_ct, kiwi_dict, prots_nc)
-    split_results(m2r_psms_2, c_tsv_2, nc_tsv_2, fasta_2, modf, term_nt_map_ct, kiwi_dict, prots_nc)
-    split_results(m2r_psms_3, c_tsv_3, nc_tsv_3, fasta_3, modf, term_nt_map_ct, kiwi_dict, prots_nc)
+    with TimeLogger("split1") as tl:
+        split_results(m2r_psms_1, c_tsv_1, nc_tsv_1, fasta_1, modf, term_nt_map_ct, kiwi_dict, prots_nc)
+    with TimeLogger("split2") as tl:
+        split_results(m2r_psms_2, c_tsv_2, nc_tsv_2, fasta_2, modf, term_nt_map_ct, kiwi_dict, prots_nc)
+    with TimeLogger("split3") as tl:
+        split_results(m2r_psms_3, c_tsv_3, nc_tsv_3, fasta_3, modf, term_nt_map_ct, kiwi_dict, prots_nc)
 
 
 def get_entrapment_peptides(FILE):
