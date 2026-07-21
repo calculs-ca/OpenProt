@@ -82,11 +82,12 @@ def get_dmo_params(
                 return list(set(mapped_value_dict.values()))  # deduplicate variable mods            
         else:
             try:
+                param_value=param_value.lower()
                 mapped_value = openprot_params_map[param_name][param_value]
                 return mapped_value
             except KeyError:
                 raise ValueError(
-                    f"Prameter name {param_name} or parameter value {param_value} not found in openprot_params_map_file."
+                    f"Parameter name {param_name} or parameter value {param_value} not found in {openprot_params_map_file}."
                 )
 
     def clean_default_params(value):

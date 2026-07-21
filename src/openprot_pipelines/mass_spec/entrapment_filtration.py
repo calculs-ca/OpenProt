@@ -355,6 +355,7 @@ def remove_entrapment(df, ent_pep):
 def get_max_rank(FDR_df):
     sorted_df = FDR_df.sort_values(by='score', ascending=False)
     sorted_df['Rank'] = sorted_df['score'].rank(method='dense',ascending=False)
+    sorted_df.reset_index(drop=True, inplace=True)
     first_index = sorted_df[sorted_df["paired_fdp"] > 0.01].index[0]  # Here we want to select the first rank where FDP is higher than 1%
     fdp_df = sorted_df[:first_index]                                    # We don't want to keep the higher rank if FDP goes back to <1%
     if len(fdp_df) == 0:
