@@ -137,7 +137,7 @@ def get_dmo_params(
         if param_name in unmappable_params:  # params that are not defined by sample sheet
             continue
         else:
-            print(param_name)
+            #print(param_name)
             custom_params[param_name] = map_custom_params(
                 openprot_params_map,
                 param_name,
