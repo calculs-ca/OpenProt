@@ -62,7 +62,7 @@ def get_dmo_params(
                     if p is None:
                         raise Exception(f"{param_name} has None value in {openprot_params_map}")
                     if v not in p:
-                        raise Exception(f"{v} not in {p}")
+                        raise Exception(f"'{v}' not in {p}, param_value: '{param_value}'")
 
                     yield v, openprot_params_map[param_name][v]
 
