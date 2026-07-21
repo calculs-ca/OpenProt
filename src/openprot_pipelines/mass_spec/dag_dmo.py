@@ -467,14 +467,20 @@ def dag_v3(dsl):
         "APPTAINER_BIND": os.environ["APPTAINER_BIND"]
     }
 
+    sbatch_options=os.environ["SBATCH_OPTIONS"].split(" ")
+
 
     def task_conf_func(task_key):
         if os.environ.get('MS_NO_SLURM') == "True":
             return TaskConf.default().override(extra_env=task_env)
         else:
             return TaskConf(
-                executer_type="slurm",
-                extra_env=task_env
+                executer_type="slurm",                                         
+                extra_env=task_env,
+                python_bin="/ms2-venv/bin/python3",
+                container=os.environ.get("MS_CONTAINER"),
+                command_before_task="module add apptainer",                
+                sbatch_options=sbatch_options                
             ).with_sbatch_options(
                 account="def-xroucou"
             )
