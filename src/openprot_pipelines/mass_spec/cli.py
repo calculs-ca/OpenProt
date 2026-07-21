@@ -7,6 +7,8 @@ import textwrap
 from pathlib import Path
 import subprocess
 from dry_pipe import DryPipe
+from openprot_pipelines.mass_spec.dag_dmo import DmoParams
+from openprot_pipelines.mass_spec.dmo_src.dmo_search_utils import get_dmo_params
 from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk, has_too_many_mods
 from openprot_pipelines.mass_spec.searchgui import gen_searchgui_args_from_samplesheet_row
 from openprot_pipelines.utils import SqliteHelper
@@ -116,13 +118,18 @@ class Cli:
         def chose_generator(parser):
             parser.add_argument('--generator', '-g', required=True, choices=['ms', 'msdmo'], help="")
 
-        self.add_subparser("gen-pipelines", base_dir, chose_generator)
+        def chunk(parser):
+            parser.add_argument('--chunk', default=None)
+
+        self.add_subparser("gen-pipelines", base_dir, chose_generator, chunk)
 
         self.add_subparser("work-table")
 
         self.add_subparser("site-status", base_dir, chose_generator)
 
         self.add_subparser("report-all")
+
+        #self.add_subparser("prepare-dmo-args")
 
         self.logger = logging.getLogger(__name__)
         self.logger.handlers.clear()
@@ -421,9 +428,15 @@ class Cli:
 
         slurm_account = os.environ.get("SLURM_ACCOUNT", "def-xroucou")
                 
-        total = 0            
+        total = 0        
 
         for chunk in StudiesWorkChunk.all_work_chunks():            
+
+            if self.parsed_args.chunk is not None:
+                if not self.parsed_args.chunk.endswith(chunk.name):
+                    print(f"will skip {chunk.name}")
+                    continue
+
             experiments = chunk.experiments_as_list()
             total += len(experiments)
             self.create_sub_pipeline_ms_or_dmo(chunk, experiments, slurm_account)
@@ -448,6 +461,66 @@ class Cli:
 
 
         os.chmod(env_arc, 0o764)
+
+    def prepare_dmo_args(self, chunk, pid):
+
+        all_args_dir = Path(pid.joinpath("msfragger-args").absolute())        
+
+        all_args_dir.mkdir(exist_ok=True)
+
+        this_dir = Path(__file__).parent
+
+        dmo_params = DmoParams()        
+
+        for experiment in chunk.experiments_as_list():
+            
+            enzyme = experiment.normalized_enzyme_list
+            sn = experiment.species_sn
+
+            for seed in ["s0", "s1", "s2", "s3"]:
+
+                try:
+                    searchgui_args = gen_searchgui_args_from_samplesheet_row(experiment)
+                except Exception as ex:
+                    raise Exception(f"bad samplesheet line in study {experiment}, {ex}")
+
+                dmo_args = dmo_params.gen_dmo_args_from_searchgui_args(experiment, searchgui_args)    
+
+                database_name = f"entrap-{sn}-{enzyme}/prots-{sn}-{enzyme}-{seed}.fasta"
+
+                unimod_mininfo = dmo_params.unimod_mininfo_file
+                dmo_args_var_dmo = dmo_args['var_dmo']
+                fp_workflow_file = this_dir.joinpath("dmo_params/msfragger/Mass-Offset-CommonPTMs_FPv23_ptm1.workflow")
+                msfrg_params_file = this_dir.joinpath("dmo_params/msfragger/closed_fragger_MFv42.params")
+                openprot_params_map_file = this_dir.joinpath('dmo_params/maps/smaplesheet_openprot_param_map.yaml')
+                num_threads = dmo_args['num_threads']
+                output_format = dmo_args['output_format']
+                decoy_prefix = dmo_args['decoy_prefix']
+                fixmods_list = ', '.join(dmo_args['fixmods_list'])
+                variable_mods_list = ', '.join(dmo_args['variable_mods_list'])
+                ms_type = dmo_args['ms_type']
+                enzyme_msfr = dmo_args['enzyme_msfr']
+
+                task_key = f"msdmo-{sn}-{experiment.dataset_identifier}-{experiment.experiment_name}.{enzyme}-{seed}",
+
+                msfrg_dmo_params_file =  all_args_dir.joinpath(f"{task_key}.frag.params")
+
+                get_dmo_params.func(fp_workflow_file,
+                    msfrg_params_file,
+                    msfrg_dmo_params_file,
+                    #custom_params,
+                    openprot_params_map_file,
+                    #unimod_table,
+                    unimod_mininfo,
+                    dmo_args_var_dmo,
+                    database_name,
+                    num_threads,
+                    output_format,
+                    decoy_prefix,
+                    fixmods_list,
+                    variable_mods_list,
+                    ms_type,
+                    enzyme_msfr)
 
     def create_filter_pipeline_ms_or_dmo(self, chunk, slurm_account):
 
@@ -484,6 +557,10 @@ export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx14G -XX:+UseG1GC -XX:ParallelGCThreads
         pid = Path(self.get_base_dir(), self.ms_or_dmo(), chunk.name)
 
         pid.mkdir(parents=True, exist_ok=True)
+
+
+        if self.ms_or_dmo() == "msdmo":
+            self.prepare_dmo_args(chunk, pid)
         
         with open(pid.joinpath("mgf-list.txt"), "w") as sync_list_file:
             for e in experiments:
