@@ -465,6 +465,7 @@ class Cli:
     def prepare_dmo_args(self, chunk, pid):
 
         import yaml
+        from concurrent.futures import ThreadPoolExecutor
 
         all_args_dir = Path(pid.joinpath("msfragger-args").absolute())
 
@@ -487,17 +488,20 @@ class Cli:
             mf_params = file.readlines()
         
         openprot_params_map = yaml.safe_load(open(openprot_params_map_file, "r"))
-        
-        for experiment in chunk.experiments_as_list():
-            
-            enzyme = experiment.normalized_enzyme_list                        
+
+        # Per-experiment body. Only reads the shared inputs above (fp_params, mf_params,
+        # openprot_params_map, unimod_mininfo, dmo_params) and writes a distinct output
+        # file, so iterations are independent and safe to run concurrently.
+        def process_experiment(experiment):
+
+            enzyme = experiment.normalized_enzyme_list
 
             try:
                 searchgui_args = gen_searchgui_args_from_samplesheet_row(experiment)
             except Exception as ex:
                 raise Exception(f"bad samplesheet line in study {experiment}, {ex}")
 
-            dmo_args = dmo_params.gen_dmo_args_from_searchgui_args(experiment, searchgui_args)    
+            dmo_args = dmo_params.gen_dmo_args_from_searchgui_args(experiment, searchgui_args)
             dmo_args_var_dmo = dmo_args['var_dmo']
 
             num_threads = dmo_args['num_threads']
@@ -506,7 +510,7 @@ class Cli:
             fixmods_list = ', '.join(dmo_args['fixmods_list'])
             variable_mods_list = ', '.join(dmo_args['variable_mods_list'])
             ms_type = dmo_args['ms_type']
-            enzyme_msfr = dmo_args['enzyme_msfr']                            
+            enzyme_msfr = dmo_args['enzyme_msfr']
 
             frag_params_file = f"frag-{experiment.dataset_identifier}-{experiment.experiment_name}-{enzyme}.params"
 
@@ -520,7 +524,7 @@ class Cli:
                 openprot_params_map,
                 #unimod_table,
                 unimod_mininfo,
-                dmo_args_var_dmo,                
+                dmo_args_var_dmo,
                 num_threads,
                 output_format,
                 decoy_prefix,
@@ -529,8 +533,12 @@ class Cli:
                 ms_type,
                 enzyme_msfr
             )
-                
+
             print(f"wrote {msfrg_dmo_params_file}")
+
+
+        with ThreadPoolExecutor(max_workers=5) as executor:
+            list(executor.map(process_experiment, chunk.experiments_as_list()))
 
     def create_filter_pipeline_ms_or_dmo(self, chunk, slurm_account):
 

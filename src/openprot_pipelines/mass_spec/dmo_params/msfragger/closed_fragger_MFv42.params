@@ -1,5 +1,5 @@
-# MSFragger-4.2
-database_name = 			# Path to the protein database file in FASTA format.
+
+# varialbe "database_name" will be added before launch, database_name is the path to the protein database file in FASTA format
 num_threads = 0			# Number of CPU threads to use.
 
 precursor_mass_lower = -20			# Lower bound of the precursor mass window.

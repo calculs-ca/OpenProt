@@ -217,7 +217,9 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         
         local_frag_params_file=$__scratch/frag.params
 
-        echo "database_name = $local_search_db" > $local_frag_params_file
+
+        echo "# MSFragger-4.2" > $local_frag_params_file
+        echo "database_name = $local_search_db" >> $local_frag_params_file
         cat $frag_params_file >> $local_frag_params_file
         
 
