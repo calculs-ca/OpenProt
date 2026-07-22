@@ -215,7 +215,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         # sed -i "s|^database_name *= *.*|database_name = $local_search_db|" "$msfrg_dmo_params_file"
 
         
-        local_frag_params_file=$__scratch/frag.params
+        local_frag_params_file=$__scratch_dir/frag.params
 
 
         echo "# MSFragger-4.2" > $local_frag_params_file
