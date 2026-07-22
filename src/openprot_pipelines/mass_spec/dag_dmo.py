@@ -151,21 +151,21 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         #split_n = split_n,
         frag_params_file=frag_params_file,
         unimod_mininfo = dmo_params.unimod_mininfo_file,
-        dmo_args_var_dmo = dmo_args['var_dmo'],
-        fp_workflow_file = "$__pipeline_code_dir/dmo_params/msfragger/Mass-Offset-CommonPTMs_FPv23_ptm1.workflow",
-        msfrg_params_file = "$__pipeline_code_dir/dmo_params/msfragger/closed_fragger_MFv42.params",
-        openprot_params_map_file='$__pipeline_code_dir/dmo_params/maps/smaplesheet_openprot_param_map.yaml',
-        database_name = prot_fasta,
-        num_threads = dmo_args['num_threads'],
-        output_format = dmo_args['output_format'],
-        decoy_prefix = dmo_args['decoy_prefix'],
-        fixmods_list = ', '.join(dmo_args['fixmods_list']),
-        variable_mods_list = ', '.join(dmo_args['variable_mods_list']),
-        ms_type = dmo_args['ms_type'],
-        enzyme_msfr = dmo_args['enzyme_msfr'],
+        #dmo_args_var_dmo = dmo_args['var_dmo'],
+        #fp_workflow_file = "$__pipeline_code_dir/dmo_params/msfragger/Mass-Offset-CommonPTMs_FPv23_ptm1.workflow",
+        #msfrg_params_file = "$__pipeline_code_dir/dmo_params/msfragger/closed_fragger_MFv42.params",
+        #openprot_params_map_file='$__pipeline_code_dir/dmo_params/maps/smaplesheet_openprot_param_map.yaml',
+        #database_name = prot_fasta,
+        #num_threads = dmo_args['num_threads'],
+        #output_format = dmo_args['output_format'],
+        #decoy_prefix = dmo_args['decoy_prefix'],
+        #fixmods_list = ', '.join(dmo_args['fixmods_list']),
+        #variable_mods_list = ', '.join(dmo_args['variable_mods_list']),
+        #ms_type = dmo_args['ms_type'],
+        #enzyme_msfr = dmo_args['enzyme_msfr'],
         MSFRAGGER_MEM = MSFRAGGER_MEM,
         max_abs_offset=dmo_params.max_abs_offset,
-        in_dataset_identifier=dataset_identifier,
+        #in_dataset_identifier=dataset_identifier,
         dataset_name=experiment_name,
         search_db=prot_fasta,
         search_fmi=prot_fmi,
@@ -345,6 +345,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
 
         java -Duser.home="$JAVA_USER_HOME" -Xss1G -Xms16G -Xmx32G -cp $peptideshaker_jar_path eu.isas.peptideshaker.cmd.PeptideShakerCLI \\
             -project_type 0 \\
+            -threads 1 \\
             -id_params $peptideshaker_id_param \\
             -ptm_configuration $MOD_FACT_FOLDER \\
             -reference $dataset_name \\
@@ -353,7 +354,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
             -spectrum_files "$local_spectra" \\
             -out $__task_output_dir/peptideshaker_out.psdb \\
             -use_log_folder 0 \\
-            -zip local_peptideshaker_out \\
+            -zip $local_peptideshaker_out \\
             -useGeneMapping 0         
 
         date
