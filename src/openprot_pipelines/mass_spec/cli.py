@@ -474,7 +474,7 @@ class Cli:
 
         dmo_params = DmoParams()        
 
-        unimod_mininfo = dmo_params.unimod_mininfo_file        
+        unimod_mininfo = dmo_params.unimod_mininfo  # pre-parsed DataFrame, read once in DmoParams
 
         with open(this_dir.joinpath("dmo_params/msfragger/Mass-Offset-CommonPTMs_FPv23_ptm1.workflow"), 'r') as file:
             fp_params = file.readlines()

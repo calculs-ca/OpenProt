@@ -45,8 +45,8 @@ def get_dmo_params(
     import pandas as pd
     import yaml
 
-    unimod_mininfo = pd.read_csv(unimod_mininfo, sep='\t')
-    unimod_table = unimod_mininfo[unimod_mininfo['unimodFactory_name'].isin(dmo_args_var_dmo.split(', '))]
+    # unimod_mininfo is passed in pre-parsed (loaded once in DmoParams); .copy() keeps the shared frame isolated from the in-place mutations below
+    unimod_table = unimod_mininfo[unimod_mininfo['unimodFactory_name'].isin(dmo_args_var_dmo.split(', '))].copy()
 
     pd.options.mode.chained_assignment = None
 
