@@ -131,6 +131,7 @@ function prepareMsfraggerTools {
   export msfragger_jar_path="$__scratch_dir/$msfrg/${msfrg}.jar"
   export msfragger_py_path="$__scratch_dir/$msfrg/msfragger_pep_split.py"
 
+
   # module add java
 
   export JAVA_USER_HOME=$__scratch_dir/fake_home
@@ -139,13 +140,17 @@ function prepareMsfraggerTools {
   unset JAVA_TOOL_OPTIONS
   unset _JAVA_OPTIONS
 
+  export LC_ALL=C
+
   if [ ! -f "msfragger_jar_path" ]; then
-      cp -R $MSFRAGGER_HOME $__scratch_dir
+      cp -R $MSFRAGGER_HOME/* $__scratch_dir
   fi
 
   if [ ! -f "msfragger_py_path" ]; then
       cp $__pipeline_code_dir/msfragger_split/msfragger_pep_split.py $msfragger_py_path
   fi
+
+  find $__scratch_dir
 
   #  -XX:+UseStringDeduplication introduces non determinism, and problems !
 
