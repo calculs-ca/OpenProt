@@ -177,6 +177,7 @@ def process_file(input_path, output_path, unimod_table_path):
     stats = {
         "is_term_modblock": 0,
         "rewrite_term_block":0,
+        "skipped_nonterm_modblock": 0
     }
 
     blocks = re.split(
