@@ -488,8 +488,6 @@ def dag_v3(dsl):
                 container=os.environ.get("MS_CONTAINER"),
                 command_before_task="module add apptainer",                
                 sbatch_options=sbatch_options                
-            ).with_sbatch_options(
-                account="def-xroucou"
             )
 
     pipeline_instance_dir = Path(dsl.pipeline_instance_dir())
@@ -549,11 +547,7 @@ def dag_v3(dsl):
         task_conf=TaskConf(
             executer_type="slurm",
             extra_env=task_env,
-        ).with_sbatch_options(
-            account="def-xroucou",
-            mem="16G",
-            cpus_per_task="8",
-            time="32:00:00",
+            sbatch_options=sbatch_options
         )
     ).slurm_array_parent(
         children_tasks=all_tasks
