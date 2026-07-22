@@ -10,8 +10,7 @@ def get_dmo_params(
     openprot_params_map,
     #unimod_table,
     unimod_mininfo,
-    dmo_args_var_dmo,
-    database_name,
+    dmo_args_var_dmo,    
     num_threads,
     output_format,
     decoy_prefix,
@@ -33,7 +32,7 @@ def get_dmo_params(
     else:
         fixmods_list = fixmods_list.split(', ')
 
-    custom_params = {"database_name" : database_name,
+    custom_params = {# "database_name" : database_name,
                     "num_threads" : num_threads,
                     "output_format" : output_format,
                     "decoy_prefix" : decoy_prefix,
@@ -126,7 +125,7 @@ def get_dmo_params(
     #openprot_params_map = yaml.safe_load(open(openprot_params_map_file, "r"))
     list_params = ["fixmods_list", "variable_mods_list"]
     unmappable_params = [
-        "database_name",
+        # "database_name",
         "num_threads",
         "output_format",
         "decoy_prefix"

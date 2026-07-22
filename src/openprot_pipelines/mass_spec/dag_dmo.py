@@ -109,7 +109,7 @@ class DmoParams:
         return dmo_args        
 
 
-def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_file, task_conf_func, dmo_params):
+def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_file, task_conf_func, dmo_params, enzyme):
 
     COMPOMICS_HOME = os.environ['COMPOMICS_HOME']
     compomics_dir_name = Path(COMPOMICS_HOME).name
@@ -132,6 +132,8 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
 
     dmo_args = dmo_params.gen_dmo_args_from_searchgui_args(experiment, searchgui_args)    
 
+    frag_params_file = f"$__pipeline_instance_dir/msfragger-args/frag-{experiment.dataset_identifier}-{experiment.experiment_name}-{enzyme}.params"
+
     # Omit files that requier splits!
     # decide on number of splits
     #if len(dmo_args['fixmods_list'])<=1 and len(dmo_args['variable_mods_list'])<=2:
@@ -147,6 +149,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         is_slurm_array_child=True
     ).inputs(
         #split_n = split_n,
+        frag_params_file=frag_params_file,
         unimod_mininfo = dmo_params.unimod_mininfo_file,
         dmo_args_var_dmo = dmo_args['var_dmo'],
         fp_workflow_file = "$__pipeline_code_dir/dmo_params/msfragger/Mass-Offset-CommonPTMs_FPv23_ptm1.workflow",
@@ -192,8 +195,6 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         m2r_config_schema=dsl.file("config_schema.json"),
         m2r_config=dsl.file("config_default.json")
     ).calls(
-        get_dmo_params # output msfrg_dmo_params_file
-    ).calls(
         """
         #!/bin/bash                    
         set -exu
@@ -209,22 +210,29 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         copyFastaAndSpectra
         prepareMsfraggerTools
 
-        echo "Replace path of global fasta to local fasta"
-        date
-        sed -i "s|^database_name *= *.*|database_name = $local_search_db|" "$msfrg_dmo_params_file"
+        # echo "Replace path of global fasta to local fasta"
+        # date
+        # sed -i "s|^database_name *= *.*|database_name = $local_search_db|" "$msfrg_dmo_params_file"
+
+        
+        local_frag_params_file=$__scratch/frag.params
+
+        echo "database_name = $local_search_db" > $local_frag_params_file
+        cat $frag_params_file >> $local_frag_params_file
+        
 
         echo "Analyzing $local_spectra with $local_search_db"
         date
 
 
-        java -Xmx${MSFRAGGER_MEM}G -jar $msfragger_jar_path "$msfrg_dmo_params_file" "$local_spectra"
+        java -Xmx${MSFRAGGER_MEM}G -jar $msfragger_jar_path "$local_frag_params_file" "$local_spectra"
 
         # src/openprot_pipelines/mass_spec/msfragger_split is copied from FragPipe-23.0/tools
         # I am not sure if msfragger params will work. fragpipe params may be needed
         
 
         #python $__pipeline_code_dir/msfragger_split/msfragger_pep_split.py $split_n "java -jar -Dfile.encoding=UTF-8 -Xmx${MSFRAGGER_MEM}G" $MSFRAGGER_JAR $msfrg_dmo_params_file $local_spectra
-        #python $msfragger_py_path $split_n "java -jar -Dfile.encoding=UTF-8 -Xmx${MSFRAGGER_MEM}G" $msfragger_jar_path $msfrg_dmo_params_file $local_spectra
+        #python $msfragger_py_path $split_n "java -jar -Dfile.encoding=UTF-8 -Xmx${MSFRAGGER_MEM}G" $msfragger_jar_path $local_frag_params_file $local_spectra
 
         local_pepxml=$__scratch_dir/tmp/local_spectra.pepXML
 
@@ -238,9 +246,6 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
 
         echo "Copy essential files to the __task_output_dir: parameters, pepxml"
         date
-
-        #cp $msfrg_dmo_params_file $__task_output_dir/
-        #cp $pepxml $__task_output_dir/
 
         """
     ).calls(
@@ -529,7 +534,8 @@ def dag_v3(dsl):
                     entrap_db_fmi,
                     spectra_file,
                     task_conf_func,                    
-                    dmo_params
+                    dmo_params,
+                    enzyme
                 )
 
     all_tasks = list(gen_all_tasks())

@@ -466,7 +466,7 @@ class Cli:
 
         import yaml
 
-        all_args_dir = Path(pid.joinpath("msfragger-args").absolute())        
+        all_args_dir = Path(pid.joinpath("msfragger-args").absolute())
 
         all_args_dir.mkdir(exist_ok=True)
 
@@ -490,52 +490,47 @@ class Cli:
         
         for experiment in chunk.experiments_as_list():
             
-            enzyme = experiment.normalized_enzyme_list
-            sn = experiment.species_sn
+            enzyme = experiment.normalized_enzyme_list                        
 
-            for seed in ["s0", "s1", "s2", "s3"]:
+            try:
+                searchgui_args = gen_searchgui_args_from_samplesheet_row(experiment)
+            except Exception as ex:
+                raise Exception(f"bad samplesheet line in study {experiment}, {ex}")
 
-                try:
-                    searchgui_args = gen_searchgui_args_from_samplesheet_row(experiment)
-                except Exception as ex:
-                    raise Exception(f"bad samplesheet line in study {experiment}, {ex}")
+            dmo_args = dmo_params.gen_dmo_args_from_searchgui_args(experiment, searchgui_args)    
+            dmo_args_var_dmo = dmo_args['var_dmo']
 
-                dmo_args = dmo_params.gen_dmo_args_from_searchgui_args(experiment, searchgui_args)    
-                dmo_args_var_dmo = dmo_args['var_dmo']
+            num_threads = dmo_args['num_threads']
+            output_format = dmo_args['output_format']
+            decoy_prefix = dmo_args['decoy_prefix']
+            fixmods_list = ', '.join(dmo_args['fixmods_list'])
+            variable_mods_list = ', '.join(dmo_args['variable_mods_list'])
+            ms_type = dmo_args['ms_type']
+            enzyme_msfr = dmo_args['enzyme_msfr']                            
 
-                num_threads = dmo_args['num_threads']
-                output_format = dmo_args['output_format']
-                decoy_prefix = dmo_args['decoy_prefix']
-                fixmods_list = ', '.join(dmo_args['fixmods_list'])
-                variable_mods_list = ', '.join(dmo_args['variable_mods_list'])
-                ms_type = dmo_args['ms_type']
-                enzyme_msfr = dmo_args['enzyme_msfr']                
+            frag_params_file = f"frag-{experiment.dataset_identifier}-{experiment.experiment_name}-{enzyme}.params"
 
-                database_name = f"entrap-{sn}-{enzyme}/prots-{sn}-{enzyme}-{seed}.fasta"
+            msfrg_dmo_params_file =  all_args_dir.joinpath(frag_params_file).__str__()
 
-                task_key = f"msdmo-{sn}-{experiment.dataset_identifier}-{experiment.experiment_name}.{enzyme}-{seed}"
-
-                msfrg_dmo_params_file =  all_args_dir.joinpath(f"{task_key}.frag.params").__str__()            
-
-                get_dmo_params.func(
-                    fp_params,
-                    mf_params,
-                    msfrg_dmo_params_file,
-                    #custom_params,
-                    openprot_params_map,
-                    #unimod_table,
-                    unimod_mininfo,
-                    dmo_args_var_dmo,
-                    database_name,
-                    num_threads,
-                    output_format,
-                    decoy_prefix,
-                    fixmods_list,
-                    variable_mods_list,
-                    ms_type,
-                    enzyme_msfr)
+            get_dmo_params.func(
+                fp_params,
+                mf_params,
+                msfrg_dmo_params_file,
+                #custom_params,
+                openprot_params_map,
+                #unimod_table,
+                unimod_mininfo,
+                dmo_args_var_dmo,                
+                num_threads,
+                output_format,
+                decoy_prefix,
+                fixmods_list,
+                variable_mods_list,
+                ms_type,
+                enzyme_msfr
+            )
                 
-                print(f"wrote {msfrg_dmo_params_file}")
+            print(f"wrote {msfrg_dmo_params_file}")
 
     def create_filter_pipeline_ms_or_dmo(self, chunk, slurm_account):
 
