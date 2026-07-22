@@ -464,6 +464,8 @@ class Cli:
 
     def prepare_dmo_args(self, chunk, pid):
 
+        import yaml
+
         all_args_dir = Path(pid.joinpath("msfragger-args").absolute())        
 
         all_args_dir.mkdir(exist_ok=True)
@@ -472,6 +474,20 @@ class Cli:
 
         dmo_params = DmoParams()        
 
+        unimod_mininfo = dmo_params.unimod_mininfo_file        
+
+        with open(this_dir.joinpath("dmo_params/msfragger/Mass-Offset-CommonPTMs_FPv23_ptm1.workflow"), 'r') as file:
+            fp_params = file.readlines()
+
+
+        msfrg_params_file = this_dir.joinpath("dmo_params/msfragger/closed_fragger_MFv42.params")
+        openprot_params_map_file = this_dir.joinpath('dmo_params/maps/smaplesheet_openprot_param_map.yaml')
+
+        with open(msfrg_params_file, 'r') as file:
+            mf_params = file.readlines()
+        
+        openprot_params_map = yaml.safe_load(open(openprot_params_map_file, "r"))
+        
         for experiment in chunk.experiments_as_list():
             
             enzyme = experiment.normalized_enzyme_list
@@ -485,35 +501,28 @@ class Cli:
                     raise Exception(f"bad samplesheet line in study {experiment}, {ex}")
 
                 dmo_args = dmo_params.gen_dmo_args_from_searchgui_args(experiment, searchgui_args)    
-
-                database_name = f"entrap-{sn}-{enzyme}/prots-{sn}-{enzyme}-{seed}.fasta"
-
-                unimod_mininfo = dmo_params.unimod_mininfo_file
                 dmo_args_var_dmo = dmo_args['var_dmo']
 
-                with open(this_dir.joinpath("dmo_params/msfragger/Mass-Offset-CommonPTMs_FPv23_ptm1.workflow"), 'r') as file:
-                    fp_params = file.readlines()
-
-
-                msfrg_params_file = this_dir.joinpath("dmo_params/msfragger/closed_fragger_MFv42.params")
-                openprot_params_map_file = this_dir.joinpath('dmo_params/maps/smaplesheet_openprot_param_map.yaml')
                 num_threads = dmo_args['num_threads']
                 output_format = dmo_args['output_format']
                 decoy_prefix = dmo_args['decoy_prefix']
                 fixmods_list = ', '.join(dmo_args['fixmods_list'])
                 variable_mods_list = ', '.join(dmo_args['variable_mods_list'])
                 ms_type = dmo_args['ms_type']
-                enzyme_msfr = dmo_args['enzyme_msfr']
+                enzyme_msfr = dmo_args['enzyme_msfr']                
+
+                database_name = f"entrap-{sn}-{enzyme}/prots-{sn}-{enzyme}-{seed}.fasta"
 
                 task_key = f"msdmo-{sn}-{experiment.dataset_identifier}-{experiment.experiment_name}.{enzyme}-{seed}"
 
                 msfrg_dmo_params_file =  all_args_dir.joinpath(f"{task_key}.frag.params").__str__()            
 
-                get_dmo_params.func(fp_params,
-                    msfrg_params_file,
+                get_dmo_params.func(
+                    fp_params,
+                    mf_params,
                     msfrg_dmo_params_file,
                     #custom_params,
-                    openprot_params_map_file,
+                    openprot_params_map,
                     #unimod_table,
                     unimod_mininfo,
                     dmo_args_var_dmo,

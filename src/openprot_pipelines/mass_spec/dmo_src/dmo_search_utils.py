@@ -4,10 +4,10 @@ from openprot_pipelines.mass_spec.dmo_src.unimod_utils import custom_dmo_mods
 @DryPipe.python_call()
 def get_dmo_params(
     fp_params,
-    msfrg_params_file,
+    mf_params_lines,
     msfrg_dmo_params_file,
     #custom_params,
-    openprot_params_map_file,
+    openprot_params_map,
     #unimod_table,
     unimod_mininfo,
     dmo_args_var_dmo,
@@ -87,7 +87,7 @@ def get_dmo_params(
                 return mapped_value
             except KeyError:
                 raise ValueError(
-                    f"Parameter name {param_name} or parameter value {param_value} not found in {openprot_params_map_file}."
+                    f"Parameter name {param_name} or parameter value {param_value} not found in dmo_params/maps/smaplesheet_openprot_param_map.yaml."
                 )
 
     def clean_default_params(value):
@@ -123,7 +123,7 @@ def get_dmo_params(
                 return x
 
     # Fill custome params
-    openprot_params_map = yaml.safe_load(open(openprot_params_map_file, "r"))
+    #openprot_params_map = yaml.safe_load(open(openprot_params_map_file, "r"))
     list_params = ["fixmods_list", "variable_mods_list"]
     unmappable_params = [
         "database_name",
@@ -391,11 +391,11 @@ def get_dmo_params(
     fp_msfrg_params = dict(param.split('=', 1) for param in fp_msfrg_params)
 
     # Read MSFragger params file
-    with open(msfrg_params_file, 'r') as file:
-        mf_params = file.readlines()
+    #with open(msfrg_params_file, 'r') as file:
+    #    mf_params = file.readlines()
 
     # Select lines with parameters and strip comments
-    mf_params = [line.split('\t\t\t')[0] for line in mf_params if '=' in line]
+    mf_params = [line.split('\t\t\t')[0] for line in mf_params_lines if '=' in line]
 
     # Convert to dictionary
     mf_params_dict = dict(param.split(' = ', 1) for param in mf_params)
@@ -519,7 +519,7 @@ def get_dmo_params(
 
     with open(msfrg_dmo_params_file, 'w') as file:
 
-        for line in open(msfrg_params_file).readlines():
+        for line in mf_params_lines:
 
             if '=' in line:
 
