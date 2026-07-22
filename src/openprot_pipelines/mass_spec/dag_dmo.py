@@ -361,8 +361,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
 
         date
 
-        echo "Sanity check PeptideShakerCLI with ls on outputs:  peptideshaker_out.psdb.zip and searchgui_out.zip"        
-        ls $__task_output_dir/searchgui_out.zip
+        echo "Sanity check PeptideShakerCLI with ls on outputs:  peptideshaker_out.psdb.zip and searchgui_out.zip"
         ls $local_peptideshaker_out        
              
         # will create $lean_peptideshaker_out, by removing db.fasta and db.fmi from $local_peptideshaker_out
