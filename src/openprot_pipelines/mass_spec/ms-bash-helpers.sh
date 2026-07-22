@@ -126,6 +126,8 @@ function prepareMsfraggerTools {
   
   msfrg="MSFragger-4.2"
 
+  mkdir -p $__scratch_dir/MSFragger-4.2
+
   export msfragger_jar_path="$__scratch_dir/MSFragger-4.2/$msfrg/${msfrg}.jar"
   export msfragger_py_path="$__scratch_dir/MSFragger-4.2/msfragger_pep_split.py"
 
