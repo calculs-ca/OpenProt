@@ -148,9 +148,7 @@ function prepareMsfraggerTools {
 
   if [ ! -f "msfragger_py_path" ]; then
       cp $__pipeline_code_dir/msfragger_split/msfragger_pep_split.py $msfragger_py_path
-  fi
-
-  find $__scratch_dir
+  fi  
 
   #  -XX:+UseStringDeduplication introduces non determinism, and problems !
 
