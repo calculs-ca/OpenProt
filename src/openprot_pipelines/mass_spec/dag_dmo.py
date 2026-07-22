@@ -342,6 +342,8 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         
         echo "Run PeptideShakerCLI"
         date
+            
+        local_peptideshaker_out=$__scratch_dir/peptideshaker_out.psdb.zip
 
         java -Duser.home="$JAVA_USER_HOME" -Xss1G -Xms16G -Xmx32G -cp $peptideshaker_jar_path eu.isas.peptideshaker.cmd.PeptideShakerCLI \\
             -project_type 0 \\
