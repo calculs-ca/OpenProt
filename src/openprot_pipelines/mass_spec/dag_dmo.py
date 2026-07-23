@@ -345,7 +345,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
             
         local_peptideshaker_out=$__scratch_dir/peptideshaker_out.psdb.zip
 
-        java -Duser.home="$JAVA_USER_HOME" -Xss1G -Xms16G -Xmx32G -cp $peptideshaker_jar_path eu.isas.peptideshaker.cmd.PeptideShakerCLI \\
+        java -Duser.home="$JAVA_USER_HOME" -cp $peptideshaker_jar_path eu.isas.peptideshaker.cmd.PeptideShakerCLI \\
             -project_type 0 \\
             -threads 1 \\
             -id_params $peptideshaker_id_param \\
@@ -403,7 +403,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         mkdir -p $MOD_FACT_FOLDER
         cp $modFactory $MOD_FACT_FOLDER  
             
-        java -Duser.home=$JAVA_USER_HOME  -Xss1G -Xms16G -Xmx32G -cp $peptideshaker_jar_path eu.isas.peptideshaker.cmd.ReportCLI \\
+        java -Duser.home=$JAVA_USER_HOME -cp $peptideshaker_jar_path eu.isas.peptideshaker.cmd.ReportCLI \\
             -in $local_peptideshaker_out \\
             -out_reports $__task_output_dir \\
             -ptm_configuration $MOD_FACT_FOLDER \\
