@@ -89,7 +89,7 @@ function prepareCompomicsToolsDMO {
 
   #  -XX:+UseStringDeduplication introduces non determinism, and problems !
 
-  export JAVA_TOOL_OPTIONS="-Xss1G -Xms16G -Xmx32G -XX:+UseG1GC -XX:ParallelGCThreads=4 -XX:ConcGCThreads=1"
+  export JAVA_TOOL_OPTIONS=$OP_JAVA_TOOL_OPTIONS
 }
 
 function copyOriginalPepXML {
