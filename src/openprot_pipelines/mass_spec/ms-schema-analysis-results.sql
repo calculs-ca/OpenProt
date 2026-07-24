@@ -25,7 +25,23 @@ CREATE INDEX IF NOT EXISTS idx_detection_per_prot_protein_seq_id ON detection_pe
 
 create table if not exists peptide_spectrum_matches (
     psm_id integer primary key,
-    peptide_id text,
+    peptide_id integer,
+    experiment_id integer,
+    study_id integer,
+    scan_number text,
+    psm_score float,
+    psm_pep float,
+    spectrum_block_start integer,
+    spectrum_block_end integer,
+    spec_annotation_block_start integer,
+    spec_annotation_block_end integer,
+    qvalue float,
+    rescued_ct_term_nt integer
+) without rowid;
+
+create table if not exists peptide_spectrum_matches_DMO (
+    psm_id integer primary key,
+    peptide_id integer,
     experiment_id integer,
     study_id integer,
     scan_number text,
