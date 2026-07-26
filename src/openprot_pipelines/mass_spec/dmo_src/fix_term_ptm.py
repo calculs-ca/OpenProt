@@ -155,7 +155,8 @@ def process_block(
                 if mod_match:
                     mod_position = int(mod_match.group(1))
                     peptide_length = len(peptide_match.group(1))
-                    if mod_position == 1 or mod_position >= peptide_length:
+                    # remove only if it was overwritten
+                    if (mod_position == 1 and terminus=="n") or (mod_position >= peptide_length and terminus=="c"):
                         block = re.sub(
                             r'<mod_aminoacid_mass\b[^>]*\bsource="open search"[^>]*/>',
                             '',
