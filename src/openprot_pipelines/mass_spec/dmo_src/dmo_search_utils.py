@@ -427,13 +427,12 @@ def get_dmo_params(
             params_pairs.loc[row_index, 'fragpipe_value'] = v
 
     # Replace enzym related parameters based on custom_params
-    if "enzyme_list" in custom_params:
-        for k, v in custom_params["enzyme_list"].items():
-            row_index = params_pairs.index[
-                params_pairs['fragpipe_param'] == k
-            ].tolist()
-
-            params_pairs.loc[row_index, 'fragpipe_value'] = v
+    for k, v in custom_params["enzyme_msfr"].items():
+        row_index = params_pairs.index[
+            params_pairs['fragpipe_param'] == k
+        ].tolist()
+        
+        params_pairs.loc[row_index, 'fragpipe_value'] = v
 
     # Convert ints and floats from strings
     params_pairs['msfragger_value'] = params_pairs['msfragger_value'].apply(parse_value)
