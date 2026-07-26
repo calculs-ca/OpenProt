@@ -178,6 +178,27 @@ def get_dmo_params(
     # [^ protein N-term regardless residue
     # [^K protein N-term but K is anywhere
     # how to see mos with specific aa on termini? - try to put like [K or]K (as with n and c)
+    
+    #############################
+    # --- From FragPipe GUI --- #
+    # * any amino acid          #
+    # ^ terminus                #
+    # [ protein N-term          #
+    # ] protein C-term          #
+    # n peptide N-term          #
+    # c peptide C-term          #
+    # ------- Examples -------- #
+    # M on one aa               #
+    # STY on several aa         #
+    # nQnC peptide N-term two aa#
+    # [^ protein N-term any aa  #
+    # n^ peptide N-term any aa  #
+    # cK peptide N-term one aa  #
+    # ]K protein C-term one aa  #
+    # ]^ protein C-term any aa  #
+    # c^ peptide C-term any aa  #
+    #############################
+    
     # base - no offset
     mass_offsets_detailed = ["0.00000(aa=)"]
 
@@ -220,12 +241,6 @@ def get_dmo_params(
             t == "modc_peptide" or t == "modcaa_peptide"
             for _, t in specificity_type
         ) else None
-
-        # * - where specificity is C/N-term and position is Anywhere - same as n*, c*, [*, ]*
-        # here we assume the peptide notation
-
-        #any_Nterm = "n*" if any( t=="modn_*" or t=="modnaa_*" for _, t in specificity_type) else None
-        #any_Cterm = "c*" if any( t=="modc_*" or t=="modcaa_*" for _, t in specificity_type) else None
 
         mod_group_aa = mod_group[
             (~mod_group["specificity"].str.contains("-term"))
