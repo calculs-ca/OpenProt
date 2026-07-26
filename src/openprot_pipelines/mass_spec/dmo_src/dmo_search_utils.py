@@ -155,7 +155,7 @@ def get_dmo_params(
     var_mod_template = "variable_mod_? = "
 
     if "variable_mods_list" in custom_params:
-        var_mod_count = 3  # two var modes are default
+        var_mod_count = 0 # overwrite msfragger default variable mods
 
         for mod_value in custom_params["variable_mods_list"]: #.split(","):
             var_mod_indx = f"0{var_mod_count}" if var_mod_count < 10 else str(var_mod_count)
@@ -524,6 +524,7 @@ def get_dmo_params(
                 param_name = line.split(' = ')[0]
 
                 # insert all custom variable modifications before a commented list of variable mods in params file
+                # the default msfragger variable modifications ("15.9949 M 3" & "42.0106 [^ 1") were manually comented in the original file
                 if (
                     param_name.startswith("# variable_mod_")
                     and len(var_mods_list) > 0

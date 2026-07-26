@@ -19,8 +19,8 @@ fixmods_list:
   "Accurate mass for 115_ 118_ 119 _ 121 of Y" : "add_Y_tyrosine = 304.19904"
   "Accurate mass for 115_ 118_ 119 _ 121 of peptide N-term" : "add_Nterm_peptide = 304.19904"
 variable_mods_list:
-  "Oxidation or Hydroxylation of M" : "default"
-  "Acetylation of protein N-term" : "default"
+  "Oxidation or Hydroxylation of M" : "15.9949 M 3"
+  "Acetylation of protein N-term" : "42.0106 [^ 1"
   "Pyro-glu from E of E" : "-18.0106 nE 1"
   "Pyro-glu from Q of Q" : "-17.026549 nQ 1"
   "ADP  Ribose addition of C" : "541.06111 CDEHKRSTY 3"

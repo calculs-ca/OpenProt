@@ -65,8 +65,8 @@ num_enzyme_termini = 2			# 0 for non-enzymatic, 1 for semi-enzymatic, and 2 for 
 clip_nTerm_M = 1			# Specifies the trimming of a protein N-terminal methionine as a variable modification (0 or 1).
 
 # maximum of 16 mods - amino acid codes, * for any amino acid, [ and ] specifies protein termini, n and c specifies peptide termini
-variable_mod_01 = 15.9949 M 3
-variable_mod_02 = 42.0106 [^ 1
+# variable_mod_01 = 15.9949 M 3
+# variable_mod_02 = 42.0106 [^ 1
 # variable_mod_03 = 79.96633 STY 3
 # variable_mod_04 = -17.0265 nQnC 1
 # variable_mod_05 = -18.0106 nE 1
