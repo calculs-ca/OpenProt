@@ -431,7 +431,7 @@ def get_dmo_params(
         row_index = params_pairs.index[
             params_pairs['fragpipe_param'] == k
         ].tolist()
-        
+
         params_pairs.loc[row_index, 'fragpipe_value'] = v
 
     # Convert ints and floats from strings
@@ -540,6 +540,10 @@ def get_dmo_params(
                     param_name.startswith("add_")
                     and "fixmods_list" in custom_params
                 ):
+                    # silence the default Carbamidomethilation unless exists in fixmods_list
+                    if param_name.startswith("add_C_cysteine") and ( "add_C_cysteine = 57.02146" not in custom_params["fixmods_list"] ):
+                        file.write( "add_C_cysteine = 0.0\n" )
+                        continue
 
                     for fixmod in custom_params["fixmods_list"]:#.split(","):
 
