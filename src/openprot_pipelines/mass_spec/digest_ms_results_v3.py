@@ -604,7 +604,9 @@ def populate_unimod_db(unimod_db_file):
         # ignore last column
         unimod_df = unimod_df[unimod_df.columns[:-1]]
         # add flags (when multiple, separate by | )
-        unimod_df["flags"] = unimod_df["full_name"].apply(lambda x: "substitution" if "substitution" in x else None)
+        flags = {"substitution":["substitution"],
+                 "residue_loss":["Loss of arginine", "Removal of initiator methionine", "Loss of Lysine", "glycine removal"]}
+        unimod_df["flags"] = unimod_df["full_name"].apply(lambda x: "|".join(sorted([flag for flag, substrings in flags.items() for subs in substrings if any( subs.lower() in x.lower()) ])))
         # add links to unimod
         base="https://www.unimod.org/modifications_view.php?editid1="
         unimod_df["unimod_link"] = unimod_df["unimod_id"].apply(lambda x: base+str(x))
