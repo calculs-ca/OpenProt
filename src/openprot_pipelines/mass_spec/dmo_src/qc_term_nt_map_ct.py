@@ -47,6 +47,8 @@ df["pep_remaped"] = df["peptide"].apply(lambda x: x in list(term_nt_map_ct.keys(
 
 print(df["pep_remaped"].value_counts())
 
+print(df["rescue_term_nt"].value_counts())
+
 ### ---- check ms2rescore
 
 print("checking all non-entr ms2r")
