@@ -83,6 +83,12 @@ for f in ms2r_files:
 
     pep_remap_anytermmod.append(len(df[(df.pep_remaped)&(df.anytermmod)]))
 
+    # no TMT
+    if len(df[(df.pep_remaped)&(df.anytermmod)&(~df.peptidoform.str.contains("[UNIMOD:737]"))])>0:
+        print(f)
+        print(df[(df.pep_remaped)&(df.anytermmod)&(~df.peptidoform.str.contains("[UNIMOD:737]"))].iloc[0])
+        break
+
 
 pep_seq_remap = set(pep_seq_remap)
 pep_remap_peps = [pep for peps in pep_remap_pep for pep in peps]
@@ -93,5 +99,5 @@ print("number of psms with any terminal modification AND potential peptides to r
 print("number of files with psms of potential peptides to remap", len(ms2r_files_pep_remap))
 print("number of deduplicated peptides to remap", len(pep_seq_remap))
 print("mean of PEP of psms of potential peptides to remap", np.mean(pep_remap_peps))
-print(ms2r_files_pep_remap)
-print(pep_seq_remap)
+#print(ms2r_files_pep_remap)
+#print(pep_seq_remap)
