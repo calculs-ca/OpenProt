@@ -209,11 +209,6 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
 
         copyFastaAndSpectra
         prepareMsfraggerTools
-
-        # echo "Replace path of global fasta to local fasta"
-        # date
-        # sed -i "s|^database_name *= *.*|database_name = $local_search_db|" "$msfrg_dmo_params_file"
-
         
         local_frag_params_file=$__scratch_dir/frag.params
 

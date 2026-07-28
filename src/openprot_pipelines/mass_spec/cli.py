@@ -604,6 +604,7 @@ export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx2G"
                 f"""#!/bin/bash
 export SBATCH_OPTIONS="--account={slurm_account} --mem=20G --cpus-per-task=5 --time=10:00:00 --tmp=19G"
 export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx14G -XX:+UseG1GC -XX:ParallelGCThreads=4 -XX:ConcGCThreads=1"                    
+export DMO_OPTIONS="--mem=90G --cpus-per-task=25"
 """)
         )
 
