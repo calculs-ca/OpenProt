@@ -16,5 +16,7 @@ DryPipe
 /env-laptop-dev/pipelines-dir
 /env-laptop-dev/tmp/
 
-# valeriia
+
 mytests/**
+graphify-out/
+.opencode/

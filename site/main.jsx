@@ -78,15 +78,11 @@ const routes = ()=> <>
     />
     <Route
         path="/proteins/:species_sn/:protein_seq_id"
-        loader={({params}) => {
-            return fetchDomains(params.protein_seq_id).then(d => {
-                if(d) {
-                    d.protein_seq_id = params.protein_seq_id
-                    return [params.species_sn, d]
-                }
-                return [params.species_sn, {protein_seq_id: params.protein_seq_id}]
-            })
-        }}
+        loader={
+            async ({params}) => {
+                return {species_sn: params.species_sn, protein_seq_id: params.protein_seq_id}
+            }
+        }
         element={<ProteinSummary />}
     />
 </>

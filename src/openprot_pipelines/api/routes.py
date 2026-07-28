@@ -584,7 +584,8 @@ def init_routes(prefix, app):
                     t.accession as trans_accession,
                     t.transcript_id as transcript_id,
                     t.segments as transcript_segments,
-                    tt.strand as strand
+                    tt.strand as strand,
+                    t.rna_seq
                 FROM transcript_translation tt
                 JOIN transcript t ON tt.transcript_id = t.transcript_id 
                 JOIN protein_search ps on ps.protein_seq_id = tt.protein_seq_id

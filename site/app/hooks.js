@@ -23,10 +23,22 @@ import {
     fetchSubcellLoc,
     fetchMsCoverage,
     fetchExtSources,
-    fetchEvidenceSummary
+    fetchEvidenceSummary,
+    fetchTranscriptProteins
 } from "./rest.js";
 
+export const usefetchTranscriptProteins = ({species_sn, protein_seq_id}) => {
 
+    const [response, setResponse] = useState({isReadyTranscripts: false, data: []})
+
+    useEffect(() => {
+        fetchTranscriptProteins(species_sn, protein_seq_id).then(res => setResponse({isReadyTranscripts: true, data: res}))
+    }, [])
+
+    return {
+        ...response
+    }
+}
 
 export const useOpenProtConstants = () => {
     const species_by_sn = sn => all_species.find(s => s.sn === sn)
