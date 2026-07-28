@@ -115,11 +115,14 @@ class Cli:
                 default=Path("/scratch/maxl/openprot-v3")
             )
 
-        def chose_generator(parser):
+        def chose_generator(parser): 
             parser.add_argument('--generator', '-g', required=True, choices=['ms', 'msdmo'], help="")
 
         def chunk(parser):
             parser.add_argument('--chunk', default=None)
+
+        def exp(parser):
+            parser.add_argument('--exp', default=None)
 
         self.add_subparser("gen-pipelines", base_dir, chose_generator, chunk)
 
@@ -537,8 +540,13 @@ class Cli:
             print(f"wrote {msfrg_dmo_params_file}")
 
 
-        with ThreadPoolExecutor(max_workers=5) as executor:
-            list(executor.map(process_experiment, chunk.experiments_as_list()))
+        for exp in chunk.experiments_as_list():
+
+            if self.parsed_args.exp is not None:
+                if self.parsed_args.exp != exp.experiment_name:
+                    continue
+                
+            process_experiment(exp)
 
     def create_filter_pipeline_ms_or_dmo(self, chunk, slurm_account):
 
