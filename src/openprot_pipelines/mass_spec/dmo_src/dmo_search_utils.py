@@ -106,7 +106,12 @@ def get_dmo_params(
 
         if isinstance(value, list):
             cleaned = [v for v in (clean_default_params(v) for v in value) if v is not None]
-            return cleaned or None
+            # Distinguish "was empty to begin with" (keep as []) from
+            # "became empty because every entry was 'default'" (collapse to None)
+            if not cleaned and value:
+                return None
+            return cleaned
+
 
         return value
 
