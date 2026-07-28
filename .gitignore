@@ -7,6 +7,9 @@ DryPipe
 
 /venv
 /containers/*.sif
+/containers/external-src
+/containers/external_pip_cache
+/containers/bak
 /containers/*_.def
 /src/openprot_pipelines/site/_site/
 /containers/openprot-do-it-all-0.def
@@ -16,6 +19,12 @@ DryPipe
 /env-laptop-dev/pipelines-dir
 /env-laptop-dev/tmp/
 
+/site/_site
+
+/test-pseudo-cluster/
+/report-all
+/tmp
+/sqlean-linux-x64/
 
 mytests/**
 graphify-out/
