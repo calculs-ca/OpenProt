@@ -124,7 +124,7 @@ class Cli:
         def exp(parser):
             parser.add_argument('--exp', default=None)
 
-        self.add_subparser("gen-pipelines", base_dir, chose_generator, chunk)
+        self.add_subparser("gen-pipelines", base_dir, chose_generator, chunk, exp)
 
         self.add_subparser("work-table")
 
@@ -545,7 +545,7 @@ class Cli:
             if self.parsed_args.exp is not None:
                 if self.parsed_args.exp != exp.experiment_name:
                     continue
-                
+
             process_experiment(exp)
 
     def create_filter_pipeline_ms_or_dmo(self, chunk, slurm_account):
