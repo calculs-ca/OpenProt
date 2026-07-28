@@ -1,0 +1,240 @@
+# This script prepare the input format needed to run RiboNN and genes_counts for TE calculation
+# It also prepare the .sh file per species to run the both jobs
+
+# Run with OpenProt conda env and command : python inputs_gen.py > input.log 2>&1
+print('IMPORTING', flush=True)
+
+import numpy
+import pandas as pd
+import sqlite3
+from ast import literal_eval
+from Bio import SeqIO
+from pathlib import Path
+
+print('IMPORTED', flush=True)
+
+OUTPATH = '/home/felix6/Repos/OpenProt/src/openprot_pipelines/riboseq/ribocrypt/'
+TEMPLATE = '/home/felix6/Repos/OpenProt/src/openprot_pipelines/riboseq/ribocrypt/RiboNN_template.sh'
+
+def db_orfs(SPECIE):
+    TT_DB = f'/project/def-xroucou/openprot-v3/pg/output/pg_gen-g-t-tt-db.{SPECIE}/genes-transcripts-transcript-translations-{SPECIE}.db'
+
+    # Get the orf informations
+    conn = sqlite3.connect(TT_DB)
+    tt_df = pd.read_sql_query("SELECT * FROM transcript_translation", conn)
+
+    orfs_coords = {row['transcript_translation_id']: (row['aug_start'], row['aug_stop']) for i, row in tt_df.iterrows()}
+    tt_t_dict = dict(zip(tt_df['transcript_translation_id'], tt_df['transcript_id']))
+
+    return orfs_coords, tt_t_dict
+
+
+def db_trans(SPECIE):
+    TT_DB = f'/project/def-xroucou/openprot-v3/pg/output/pg_gen-g-t-tt-db.{SPECIE}/genes-transcripts-transcript-translations-{SPECIE}.db'
+    # Get the trans informations
+    conn = sqlite3.connect(TT_DB)
+    t_df = pd.read_sql_query("SELECT * FROM transcript", conn)
+
+    t_coords = {row['transcript_id']: (row['contig_accession'], row['location_start'], row['location_end'], row['strand'], literal_eval(row['segments'])) for i, row in t_df.iterrows()}
+    t_infos = {row['transcript_id']: (row['accession'], row['gene_id']) for i, row in t_df.iterrows()}
+
+    return t_coords, t_infos
+
+# Input for RiboNN
+
+def reverse_complement(dna_sequence):
+    # Map each base to its opposite (complement)
+    complement = str.maketrans('ATCGatcg', 'TAGCtagc')
+    # Translate the bases and reverse the string
+    return dna_sequence.translate(complement)[::-1]
+
+def get_trans_seq(fasta, coords):
+    chr, start, end, strand, exons = coords
+    chr_seq = str(fasta[chr])
+    seq = ""
+    if strand == 1:
+        for exon in exons:
+            ex_s = exon[0]
+            ex_e = exon[1] + 1
+            seq += chr_seq[ex_s:ex_e] 
+        return seq
+    elif strand == -1:
+        for exon in exons:
+            ex_s = exon[0]
+            ex_e = exon[1] + 1
+            seq += reverse_complement(chr_seq[ex_s:ex_e])
+        return seq # Last reverse to have good seq
+
+def ribonn_input(COMPLETE_GENOME, OUTPATH, CHUNK, orfs_coords, tt_t_dict, t_coords):
+    fasta = {}
+    with open(COMPLETE_GENOME, "r") as handle:
+        for record in SeqIO.parse(handle, "fasta"):
+            fasta[record.id] = record.seq
+
+    for_df = []
+    not_include = {}
+
+    print('PARSING orfs_coords', flush=True)
+
+    for tt_id, orf_coords in orfs_coords.items():
+        start = int(float(orf_coords[0])) -1  # coords = (start,end)
+        stop = int(float(orf_coords[1])) -1
+
+        if tt_id not in tt_t_dict:
+            not_include[tt_id]= 'no_trans'
+            print(tt_id, "no_tran", flush=True)
+            continue
+
+        trans = tt_t_dict[tt_id]
+
+        if trans not in t_coords:
+            not_include[tt_id]= 'no_trans_coords'
+            print(tt_id, trans, "no_tran_coords", flush=True)
+            continue
+
+        trans_coords = t_coords[trans]
+
+        trans_seq = get_trans_seq(fasta, trans_coords)
+
+        utr5 = str(trans_seq[0:start])
+        cds = str(trans_seq[start:stop])
+        utr3 = str(trans_seq[stop:])
+
+        # These are what makes Ribo NN crash
+        if utr5 == '': # RiboNN don't work if no utr
+            not_include[tt_id]= 'no_5utr'
+            continue
+        if utr3 == '': # RiboNN don't work if no utr
+            not_include[tt_id]= 'no_3utr'
+            continue
+        if len(cds) % 3 != 0: # RiboNN don't work if orf is out of frame
+            not_include[tt_id]= 'cds_uncodon'
+            continue
+        if cds[-3:] not in ["TAA", "TGA", "TAG"]: # No stop codon
+            not_include[tt_id]= 'no_stop'
+            continue
+        if 'N' in trans_seq:    # If N in sequence
+            not_include[tt_id]= 'N in seq'
+            continue
+
+        for_df.append([tt_id,utr5,cds,utr3])
+
+    print('Creating df', flush=True)
+    input_df = pd.DataFrame(for_df, columns=["tt_id","utr5_sequence","cds_sequence","utr3_sequence"])
+    no_ribonn = pd.DataFrame(list(not_include.items()), columns=['tt_id', 'reason'])
+    no_ribonn.to_csv(f'{OUTPATH}/no_ribonn.tsv', index=False, sep="\t")
+
+    # Splitting input_df
+
+    df_list = []
+    chunk_size = int(len(input_df)/CHUNK) +1
+
+    for i in range(0, len(input_df), chunk_size):
+        df_list.append(input_df.iloc[i:i + chunk_size])
+
+    dir_path = Path(f"{OUTPATH}/inputs")
+    dir_path.mkdir(parents=True, exist_ok=True)
+    for i, chunk in enumerate(df_list):
+        i = i+1
+        chunk.to_csv(f'{OUTPATH}/inputs/tt_input{i}.txt', index=False, sep="\t")
+
+
+# Input for genes_counts.sh
+
+def g_count_input(t_infos, t_coords, outpath):
+    gene_coords = {}
+    # This loop make sure to get the whole gene coords
+    for trans, infos in t_infos.items():
+        _, gene = infos
+        chrom, start, end, strand = t_coords[trans]
+        if gene not in gene_coords:
+            gene_coords[gene] = {'chrom':chrom, 'start':start, 'end':end, 'strand':strand}
+        else:
+            if gene_coords[gene]['chrom'] != chrom:
+                print(f'{gene} on multiple chrom', flush=True)
+            if gene_coords[gene]['strand'] != strand:
+                print(f'{gene} on multiple strand', flush=True)
+            s = gene_coords[gene]['start']
+            if start < s: # Checked even one strand -1 start is the lower coord for transcript coords
+                gene_coords[gene]['start'] = start
+            e = gene_coords[gene]['end']
+            if end > e:
+                gene_coords[gene]['end'] = end
+
+    gene_df = []
+    for gene, coords in gene_coords.items():
+        gene_df.append([gene, coords['chrom'], coords['strand'], coords['start'], coords['end']])
+
+    dir_path = Path(f"{outpath}")
+    dir_path.mkdir(parents=True, exist_ok=True)
+
+    input_df = pd.DataFrame(gene_df, columns=["gene_id","seqname","strand","start","end"])
+    input_df.to_csv(f'{outpath}all_genes_coords.tsv', sep='\t', index=False)
+
+# Write .sh from a template
+
+def create_sh(template, sh_file, CHUNK='', COMMAND='', OUTPATH='', OFST=''):
+    dir_path = Path(f"{OUTPATH}/results")
+    dir_path.mkdir(parents=True, exist_ok=True)
+
+    with open(template, "r") as infile, open(sh_file, "w") as outfile:
+        for line in infile:
+            # Check for a specific phrase or condition
+            if "CHUNK" in line:
+                line = line.replace("CHUNK", CHUNK)
+            if "COMMAND" in line:
+                line = line.replace("COMMAND", COMMAND)
+            if "OUTPATH" in line:
+                line = line.replace("OUTPATH", OUTPATH)
+            if "OFST" in line:
+                line = line.replace("OFST", OFST)
+            
+            # Write the line (modified or unmodified) to the new file
+            outfile.write(line)
+
+rc_species = {'AT':'Arabidopsis_thaliana', # TO BE UPDATE WHEN ALL THE DATA IS HERE
+               'BT':'Bos_taurus', #Not in RiboCrypt
+               'CE':'Caenorhabditis_elegans', 
+               'DM':'Drosophila_melanogaster', 
+               'DR':'Danio_rerio', 
+               'HS':'Homo_sapiens', 
+               'MM':'Mus_musculus', 
+               'OA':'Ovis_aries', #Not in RiboCrypt
+               'PT':'Pan_troglodytes', #Data not received
+               'RN':'Rattus_norvegicus', 
+               'SC':'Saccharomyces_cerevisiae', 
+               'XT':'Xenopus_tropicali'}
+  
+rnn_species = {"HS":"predict_human", "MM":"predict_mouse"}
+fasta_used = {"HS":"/shared-genomes-folder/human/GRCh38.p14/complete-genome.fa", 
+              "MM":"/shared-genomes-folder/mouse/GRCm39/complete-genome.fa"}
+
+
+for s in rc_species:
+    t_coords, t_infos = db_trans(s)
+    print(f'DB trans {s} parsed', flush=True)
+
+    if s in rnn_species: # Run RiboNN only on human and mouse
+        orfs_coords, tt_t_dict = db_orfs(s)
+        print(f'DB orf {s} parsed', flush=True)
+
+        rn_outpath = f'{OUTPATH}/{s}/RiboNN/'
+        COMPLETE_GENOME = f''
+        ribonn_input(fasta_used[s], rn_outpath, 40, orfs_coords, tt_t_dict, t_coords)
+        print(f'RiboNN inputs {s} created', flush=True)
+
+        create_sh(TEMPLATE, f'{rn_outpath}run_ribonn.sh', CHUNK=40, COMMAND=rnn_species[s], OUTPATH=rn_outpath)
+        print(f'RiboNN sh {s} created', flush=True)
+
+    g_count_out = f'{OUTPATH}/{s}/g-c/'
+    g_count_input(t_infos, t_coords, g_count_out)
+    print(f'g-c input {s} created', flush=True)
+
+    OFST = f"/project/def-xroucou/openprot-v3/rs/ribocrypt_data/ofst/{s}/RNA_all_merged.ofst"
+
+    if Path(OFST).is_file() == False:
+        print(f"OFST for {s} missing", flush=True)
+        continue
+
+    create_sh(TEMPLATE, f'{g_count_out}run_gc.sh', OUTPATH=g_count_out, OFST=OFST)
+    print(f'RiboNN sh {s} created', flush=True)

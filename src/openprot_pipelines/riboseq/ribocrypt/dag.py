@@ -1,4 +1,4 @@
-# This drypipe generate RiboSeq quality metric scores, Calculate TE and predict TE with RiboNN
+# This drypipe generate RiboSeq quality metric scores, Calculate TE and predict TE and populate de database
 
 import os
 
@@ -64,6 +64,8 @@ def dag(dsl, use_array=False):
 
         ).calls(
             orfs_scores   
+        ).calls(
+            calculate_TE
         )()
 
         yield riboseq_task
@@ -254,3 +256,7 @@ def orfs_scores(g_t_tt_database, fbw, rbw, scores_tsv):
     df = pd.DataFrame(orf_scores).T
     df.index.name = "transcript_translation_id"
     df.to_csv(scores_tsv, sep="\t")
+
+
+@DryPipe.python_call()
+def calculate_TE(scores_tsv, fbw, rbw, scores_tsv):
