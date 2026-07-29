@@ -8,6 +8,7 @@ from pathlib import Path
 from ast import literal_eval
 import numpy as np
 import pandas as pd
+import pyBigWig
 
 from dry_pipe import TaskConf, DryPipe
 
@@ -15,6 +16,7 @@ from dry_pipe import TaskConf, DryPipe
 def dag(dsl, use_array=False):
     pg_dir = os.environ['PG_PIPELINE_DIR']
     rc_data = os.environ['RIBOCRYPT_DATA']
+    script_output =
     
     species = ['AT', 'CE', 'DM', 'DR', 'HS', 'MM', 'RN', 'SC'] # 'BT','OA', 'PT', 'XT' Not available 07/2026
     cell_lines = []
@@ -42,7 +44,8 @@ def dag(dsl, use_array=False):
         g_t_tt_database = Path(pg_dir, f"output/pg_gen-g-t-tt-db.{sn}", f"genes-transcripts-transcript-translations-{sn}.db")
         fbw = Path(rc_data, f"{way}", f"{lsn}_all_merged_forward.bigWig")
         rbw = Path(rc_data, f"{way}", f"{lsn}_all_merged_reverse.bigWig")
-        rna = Path(rc_data, f"", f"RNA_all_merged.ofst") # TO CHANGE WHEN ALL RNA AVAILABLE
+        genes_count = Path(script_output, f"{sn}", f"RNA_all_merged.ofst") # TO CHANGE WHEN ALL RNA AVAILABLE
+        ribonn = Path(script_output, f"{sn}", f"RNA_all_merged.ofst")
         
         if fbw.exists() == False:
             raise Exception(f'Species not in RiboCrypt : {fbw}')
@@ -59,13 +62,15 @@ def dag(dsl, use_array=False):
             g_t_tt_database=g_t_tt_database,
             fbw=fbw,
             rbw=rbw,
+            genes_count=genes_count,
+            ribonn=ribonn,
         ).outputs(
             scores_tsv=dsl.file("rc_scores.tsv"),
 
         ).calls(
             orfs_scores   
         ).calls(
-            calculate_TE
+            populate_db
         )()
 
         yield riboseq_task
@@ -74,28 +79,16 @@ def dag(dsl, use_array=False):
 
 
 def get_trans_coords(db):
-    with sqlite3.connect('/project/def-xroucou/openprot-v3/pg/output/pg_gen-g-t-tt-db.HS/genes-transcripts-transcript-translations-HS.db') as connection:
-        cursor = connection.cursor()
-
-        cursor.execute("SELECT * FROM transcript")
-        trans_coords = {}
-        rows = cursor.fetchall()
-        for row in rows:
-            if row[0] in trans_coords:
-                print(row[0])
-            trans_coords[row[0]] = {'chrom':row[6],'strand':row[3], 'exons':row[11], 'name':row[2]}
+    # Get the trans informations
+    conn = sqlite3.connect(db)
+    t_df = pd.read_sql_query("SELECT * FROM transcript", conn)
+    trans_coords = {row['transcript_id']: {'chrom':row['contig_accession'], 'strand':row['strand'], 'exons':literal_eval(row['segments']), 'gene':row['gene_id']} for i, row in t_df.iterrows()}
     return trans_coords
 
 def get_orf_infos(db):
-    with sqlite3.connect('/project/def-xroucou/openprot-v3/pg/output/pg_gen-g-t-tt-db.HS/genes-transcripts-transcript-translations-HS.db') as connection:
-        cursor = connection.cursor()
-
-        cursor.execute("SELECT * FROM transcript_translation")
-        orf_infos = {}
-        rows = cursor.fetchall()
-        for row in rows:
-            orf_infos[row[0]] = {'trans':row[1], 'chrom':row[7], 'strand':row[6], 'g_start':row[9], 'g_stop':row[10], 't_start':row[11], 't_stop':row[12], 'type':row[4]}
-
+    conn = sqlite3.connect(db)
+    tt_df = pd.read_sql_query("SELECT * FROM transcript_translation", conn)
+    orf_infos = {row['transcript_translation_id']: {'trans':row['transcript_id'], 'chrom':row['location_chr'], 'strand':row['strand'], 't_start':row['aug_start'], 't_stop':row['aug_stop'], 'type':row['type']} for i, row in tt_df.iterrows()}
     return orf_infos
 
 def cov_for(bigwig, exons, chr):
@@ -120,7 +113,7 @@ def get_trans_cov(trans_coords, fbw, rbw):
     trans_coverage = {}
     for trans, infos in trans_coords.items():
         
-        exons = literal_eval(infos['exons'])
+        exons = infos['exons']
 
         strand = infos['strand']
         chr = infos['chrom']
@@ -201,15 +194,13 @@ def drop_off(values, start, end):
 
     return frame_val/(frame_val+window_val)
 
-def RPF_count(cov, start, end):
+def RFP_count(cov, start, end):
     return sum(cov[start:end])
 
 
 @DryPipe.python_call()
 def orfs_scores(g_t_tt_database, fbw, rbw, scores_tsv):
-    # Get orfs signal and scores, output a csv with the transcript_translation_id, 3 scores, RPF count (for TE)
-
-    import pyBigWig
+    # Get orfs signal and scores, output a csv with the transcript_translation_id, 3 scores, RFP count (for TE)
 
     # Open the bigWig file
     FBW = pyBigWig.open(fbw)
@@ -237,20 +228,26 @@ def orfs_scores(g_t_tt_database, fbw, rbw, scores_tsv):
         cov = trans_cov[trans]
         start = infos['t_start']-1
         end = infos['t_stop']-1
+        trans_id = infos['trans']
+        gene_id = trans_coords[trans_id]['gene']
 
         if (start - end) % 3 !=0:
             orf_scores[orf_id] = {'PIF':'Triplicity error', 
                                   'UNI':'Triplicity error', 
                                   'DROP':'Triplicity error', 
-                                  'RPF':'Triplicity error', 
-                                  'CAT':infos['type']}
+                                  'RFP':'Triplicity error', 
+                                  'LEN':start-end,
+                                  'CAT':infos['type'],
+                                  'GENE':gene_id}
             continue
 
         orf_scores[orf_id] = {'PIF':p_frame(cov, start, end), 
                               'UNI':uniformity(cov, start, end), 
                               'DROP':drop_off(cov, start, end), 
-                              'RPF':RPF_count(cov, start, end), 
-                              'CAT':infos['type']}
+                              'RFP':RFP_count(cov, start, end), 
+                              'LEN':start-end,
+                              'CAT':infos['type'],
+                              'GENE':gene_id}
 
     print('Saving results')
     df = pd.DataFrame(orf_scores).T
@@ -258,5 +255,142 @@ def orfs_scores(g_t_tt_database, fbw, rbw, scores_tsv):
     df.to_csv(scores_tsv, sep="\t")
 
 
+def genes_RPK(count, length):
+    if count == 0: # To address the issue of missing values, we followed the guidance from the ‘propr’ library, replacing zeros with the lowest observed read count (one). This approach ensures that these zeros are represented as a low proportion within the sample. (Ribobase article)
+        count = 1
+    RPK = int(count)/(length/1000)
+    return RPK
+
+def norm_rfp(rfp, length):
+    return rfp/length
+
+def ribo_rna_corr(gene_dict, orf_df):
+    orfs_counts = {}
+    rfp = []
+    rpk = []
+    for i, line in orf_df.iterrows():
+        orf_id = line['transcript_translation_id']
+        orf_rfp = line['RFP']
+        orf_len = line['LEN']
+        gene_id = line['GENE']
+
+        g_count, g_length = gene_dict[gene_id]
+
+        rfp.append(norm_rfp(orf_rfp, orf_len))
+        rpk.append(genes_RPK(g_count, g_length))
+        orfs_counts[orf_id] = (rfp, rpk)
+
+    log_RPK = np.log(rpk)
+    log_RFP = np.log(rfp)
+
+    # Obtain m (slope) and b (intercept) of the linear regression line (degree=1)
+    m, b = np.polyfit(log_RPK, log_RFP, 1)
+
+    return 
+
+def get_TE(orf_df, gene_df):
+    gene_dict = {line["gene_id"]:(line["read_count"], line["length"]) for i, line in gene_df}
+    orf_counts, m, b = ribo_rna_corr(gene_dict, orf_df)
+
+    calculated_TE = {}
+
+    for tt_id, (rfp,rpk) in orf_counts.items():
+        log_rpk = np.log(rpk)
+        log_rfp = np.log(rfp)
+        # Ici on calcul le RFP qu'on devrait observer à un tel RPF (RNAseq). On peut ensuite voir si on a plus RFP qu'on devrait donc orf plus efficace
+        theo_rfp = m * log_rpk + b
+        TE = log_rfp - theo_rfp # Positif = plus rfp qu'attendu vis versa
+        calculated_TE[tt_id] = TE
+
+    return calculated_TE
+
+def scores_threshold(orf_df):
+    thresholds = {}
+    for score in ['PIF', 'UNI', 'DROP']:
+        data = orf_df[orf_df['CAT']=='reference'][score]
+        data = data.dropna()
+        # We want over the 5th percentile so the score is part of the reference distribution
+        th = np.percentile(data, 5)
+        thresholds[score] = th
+
+        print(f"The 95th percentile for {score} is: {th}")
+
+    return thresholds
+
+def riboseq_score(line, thresholds):
+    score = 0 
+    if line['PIF'] >= thresholds['PIF']:
+        score+=1
+    if line['UNI'] >= thresholds['UNI']:
+        score+=1
+    if line['DROP'] >= thresholds['DROP']:
+        score+=1
+    return f'{score}/3'
+
+def create_df(scores_df, calculated_TE, ribonn):
+    ribonn_df = pd.read_csv(ribonn, sep='\t',usecols=['tt_id', 'mean_predicted_TE'])
+    ribonn_df = ribonn_df.rename(columns={'tt_id': 'transcript_translation_id', 'mean_predicted_TE': 'RiboNN_TE'})
+
+    scores_df = scores_df[['transcript_translation_id', 'quality_score', 'PIF', 'UNI', 'DROP']]
+    scores_df = scores_df.rename(columns={'DROP': 'DROPOFF', 'mean_predicted_TE': 'RiboNN_TE'})
+    orfs_scores = scores_df.merge(ribonn, on="transcript_translation_id")
+
+    orfs_scores["Measured_TE"] = (orfs_scores["transcript_translation_id"].map(calculated_TE))
+
+    return orfs_scores
+
+    
 @DryPipe.python_call()
-def calculate_TE(scores_tsv, fbw, rbw, scores_tsv):
+def populate_db(scores_tsv, genes_count, ribonn, rs_db, db_schema):
+    scores_df = pd.read_csv(scores_tsv, sep='\t')
+    genes_df = pd.read_csv(genes_count, sep='\t')
+
+    print('Calculating score thresholds')
+    # 1. Get Scores and calculate threshold
+    thresholds = scores_threshold(scores_df)
+    scores_df["quality_score"] = scores_df.apply(riboseq_score, axis=1, thresholds=thresholds)
+
+    print('Calculating TE')
+    # 2. Calculate TE
+    calculated_TE = get_TE(scores_df, genes_df)
+
+    # 3. Population
+    conn = sqlite3.connect(rs_db)
+    cur = conn.cursor()
+    with open(db_schema) as f:
+        cur.executescript(f.read())
+
+    cur.execute("""
+        INSERT INTO infos_thresholds (PIF, UNI, DROPOFF)
+        VALUES (?, ?, ?)
+    """, (
+        thresholds["PIF"],
+        thresholds["UNI"],
+        thresholds["DROP"],
+        ribonn
+    ))
+
+    final_df = create_df(scores_df, calculated_TE, ribonn)
+
+    cols = [
+        "transcript_translation_id",
+        "quality_score",
+        "PIF",
+        "UNI",
+        "DROPOFF",
+        "Measured_TE",
+        "RiboNN_TE"
+    ]
+
+    cur.executemany("""
+    INSERT INTO orfs_scores (
+        transcript_translation_id,
+        quality_score,
+        PIF,
+        UNI,
+        DROPOFF,
+        Measured_TE,
+        RiboNN_TE
+    )
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    """, final_df[cols].itertuples(index=False, name=None))
