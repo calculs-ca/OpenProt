@@ -7,9 +7,11 @@ import { useFetchProtPsms, useFetchPsm, useMsCoverage } from '../hooks.js'
 import Select from "../widgets/Select.jsx";
 import { downloadFile, decoratedlist, horizontalList, HeaderWithModal } from "../utils.jsx"
 
-const margin = {top: 50, right: 30, bottom: 20, left: 40}
+const margin = {top: 50, right: 30, bottom: 75, left: 40}
 const width = 1000 - margin.left - margin.right
 const height = 300 - margin.top - margin.bottom
+const ppmTrackHeight = 45
+const ppmTrackTop = height + 30
 
 const sanitizeSpectrumTitle = (title) =>
   `${title,split('scan=').slice(-1)[0]}`
@@ -141,6 +143,19 @@ const SpectrumViewer = ({species_sn, protein_seq_id}) => {
         }
       }
 
+      function getPpmError(data) {
+        return (data["m/z Error (Da)"] / data["Theoretic m/z"]) * 1000000;
+      }
+
+      const ppmErrors = spectrum_annotation.peak_anns
+        .map(getPpmError)
+        .filter(Number.isFinite);
+      const maxAbsPpmError = ppmErrors.length > 0 ? Math.max(...ppmErrors.map(Math.abs)) : 0;
+      const ppmLimit = Math.max(5, Math.ceil(maxAbsPpmError));
+      const ppmScale = scaleLinear()
+        .domain([-ppmLimit, ppmLimit])
+        .range([ppmTrackTop + ppmTrackHeight, ppmTrackTop]);
+
       svg
         .selectAll(".peak-bg")
         .data(spectrum["m/z"])
@@ -245,12 +260,57 @@ const SpectrumViewer = ({species_sn, protein_seq_id}) => {
         });
 
       svg
+        .selectAll(".ppm-zero-line")
+        .data([0])
+        .join("line")
+        .attr("class", "ppm-zero-line")
+        .attr("x1", margin.left)
+        .attr("x2", width)
+        .attr("y1", ppmScale(0))
+        .attr("y2", ppmScale(0))
+        .attr("stroke", "#9ca3af")
+        .attr("stroke-dasharray", "3 3");
+
+      svg
+        .selectAll(".ppm-error-dot")
+        .data(spectrum_annotation.peak_anns)
+        .join("circle")
+        .attr("class", "ppm-error-dot")
+        .attr("cx", value => xScale(value["m/z"]))
+        .attr("cy", value => ppmScale(getPpmError(value)))
+        .attr("r", 3)
+        .attr("fill", value => getPeakColor(value))
+        .attr("stroke", "white")
+        .attr("stroke-width", 1)
+        .on("mouseenter", value => {
+          svg
+            .selectAll(".tooltip-ppm")
+            .data([value])
+            .join("text")
+            .attr("class", "tooltip-ppm")
+            .text(`error: ${getPpmError(value.srcElement.__data__).toFixed(2)} ppm`)
+            .attr("x", xScale(value.srcElement.__data__["m/z"]) + 8)
+            .attr("y", ppmScale(getPpmError(value.srcElement.__data__)) - 8);
+        })
+        .on("mouseleave", () => {
+          svg.select(".tooltip-ppm").remove();
+        });
+
+      svg
         .selectAll('.x-axis-label')
         .data(['m/z'])
         .join('text')
         .attr('class', 'x-axis-label')
         .attr('x', width/2)
-        .attr('y', height + 28)
+        .attr('y', height + 24)
+        .text(v => v)
+      svg
+        .selectAll('.ppm-axis-label')
+        .data(['fragment error (ppm)'])
+        .join('text')
+        .attr('class', 'ppm-axis-label')
+        .attr('x', 10)
+        .attr('y', ppmScale(0) + 4)
         .text(v => v)
       svg
         .selectAll('.y-axis-label')
