@@ -140,6 +140,9 @@ def ribonn_input(COMPLETE_GENOME, OUTPATH, CHUNK, orfs_coords, tt_t_dict, t_coor
             for_df.append(row)
 
     print('Creating df', flush=True)
+    dir_path = Path(f"{OUTPATH}/inputs")
+    dir_path.mkdir(parents=True, exist_ok=True)
+    
     input_df = pd.DataFrame(for_df, columns=["tt_id","utr5_sequence","cds_sequence","utr3_sequence"])
     no_ribonn = pd.DataFrame(list(not_include.items()), columns=['tt_id', 'reason'])
     no_ribonn.to_csv(f'{OUTPATH}/no_ribonn.tsv', index=False, sep="\t")
@@ -152,8 +155,7 @@ def ribonn_input(COMPLETE_GENOME, OUTPATH, CHUNK, orfs_coords, tt_t_dict, t_coor
     for i in range(0, len(input_df), chunk_size):
         df_list.append(input_df.iloc[i:i + chunk_size])
 
-    dir_path = Path(f"{OUTPATH}/inputs")
-    dir_path.mkdir(parents=True, exist_ok=True)
+    
     for i, chunk in enumerate(df_list):
         i = i+1
         chunk.to_csv(f'{OUTPATH}/inputs/tt_input{i}.txt', index=False, sep="\t")

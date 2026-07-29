@@ -1,4 +1,11 @@
 # This drypipe generate RiboSeq quality metric scores, Calculate TE and predict TE and populate de database
+# Before running this please run in order
+# 1. inputs_gen.py
+# 2. RiboNN with the created .sh by inputs_gen.py
+# 3. genes_count with the created .sh by inputs_gen.py
+# 4. Merge RiboNN results with the command : 
+# 5. Merge gc results with the command : 
+
 
 import os
 
@@ -16,7 +23,9 @@ from dry_pipe import TaskConf, DryPipe
 def dag(dsl, use_array=False):
     pg_dir = os.environ['PG_PIPELINE_DIR']
     rc_data = os.environ['RIBOCRYPT_DATA']
-    script_output =
+    rs_dir = os.environ['RS_PIPELINE_DIR']
+    repo = os.environ['REPO']
+
     
     species = ['AT', 'CE', 'DM', 'DR', 'HS', 'MM', 'RN', 'SC'] # 'BT','OA', 'PT', 'XT' Not available 07/2026
     cell_lines = []
@@ -44,8 +53,10 @@ def dag(dsl, use_array=False):
         g_t_tt_database = Path(pg_dir, f"output/pg_gen-g-t-tt-db.{sn}", f"genes-transcripts-transcript-translations-{sn}.db")
         fbw = Path(rc_data, f"{way}", f"{lsn}_all_merged_forward.bigWig")
         rbw = Path(rc_data, f"{way}", f"{lsn}_all_merged_reverse.bigWig")
-        genes_count = Path(script_output, f"{sn}", f"RNA_all_merged.ofst") # TO CHANGE WHEN ALL RNA AVAILABLE
-        ribonn = Path(script_output, f"{sn}", f"RNA_all_merged.ofst")
+        genes_count = Path(rs_dir, f"{sn}-rs", "g-c/merged_gc.tsv") # TO CHANGE WHEN ALL RNA AVAILABLE
+        ribonn = Path(rs_dir, f"{sn}-rs", "RiboNN/merged_preds.tsv")
+        db_schema = Path(repo, "openprot_pipelines/riboseq/ribocrypt/rs_schema.sql")
+        rs_db = Path(rs_dir, f"output/rs-db.{sn}", f"rs-{sn}.db")
         
         if fbw.exists() == False:
             raise Exception(f'Species not in RiboCrypt : {fbw}')
@@ -64,8 +75,10 @@ def dag(dsl, use_array=False):
             rbw=rbw,
             genes_count=genes_count,
             ribonn=ribonn,
+            db_schema=db_schema
         ).outputs(
             scores_tsv=dsl.file("rc_scores.tsv"),
+            rs_db=rs_db,
 
         ).calls(
             orfs_scores   
