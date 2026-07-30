@@ -157,6 +157,7 @@ const SpectrumViewer = ({species_sn, protein_seq_id}) => {
       const ppmScale = scaleLinear()
         .domain([-ppmLimit, ppmLimit])
         .range([ppmTrackTop + ppmTrackHeight, ppmTrackTop]);
+      const ppmTickValues = ppmScale.ticks(5);
 
       svg
         .selectAll(".peak-bg")
@@ -274,6 +275,14 @@ const SpectrumViewer = ({species_sn, protein_seq_id}) => {
         .attr("stroke-dasharray", "3 3");
 
       svg
+        .selectAll(".ppm-axis")
+        .data([0])
+        .join("g")
+        .attr("class", "ppm-axis")
+        .style("transform", `translateX(${margin.left}px)`)
+        .call(axisLeft(ppmScale).tickValues(ppmTickValues));
+
+      svg
         .selectAll(".ppm-error-dot")
         .data(spectrum_annotation.peak_anns)
         .join("circle")
@@ -308,11 +317,13 @@ const SpectrumViewer = ({species_sn, protein_seq_id}) => {
         .text(v => v)
       svg
         .selectAll('.ppm-axis-label')
-        .data(['fragment error (ppm)'])
+        .data(['error (ppm)'])
         .join('text')
         .attr('class', 'ppm-axis-label')
-        .attr('x', 10)
-        .attr('y', ppmScale(0) + 4)
+        .attr('x', -ppmScale(0))
+        .attr('y', 8)
+        .attr('transform', 'rotate(-90)')
+        .attr('text-anchor', 'middle')
         .text(v => v)
       svg
         .selectAll('.y-axis-label')
