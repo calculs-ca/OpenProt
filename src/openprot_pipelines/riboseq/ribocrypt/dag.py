@@ -15,7 +15,7 @@ from pathlib import Path
 from ast import literal_eval
 import numpy as np
 import pandas as pd
-import pyBigWig
+
 
 from dry_pipe import TaskConf, DryPipe
 
@@ -53,7 +53,7 @@ def dag(dsl, use_array=False):
         g_t_tt_database = Path(pg_dir, f"output/pg_gen-g-t-tt-db.{sn}", f"genes-transcripts-transcript-translations-{sn}.db")
         fbw = Path(rc_data, f"{way}", f"{lsn}_all_merged_forward.bigWig")
         rbw = Path(rc_data, f"{way}", f"{lsn}_all_merged_reverse.bigWig")
-        genes_count = Path(rs_dir, f"{sn}-rs", "g-c/merged_gc.tsv") # TO CHANGE WHEN ALL RNA AVAILABLE
+        genes_count = Path(rs_dir, f"{sn}-rs", "g-c/merged_gc.tsv")
         ribonn = Path(rs_dir, f"{sn}-rs", "RiboNN/merged_preds.tsv")
         db_schema = Path(repo, "openprot_pipelines/riboseq/ribocrypt/rs_schema.sql")
         rs_db = Path(rs_dir, f"output/rs-db.{sn}", f"rs-{sn}.db")
@@ -214,7 +214,7 @@ def RFP_count(cov, start, end):
 @DryPipe.python_call()
 def orfs_scores(g_t_tt_database, fbw, rbw, scores_tsv):
     # Get orfs signal and scores, output a csv with the transcript_translation_id, 3 scores, RFP count (for TE)
-
+    import pyBigWig
     # Open the bigWig file
     FBW = pyBigWig.open(fbw)
     RBW = pyBigWig.open(rbw)
@@ -248,8 +248,8 @@ def orfs_scores(g_t_tt_database, fbw, rbw, scores_tsv):
             orf_scores[orf_id] = {'PIF':'Triplicity error', 
                                   'UNI':'Triplicity error', 
                                   'DROP':'Triplicity error', 
-                                  'RFP':'Triplicity error', 
-                                  'LEN':start-end,
+                                  'RFP':RFP_count(cov, start, end), 
+                                  'LEN':end-start,
                                   'CAT':infos['type'],
                                   'GENE':gene_id}
             continue
@@ -279,37 +279,60 @@ def norm_rfp(rfp, length):
 
 def ribo_rna_corr(gene_dict, orf_df):
     orfs_counts = {}
-    rfp = []
-    rpk = []
+    all_rfp = []
+    all_rpk = []
     for i, line in orf_df.iterrows():
         orf_id = line['transcript_translation_id']
-        orf_rfp = line['RFP']
-        orf_len = line['LEN']
+        orf_rfp = float(line['RFP'])
+        orf_len = float(line['LEN'])
         gene_id = line['GENE']
 
         g_count, g_length = gene_dict[gene_id]
 
-        rfp.append(norm_rfp(orf_rfp, orf_len))
-        rpk.append(genes_RPK(g_count, g_length))
+        rfp = norm_rfp(orf_rfp, orf_len)
+        rpk = genes_RPK(g_count, g_length)
+
+        if rfp == 0:    # Here if we have non translated orf, we don't use it to do the linear regression
+            orfs_counts[orf_id] = None
+            continue
+
+        all_rfp.append(rfp)
+        all_rpk.append(rpk)
         orfs_counts[orf_id] = (rfp, rpk)
 
-    log_RPK = np.log(rpk)
-    log_RFP = np.log(rfp)
-
+    log_RPK = np.log(all_rpk) # Here we dont have zero because we assume all transcript are transcribed
+    log_RFP = np.log(all_rfp) # We keep zeros has is to represent non translating orfs
+    all_rfp_arr = np.array(all_rfp, dtype=float)
+    # show exactly which values trigger the warning
+    problematic = all_rfp_arr[~(all_rfp_arr > 0) & ~np.isnan(all_rfp_arr)]
+    print(f"Values that will trigger log warning (<=0, not nan): {np.unique(problematic)}")
+    print(f"Count: {len(problematic)}")
     # Obtain m (slope) and b (intercept) of the linear regression line (degree=1)
     m, b = np.polyfit(log_RPK, log_RFP, 1)
 
-    return 
+    return orfs_counts, m, b
 
 def get_TE(orf_df, gene_df):
-    gene_dict = {line["gene_id"]:(line["read_count"], line["length"]) for i, line in gene_df}
-    orf_counts, m, b = ribo_rna_corr(gene_dict, orf_df)
+    gene_dict = {line["gene_id"]:(line["read_count"], line["length"]) for i, line in gene_df.iterrows()}
+
+    n = 0
+    for key, value in gene_dict.items():
+        print(f"{key}: {value}")
+        n+=1
+        if n == 10:
+            break
+        
+    orfs_counts, m, b = ribo_rna_corr(gene_dict, orf_df)
 
     calculated_TE = {}
 
-    for tt_id, (rfp,rpk) in orf_counts.items():
-        log_rpk = np.log(rpk)
-        log_rfp = np.log(rfp)
+    for tt_id, counts in orfs_counts.items():
+        if counts == None:
+            calculated_TE[tt_id] = 'No RFP detected'
+            continue
+        rfp, rpk = counts
+        log_rpk = np.log(rpk) # Here we dont have zero because we assume all transcript are transcribed (Assume 1 read count when calculating rpk)
+        log_rfp = np.log(rfp) # We keep zeros has is to represent non translating orfs
         # Ici on calcul le RFP qu'on devrait observer à un tel RPF (RNAseq). On peut ensuite voir si on a plus RFP qu'on devrait donc orf plus efficace
         theo_rfp = m * log_rpk + b
         TE = log_rfp - theo_rfp # Positif = plus rfp qu'attendu vis versa
@@ -321,7 +344,10 @@ def scores_threshold(orf_df):
     thresholds = {}
     for score in ['PIF', 'UNI', 'DROP']:
         data = orf_df[orf_df['CAT']=='reference'][score]
-        data = data.dropna()
+        non_float = data[pd.to_numeric(data, errors='coerce').isna()] # Print all elements that are not float
+        if len(non_float) > 0:
+            print(f"Non-float values: {non_float.unique()}")
+        data = pd.to_numeric(data, errors='coerce').dropna() # Here we exclude all the ones with 'Triplicity Error'
         # We want over the 5th percentile so the score is part of the reference distribution
         th = np.percentile(data, 5)
         thresholds[score] = th
@@ -332,11 +358,17 @@ def scores_threshold(orf_df):
 
 def riboseq_score(line, thresholds):
     score = 0 
-    if line['PIF'] >= thresholds['PIF']:
+    if type(line['PIF']) != float:
+        score += 0
+    elif line['PIF'] >= thresholds['PIF']:
         score+=1
-    if line['UNI'] >= thresholds['UNI']:
+    if type(line['UNI']) != float:
+        score += 0
+    elif line['UNI'] >= thresholds['UNI']:
         score+=1
-    if line['DROP'] >= thresholds['DROP']:
+    if type(line['DROP']) != float:
+        score += 0
+    elif line['DROP'] >= thresholds['DROP']:
         score+=1
     return f'{score}/3'
 
@@ -346,7 +378,7 @@ def create_df(scores_df, calculated_TE, ribonn):
 
     scores_df = scores_df[['transcript_translation_id', 'quality_score', 'PIF', 'UNI', 'DROP']]
     scores_df = scores_df.rename(columns={'DROP': 'DROPOFF', 'mean_predicted_TE': 'RiboNN_TE'})
-    orfs_scores = scores_df.merge(ribonn, on="transcript_translation_id")
+    orfs_scores = scores_df.merge(ribonn_df, on="transcript_translation_id")
 
     orfs_scores["Measured_TE"] = (orfs_scores["transcript_translation_id"].map(calculated_TE))
 
@@ -367,6 +399,7 @@ def populate_db(scores_tsv, genes_count, ribonn, rs_db, db_schema):
     # 2. Calculate TE
     calculated_TE = get_TE(scores_df, genes_df)
 
+    print('Populating infos_thresholds table')
     # 3. Population
     conn = sqlite3.connect(rs_db)
     cur = conn.cursor()
@@ -374,8 +407,8 @@ def populate_db(scores_tsv, genes_count, ribonn, rs_db, db_schema):
         cur.executescript(f.read())
 
     cur.execute("""
-        INSERT INTO infos_thresholds (PIF, UNI, DROPOFF)
-        VALUES (?, ?, ?)
+        INSERT INTO infos_thresholds (PIF, UNI, DROPOFF, RiboNN_path)
+        VALUES (?, ?, ?, ?)
     """, (
         thresholds["PIF"],
         thresholds["UNI"],
@@ -383,8 +416,9 @@ def populate_db(scores_tsv, genes_count, ribonn, rs_db, db_schema):
         ribonn
     ))
 
+    print('Creating final df for db')
     final_df = create_df(scores_df, calculated_TE, ribonn)
-
+    print('Populating infos_thresholds table')
     cols = [
         "transcript_translation_id",
         "quality_score",
@@ -405,5 +439,5 @@ def populate_db(scores_tsv, genes_count, ribonn, rs_db, db_schema):
         Measured_TE,
         RiboNN_TE
     )
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
     """, final_df[cols].itertuples(index=False, name=None))

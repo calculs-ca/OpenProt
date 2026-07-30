@@ -162,14 +162,21 @@ def ribonn_input(COMPLETE_GENOME, OUTPATH, CHUNK, orfs_coords, tt_t_dict, t_coor
 
 
 # Input for genes_counts.sh
+def trans_length(exons):
+    l = 0
+    for exon in exons:
+        start = exon[0]
+        end = exon[1] + 1
+        l += end - start
+    return l
 
 def g_count_input(t_infos, t_coords, outpath):
     gene_coords = {}
     # This loop make sure to get the whole gene coords
     for trans, infos in t_infos.items():
         _, gene = infos
-        chrom, start, end, strand = t_coords[trans]
-        length = int(end)-int(start)
+        chrom, start, end, strand, exons = t_coords[trans]
+        length = trans_length(exons)
         if gene not in gene_coords:
             gene_coords[gene] = {'chrom':chrom, 'start':start, 'end':end, 'strand':strand, 'length':length}
         else:
@@ -204,7 +211,7 @@ def create_sh(template, sh_file, CHUNK='', COMMAND='', OUTPATH='', OFST=''):
         for line in infile:
             # Check for a specific phrase or condition
             if "CHUNK" in line:
-                line = line.replace("CHUNK", CHUNK)
+                line = line.replace("CHUNK", str(CHUNK))
             if "COMMAND" in line:
                 line = line.replace("COMMAND", COMMAND)
             if "OUTPATH" in line:
@@ -232,7 +239,7 @@ rnn_species = {"HS":"predict_human", "MM":"predict_mouse"}
 fasta_used = {"HS":"/shared-genomes-folder/human/GRCh38.p14/complete-genome.fa", 
               "MM":"/shared-genomes-folder/mouse/GRCm39/complete-genome.fa"}
 
-to_run = ['MM', 'HS']
+to_run = ['HS']
 
 
 for s in to_run:
