@@ -17,6 +17,7 @@ const sanitizeSpectrumTitle = (title) =>
   `${title,split('scan=').slice(-1)[0]}`
 
 const SpectrumViewer = ({species_sn, protein_seq_id}) => {
+    const [activeSearchTab, setActiveSearchTab] = useState("closed");
     const {isReady: coverageisReady, coverage} = useMsCoverage({species_sn, protein_seq_id})
 
     const {isReady, prot_psms} = useFetchProtPsms({species_sn, protein_seq_id})
@@ -103,7 +104,7 @@ const SpectrumViewer = ({species_sn, protein_seq_id}) => {
     const svgRef = useRef();
 
     useEffect(() => {
-      if (!psmIsReady){
+      if (!psmIsReady || activeSearchTab !== "closed" || !svgRef.current){
         return;
       }
       const spectrum = psm.spectrum
@@ -374,7 +375,7 @@ const SpectrumViewer = ({species_sn, protein_seq_id}) => {
       
       zoomBehavior(svg);
 
-    }, [currentZoomState, prot_psms, psm]);
+    }, [activeSearchTab, currentZoomState, prot_psms, psm]);
 
     const downloadPsms = e => {
       
@@ -413,73 +414,105 @@ const SpectrumViewer = ({species_sn, protein_seq_id}) => {
       <div className="shadow-[0px_0px_6px_0px_rgba(0,0,0,0.2)] rounded p-3 mt-3 mr-3">
         <div className="border-b width-full border-slate-200">
           <HeaderWithModal title="Mass Spectrometry">
-            <p>Browse peptide spectrum matches (PSMs) resulting from the re-analyses of public mass spectrometry data using the OpenProt protein library. 
+            <p>Browse peptide spectrum matches (PSMs) resulting from the re-analyses of public mass spectrometry data using the OpenProt protein library.
             <a className="cursor-pointer hover:underline text-blue-600" href='/documentation'> See the documentation</a> for more details on the method.</p>
             <p>Select a study name, a peptide and a specific spectrum to see it on the spectrum viewer. The viewer can zoom (by rolling the mouse wheel) and pan (by clicking and dragging).</p>
           </HeaderWithModal>
-        </div>
-
-        <div className="flex">
-          {horizontalList('studies', coverage.n_studies, null, "number of independent studies" )}
-          {horizontalList('unique peptides', coverage.n_detected_unique_peps, null, "number of detected unique peptides" )}
-          {horizontalList('detected coverage', `${(coverage.detected_coverage*100).toFixed(1)}%`, null, "sequence coverage from detected peptides following peptide assignation rules" )}
-        </div>
-
-
-        <button className='font-medium text-blue-600 dark:text-blue-500 hover:underline' type='button' onClick={downloadPsms}>download list of PSMs</button> 
-       
-        <div className="grid grid-cols-5 mb-5 w-full ml-2">
-
-          <div className="">
-              <Selector
-          items={psmStateView.studies}
-          label={"Study"}
-          selectedItem={psmStateView.selected_psm.study_id}
-          onChange={e =>
-            dispatchPsmStates({
-                type: 'select_study',
-                payload: { value: e},
-              })
-            }
-          /></div>
-          <div className=""><Selector
-              label={"Peptide"}
-          items={psmStateView.filteredPeptides}
-          selectedItem={psmStateView.selected_psm.sequence}
-          onChange={e =>
-            dispatchPsmStates({
-                type: 'select_peptide',
-                payload: { value: e},
-              })
-            }
-          /></div>
-          <div className=""><Selector
-              label={"Spectrum"}
-          items={psmStateView.filteredSpectra}
-          selectedItem={psmStateView.selected_psm.scan_number}
-          onChange={e =>
-            dispatchPsmStates({
-                type: 'select_spectrum',
-                payload: { value: e },
-              })
-            }
-          /></div>
-          <div className="col-span-2">
-              {decoratedlist('precursor charge', `${psm.spec_ann["Measured Charge"]}+`, null, "measured precursor ion charge")}
-              {decoratedlist('PSM score', psmStateView.selected_psm.psm_score, null, "Percolator score output from Ms2Rescore")}
-              {decoratedlist('PEP', psm.PEP.toExponential(2), null, "posterior error probability")}
-              {decoratedlist('experiment', psmStateView.selected_psm.experiment_id, null, "name of spectrum file within dataset")}
+          <div className="mt-3 flex gap-2">
+            <SearchTabButton
+              isActive={activeSearchTab === "closed"}
+              onClick={() => setActiveSearchTab("closed")}
+            >
+              Closed search
+            </SearchTabButton>
+            <SearchTabButton
+              isActive={activeSearchTab === "dmo"}
+              onClick={() => setActiveSearchTab("dmo")}
+            >
+              DMO search
+            </SearchTabButton>
           </div>
         </div>
-          <PsmModificationSummary spectrumAnnotation={psm.spec_ann} />
-          <svg ref={svgRef} width={width} height={height + margin.top + margin.bottom}>
-            <g className="x-axis" />
-            <g className="y-axis" />
-          </svg>
-       <button className='font-medium text-blue-600 dark:text-blue-500 hover:underline' type='button' onClick={downloadMgf}>download spectrum (mgf)</button>
+
+        {activeSearchTab === "closed" ? (
+          <>
+            <div className="flex">
+              {horizontalList('studies', coverage.n_studies, null, "number of independent studies" )}
+              {horizontalList('unique peptides', coverage.n_detected_unique_peps, null, "number of detected unique peptides" )}
+              {horizontalList('detected coverage', `${(coverage.detected_coverage*100).toFixed(1)}%`, null, "sequence coverage from detected peptides following peptide assignation rules" )}
+            </div>
+
+
+            <button className='font-medium text-blue-600 dark:text-blue-500 hover:underline' type='button' onClick={downloadPsms}>download list of PSMs</button>
+
+            <div className="grid grid-cols-5 mb-5 w-full ml-2">
+
+              <div className="">
+                  <Selector
+              items={psmStateView.studies}
+              label={"Study"}
+              selectedItem={psmStateView.selected_psm.study_id}
+              onChange={e =>
+                dispatchPsmStates({
+                    type: 'select_study',
+                    payload: { value: e},
+                  })
+                }
+              /></div>
+              <div className=""><Selector
+                  label={"Peptide"}
+              items={psmStateView.filteredPeptides}
+              selectedItem={psmStateView.selected_psm.sequence}
+              onChange={e =>
+                dispatchPsmStates({
+                    type: 'select_peptide',
+                    payload: { value: e},
+                  })
+                }
+              /></div>
+              <div className=""><Selector
+                  label={"Spectrum"}
+              items={psmStateView.filteredSpectra}
+              selectedItem={psmStateView.selected_psm.scan_number}
+              onChange={e =>
+                dispatchPsmStates({
+                    type: 'select_spectrum',
+                    payload: { value: e },
+                  })
+                }
+              /></div>
+              <div className="col-span-2">
+                  {decoratedlist('precursor charge', `${psm.spec_ann["Measured Charge"]}+`, null, "measured precursor ion charge")}
+                  {decoratedlist('PSM score', psmStateView.selected_psm.psm_score, null, "Percolator score output from Ms2Rescore")}
+                  {decoratedlist('PEP', psm.PEP.toExponential(2), null, "posterior error probability")}
+                  {decoratedlist('experiment', psmStateView.selected_psm.experiment_id, null, "name of spectrum file within dataset")}
+              </div>
+            </div>
+              <PsmModificationSummary spectrumAnnotation={psm.spec_ann} />
+              <svg ref={svgRef} width={width} height={height + margin.top + margin.bottom}>
+                <g className="x-axis" />
+                <g className="y-axis" />
+              </svg>
+           <button className='font-medium text-blue-600 dark:text-blue-500 hover:underline' type='button' onClick={downloadMgf}>download spectrum (mgf)</button>
+          </>
+        ) : (
+          <div className="mt-4 rounded border border-dashed border-slate-300 bg-slate-50 p-6 text-slate-500">
+            DMO search spectrum viewer will be available here.
+          </div>
+        )}
       </div>
     );
 }
+
+const SearchTabButton = ({isActive, onClick, children}) => (
+    <button
+        type="button"
+        className={`rounded-t border border-b-0 px-4 py-2 text-sm font-medium ${isActive ? "border-slate-300 bg-white text-slate-900" : "border-transparent bg-slate-100 text-slate-500 hover:bg-slate-200"}`}
+        onClick={onClick}
+    >
+        {children}
+    </button>
+)
 
 const parseModificationList = value => {
     if (!value || value === "None" || value === "No" || value === "-") {
