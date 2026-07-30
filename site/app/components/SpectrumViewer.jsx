@@ -12,6 +12,7 @@ const width = 1000 - margin.left - margin.right
 const height = 300 - margin.top - margin.bottom
 const ppmTrackHeight = 45
 const ppmTrackTop = height + 30
+const experimentNameMaxLength = 28
 
 const sanitizeSpectrumTitle = (title) =>
   `${title,split('scan=').slice(-1)[0]}`
@@ -485,7 +486,7 @@ const SpectrumViewer = ({species_sn, protein_seq_id}) => {
                   {decoratedlist('precursor charge', `${psm.spec_ann["Measured Charge"]}+`, null, "measured precursor ion charge")}
                   {decoratedlist('PSM score', psmStateView.selected_psm.psm_score, null, "Percolator score output from Ms2Rescore")}
                   {decoratedlist('PEP', psm.PEP.toExponential(2), null, "posterior error probability")}
-                  {decoratedlist('experiment', psmStateView.selected_psm.experiment_id, null, "name of spectrum file within dataset")}
+                  <ExpandableExperimentName value={psmStateView.selected_psm.experiment_id} />
               </div>
             </div>
               <PsmModificationSummary spectrumAnnotation={psm.spec_ann} />
@@ -513,6 +514,45 @@ const SearchTabButton = ({isActive, onClick, children}) => (
         {children}
     </button>
 )
+
+const shortenExperimentName = value => {
+    if (!value || value.length <= experimentNameMaxLength) {
+        return value;
+    }
+
+    const startLength = 14;
+    const endLength = 11;
+    return `${value.slice(0, startLength)}...${value.slice(-endLength)}`;
+}
+
+const ExpandableExperimentName = ({value}) => {
+    const [isExpanded, setIsExpanded] = useState(false);
+    const shouldShorten = value && value.length > experimentNameMaxLength;
+    const displayValue = shouldShorten && !isExpanded ? shortenExperimentName(value) : value;
+
+    return (
+        <div className="flex">
+            <div className="group relative inline-block m-1 w-1/3 pr-2 text-right border-r-2 border-slate-400 font-bold cursor-default">
+                <div>experiment</div>
+                <div className="invisible group-hover:visible opacity-0 group-hover:opacity-100 transition bg-blue-400 text-white p-1 rounded absolute bottom-full mb-1 text-xs whitespace-nowrap">
+                    name of spectrum file within dataset
+                </div>
+            </div>
+            <div className="m-auto ml-2">
+                {shouldShorten ? (
+                    <button
+                        type="button"
+                        className="break-all text-left text-black hover:underline"
+                        onClick={() => setIsExpanded(!isExpanded)}
+                        aria-expanded={isExpanded}
+                    >
+                        {displayValue}
+                    </button>
+                ) : displayValue}
+            </div>
+        </div>
+    );
+}
 
 const parseModificationList = value => {
     if (!value || value === "None" || value === "No" || value === "-") {
