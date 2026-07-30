@@ -408,8 +408,8 @@ const SpectrumViewer = ({species_sn, protein_seq_id}) => {
     if (!isReady | !psmIsReady) {
       return <span>Loading</span>
     };
-console.log(psm)
-    return ( 
+
+    return (
       <div className="shadow-[0px_0px_6px_0px_rgba(0,0,0,0.2)] rounded p-3 mt-3 mr-3">
         <div className="border-b width-full border-slate-200">
           <HeaderWithModal title="Mass Spectrometry">
@@ -465,17 +465,72 @@ console.log(psm)
             }
           /></div>
           <div className="col-span-2">
+              {decoratedlist('precursor charge', `${psm.spec_ann["Measured Charge"]}+`, null, "measured precursor ion charge")}
               {decoratedlist('PSM score', psmStateView.selected_psm.psm_score, null, "Percolator score output from Ms2Rescore")}
               {decoratedlist('PEP', psm.PEP.toExponential(2), null, "posterior error probability")}
               {decoratedlist('experiment', psmStateView.selected_psm.experiment_id, null, "name of spectrum file within dataset")}
           </div>
-        </div>  
+        </div>
+          <PsmModificationSummary spectrumAnnotation={psm.spec_ann} />
           <svg ref={svgRef} width={width} height={height + margin.top + margin.bottom}>
             <g className="x-axis" />
             <g className="y-axis" />
           </svg>
        <button className='font-medium text-blue-600 dark:text-blue-500 hover:underline' type='button' onClick={downloadMgf}>download spectrum (mgf)</button>
       </div>
+    );
+}
+
+const parseModificationList = value => {
+    if (!value || value === "None" || value === "No" || value === "-") {
+        return [];
+    }
+
+    return value
+        .split(/;(?![^()]*\))/)
+        .map(item => item.trim())
+        .filter(Boolean)
+        .map(label => ({label}));
+}
+
+const PsmModificationSummary = ({spectrumAnnotation}) => {
+    const modifiedSequence = spectrumAnnotation["Modified Sequence"] || spectrumAnnotation.Sequence;
+    const fixedMods = parseModificationList(spectrumAnnotation["Fixed Modifications"]);
+    const variableMods = parseModificationList(spectrumAnnotation["Variable Modifications"]);
+    const modifications = [
+        ...fixedMods.map(mod => ({...mod, type: "Fixed"})),
+        ...variableMods.map(mod => ({...mod, type: "Variable"})),
+    ];
+
+    return (
+        <div className="mb-4 rounded border border-slate-200 bg-slate-50 p-3">
+            <div className="text-sm text-slate-500">Modified peptide</div>
+            <div className="font-mono text-base text-slate-900 break-all">
+                {modifiedSequence || "None reported"}
+            </div>
+            <table className="mt-3 w-full text-sm">
+                <thead>
+                    <tr className="border-b border-slate-200 text-left text-slate-500">
+                        <th className="py-1 pr-3 font-medium">Type</th>
+                        <th className="py-1 pr-3 font-medium">Modification</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {modifications.length > 0 ? modifications.map((mod, index) => (
+                        <tr key={`${mod.type}-${mod.label}-${index}`} className="border-b border-slate-100 last:border-0">
+                            <td className="py-1 pr-3">{mod.type}</td>
+                            <td className="py-1 pr-3">{mod.label}</td>
+                        </tr>
+                    )) : (
+                        <tr>
+                            <td className="py-1 pr-3 text-slate-500" colSpan="2">
+                                No fixed or variable modifications reported
+                            </td>
+                        </tr>
+                    )}
+                </tbody>
+            </table>
+        </div>
     );
 }
 
