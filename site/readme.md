@@ -6,12 +6,17 @@
   https://docs.deno.com/runtime/getting_started/installation/
   
 
-## run dev server
+## run dev server with rest backend set to prod api
 ```
   cd site
-  deno task serve 
+  deno task serve-prod-api 
 ```
 
+## run dev server with rest backend set to test api
+```
+  cd site
+  deno task serve-test-api 
+```
 
 # Pour mettre à jour le site
 

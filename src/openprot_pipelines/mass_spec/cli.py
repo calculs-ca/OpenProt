@@ -7,6 +7,7 @@ import textwrap
 from pathlib import Path
 import subprocess
 from dry_pipe import DryPipe
+from dry_pipe.cli import enforce_primary_group
 from openprot_pipelines.mass_spec.dag_dmo import DmoParams
 from openprot_pipelines.mass_spec.dmo_src.dmo_search_utils import get_dmo_params
 from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk, has_too_many_mods
@@ -115,19 +116,24 @@ class Cli:
                 default=Path("/scratch/maxl/openprot-v3")
             )
 
-        def chose_generator(parser):
+        def chose_generator(parser): 
             parser.add_argument('--generator', '-g', required=True, choices=['ms', 'msdmo'], help="")
 
         def chunk(parser):
             parser.add_argument('--chunk', default=None)
 
-        self.add_subparser("gen-pipelines", base_dir, chose_generator, chunk)
+        def exp(parser):
+            parser.add_argument('--exp', default=None)
+
+        self.add_subparser("gen-pipelines", base_dir, chose_generator, chunk, exp)
 
         self.add_subparser("work-table")
 
         self.add_subparser("site-status", base_dir, chose_generator)
 
         self.add_subparser("report-all")
+
+        self.add_subparser("pick")
 
         #self.add_subparser("prepare-dmo-args")
 
@@ -153,6 +159,11 @@ class Cli:
         self.cmd_funcs[name] = m
 
     def invoke(self):
+
+
+
+        enforce_primary_group()
+
         try:
             self.parsed_args = self.parser.parse_args(self.args)
 
@@ -537,8 +548,13 @@ class Cli:
             print(f"wrote {msfrg_dmo_params_file}")
 
 
-        with ThreadPoolExecutor(max_workers=5) as executor:
-            list(executor.map(process_experiment, chunk.experiments_as_list()))
+        for exp in chunk.experiments_as_list():
+
+            if self.parsed_args.exp is not None:
+                if self.parsed_args.exp != exp.experiment_name:
+                    continue
+
+            process_experiment(exp)
 
     def create_filter_pipeline_ms_or_dmo(self, chunk, slurm_account):
 
@@ -602,9 +618,9 @@ export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx2G"
             wcf.write(
                 textwrap.dedent(
                 f"""#!/bin/bash
-export SBATCH_OPTIONS="--account={slurm_account} --mem=20G --cpus-per-task=5 --time=10:00:00 --tmp=19G"
+export SBATCH_OPTIONS="--account={slurm_account} --mem=20G --cpus-per-task=5 --time=10:00:00 --tmp=20G"
 export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx14G -XX:+UseG1GC -XX:ParallelGCThreads=4 -XX:ConcGCThreads=1"                    
-export DMO_OPTIONS="--mem=90G --cpus-per-task=25"
+export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
 """)
         )
 
@@ -652,6 +668,28 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25"
 
         for f in [rsync_import, work_chunk_options]:
             os.chmod(f, 0o764)
+
+
+    def pick(self):
+
+
+        def has_carbamido_in_all_experiments(chunk):
+            for e in chunk.experiments():
+                if "arbamido" not in e.fixmods_list:
+                    return False
+            return True
+
+        
+        for chunk in StudiesWorkChunk.all_work_chunks():                
+            if has_carbamido_in_all_experiments(chunk):  
+                print(f"--> {chunk.name}")
+
+
+        for chunk in StudiesWorkChunk.all_work_chunks():                
+            if not has_carbamido_in_all_experiments(chunk):  
+                print(f"!!! {chunk.name}")
+
+            
 
 
 def run(args):

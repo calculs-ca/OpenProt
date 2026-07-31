@@ -10,6 +10,7 @@ import IdrViewer from "../components/IdrViewer.jsx";
 import ProteinTranscriptsTile from "../components/ProteinTranscriptsTile.jsx";
 import PdbViewer from "../components/PdbViewer.jsx";
 import TrackViewer from "../components/TrackViewer.jsx";
+import TranscriptViewer from "../components/TranscriptViewer.jsx";
 import RelatedProteinsTile from "../components/RelatedProteinsTile.jsx";
 import {useFetchProtDetails, useExtSources, useEvidenceSummary} from "../hooks.js";
 import { decoratedlist } from "../utils.jsx";
@@ -31,7 +32,7 @@ export default ({}) => {
 
 
 
-    const [species_sn, protein] = useLoaderData()
+    const {species_sn, protein_seq_id} = useLoaderData()
 
     const [trackViewerArgs, setTrackViewerArgs] = useState({isReady: false})
 
@@ -43,18 +44,17 @@ export default ({}) => {
 
 
     const [displayProtDetails, setDisplayProtDetails] = useState({
-        coord: null,
+        coord: '',
         gene: null,
         accession:null,
         type:null,
         sequence:null
     })
     
-    const {isReady, data:protDetails} = useFetchProtDetails({species_sn, protein_seq_id:protein.protein_seq_id})
-    const {isReady_ExtS, Extsource} = useExtSources({species_sn, protein_seq_id:protein.protein_seq_id})   
+    const {isReady, data:protDetails} = useFetchProtDetails({species_sn, protein_seq_id:protein_seq_id})
+    const {isReady_ExtS, Extsource} = useExtSources({species_sn, protein_seq_id:protein_seq_id})
 
-    const {isReady:isReady_EvidenceSummary, evidence} = useEvidenceSummary({species_sn, protein_seq_id:protein.protein_seq_id})   
-    console.log(evidence)
+    const {isReady:isReady_EvidenceSummary, evidence} = useEvidenceSummary({species_sn, protein_seq_id:protein_seq_id})
 
     const ExternalSourcesTable = (Extsource) => {
         const preprocessElement = (element) => {
@@ -147,34 +147,27 @@ export default ({}) => {
         switch (true) {
             case selectedPanelName.includes("Summary"):
                 return <>
-                    <RelatedProteinsTile species_sn={species_sn} protein_seq_id={protein.protein_seq_id} />
-                    <TrackViewer
-                        argsReady={isReady}
-                        chrom={trackViewerArgs.chrom}
-                        regionStart={trackViewerArgs.regionStart}
-                        regionEnd={trackViewerArgs.regionEnd + 10000}
-                        strand={trackViewerArgs.strand}
-                    />
+                    <TranscriptViewer species_sn={species_sn} protein_seq_id={protein_seq_id} protDetails={protDetails}/>
                 </>
             case selectedPanelName.includes("Domains"):
-                return <DomainsTile protein_seq_id={protein.protein_seq_id}/>
+                return <DomainsTile protein_seq_id={protein_seq_id}/>
             case selectedPanelName.includes("Mass Spectrometry"):
-                return <SpectrumViewer species_sn={species_sn} protein_seq_id={protein.protein_seq_id}/>
+                return <SpectrumViewer species_sn={species_sn} protein_seq_id={protein_seq_id}/>
             case selectedPanelName.includes("Conservation"):
-                return <ConservationTile species_sn={species_sn} protein_seq_id={protein.protein_seq_id}/>
+                return <ConservationTile species_sn={species_sn} protein_seq_id={protein_seq_id}/>
             case selectedPanelName.includes("Riboseq"):
-                return <RiboseqTile species_sn={species_sn} protein_seq_id={protein.protein_seq_id}/>
+                return <RiboseqTile species_sn={species_sn} protein_seq_id={protein_seq_id}/>
             case selectedPanelName.includes("Disordered Regions"):
                 return <>
-                    <IdrViewer species_sn={species_sn} protein_seq_id={protein.protein_seq_id}/>
-                    <SlimsTile protein_seq_id={protein.protein_seq_id}/>
+                    <IdrViewer species_sn={species_sn} protein_seq_id={protein_seq_id}/>
+                    <SlimsTile protein_seq_id={protein_seq_id}/>
                 </>
             case selectedPanelName.includes("Structure"):
-                return <PdbViewer protein_seq_id={protein.protein_seq_id}/>
+                return <PdbViewer protein_seq_id={protein_seq_id}/>
             case selectedPanelName.includes("Localization"):
-                return <SubCellLoc protein_seq_id={protein.protein_seq_id}/>
+                return <SubCellLoc protein_seq_id={protein_seq_id}/>
             case selectedPanelName.includes("Transcripts"):
-                return <ProteinTranscriptsTile species_sn={species_sn} protein_seq_id={protein.protein_seq_id}/>
+                return <ProteinTranscriptsTile species_sn={species_sn} protein_seq_id={protein_seq_id}/>
             default:
                 return <div>
                     <h1>{selectedPanelName}</h1>
@@ -225,7 +218,16 @@ export default ({}) => {
                 className={`font-medium text-blue-600 dark:text-blue-500 hover:underline cursor-pointer`}
                 onClick={() => setVisibleProtSeqInModal(displayProtDetails)}>aa sequence</a>
     
-        
+    const ucscLink = (coord) => {
+        const pos = coord.replace(":","%3A")
+
+        return <a
+        className={`font-medium text-blue-600 dark:text-blue-500 hover:underline cursor-pointer`}
+        href={`https://genome.ucsc.edu/cgi-bin/hgTracks?db=hg38&position=${pos}`}
+        target="_blank"
+        >{coord}</a>
+    }
+    
     return (
         <>
 
@@ -238,7 +240,7 @@ export default ({}) => {
                         {decoratedlist('Type', typeFullName[displayProtDetails.type])} 
                         {decoratedlist('Gene', displayProtDetails.gene)}
                         {decoratedlist('Organism', specieFullName[species_sn])}
-                        {decoratedlist('Genomic Coordinates', displayProtDetails.coord)}
+                        {decoratedlist('Genomic Coordinates', ucscLink(displayProtDetails.coord))}
                         {decoratedlist('Amino Acids', displayProtDetails.sequence_length_weight, sequenceButton(displayProtDetails))}
                         {decoratedlist('External Sources', displayExtSources)}
                 </div>

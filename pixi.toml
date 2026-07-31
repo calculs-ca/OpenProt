@@ -12,9 +12,13 @@ openjdk = "17.0.*"
 pyyaml = "6.0.*"
 
 [pypi-dependencies]
-ms2rescore = { git = "https://github.com/vvsbiocode/ms2rescore-dmo-op", rev = "c289ddcb8c2a7bf62181e040e2a43c91a911fa72" }
+ms2rescore = { git = "https://github.com/vvsbiocode/ms2rescore-dmo-op", rev = "97f5ede31bb9cea6d151620cd092e71ab0102d6a" }
 
+
+# task
+
+# wget https://www.unimod.org/xml/unimod_tables.xml 
 
 [activation.env]
 PYTHONPATH = "$PIXI_PROJECT_ROOT/src:$PIXI_PROJECT_ROOT/DryPipe"
-
+PYTHONNOUSERSITE="1"
