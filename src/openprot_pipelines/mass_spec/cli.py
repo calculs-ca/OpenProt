@@ -7,6 +7,7 @@ import textwrap
 from pathlib import Path
 import subprocess
 from dry_pipe import DryPipe
+from dry_pipe.cli import enforce_primary_group
 from openprot_pipelines.mass_spec.dag_dmo import DmoParams
 from openprot_pipelines.mass_spec.dmo_src.dmo_search_utils import get_dmo_params
 from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk, has_too_many_mods
@@ -158,6 +159,11 @@ class Cli:
         self.cmd_funcs[name] = m
 
     def invoke(self):
+
+
+
+        enforce_primary_group()
+
         try:
             self.parsed_args = self.parser.parse_args(self.args)
 
