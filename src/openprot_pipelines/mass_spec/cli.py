@@ -132,6 +132,8 @@ class Cli:
 
         self.add_subparser("report-all")
 
+        self.add_subparser("pick")
+
         #self.add_subparser("prepare-dmo-args")
 
         self.logger = logging.getLogger(__name__)
@@ -660,6 +662,28 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
 
         for f in [rsync_import, work_chunk_options]:
             os.chmod(f, 0o764)
+
+
+    def pick(self):
+
+
+        def has_carbamido_in_all_experiments(chunk):
+            for e in chunk.experiments():
+                if "arbamido" not in e.fixmods_list:
+                    return False
+            return True
+
+        
+        for chunk in StudiesWorkChunk.all_work_chunks():                
+            if has_carbamido_in_all_experiments(chunk):  
+                print(f"--> {chunk.name}")
+
+
+        for chunk in StudiesWorkChunk.all_work_chunks():                
+            if not has_carbamido_in_all_experiments(chunk):  
+                print(f"!!! {chunk.name}")
+
+            
 
 
 def run(args):
