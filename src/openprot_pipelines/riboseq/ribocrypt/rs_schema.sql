@@ -3,9 +3,14 @@ create table if not exists orfs_scores (
   quality_score text,
   PIF float,
   UNI float,
-  DROP float,
+  DROPOFF float,
   Measured_TE float,
-  RiboNN_path text,
-  Coverage list,
-  
+  RiboNN_TE float
+);
+
+create table if not exists infos_thresholds (
+  PIF float,
+  UNI float,
+  DROPOFF float,
+  RiboNN_path text
 );
