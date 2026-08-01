@@ -500,15 +500,13 @@ def dag_v3(dsl):
     dmo_params = DmoParams()
 
     def gen_all_tasks():
-        for experiment in experiments:
-            # skip samples with too many modifications to avoid MSFragger crush
-            if True:
-                if has_too_many_mods(experiment):
-                    dsl.logger.debug(f'Skip {experiment.dataset_identifier} due to many modifications.')
-                    continue
+
+        skipped_count = 0
+
         for experiment in experiments:            
             if has_too_many_mods(experiment):
                 dsl.logger.debug(f'Skip {experiment.dataset_identifier} due to many modifications.')
+                skipped_count += 1
                 continue
 
             enzyme = experiment.normalized_enzyme_list
@@ -534,6 +532,8 @@ def dag_v3(dsl):
                     dmo_params,
                     enzyme
                 )
+
+        dsl.logger.info(f"{skipped_count} experiments had too many mods and were skipped")
 
     all_tasks = list(gen_all_tasks())
 
