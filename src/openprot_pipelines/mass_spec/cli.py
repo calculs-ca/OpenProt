@@ -131,9 +131,16 @@ class Cli:
 
         self.add_subparser("site-status", base_dir, chose_generator)
 
-        self.add_subparser("report-all")
+        self.add_subparser("report-all")        
 
-        self.add_subparser("pick")
+        def dir(parser):
+            parser.add_argument(
+                '--dir',
+                type=Path,
+                required=True                
+            )
+
+        self.add_subparser("gen-dmo-args-combos", dir)
 
         #self.add_subparser("prepare-dmo-args")
 
@@ -473,12 +480,9 @@ class Cli:
 
         os.chmod(env_arc, 0o764)
 
-    def prepare_dmo_args(self, chunk, pid):
+    def prepare_dmo_args(self, experiments, all_args_dir):
 
-        import yaml
-        from concurrent.futures import ThreadPoolExecutor
-
-        all_args_dir = Path(pid.joinpath("msfragger-args").absolute())
+        import yaml        
 
         all_args_dir.mkdir(exist_ok=True)
 
@@ -500,9 +504,6 @@ class Cli:
         
         openprot_params_map = yaml.safe_load(open(openprot_params_map_file, "r"))
 
-        # Per-experiment body. Only reads the shared inputs above (fp_params, mf_params,
-        # openprot_params_map, unimod_mininfo, dmo_params) and writes a distinct output
-        # file, so iterations are independent and safe to run concurrently.
         def process_experiment(experiment):
 
             enzyme = experiment.normalized_enzyme_list
@@ -548,13 +549,13 @@ class Cli:
             print(f"wrote {msfrg_dmo_params_file}")
 
 
-        for exp in chunk.experiments_as_list():
+        for exp in experiments:
+            try:
+                process_experiment(exp)
+            except Exception as ex:
+                print(f"!!!!!!!! {exp}\n{ex}")
+                raise ex
 
-            if self.parsed_args.exp is not None:
-                if self.parsed_args.exp != exp.experiment_name:
-                    continue
-
-            process_experiment(exp)
 
     def create_filter_pipeline_ms_or_dmo(self, chunk, slurm_account):
 
@@ -594,7 +595,18 @@ export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx2G"
 
 
         if self.ms_or_dmo() == "msdmo":
-            self.prepare_dmo_args(chunk, pid)
+
+            def g():
+                for exp in chunk.experiments_as_list():
+
+                    if self.parsed_args.exp is not None:
+                        if self.parsed_args.exp != exp.experiment_name:
+                            continue            
+                    yield exp
+
+            all_args_dir = Path(pid.joinpath("msfragger-args").absolute())
+
+            self.prepare_dmo_args(g(), all_args_dir)
         
         with open(pid.joinpath("mgf-list.txt"), "w") as sync_list_file:
             for e in experiments:
@@ -670,8 +682,7 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
             os.chmod(f, 0o764)
 
 
-    def pick(self):
-
+    def pick_(self):
 
         def has_carbamido_in_all_experiments(chunk):
             for e in chunk.experiments():
@@ -690,6 +701,30 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
                 print(f"!!! {chunk.name}")
 
             
+    def gen_dmo_args_combos(self):
+        import pandas as pd
+        
+        data = pd.concat([pd.read_csv(f, sep="\t") for f in StudiesWorkChunk.all_ms_sample_sheets()], ignore_index=True)
+
+        all_exp_names = [
+            experiment_name
+            for experiment_name in data.drop_duplicates(["fixmods_list","variable_mods_list"])["experiment_name"]
+        ]        
+
+        all_exp_names_set = set(all_exp_names)
+
+        if len(all_exp_names) > len(all_exp_names_set):
+            raise Exception(f"ambiguous")
+
+
+        def g():
+            for chunk in StudiesWorkChunk.all_work_chunks():
+                for exp in chunk.experiments():
+                    if exp.experiment_name in all_exp_names_set:
+                        yield exp
+        
+
+        self.prepare_dmo_args(g(), self.parsed_args.dir)
 
 
 def run(args):
