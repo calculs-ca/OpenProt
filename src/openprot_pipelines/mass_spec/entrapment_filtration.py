@@ -529,7 +529,7 @@ def filtration(m2r_psms_0, kiwi,
         pep_list = line['protein_list']
         if all(item.endswith('_TM') for item in pep_list):
            m2r_no_ent.at[i,'TYPE'] = 'non-canonical'
-        if any(item.startswith('C') and item.endswith('_REVERSED')==False for item in pep_list):
+        elif any(item.startswith('C') and item.endswith('_REVERSED')==False for item in pep_list):
             m2r_no_ent.at[i,'TYPE'] = 'canonical'
         elif any(item.startswith('N') and item.endswith('_REVERSED')==False for item in pep_list):
             m2r_no_ent.at[i,'TYPE'] = 'non-canonical'
