@@ -225,12 +225,14 @@ def check_term_mod(peptidoform, term, modf):
             # select protein N-term modifications from factory/ptm table
             mod_prot_n=[f"[{mod_d['shortName']}]-".replace("U","UNIMOD") for mod_name, mod_d in modf['modificationMap'].items() if "protein N-term" in mod_name ]
             return any(mod in  peptidoform for mod in mod_prot_n)
+        return 'None'
     if term=="c":
         is_c_term = ("-[" in peptidoform)
         if is_c_term:
             # select protein C-term modifications from factory/ptm table
             mod_prot_c=[f"-[{mod_d['shortName']}]".replace("U","UNIMOD") for mod_name, mod_d in modf['modificationMap'].items() if "protein C-term" in mod_name ]
             return any(mod in  peptidoform for mod in mod_prot_c)
+        return 'None'
     return 'None'
 
 def mark_header_ct_term_nt(df, term_nt_map_ct, kiwi_dict, prots_nc, modf):    
@@ -491,6 +493,8 @@ def filtration(m2r_psms_0, kiwi,
 
     m2r_no_ent = pd.read_csv(m2r_psms_0, sep='\t')
 
+    m2r_no_ent['protein_list'] = m2r_no_ent['protein_list'].apply(ast.literal_eval)
+
 
     #Add peptide column
     m2r_no_ent["peptide"] = (
@@ -516,7 +520,7 @@ def filtration(m2r_psms_0, kiwi,
     term_df = pd.read_csv(term_nt_map_ct_tsv, sep="\t")
     term_nt_map_ct = (term_df.set_index("peptide")[["term", "prot_seq_id_nc", "prot_seq_id_can", "org_header"]].T.to_dict("list"))
 
-    # Check if CT canbe reassigned to NT, in case it is a protein terminus full-enz-NT substing of non-terminal-CT ("semi-enzym CT") but has a terminal modification (best PSM)
+    # Check if CT can be reassigned to NT, in case it is a protein terminus full-enz-NT substing of non-terminal-CT ("semi-enzym CT") but has a terminal modification (best PSM)
     m2r_no_ent = mark_header_ct_term_nt(m2r_no_ent, term_nt_map_ct, kiwi_dict, prots_nc, modf) # adds _TM to all headers of peptide
 
     m2r_no_ent['TYPE'] = None
