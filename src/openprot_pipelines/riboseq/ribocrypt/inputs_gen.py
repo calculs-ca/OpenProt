@@ -16,7 +16,8 @@ import os
 print('IMPORTED', flush=True)
 
 OUTPATH = '/project/def-xroucou/openprot-v3/rs/'
-TEMPLATE = '/home/felix6/Repos/OpenProt/src/openprot_pipelines/riboseq/ribocrypt/RiboNN_template.sh'
+RNN_TEMPLATE = '/home/felix6/Repos/OpenProt/src/openprot_pipelines/riboseq/ribocrypt/RiboNN_template.sh'
+GC_TEMPLATE = '/home/felix6/Repos/OpenProt/src/openprot_pipelines/riboseq/ribocrypt/gc_template.sh'
 
 def db_orfs(SPECIE):
     TT_DB = f'/project/def-xroucou/openprot-v3/pg/output/pg_gen-g-t-tt-db.{SPECIE}/genes-transcripts-transcript-translations-{SPECIE}.db'
@@ -255,7 +256,7 @@ for s in to_run:
         ribonn_input(fasta_used[s], rn_outpath, 40, orfs_coords, tt_t_dict, t_coords)
         print(f'RiboNN inputs {s} created', flush=True)
 
-        create_sh(TEMPLATE, f'{rn_outpath}run_ribonn.sh', CHUNK=40, COMMAND=rnn_species[s], OUTPATH=rn_outpath)
+        create_sh(RNN_TEMPLATE, f'{rn_outpath}run_ribonn.sh', CHUNK=40, COMMAND=rnn_species[s], OUTPATH=rn_outpath)
         print(f'RiboNN sh {s} created', flush=True)
 
     g_count_out = f'{OUTPATH}/{s}-rs/g-c/'
@@ -268,5 +269,5 @@ for s in to_run:
         print(f"OFST for {s} missing", flush=True)
         continue
 
-    create_sh(TEMPLATE, f'{g_count_out}run_gc.sh', OUTPATH=g_count_out, OFST=OFST)
+    create_sh(GC_TEMPLATE, f'{g_count_out}run_gc.sh', OUTPATH=g_count_out, OFST=OFST)
     print(f'RiboNN sh {s} created', flush=True)
