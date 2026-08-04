@@ -47,19 +47,22 @@ const SpectrumViewer = ({species_sn, protein_seq_id}) => {
             return {...state}
           }
           const best_psm = payload.reduce((prev, current) => (prev.psm_score > current.psm_score) ? prev : current)
+          const studyPsms = payload.filter((c) => c.study_id === best_psm.study_id)
+          const filteredPeptides = Array.from(new Set(studyPsms.map(item => item.sequence)))
           return {
             ...state,
             psms: payload,
             studies: Array.from(new Set(payload.map((item) => item.study_id))),
-            filteredPeptides: Array.from(new Set(payload.filter((c) => c.study_id === best_psm.study_id).map(item => item.sequence))),
-            filteredSpectra: payload.filter((c) => c.study_id === best_psm.study_id & c.sequence === best_psm.sequence).map(item => item.scan_number),
+            filteredPeptides: filteredPeptides,
+            filteredSpectra: Array.from(new Set(studyPsms.filter((c) => c.sequence === best_psm.sequence).map(item => item.scan_number))),
             selected_psm: best_psm,
           };
         }
         case 'select_study': {
-          const filteredPeptides = Array.from(new Set(state.psms.filter((c) => c.study_id === payload.value).map(item => item.sequence)))
-          const filteredSpectra = state.psms.filter((c) => c.study_id === payload.value & filteredPeptides.includes(c.sequence)).map(item => item.scan_number)
-          const selected_psm = state.psms.filter((c) => filteredSpectra.includes(c.scan_number)).reduce((prev, current) => (prev.psm_score > current.psm_score) ? prev : current)
+          const studyPsms = state.psms.filter((c) => c.study_id === payload.value)
+          const selected_psm = studyPsms.reduce((prev, current) => (prev.psm_score > current.psm_score) ? prev : current)
+          const filteredPeptides = Array.from(new Set(studyPsms.map(item => item.sequence)))
+          const filteredSpectra = Array.from(new Set(studyPsms.filter((c) => c.sequence === selected_psm.sequence).map(item => item.scan_number)))
           return {
             ...state,
             filteredPeptides: filteredPeptides,
@@ -68,19 +71,24 @@ const SpectrumViewer = ({species_sn, protein_seq_id}) => {
           };
         }
         case 'select_peptide': {
-          const filteredSpectra = state.psms.filter((c) => c.study_id === state.selected_psm.study_id & c.sequence === payload.value).map(item => item.scan_number)
-          const selected_psm = state.psms.filter((c) => filteredSpectra.includes(c.scan_number)).reduce((prev, current) => (prev.psm_score > current.psm_score) ? prev : current)
+          const filteredPsms = state.psms.filter((c) => c.study_id === state.selected_psm.study_id && c.sequence === payload.value)
+          const filteredSpectra = Array.from(new Set(filteredPsms.map(item => item.scan_number)))
+          const selected_psm = filteredPsms.reduce((prev, current) => (prev.psm_score > current.psm_score) ? prev : current)
           return {
             ...state,
-            sequence: payload.value,
             filteredSpectra: filteredSpectra,
             selected_psm: selected_psm,
           };
         }
         case 'select_spectrum': {
+          const matches = state.psms.filter((c) => c.study_id === state.selected_psm.study_id && c.sequence === state.selected_psm.sequence && c.scan_number === payload.value)
+          if (matches.length < 1) {
+            return { ...state }
+          }
+          const selected_psm = matches.reduce((prev, current) => (prev.psm_score > current.psm_score) ? prev : current)
           return {
             ...state,
-            selected_psm: state.psms.filter((c) => c.scan_number === payload.value)[0],
+            selected_psm: selected_psm,
           };
         }
         default:

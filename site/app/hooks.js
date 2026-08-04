@@ -444,7 +444,8 @@ export const useFetchPsm = () => {
         ...response,
         fetchPsm:(species_sn, psm_id) => {
             fetchPsm(species_sn, psm_id).then(res => {
-            setResponse({isReady: true, psm: res})
+                const valid = res && !Array.isArray(res) && res.spectrum
+                setResponse({isReady: valid, psm: valid ? res : {}})
             })
         }
     }
