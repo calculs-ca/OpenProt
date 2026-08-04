@@ -268,7 +268,8 @@ def mark_header_ct_term_nt(df, term_nt_map_ct, kiwi_dict, prots_nc, modf):
     # protein N-term modification is expected only on N-term peptide
     # protein C-term modification is expected only on C-term peptide
     df['term_mod'] = df[['peptidoform', 'ct_term_nt_terminus']].apply(lambda x: check_term_mod(x['peptidoform'], x['ct_term_nt_terminus'], modf), axis=1)
-    df['correct_term'] = df['ct_term_nt_terminus'] == df['term_mod']
+    #df['correct_term'] = df['ct_term_nt_terminus'] == df['term_mod']
+    df['correct_term'] = df['term_mod']!='None'
     df['rescue_term_nt'] = (df['ct_term_nt']) & (df['correct_term'])
     # mark rescued identifications by adding suffix to headers - this will be accounted in get_type()
     df['protein_list'] = df.apply(lambda x: [prot+"_TM" for prot in x['protein_list']] if x['rescue_term_nt'] else x['protein_list'], axis=1)
