@@ -435,7 +435,7 @@ def get_dmo_params(
             params_pairs['fragpipe_param'] == k
         ].tolist()
 
-        params_pairs.loc[row_index, 'fragpipe_value'] = v
+        params_pairs.loc[row_index, 'fragpipe_value'] = str(v)
 
     # Replace MS type related parameters based on custom_params
     if "ms_type" in custom_params:
