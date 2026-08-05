@@ -604,7 +604,8 @@ export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx2G"
                 yield f"{entrap_task_dir}/prots-{sn}-{enzyme}-s2.fasta"
                 yield f"{entrap_task_dir}/prots-{sn}-{enzyme}-s3.fasta"
                 yield f"{entrap_task_dir}/digested_db.txt"
-                yield f"{entrap_task_dir}/term_nt_map_ct.tsv"                        
+                yield f"{entrap_task_dir}/term_nt_map_ct.tsv"                                        
+                yield f"output/can-seq.{sn}/canonicals_seq.pkl"
 
         files_to_import = pid.joinpath("files-to-import.txt")
         with open(files_to_import, "w") as wcf:
