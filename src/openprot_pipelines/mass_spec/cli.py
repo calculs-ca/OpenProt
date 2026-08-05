@@ -593,8 +593,10 @@ export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx2G"
 
         entrap_pipeline_instance_dir = "/project/def-xroucou/openprot-v3/ms/entrap"
 
+        sn = chunk.species_sn
+
         def files_to_fetch():
-            sn = chunk.species_sn            
+                        
             for enzyme in chunk.enzymes_combos_in_chunk():
                 entrap_task_dir = f"output/entrap-{sn}-{enzyme}"
                 yield f"{entrap_task_dir}/prot_db_1.txt"
@@ -621,7 +623,9 @@ export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx2G"
             i.write("#!/bin/bash\n\n")
 
             dst = "/scratch/maxl/openprot-v3/prot-dbs"            
-            i.write(f'rsync -avz --files-from={files_to_import.absolute()} ip40:{entrap_pipeline_instance_dir} {dst}\n')
+            i.write(f'rsync -avP --files-from={files_to_import.absolute()} ip40:{entrap_pipeline_instance_dir} {dst}\n')
+
+            i.write(f"rsync -avP ip40:/project/def-xroucou/openprot-v3/pg/output/pg_gen-prot-fasta-for-species.{sn}/proteome-{sn}.fasta {dst}")
 
         os.chmod(import_sh, 0o764)
                     
