@@ -160,9 +160,27 @@ def get_dmo_params(
     var_mod_template = "variable_mod_? = "
 
     if "variable_mods_list" in custom_params:
-        var_mod_count = 0 # overwrite msfragger default variable mods
+        var_mod_count = 1 # overwrite msfragger default variable mods
+        # condence variable modifications with same mass, aa specificity (ignore protein terminal and n*/c*) and occurence
+        vml = sorted(custom_params["variable_mods_list"])
+        vml_df = pd.DataFrame([ _.split(" ") for _ in vml], columns=["mass","spec","occ"])
+        #print(vml_df)
+        vml_df_cond = []
+        for (m,o) , group in vml_df.groupby(["mass","occ"]):
+            group.reset_index(drop=True,inplace=True)
+            mask_term = ((group["spec"].str.contains("[",regex=False))|(group["spec"].str.contains("]",regex=False))|(group["spec"].str.contains("n*",regex=False))|(group["spec"].str.contains("c*",regex=False)))
+            group_aa = group[~mask_term]
+            print(group_aa)
+            if len(group_aa)>1:
+                aa_specs = "".join(list(group_aa["spec"].unique()))
+                vml_df_cond += [group[mask_term], pd.DataFrame([[m,aa_specs,o]], columns=["mass","spec","occ"])]
+            else:
+                vml_df_cond += [group]
+        vml_df_cond = pd.concat(vml_df_cond, ignore_index=True).drop_duplicates()
+        vml_cond = [" ".join(row) for i, row in vml_df_cond.iterrows()]
+        #print(vml_cond)
 
-        for mod_value in custom_params["variable_mods_list"]: #.split(","):
+        for mod_value in vml_cond: #.split(","):
             var_mod_indx = f"0{var_mod_count}" if var_mod_count < 10 else str(var_mod_count)
             var_mods_list.append(
                 var_mod_template.replace("?", var_mod_indx) + mod_value
