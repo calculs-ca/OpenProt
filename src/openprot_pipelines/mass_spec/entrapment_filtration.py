@@ -29,7 +29,10 @@ def ms_filtration(dsl, ms_pipeline_instance_dir, experiment, task_conf_func):
 
 
     ms_task_key_prefix = f"ms-{sn}-{experiment.dataset_identifier}-{experiment.experiment_name}.{enzyme}"
-    pg_dir = os.environ['PG_PIPELINE_DIR']
+    pg_dir = os.environ.get('PG_PIPELINE_DIR')
+
+    if pg_dir is None:
+        pg_dir = "/scratch/maxl/openprot-v3/prot-dbs"
 
     return dsl.task(
         key=f"ms-filter-{sn}-{experiment.dataset_identifier}-{experiment.experiment_name}",
