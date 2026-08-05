@@ -444,7 +444,7 @@ def get_dmo_params(
                 params_pairs['fragpipe_param'] == k
             ].tolist()
 
-            params_pairs.loc[row_index, 'fragpipe_value'] = v
+            params_pairs.loc[row_index, 'fragpipe_value'] = f"{v}"
 
     # Replace enzym related parameters based on custom_params
     for k, v in custom_params["enzyme_msfr"].items():
@@ -452,7 +452,7 @@ def get_dmo_params(
             params_pairs['fragpipe_param'] == k
         ].tolist()
 
-        params_pairs.loc[row_index, 'fragpipe_value'] = v
+        params_pairs.loc[row_index, 'fragpipe_value'] = f"{v}"
 
     # Convert ints and floats from strings
     params_pairs['msfragger_value'] = params_pairs['msfragger_value'].apply(parse_value)
