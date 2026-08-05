@@ -17,7 +17,34 @@ const experimentNameMaxLength = 28
 const sanitizeSpectrumTitle = (title) =>
   `${title,split('scan=').slice(-1)[0]}`
 
-const SpectrumViewer = ({species_sn, protein_seq_id}) => {
+// Classify a peptide's tryptic status against its parent protein sequence.
+// Tryptic rule: cleave C-terminal to K or R, but not when followed by P.
+// N-term is tryptic iff peptide starts at protein N-terminus OR preceding
+// residue is K/R (and peptide's first residue is not P).
+// C-term is tryptic iff peptide ends at protein C-terminus OR ends with K/R
+// and the following residue is not P.
+// I/L are treated as equivalent when locating the peptide in the protein.
+// Returns: 'fully' | 'semi' | 'non' | 'unknown'
+export const classifyTrypticity = (peptide, protein) => {
+  if (!peptide || !protein) return 'unknown';
+  const pep = peptide.toUpperCase().replace(/I/g, 'L');
+  const prot = protein.toUpperCase().replace(/I/g, 'L');
+  const idx = prot.indexOf(pep);
+  if (idx === -1) return 'unknown';
+
+  const prevAA = idx === 0 ? null : prot[idx - 1];
+  const lastAA = pep[pep.length - 1];
+  const nextAA = idx + pep.length >= prot.length ? null : prot[idx + pep.length];
+
+  const nTerm = prevAA === null || (/[KR]/.test(prevAA) && pep[0] !== 'P');
+  const cTerm = nextAA === null || (/[KR]/.test(lastAA) && nextAA !== 'P');
+
+  if (nTerm && cTerm) return 'fully';
+  if (nTerm || cTerm) return 'semi';
+  return 'non';
+};
+
+const SpectrumViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
     const [activeSearchTab, setActiveSearchTab] = useState("closed");
     const {isReady: coverageisReady, coverage} = useMsCoverage({species_sn, protein_seq_id})
 
@@ -508,7 +535,7 @@ const SpectrumViewer = ({species_sn, protein_seq_id}) => {
                   <ExpandableExperimentName value={psmStateView.selected_psm.experiment_id} />
               </div>
             </div>
-              <PsmModificationSummary spectrumAnnotation={psm.spec_ann} />
+              <PsmModificationSummary spectrumAnnotation={psm.spec_ann} protein_sequence={protein_sequence} />
               <svg ref={svgRef} width={width} height={height + margin.top + margin.bottom}>
                 <g className="x-axis" />
                 <g className="y-axis" />
@@ -585,18 +612,182 @@ const parseModificationList = value => {
         .map(label => ({label}));
 }
 
-const PsmModificationSummary = ({spectrumAnnotation}) => {
+// ---- Unimod resolution -----------------------------------------------------
+// Curated map: entries the OpenProt pipeline actually configures in
+// ms2_rescore_config.py, plus a handful of commonly-seen modifications.
+// The `name` field uses the canonical Unimod interim name.
+const UNIMOD = {
+    1:   { name: 'Acetyl',                 aliases: ['acetylation'] },
+    2:   { name: 'Amidated',               aliases: ['amidation'] },
+    4:   { name: 'Carbamidomethyl',        aliases: ['carbamidomethylation'] },
+    7:   { name: 'Deamidated',             aliases: ['deamidation'] },
+    21:  { name: 'Phospho',                aliases: ['phosphorylation', 'phosphos', 'phosphot', 'phosphoy'] },
+    26:  { name: 'Pyro-carbamidomethyl',   aliases: [] },
+    27:  { name: 'Glu->pyro-Glu',          aliases: ['glupyroglu'] },
+    28:  { name: 'Gln->pyro-Glu',          aliases: ['glnpyroglu'] },
+    34:  { name: 'Methyl',                 aliases: ['methylation'] },
+    35:  { name: 'Oxidation',              aliases: [] },
+    36:  { name: 'Dimethyl',               aliases: ['dimethylation'] },
+    214: { name: 'iTRAQ4plex',             aliases: ['itraq'] },
+    259: { name: 'Label:13C(6)',           aliases: ['silack'] },
+    267: { name: 'Label:13C(6)15N(4)',     aliases: ['silacr'] },
+    385: { name: 'Ammonia-loss',           aliases: [] },
+    730: { name: 'iTRAQ8plex',             aliases: [] },
+    737: { name: 'TMT6plex',               aliases: ['tmt', 'tmt6plexn', 'tmt10plex', 'tmt11plex'] },
+};
+
+const _normUnimodKey = s => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+const NAME_TO_UNIMOD = (() => {
+    const m = new Map();
+    for (const [id, {name, aliases}] of Object.entries(UNIMOD)) {
+        m.set(_normUnimodKey(name), Number(id));
+        for (const a of aliases) m.set(_normUnimodKey(a), Number(id));
+    }
+    return m;
+})();
+
+// Strip trailing " of X" / " on X" / " (X)" site info from a modification label.
+const _stripSite = label => label
+    .replace(/\s*\(.*?\)\s*$/, '')
+    .replace(/\s+(of|on|at)\s+.*$/i, '')
+    .trim();
+
+// Best-effort mapping of a human-readable modification label to a Unimod accession.
+export const resolveUnimodId = label => {
+    if (!label) return null;
+    const key = _normUnimodKey(_stripSite(label));
+    if (!key) return null;
+    if (NAME_TO_UNIMOD.has(key)) return NAME_TO_UNIMOD.get(key);
+    // Fuzzy fallback: prefix match either way (e.g. "phosphorylation" vs "phospho").
+    for (const [k, id] of NAME_TO_UNIMOD.entries()) {
+        if (key.startsWith(k) || k.startsWith(key)) return id;
+    }
+    return null;
+};
+
+// Extract Unimod IDs from a modified sequence like "K<U:737>PEP[U:35]TIDE".
+export const extractUnimodIdsFromSequence = seq => {
+    if (!seq) return [];
+    const ids = [];
+    const re = /[<\[]U:(\d+)[>\]]/g;
+    let m;
+    while ((m = re.exec(seq)) !== null) ids.push(Number(m[1]));
+    return ids;
+};
+
+// Walk the modified sequence and return one entry per modification token,
+// with the modified residue (uppercase) and its 1-based position on the
+// peptide. Tokens that appear before any amino acid are labelled as N-term;
+// tokens that appear after the final amino acid are labelled as C-term.
+export const extractModificationSites = seq => {
+    if (!seq) return [];
+    const sites = [];
+    const re = /([A-Za-z])|[<\[]U:(\d+)[>\]]/g;
+    let aaIndex = 0;
+    let lastAA = null;
+    let totalAAs = 0;
+    // First pass: count amino acids so we can flag C-terminal tokens.
+    for (const ch of seq) if (/[A-Za-z]/.test(ch)) totalAAs += 1;
+    let m;
+    while ((m = re.exec(seq)) !== null) {
+        if (m[1]) {
+            aaIndex += 1;
+            lastAA = m[1].toUpperCase();
+        } else {
+            const id = Number(m[2]);
+            if (aaIndex === 0) {
+                sites.push({unimodId: id, aa: 'N-term', position: 'N-term'});
+            } else if (aaIndex === totalAAs && /[<\[]U:\d+[>\]]\s*$/.test(seq.slice(0, re.lastIndex))) {
+                // Trailing token past the last residue: treat as C-term marker,
+                // but still expose the residue it decorates.
+                sites.push({unimodId: id, aa: lastAA, position: aaIndex, terminus: 'C-term'});
+            } else {
+                sites.push({unimodId: id, aa: lastAA, position: aaIndex});
+            }
+        }
+    }
+    return sites;
+};
+
+const unimodUrl = id => `https://www.unimod.org/modifications_view.php?editid1=${id}`;
+const unimodDisplayName = id => (UNIMOD[id] ? UNIMOD[id].name : null);
+
+const UnimodCell = ({id}) => {
+    if (id == null) return <span className="text-slate-400">—</span>;
+    return (
+        <a
+            href={unimodUrl(id)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-blue-600 hover:underline"
+            title="View on unimod.org"
+        >
+            U:{id}
+        </a>
+    );
+};
+
+
+const PsmModificationSummary = ({spectrumAnnotation, protein_sequence}) => {
     const modifiedSequence = spectrumAnnotation["Modified Sequence"] || spectrumAnnotation.Sequence;
     const fixedMods = parseModificationList(spectrumAnnotation["Fixed Modifications"]);
     const variableMods = parseModificationList(spectrumAnnotation["Variable Modifications"]);
-    const modifications = [
+    const trypticity = classifyTrypticity(spectrumAnnotation.Sequence, protein_sequence);
+
+    // Build one row per modification site: prefer per-site tokens parsed from
+    // the modified sequence (each <U:N> becomes its own row with AA +
+    // position). Fixed/Variable labels are used to classify each site's Type;
+    // any label whose Unimod ID has no matching site in the sequence still
+    // appears as a fallback row with blank AA/Position.
+    const labelRows = [
         ...fixedMods.map(mod => ({...mod, type: "Fixed"})),
         ...variableMods.map(mod => ({...mod, type: "Variable"})),
-    ];
+    ].map(row => ({...row, unimodId: resolveUnimodId(row.label)}));
+
+    const siteEntries = extractModificationSites(modifiedSequence);
+
+    // Index labels by unimodId to classify sites; consume as we go so that a
+    // label with N sites still yields N rows of the correct type.
+    const remainingLabels = labelRows.map(r => ({...r, remaining: 1}));
+    const findLabel = id => remainingLabels.find(r => r.unimodId === id);
+
+    const siteRows = siteEntries.map(site => {
+        const match = findLabel(site.unimodId);
+        const label = match ? match.label : (unimodDisplayName(site.unimodId) || "Unknown");
+        const type = match ? match.type : "From sequence";
+        if (match) match.remaining = 0;   // mark as consumed for the "unmatched" pass
+        return {
+            type,
+            label,
+            unimodId: site.unimodId,
+            aa: site.aa,
+            position: site.terminus === 'C-term' ? `${site.position} (C-term)` : site.position,
+        };
+    });
+
+    // Any Fixed/Variable label whose Unimod ID never appeared in the sequence
+    // still needs to be shown (e.g. the pipeline didn't inline <U:N> tokens).
+    const consumedIds = new Set(siteEntries.map(s => s.unimodId));
+    const unmatchedLabelRows = labelRows
+        .filter(r => r.unimodId == null || !consumedIds.has(r.unimodId))
+        .map(r => ({type: r.type, label: r.label, unimodId: r.unimodId, aa: null, position: null}));
+
+    const modifications = [...siteRows, ...unmatchedLabelRows];
 
     return (
         <div className="mb-4 rounded border border-slate-200 bg-slate-50 p-3">
-            <div className="text-sm text-slate-500">Modified peptide</div>
+            <div className="text-sm text-slate-500 flex items-center gap-2">
+                <span>Modified peptide</span>
+                {trypticity === 'semi' && (
+                    <span
+                        title="Only one terminus follows tryptic cleavage rules (K/R, not before P)"
+                        className="inline-flex items-center rounded-full border border-amber-200 bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800"
+                    >
+                        semi-tryptic
+                    </span>
+                )}
+            </div>
             <div className="font-mono text-base text-slate-900 break-all">
                 {modifiedSequence || "None reported"}
             </div>
@@ -605,17 +796,23 @@ const PsmModificationSummary = ({spectrumAnnotation}) => {
                     <tr className="border-b border-slate-200 text-left text-slate-500">
                         <th className="py-1 pr-3 font-medium">Type</th>
                         <th className="py-1 pr-3 font-medium">Modification</th>
+                        <th className="py-1 pr-3 font-medium">Unimod</th>
+                        <th className="py-1 pr-3 font-medium">AA</th>
+                        <th className="py-1 pr-3 font-medium">Position</th>
                     </tr>
                 </thead>
                 <tbody>
                     {modifications.length > 0 ? modifications.map((mod, index) => (
-                        <tr key={`${mod.type}-${mod.label}-${index}`} className="border-b border-slate-100 last:border-0">
+                        <tr key={`${mod.type}-${mod.label}-${mod.position ?? 'x'}-${index}`} className="border-b border-slate-100 last:border-0">
                             <td className="py-1 pr-3">{mod.type}</td>
                             <td className="py-1 pr-3">{mod.label}</td>
+                            <td className="py-1 pr-3"><UnimodCell id={mod.unimodId} /></td>
+                            <td className="py-1 pr-3 font-mono">{mod.aa ?? <span className="text-slate-400">—</span>}</td>
+                            <td className="py-1 pr-3 font-mono">{mod.position ?? <span className="text-slate-400">—</span>}</td>
                         </tr>
                     )) : (
                         <tr>
-                            <td className="py-1 pr-3 text-slate-500" colSpan="2">
+                            <td className="py-1 pr-3 text-slate-500" colSpan="5">
                                 No fixed or variable modifications reported
                             </td>
                         </tr>
