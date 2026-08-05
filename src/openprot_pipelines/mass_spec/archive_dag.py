@@ -18,6 +18,9 @@ def dag(dsl):
         for completed_flag_file in glob.glob(Path(work_root, "ms", "*", "completed").__str__()):
             yield "ms", Path(completed_flag_file).parent
 
+        for completed_flag_file in glob.glob(Path(work_root, "ms", "*", "completed").__str__()):
+            yield "msdmo", Path(completed_flag_file).parent            
+
     completed_work_chunks = list(gen_completed_work_chunks())
 
     def tar_name_for(ms_or_dmo, chunk_dir_to_archive):
