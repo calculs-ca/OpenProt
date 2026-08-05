@@ -10,6 +10,7 @@ from dry_pipe import DryPipe
 from dry_pipe.cli import enforce_primary_group
 from openprot_pipelines.mass_spec.dag_dmo import DmoParams
 from openprot_pipelines.mass_spec.dmo_src.dmo_search_utils import get_dmo_params
+from openprot_pipelines.mass_spec.dmo_src.mgf import extract_title_reconstruction_info_if_invalid, first_bad_title_if_incorrect
 from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk, has_too_many_mods
 from openprot_pipelines.mass_spec.searchgui import gen_searchgui_args_from_samplesheet_row
 from openprot_pipelines.utils import SqliteHelper
@@ -132,6 +133,10 @@ class Cli:
         self.add_subparser("site-status", base_dir, chose_generator)
 
         self.add_subparser("report-all")        
+
+        self.add_subparser("validate-mgfs-for-dmo")
+
+        self.add_subparser("validate-chunks-mgfs-for-dmo")
 
         def dir(parser):
             parser.add_argument(
@@ -667,7 +672,7 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
         for f in [rsync_import, work_chunk_options]:
             os.chmod(f, 0o764)
 
-        if self.ms_or_dmo() == "msdmo":
+        if self.is_dmo():
 
             def g():
                 for exp in chunk.experiments_as_list():
@@ -681,6 +686,74 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
 
             self.prepare_dmo_args(g(), all_args_dir)
 
+
+    def validate_mgfs_for_dmo(self):
+
+        pid = os.environ.get("DRYPIPE_PIPELINE_INSTANCE_DIR")
+
+        # temporary: 
+        pid = "/home/maxl/dev/OpenProt/test-pseudo-cluster/msdmo/HS-1-TCGA_COCA"
+
+        if pid is None:
+            raise Exception(f"please provide env var DRYPIPE_PIPELINE_INSTANCE_DIR")
+                    
+        chunk_name = Path(pid).name
+            
+        chunk = StudiesWorkChunk.create_from_chunk_name(chunk_name)
+        experiments = chunk.experiments_as_list()
+
+        for e in experiments:
+            mgf = Path(pid, "mgfs", e.dataset_path)
+            if mgf.exists():
+                if extract_title_reconstruction_info_if_invalid(mgf) is None:
+                    print(f"ok {mgf.name}")
+            else:
+                print(f"warning {mgf.name} does not exist")
+
+
+    def validate_chunks_mgfs_for_dmo(self):        
+
+        base_dir = "/home-vhost32/xroucou_group/no_backup/public_data"
+
+        ready_count = 0
+        chunk_count = 0
+
+        for chunk in StudiesWorkChunk.all_work_chunks():
+            chunk_count += 1
+            total = 0
+            bad = 0
+            missing = 0
+            sample_bad_title = None
+
+            for e in chunk.experiments():
+                total += 1
+                mgf = Path(base_dir, e.dataset_path)
+                if not mgf.exists():
+                    missing += 1
+                else:
+                    bad_title = first_bad_title_if_incorrect(mgf)
+                    if bad_title is not None:
+                        bad += 1
+                        if sample_bad_title is None:
+                            sample_bad_title = bad_title
+
+            # a chunk is only submittable when every one of its mgfs is there and parseable
+            if bad == 0 and missing == 0:
+                ready_count += 1
+                print(f"{chunk.name}\tok\t\t{total} mgfs")
+            else:
+                print(
+                    f"{chunk.name}\tbad"
+                    f"\t{sample_bad_title if sample_bad_title is not None else ''}"
+                    f"\t{total} mgfs, {bad} bad titles, {missing} missing"
+                )
+
+        print(f"# {ready_count} of {chunk_count} chunks ready to submit")
+
+
+
+    def is_dmo(self):
+        return self.ms_or_dmo() == "msdmo"
 
     def pick_(self):
 
