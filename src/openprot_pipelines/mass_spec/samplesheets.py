@@ -4,6 +4,7 @@ from fnmatch import fnmatch
 from itertools import groupby
 from pathlib import Path
 from types import SimpleNamespace
+from typing import ChainMap
 
 
 def has_too_many_mods(experiment):
@@ -58,9 +59,10 @@ class StudiesWorkChunk:
             return experiment.experiment_name in self.exp_names
 
 
-    def __init__(self, name, chunk_type, studies, range_if_split_chunk=None):
+    def __init__(self, name, id_slot, chunk_type, studies, range_if_split_chunk=None):
         self.species_sn = name[0:2]
         self.name = name
+        self.id_slot = id_slot
         self.chunk_type = chunk_type
         self.studies = studies
         self.range_if_split_chunk = range_if_split_chunk
@@ -220,7 +222,9 @@ class StudiesWorkChunk:
                 if line.startswith("#") or line == "":
                     continue
 
-                chunk_name, count, studies = [s.strip() for s in line.split(",")]
+                id_slot, chunk_name, count, studies = [s.strip() for s in line.split(",")]
+
+                id_slot = int(id_slot)
 
                 if name_for_single is not None:
                     if chunk_name != name_for_single:
@@ -232,16 +236,16 @@ class StudiesWorkChunk:
                     try:
                         study, min_max = studies.split(":")
                         mi, ma = min_max.split("-")
-                        yield StudiesWorkChunk(chunk_name, chunk_type, {study}, [int(mi), int(ma)])
+                        yield StudiesWorkChunk(chunk_name, id_slot, chunk_type, {study}, [int(mi), int(ma)])
                     except ValueError:
                         raise Exception(f"Invalid studies chunk: {chunk_name}")
                 else:
                     studies = set([s.strip() for s in studies.split(";")])
 
-                    if chunk_type == "g" or chunk_name == "o-g-all":
-                        yield StudiesWorkChunk(chunk_name, chunk_type, studies)
+                    if chunk_type == "g":
+                        yield StudiesWorkChunk(chunk_name, id_slot, chunk_type, studies)
                     elif chunk_type == "1":
-                        yield StudiesWorkChunk(chunk_name, chunk_type, studies)
+                        yield StudiesWorkChunk(chunk_name, id_slot, chunk_type, studies)
                     else:
                         raise Exception(f"Unknown chunk type {chunk_type}, {line}")
 
@@ -279,6 +283,70 @@ class StudiesWorkChunk:
             return matched_chunks[0]
 
         return f
+
+
+class StudiesMetaData:
+    """
+    Assigns a globally unique int id to every study and every experiment.
+
+    An id is 'idx * 100 + id_slot', idx being the rank of the name among the names sharing that
+    slot. Every id minted from a given slot is therefore unique modulo 100, and since a batch of
+    chunks added to work-chunks.csv always claims a fresh id slot, the ids of a new batch can never
+    collide with those of a previously added batch.
+
+    This holds as long as the set of names of an already assigned slot never changes: adding a name
+    to an existing slot would shift the rank, hence the id, of every name sorted after it. Since
+    samplesheets are never modified once added, only new chunks in new slots bring new names.
+    """
+
+    @staticmethod
+    def ids_by_slot(names_with_slot):
+
+        # a study spanning several species chunks is assigned to its lowest slot, ie the one where
+        # it was first allocated, so that a later batch never perturbs an earlier slot
+        lowest_slot_by_name = {}
+        for name, id_slot in names_with_slot:
+            if id_slot < 0 or id_slot > 99:
+                raise Exception(f"id slot must be within 0-99 (ids are unique modulo 100), got {id_slot}")
+            if id_slot < lowest_slot_by_name.get(name, 100):
+                lowest_slot_by_name[name] = id_slot
+
+        def g():
+            for id_slot, names in groupby(sorted(lowest_slot_by_name.items(), key=lambda t: t[1]), key=lambda t: t[1]):
+                yield { name: idx * 100 + id_slot  for idx, (name, _) in enumerate(sorted(names))}
+
+        return dict(ChainMap(*g()))
+
+    def __init__(self):
+        chunks = StudiesWorkChunk.all_work_chunks()
+
+        def g_studies():
+            for chunk in chunks:
+                for study_name in chunk.studies:
+                    yield study_name, chunk.id_slot
+
+        def g_experiments():
+            for chunk in chunks:
+                for e in chunk.experiments():
+                    # experiment_name is only unique within a study (names like 'p01' are reused
+                    # accross studies), the study is therefore part of the key
+                    yield (e.dataset_identifier, e.experiment_name), chunk.id_slot
+
+        self.id_by_study = StudiesMetaData.ids_by_slot(g_studies())
+        self.study_by_id = {i: study_name for study_name, i in self.id_by_study.items()}
+        self.id_by_experiment = StudiesMetaData.ids_by_slot(g_experiments())
+
+    def study_id(self, study_name):
+        return self.id_by_study[study_name]
+
+    def experiment_id(self, study_name_or_id, experiment_name):
+        if isinstance(study_name_or_id, int):
+            study_name = self.study_by_id[study_name_or_id]
+        else:
+            study_name = study_name_or_id
+
+        return self.id_by_experiment[(study_name, experiment_name)]
+
 
 
 def experiment_grouped_by_chunk_name():
