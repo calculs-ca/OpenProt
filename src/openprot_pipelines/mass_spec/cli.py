@@ -606,6 +606,7 @@ export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx2G"
                 yield f"{entrap_task_dir}/digested_db.txt"
                 yield f"{entrap_task_dir}/term_nt_map_ct.tsv"                                        
                 yield f"output/can-seq.{sn}/canonicals_seq.pkl"
+                yield f"output/pg_gen-prot-fasta-for-species.{sn}/proteome-{sn}.fasta"
 
         files_to_import = pid.joinpath("files-to-import.txt")
         with open(files_to_import, "w") as wcf:
