@@ -616,10 +616,12 @@ export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx2G"
 
         import_sh = pid.joinpath("import.sh")
         with open(import_sh, "w") as i:
-            i.write("#!/bin/bash\nn")
+            i.write("#!/bin/bash\n\n")
 
             dst = "/scratch/maxl/openprot-v3/prot-dbs"            
             i.write(f'rsync -avz --files-from={files_to_import.absolute()} ip40:{entrap_pipeline_instance_dir} {dst}\n')
+
+        os.chmod(import_sh, 0o764)
                     
 
 
