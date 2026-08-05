@@ -19,10 +19,10 @@ fixmods_list:
   "Accurate mass for 115_ 118_ 119 _ 121 of K" : "add_K_lysine = 304.19904"
   "Accurate mass for 115_ 118_ 119 _ 121 of Y" : "add_Y_tyrosine = 304.19904"
   "Accurate mass for 115_ 118_ 119 _ 121 of peptide N-term" : "add_Nterm_peptide = 304.19904"
-# ADP-ribo and Phospho are written the same because they always go together in samplesheets
+# ADP-ribo are written the same because they always go together in samplesheets
 variable_mods_list:
-  "Accurate mass for 115_ 118_ 119 _ 121 of K" : "304.19904 KY 3"
-  "Accurate mass for 115_ 118_ 119 _ 121 of Y" : "304.19904 KY 3"
+  "Accurate mass for 115_ 118_ 119 _ 121 of K" : "304.19904 K 3"
+  "Accurate mass for 115_ 118_ 119 _ 121 of Y" : "304.19904 Y 3"
   "Accurate mass for 115_ 118_ 119 _ 121 of peptide N-term" : "304.19904 n* 1"
   "Sixplex Tandem Mass Tag® of K" : "229.162932 K 3"
   "Sixplex Tandem Mass Tag® of peptide N-term" : "229.162932 n* 1"
@@ -59,10 +59,10 @@ variable_mods_list:
   "13C_6_ Silac label of K" : "6.020129 K 3"
   "4_4_5_5-D4 Lysine of K" : "4.025107 K 3"
   "Methylation of K" : "14.01565 K 3"
-  "Oxidation or Hydroxylation of P" : "15.994915 P 3"
-  "Phosphorylation of S" : "79.966331 STY 3"
-  "Phosphorylation of T" : "79.966331 STY 3"
-  "Phosphorylation of Y" : "79.966331 STY 3"
+  "Oxidation or Hydroxylation of P" : "15.9949 P 3"
+  "Phosphorylation of S" : "79.966331 S 3"
+  "Phosphorylation of T" : "79.966331 T 3"
+  "Phosphorylation of Y" : "79.966331 Y 3"
   "Acrylamide adduct of C" : "71.037114 C 3"
   "Loss of ammonia of C" : "-17.026549 C 3"
   "Ubiquitination of K" : "383.228103 K 3"
