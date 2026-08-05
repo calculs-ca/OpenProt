@@ -96,9 +96,14 @@ def dag(dsl):
             a = nearline_home.joinpath(tar_name)
             if not (a.exists() or chunk_dir_to_archive.exists()):
                 raise Exception(f"DANGER: {a} should exist !")
+
+            if ms_or_dmo == "ms":
+                k = f"purge-{chunk_dir_to_archive.name}"
+            else:
+                k = f"purge-dmo-{chunk_dir_to_archive.name}"
             
             yield dsl.task(
-                key=f"purge-{chunk_dir_to_archive.name}"
+                key=k
             ).inputs(
                 chunk_root=chunk_dir_to_archive
             ).calls(purge_files)()
