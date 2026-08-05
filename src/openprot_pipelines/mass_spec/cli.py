@@ -591,6 +591,41 @@ export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx2G"
 """)
         )
 
+        entrap_pipeline_instance_dir = "/project/def-xroucou/openprot-v3/ms/entrap"
+
+        def files_to_fetch():
+            sn = chunk.species_sn            
+            for enzyme in chunk.enzymes_combos_in_chunk():
+                entrap_task_dir = f"output/entrap-{sn}-{enzyme}"
+                yield f"{entrap_task_dir}/prot_db_1.txt"
+                yield f"{entrap_task_dir}/prot_db_2.txt"
+                yield f"{entrap_task_dir}/prot_db_3.txt"
+                yield f"{entrap_task_dir}/prots-{sn}-{enzyme}-s1.fasta"
+                yield f"{entrap_task_dir}/prots-{sn}-{enzyme}-s2.fasta"
+                yield f"{entrap_task_dir}/prots-{sn}-{enzyme}-s3.fasta"
+                yield f"{entrap_task_dir}/digested_db.txt"
+                yield f"{entrap_task_dir}/term_nt_map_ct.tsv"                        
+
+        files_to_import = pid.joinpath("files-to-import.txt")
+        with open(files_to_import, "w") as wcf:
+            for f in files_to_fetch():
+                wcf.write(f"{f}\n")
+
+        os.chmod(files_to_import, 0o764)
+
+
+        import_sh = pid.joinpath("import.sh")
+        with open(import_sh, "w") as i:
+            i.write("#!/bin/bash\n\n")
+
+            dst = "/scratch/maxl/openprot-v3/prot-dbs"            
+            i.write(f'rsync -avz --files-from={files_to_import.absolute()} ip40:{entrap_pipeline_instance_dir} {dst}\n')
+
+        os.chmod(import_sh, 0o764)
+                    
+
+
+
 
     def create_sub_pipeline_ms_or_dmo(self, chunk, experiments, slurm_account):
         
