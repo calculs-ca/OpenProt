@@ -593,20 +593,6 @@ export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx2G"
 
         pid.mkdir(parents=True, exist_ok=True)
 
-
-        if self.ms_or_dmo() == "msdmo":
-
-            def g():
-                for exp in chunk.experiments_as_list():
-
-                    if self.parsed_args.exp is not None:
-                        if self.parsed_args.exp != exp.experiment_name:
-                            continue            
-                    yield exp
-
-            all_args_dir = Path(pid.joinpath("msfragger-args").absolute())
-
-            self.prepare_dmo_args(g(), all_args_dir)
         
         with open(pid.joinpath("mgf-list.txt"), "w") as sync_list_file:
             for e in experiments:
@@ -680,6 +666,20 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
 
         for f in [rsync_import, work_chunk_options]:
             os.chmod(f, 0o764)
+
+        if self.ms_or_dmo() == "msdmo":
+
+            def g():
+                for exp in chunk.experiments_as_list():
+
+                    if self.parsed_args.exp is not None:
+                        if self.parsed_args.exp != exp.experiment_name:
+                            continue            
+                    yield exp
+
+            all_args_dir = Path(pid.joinpath("msfragger-args").absolute())
+
+            self.prepare_dmo_args(g(), all_args_dir)
 
 
     def pick_(self):
