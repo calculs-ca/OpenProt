@@ -562,7 +562,7 @@ def get_dmo_params(
                     and "fixmods_list" in custom_params
                 ):
                     # silence the default Carbamidomethilation unless exists in fixmods_list
-                    if param_name.startswith("add_C_cysteine") and ( "add_C_cysteine = 57.02146" not in custom_params["fixmods_list"] ):
+                    if param_name.startswith("add_C_cysteine") and all( "add_C_cysteine" not in x for x in custom_params["fixmods_list"] ):
                         file.write( "add_C_cysteine = 0.0\n" )
                         continue
 
