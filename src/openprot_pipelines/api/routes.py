@@ -610,7 +610,7 @@ def init_routes(prefix, app):
         
             q = """
                 SELECT DISTINCT 
-                    tt.transcript_transalation_id as tt_id, 
+                    tt.transcript_translation_id as tt_id, 
                     tt.accession as prot_acc,
                     tt.segments as prot_segments,
                     tt.type as prot_type,
@@ -626,7 +626,7 @@ def init_routes(prefix, app):
                     rc.RiboNN_TE
                 FROM transcript_translation tt
                 JOIN transcript t ON tt.transcript_id = t.transcript_id 
-                JOIN orfs_scores rc on rc.transcript_transalation_id = tt.transcript_transalation_id
+                JOIN orfs_scores rc on rc.transcript_translation_id = tt.transcript_translation_id
                 WHERE t.transcript_id in (
                     SELECT DISTINCT tt.transcript_id
                     FROM transcript_translation tt
