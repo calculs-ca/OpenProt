@@ -435,17 +435,10 @@ def get_max_rank(FDR_df):
 def get_pep(peptidoform):
     return re.sub(r"[^A-Z]", "", peptidoform.replace('UNIMOD','')).split("/")[0] #same peptide may have diff charge, so we need to remove it
 
-def get_proteins_ids(peptide, kiwi_dict, rescue_ct_term_nt, ct_term_nt_terminus, term_nt_map_ct_tsv, canonicals_seq_pkl, prots_fasta):
-    import pickle as pkl
-    from Bio import SeqIO
-    import pandas as pd
+def get_proteins_ids(peptide, kiwi_dict, rescue_ct_term_nt, ct_term_nt_terminus, term_nt_map_ct, prots_nc):
 
-    # Added FAT
-    term_df = pd.read_csv(term_nt_map_ct_tsv, sep="\t")
-    term_nt_map_ct = (term_df.set_index("peptide")[["term", "prot_seq_id_nc", "prot_seq_id_can", "org_header"]].T.to_dict("list"))
-
-    # term_nt_map_ct_tsv, canonicals_seq_pkl and prots_fasta are introduced by filtration()->get_final_df()->get_proteins_ids()
-    #term_nt_map_ct = pkl.load(open(term_nt_map_ct_tsv, "rb"))
+    # term_nt_map_ct and prots_nc are built once by filtration() and passed down through get_final_df(),
+    # this is called once per row so rebuilding them here re-read the tsv and the whole proteome every time
 
     if peptide in kiwi_dict:
         # check if peptide assigment to proteins have to be corrected to only-non-canonical
@@ -459,8 +452,6 @@ def get_proteins_ids(peptide, kiwi_dict, rescue_ct_term_nt, ct_term_nt_terminus,
         if rescue_ct_term_nt:
             # select only non-canonical acessions from prots list that start/end with this peptide
             term = ct_term_nt_terminus
-            canonicals_seq = pkl.load(open(canonicals_seq_pkl, 'rb'))
-            prots_nc = {record.id: str(record.seq) for record in SeqIO.parse(prots_fasta, "fasta") if record.id not in canonicals_seq} #introduce!
             prots = [prot_id for prot_id, prot_seq in prots_nc.items() if (not (peptide in prot_seq) and (prot_seq.startswith(peptide) if term=="n" else prot_seq.endswith(peptide)))]
         else: 
             prots = []
@@ -476,7 +467,7 @@ def get_proteins_ids(peptide, kiwi_dict, rescue_ct_term_nt, ct_term_nt_terminus,
             return str(prots), 'semi-enzymatic', 'unique'
 
 
-def get_final_df(m2r_no_ent, max_rank, kiwi_dict, term_nt_map_ct_tsv, canonicals_seq_pkl, prots_fasta):
+def get_final_df(m2r_no_ent, max_rank, kiwi_dict, term_nt_map_ct, prots_nc):
     import pandas as pd
     m2r_no_ent = m2r_no_ent.copy()
     m2r_no_ent['peptide'] = m2r_no_ent['peptidoform'].apply(get_pep)
@@ -490,9 +481,16 @@ def get_final_df(m2r_no_ent, max_rank, kiwi_dict, term_nt_map_ct_tsv, canonicals
         print('No Confident Identifications')
         return filtered_df
 
-    filtered_df[['prot_ids', 'pep_type', 'unique']] = filtered_df.apply(
-        lambda row: pd.Series(get_proteins_ids(row['peptide'], kiwi_dict, row['rescue_term_nt'], row['ct_term_nt_terminus'], term_nt_map_ct_tsv, canonicals_seq_pkl, prots_fasta)),
-        axis=1)
+    # one Series per row was being built just to spread a 3 tuple over 3 columns
+    prot_ids = [
+        get_proteins_ids(peptide, kiwi_dict, rescue_term_nt, ct_term_nt_terminus, term_nt_map_ct, prots_nc)
+        for peptide, rescue_term_nt, ct_term_nt_terminus
+        in zip(filtered_df['peptide'], filtered_df['rescue_term_nt'], filtered_df['ct_term_nt_terminus'])
+    ]
+
+    filtered_df[['prot_ids', 'pep_type', 'unique']] = pd.DataFrame(
+        prot_ids, columns=['prot_ids', 'pep_type', 'unique'], index=filtered_df.index
+    )
 
     return filtered_df
 
@@ -601,5 +599,5 @@ def filtration(m2r_psms_0, kiwi,
     if missing_pep > 0:
         print('WARNING WARNING WARNING')
 
-    get_final_df(can_df, CAN_RANK, kiwi_dict, term_nt_map_ct_tsv, canonicals_seq_pkl, prots_fasta).to_csv(can_final_id, sep='\t', index=False)
-    get_final_df(no_can_df, NC_RANK, kiwi_dict, term_nt_map_ct_tsv, canonicals_seq_pkl, prots_fasta).to_csv(nc_final_id, sep='\t', index=False)
+    get_final_df(can_df, CAN_RANK, kiwi_dict, term_nt_map_ct, prots_nc).to_csv(can_final_id, sep='\t', index=False)
+    get_final_df(no_can_df, NC_RANK, kiwi_dict, term_nt_map_ct, prots_nc).to_csv(nc_final_id, sep='\t', index=False)
