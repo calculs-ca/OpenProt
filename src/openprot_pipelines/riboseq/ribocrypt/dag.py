@@ -24,7 +24,8 @@ def dag(dsl, use_array=False):
     pg_dir = os.environ['PG_PIPELINE_DIR']
     rc_data = os.environ['RIBOCRYPT_DATA']
     rs_dir = os.environ['RS_PIPELINE_DIR']
-    repo = os.environ['REPO']
+    repo = os.environ['REPO_FELIX']
+    db_dir = os.environ['DB_OUT']
 
     
     species = ['AT', 'CE', 'DM', 'DR', 'HS', 'MM', 'RN', 'SC'] # 'BT','OA', 'PT', 'XT' Not available 07/2026
@@ -56,7 +57,7 @@ def dag(dsl, use_array=False):
         genes_count = Path(rs_dir, f"{sn}-rs", "g-c/merged_gc.tsv")
         ribonn = Path(rs_dir, f"{sn}-rs", "RiboNN/merged_preds.tsv")
         db_schema = Path(repo, "openprot_pipelines/riboseq/ribocrypt/rs_schema.sql")
-        rs_db = Path(rs_dir, f"output/rs-db.{sn}", f"rs-{sn}.db")
+        rs_db = Path(db_dir, f"output/ribocrypt_results.{sn}", f"rc-{sn}.db")
         
         if fbw.exists() == False:
             raise Exception(f'Species not in RiboCrypt : {fbw}')
