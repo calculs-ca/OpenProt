@@ -13,7 +13,7 @@ from openprot_pipelines.mass_spec.dmo_src.dmo_search_utils import get_dmo_params
 from openprot_pipelines.mass_spec.dmo_src.mgf import extract_title_reconstruction_info_if_invalid, first_bad_title_if_incorrect
 from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk, has_too_many_mods
 from openprot_pipelines.mass_spec.searchgui import gen_searchgui_args_from_samplesheet_row
-from openprot_pipelines.utils import SqliteHelper
+from openprot_pipelines.utils import BashScript, SqliteHelper
 
 
 
@@ -476,14 +476,10 @@ class Cli:
 
         env_arc = arc_pipeline_dir.joinpath("env-arc.sh")
 
-        with open(env_arc, "w") as _env_arc:
-            _env_arc.write("#!/bin/bash\n\n")
+        with BashScript.writer(env_arc) as _env_arc:
             _env_arc.write(f"export DRYPIPE_PIPELINE_INSTANCE_DIR={arc_pipeline_dir}\n")
             _env_arc.write(f"export DRYPIPE_PIPELINE_GENERATOR=openprot_pipelines.mass_spec.archive_dag:dag\n")
             _env_arc.write(f". ../env.sh\n")
-
-
-        os.chmod(env_arc, 0o764)
 
     def prepare_dmo_args(self, experiments, all_args_dir):
 
@@ -568,8 +564,7 @@ class Cli:
 
         pid.mkdir(parents=True, exist_ok=True)        
 
-        with open(pid.joinpath(f"env.sh"), "w") as env_file:
-            env_file.write("#!/bin/bash\n\n")
+        with BashScript.writer(pid.joinpath(f"env.sh")) as env_file:
             env_file.write(f"export DRYPIPE_PIPELINE_INSTANCE_DIR={pid}\n")
             env_file.write(f"export DRYPIPE_PIPELINE_GENERATOR=openprot_pipelines.mass_spec.entrapment_filtration:dag\n")
 
@@ -582,14 +577,13 @@ class Cli:
 
 
         work_chunk_options = pid.joinpath("options.sh")
-        with open(work_chunk_options, "w") as wcf:
+        with BashScript.writer(work_chunk_options) as wcf:
             wcf.write(
                 textwrap.dedent(
-                f"""#!/bin/bash
-export SBATCH_OPTIONS="--account={slurm_account} --mem=18G --cpus-per-task=2 --time=20:00"
+                f"""export SBATCH_OPTIONS="--account={slurm_account} --mem=18G --cpus-per-task=2 --time=20:00"
 export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx8G -XX:+ExitOnOutOfMemoryError"
 """)
-        )
+            )
 
         entrap_pipeline_instance_dir = "/project/def-xroucou/openprot-v3/ms/entrap"
 
@@ -618,8 +612,7 @@ export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx8G -XX:+ExitOnOutOfMemoryError"
 
 
         import_sh = pid.joinpath("import.sh")
-        with open(import_sh, "w") as i:
-            i.write("#!/bin/bash\n\n")
+        with BashScript.writer(import_sh) as i:
 
             dst = "/scratch/maxl/openprot-v3/prot-dbs"            
             i.write(f'rsync -avP --files-from={files_to_import.absolute()} ip40:{entrap_pipeline_instance_dir} {dst}\n')
@@ -628,11 +621,8 @@ export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx8G -XX:+ExitOnOutOfMemoryError"
 
             i.write(f"rsync -avP ip40:/project/def-xroucou/openprot-v3/pg/output/pg_gen-prot-fasta-for-species.{sn}/proteome-{sn}.fasta {dst}")
 
-        os.chmod(export_sh, 0o764)
-                    
         export_sh = pid.joinpath("export.sh")
-        with open(export_sh, "w") as i:
-            i.write("#!/bin/bash\n\n")
+        with BashScript.writer(export_sh) as i:
 
             dst = "ip40:/project/def-xroucou/openprot-v3/ms/HS-1-TCGA_COCA-filter/"
 
@@ -641,11 +631,6 @@ export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx8G -XX:+ExitOnOutOfMemoryError"
 
             src = f"{pid.absolute()}/.drypipe"
             i.write(f'rsync -ravP {src} {dst}\n')
-            
-
-        os.chmod(export_sh, 0o764)
-
-
 
 
     def create_sub_pipeline_ms_or_dmo(self, chunk, experiments, slurm_account):
@@ -661,8 +646,7 @@ export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx8G -XX:+ExitOnOutOfMemoryError"
                 sync_list_file.write('\n')
                 
 
-        with open(pid.joinpath(f"env-{chunk.name}.sh"), "w") as env_file:
-            env_file.write("#!/bin/bash\n\n")
+        with BashScript.writer(pid.joinpath(f"env-{chunk.name}.sh")) as env_file:
             env_file.write(f"export DRYPIPE_PIPELINE_INSTANCE_DIR={pid}\n")
             env_file.write(f"export DRYPIPE_PIPELINE_GENERATOR={self.generator_module_func()}\n")
             env_file.write(f"export MS_MGF_DIR={pid}/mgfs\n")
@@ -673,15 +657,14 @@ export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx8G -XX:+ExitOnOutOfMemoryError"
 
 
         work_chunk_options = pid.joinpath("work-chunk-options.sh")
-        with open(work_chunk_options, "w") as wcf:
+        with BashScript.writer(work_chunk_options) as wcf:
             wcf.write(
                 textwrap.dedent(
-                f"""#!/bin/bash
-export SBATCH_OPTIONS="--account={slurm_account} --mem=20G --cpus-per-task=5 --time=10:00:00 --tmp=20G"
-export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx14G -XX:+UseG1GC -XX:ParallelGCThreads=4 -XX:ConcGCThreads=1"                    
+                f"""export SBATCH_OPTIONS="--account={slurm_account} --mem=20G --cpus-per-task=5 --time=10:00:00 --tmp=20G"
+export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx14G -XX:+UseG1GC -XX:ParallelGCThreads=4 -XX:ConcGCThreads=1"
 export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
 """)
-        )
+            )
 
 
         if chunk.name == "HS-1-TCGA_BRCA":
@@ -702,9 +685,7 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
 
 
         rsync_import = pid.joinpath("rsync-import.sh")
-        with open(rsync_import, "w") as f:
-            f.write("#!/bin/bash\n\n")                       
-
+        with BashScript.writer(rsync_import) as f:
 
             def write_download_cmd(files_from, src, dst):
                 f.write(
@@ -724,9 +705,6 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
             )
 
             f.write(f"ln -s {self.get_base_dir()}/prot-dbs .\n")
-
-        for f in [rsync_import, work_chunk_options]:
-            os.chmod(f, 0o764)
 
         if self.is_dmo():
 
