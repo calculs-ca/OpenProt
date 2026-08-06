@@ -88,11 +88,9 @@ class Databases:
         )
 
     def ribocrypt_db(self, sn):
-        # Path to the sqlite holding the ribocrypt `orfs_scores` table.
-        # Mirrors the layout used by the other rs-pipeline outputs; adjust if
-        # the ribocrypt task publishes the sqlite under a different name.
-        return os.path.join(
-            self.rs_output_dir, f"rc_orfs_scores.{sn}", f"rc-results-{sn}.db"
+        return self._sqlite_helper(
+            os.path.join(self.rc_output_dir, f"ribocrypt_results.{sn}", f"ribocrypt-{sn}.sql"),
+            pg_db=self.db_file_path_g_t_tt_db(sn)
         )
 
     def g_t_tt_db(self, sn):
