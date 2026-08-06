@@ -57,7 +57,7 @@ def dag(dsl, use_array=False):
         genes_count = Path(rs_dir, f"{sn}-rs", "g-c/merged_gc.tsv")
         ribonn = Path(rs_dir, f"{sn}-rs", "RiboNN/merged_preds.tsv")
         db_schema = Path(repo, "openprot_pipelines/riboseq/ribocrypt/rs_schema.sql")
-        rs_db = Path(db_dir, f"output/ribocrypt_results.{sn}", f"rc-{sn}.db")
+        rs_db = Path(db_dir, f"output/ribocrypt_results.{sn}", f"ribocrypt-{sn}.sql")
         
         if fbw.exists() == False:
             raise Exception(f'Species not in RiboCrypt : {fbw}')
