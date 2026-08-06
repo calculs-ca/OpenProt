@@ -15,7 +15,7 @@ import os
 
 print('IMPORTED', flush=True)
 
-OUTPATH = '/project/def-xroucou/openprot-v3/rs/'
+OUTPATH = '/project/def-xroucou/openprot-v3/rs'
 RNN_TEMPLATE = '/home/felix6/Repos/OpenProt/src/openprot_pipelines/riboseq/ribocrypt/RiboNN_template.sh'
 GC_TEMPLATE = '/home/felix6/Repos/OpenProt/src/openprot_pipelines/riboseq/ribocrypt/gc_template.sh'
 
@@ -253,14 +253,14 @@ for s in to_run:
 
         rn_outpath = f'{OUTPATH}/{s}-rs/RiboNN/'
         COMPLETE_GENOME = f''
-        ribonn_input(fasta_used[s], rn_outpath, 40, orfs_coords, tt_t_dict, t_coords)
+        #ribonn_input(fasta_used[s], rn_outpath, 40, orfs_coords, tt_t_dict, t_coords)
         print(f'RiboNN inputs {s} created', flush=True)
 
-        create_sh(RNN_TEMPLATE, f'{rn_outpath}run_ribonn.sh', CHUNK=40, COMMAND=rnn_species[s], OUTPATH=rn_outpath)
+        #create_sh(RNN_TEMPLATE, f'{rn_outpath}run_ribonn.sh', CHUNK=40, COMMAND=rnn_species[s], OUTPATH=rn_outpath)
         print(f'RiboNN sh {s} created', flush=True)
 
     g_count_out = f'{OUTPATH}/{s}-rs/g-c/'
-    g_count_input(t_infos, t_coords, g_count_out)
+    #g_count_input(t_infos, t_coords, g_count_out)
     print(f'g-c input {s} created', flush=True)
 
     OFST = f"/project/def-xroucou/openprot-v3/rs/ribocrypt_data/ofst/{s}/RNA_all_merged.ofst"

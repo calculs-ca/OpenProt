@@ -5,6 +5,8 @@
 #SBATCH --mem=50G
 #SBATCH --cpus-per-task=1
 #SBATCH --array=1-CHUNK
+#SBATCH --output=slurm-%A_%a.out
+#SBATCH --error=slurm-%A_%a.err
 
 module load mlflow
 
