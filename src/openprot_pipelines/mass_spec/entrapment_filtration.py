@@ -494,6 +494,37 @@ def get_final_df(m2r_no_ent, max_rank, kiwi_dict, term_nt_map_ct, prots_nc):
 
     return filtered_df
 
+def archive_intermediate_outputs(output_dir, archive_name="intermediates.tar.gz"):
+    import tarfile
+
+    output_dir = Path(output_dir)
+    archive = output_dir.joinpath(archive_name)
+
+    to_archive = sorted(
+        f for f in output_dir.iterdir()
+        if f.is_file() and not f.name.startswith("final") and not f.name.startswith(".")
+        and f.name != archive_name
+    )
+
+    if len(to_archive) == 0:
+        return
+
+    # build under a temp name, so an interrupted run can't leave a partial archive
+    # that looks like a complete one
+    tmp_archive = output_dir.joinpath(f".{archive_name}.tmp")
+
+    with tarfile.open(tmp_archive, "w:gz") as tar:
+        for f in to_archive:
+            tar.add(f, arcname=f.name)
+
+    tmp_archive.rename(archive)
+
+    for f in to_archive:
+        f.unlink()
+
+    print(f"archived {len(to_archive)} intermediate files into {archive}")
+
+
 @DryPipe.python_call()
 def filtration(m2r_psms_0, kiwi,
                 c_fdr_1, nc_fdr_1, db_txt_1,
@@ -501,7 +532,7 @@ def filtration(m2r_psms_0, kiwi,
                 c_fdr_3, nc_fdr_3, db_txt_3,
                 can_final_id, nc_final_id, 
                 modFactory, term_nt_map_ct_tsv,
-                canonicals_seq_pkl, prots_fasta):
+                canonicals_seq_pkl, prots_fasta, __task_output_dir):
 
     
     import pandas as pd
@@ -603,3 +634,5 @@ def filtration(m2r_psms_0, kiwi,
 
     get_final_df(can_df, CAN_RANK, kiwi_dict, term_nt_map_ct, prots_nc).to_csv(can_final_id, sep='\t', index=False)
     get_final_df(no_can_df, NC_RANK, kiwi_dict, term_nt_map_ct, prots_nc).to_csv(nc_final_id, sep='\t', index=False)
+
+    archive_intermediate_outputs(__task_output_dir)
