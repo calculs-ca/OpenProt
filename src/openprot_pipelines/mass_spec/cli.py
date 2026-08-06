@@ -586,8 +586,8 @@ class Cli:
             wcf.write(
                 textwrap.dedent(
                 f"""#!/bin/bash
-export SBATCH_OPTIONS="--account={slurm_account} --mem=3G --cpus-per-task=1 --time=10:00"
-export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx2G"
+export SBATCH_OPTIONS="--account={slurm_account} --mem=18G --cpus-per-task=2 --time=20:00"
+export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx8G -XX:+ExitOnOutOfMemoryError"
 """)
         )
 
