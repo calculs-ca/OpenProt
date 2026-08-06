@@ -628,8 +628,22 @@ export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx8G -XX:+ExitOnOutOfMemoryError"
 
             i.write(f"rsync -avP ip40:/project/def-xroucou/openprot-v3/pg/output/pg_gen-prot-fasta-for-species.{sn}/proteome-{sn}.fasta {dst}")
 
-        os.chmod(import_sh, 0o764)
+        os.chmod(export_sh, 0o764)
                     
+        export_sh = pid.joinpath("export.sh")
+        with open(export_sh, "w") as i:
+            i.write("#!/bin/bash\n\n")
+
+            dst = "ip40:/project/def-xroucou/openprot-v3/ms/HS-1-TCGA_COCA-filter/"
+
+            src = f"{pid.absolute()}/output"
+            i.write(f'rsync -ravP {src} {dst}\n')
+
+            src = f"{pid.absolute()}/.drypipe"
+            i.write(f'rsync -ravP {src} {dst}\n')
+            
+
+        os.chmod(export_sh, 0o764)
 
 
 
