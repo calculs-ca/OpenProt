@@ -18,6 +18,7 @@ class Databases:
         self.ui_output_dir = os.path.join(pipelines_base_dir, "ui", "output")
         self.rs_output_dir = os.path.join(pipelines_base_dir, "rs", "output")
         self.ms_output_dir = os.path.join(pipelines_base_dir, "ms", "output")
+        self.rc_output_dir = os.path.join(pipelines_base_dir, "rc", "output")
         self.gtex_dir = os.path.join(pipelines_base_dir, "gtex")
 
     def _db_file_path_conservation_paralogs(self, sn):
