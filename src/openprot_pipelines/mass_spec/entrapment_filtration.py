@@ -521,6 +521,8 @@ def filtration(m2r_psms_0, kiwi,
         ent_can_FDR = remove_entrapment(can_FDR_df, entrapment_pep)
         ent_nc_FDR = remove_entrapment(nc_FDR_df, entrapment_pep)
 
+        del entrapment_pep
+
         clean_can_FDR = ent_can_FDR[ent_can_FDR['is_entrapment'] == False]
         clean_nc_FDR = ent_nc_FDR[ent_nc_FDR['is_entrapment'] == False]
 
