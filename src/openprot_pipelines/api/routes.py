@@ -631,8 +631,7 @@ def init_routes(prefix, app):
                     SELECT DISTINCT tt.transcript_id
                     FROM transcript_translation tt
                     WHERE tt.protein_seq_id = ?
-                )
-                ORDER BY ps.combined_evidence_score DESC;
+                );
             """
             rows = db.execute(q, (protein_seq_id,))
             return [dict(x) for x in rows]
