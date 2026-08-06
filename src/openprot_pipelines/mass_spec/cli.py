@@ -606,31 +606,28 @@ export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx8G -XX:+ExitOnOutOfMemoryError"
         files_to_import = pid.joinpath("files-to-import.txt")
         with open(files_to_import, "w") as wcf:
             for f in files_to_fetch():
-                wcf.write(f"{f}\n")
-
-        os.chmod(files_to_import, 0o764)
+                wcf.write(f"{f}\n")        
 
 
-        import_sh = pid.joinpath("import.sh")
-        with BashScript.writer(import_sh) as i:
+        
+        with BashScript.writer(pid.joinpath("import.sh")) as i:
 
             dst = "/scratch/maxl/openprot-v3/prot-dbs"            
-            i.write(f'rsync -avP --files-from={files_to_import.absolute()} ip40:{entrap_pipeline_instance_dir} {dst}\n')
+            i.write(f'rsync -avP --files-from={files_to_import.absolute()} ip40:{entrap_pipeline_instance_dir} {dst}\n\n')
 
             dst = f"{dst}/output/pg_gen-prot-fasta-for-species.HS/"
 
-            i.write(f"rsync -avP ip40:/project/def-xroucou/openprot-v3/pg/output/pg_gen-prot-fasta-for-species.{sn}/proteome-{sn}.fasta {dst}")
-
-        export_sh = pid.joinpath("export.sh")
-        with BashScript.writer(export_sh) as i:
+            i.write(f"rsync -avP ip40:/project/def-xroucou/openprot-v3/pg/output/pg_gen-prot-fasta-for-species.{sn}/proteome-{sn}.fasta {dst}\n")
+        
+        with BashScript.writer(pid.joinpath("export.sh")) as i:
 
             dst = "ip40:/project/def-xroucou/openprot-v3/ms/HS-1-TCGA_COCA-filter/"
 
             src = f"{pid.absolute()}/output"
-            i.write(f'rsync -ravP {src} {dst}\n')
+            i.write(f'rsync -ravP {src} {dst}\n\n')
 
             src = f"{pid.absolute()}/.drypipe"
-            i.write(f'rsync -ravP {src} {dst}\n')
+            i.write(f'rsync -ravP {src} {dst}\n\n')
 
 
     def create_sub_pipeline_ms_or_dmo(self, chunk, experiments, slurm_account):
