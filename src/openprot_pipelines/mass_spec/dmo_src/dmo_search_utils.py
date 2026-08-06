@@ -106,7 +106,12 @@ def get_dmo_params(
 
         if isinstance(value, list):
             cleaned = [v for v in (clean_default_params(v) for v in value) if v is not None]
-            return cleaned or None
+            # Distinguish "was empty to begin with" (keep as []) from
+            # "became empty because every entry was 'default'" (collapse to None)
+            if not cleaned and value:
+                return None
+            return cleaned
+
 
         return value
 
@@ -155,9 +160,27 @@ def get_dmo_params(
     var_mod_template = "variable_mod_? = "
 
     if "variable_mods_list" in custom_params:
-        var_mod_count = 0 # overwrite msfragger default variable mods
+        var_mod_count = 1 # overwrite msfragger default variable mods
+        # condence variable modifications with same mass, aa specificity (ignore protein terminal and n*/c*) and occurence
+        vml = sorted(custom_params["variable_mods_list"])
+        vml_df = pd.DataFrame([ _.split(" ") for _ in vml], columns=["mass","spec","occ"])
+        #print(vml_df)
+        vml_df_cond = []
+        for (m,o) , group in vml_df.groupby(["mass","occ"]):
+            group.reset_index(drop=True,inplace=True)
+            mask_term = ((group["spec"].str.contains("[",regex=False))|(group["spec"].str.contains("]",regex=False))|(group["spec"].str.contains("n*",regex=False))|(group["spec"].str.contains("c*",regex=False)))
+            group_aa = group[~mask_term]
+            #print(group_aa)
+            if len(group_aa)>1:
+                aa_specs = "".join(list(group_aa["spec"].unique()))
+                vml_df_cond += [group[mask_term], pd.DataFrame([[m,aa_specs,o]], columns=["mass","spec","occ"])]
+            else:
+                vml_df_cond += [group]
+        vml_df_cond = pd.concat(vml_df_cond, ignore_index=True).drop_duplicates()
+        vml_cond = [" ".join(row) for i, row in vml_df_cond.iterrows()]
+        #print(vml_cond)
 
-        for mod_value in custom_params["variable_mods_list"]: #.split(","):
+        for mod_value in vml_cond: #.split(","):
             var_mod_indx = f"0{var_mod_count}" if var_mod_count < 10 else str(var_mod_count)
             var_mods_list.append(
                 var_mod_template.replace("?", var_mod_indx) + mod_value
@@ -430,7 +453,7 @@ def get_dmo_params(
             params_pairs['fragpipe_param'] == k
         ].tolist()
 
-        params_pairs.loc[row_index, 'fragpipe_value'] = v
+        params_pairs.loc[row_index, 'fragpipe_value'] = f"{v}"
 
     # Replace MS type related parameters based on custom_params
     if "ms_type" in custom_params:
@@ -439,7 +462,7 @@ def get_dmo_params(
                 params_pairs['fragpipe_param'] == k
             ].tolist()
 
-            params_pairs.loc[row_index, 'fragpipe_value'] = v
+            params_pairs.loc[row_index, 'fragpipe_value'] = f"{v}"
 
     # Replace enzym related parameters based on custom_params
     for k, v in custom_params["enzyme_msfr"].items():
@@ -447,7 +470,7 @@ def get_dmo_params(
             params_pairs['fragpipe_param'] == k
         ].tolist()
 
-        params_pairs.loc[row_index, 'fragpipe_value'] = v
+        params_pairs.loc[row_index, 'fragpipe_value'] = f"{v}"
 
     # Convert ints and floats from strings
     params_pairs['msfragger_value'] = params_pairs['msfragger_value'].apply(parse_value)
@@ -557,7 +580,7 @@ def get_dmo_params(
                     and "fixmods_list" in custom_params
                 ):
                     # silence the default Carbamidomethilation unless exists in fixmods_list
-                    if param_name.startswith("add_C_cysteine") and ( "add_C_cysteine = 57.02146" not in custom_params["fixmods_list"] ):
+                    if param_name.startswith("add_C_cysteine") and all( "add_C_cysteine" not in x for x in custom_params["fixmods_list"] ):
                         file.write( "add_C_cysteine = 0.0\n" )
                         continue
 

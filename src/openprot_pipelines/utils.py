@@ -11,6 +11,7 @@ import zlib
 import datetime
 from contextlib import contextmanager
 from itertools import islice
+from pathlib import Path
 from mmap import mmap
 from timeit import default_timer
 
@@ -257,6 +258,23 @@ def sqlite_insert_into(table_name, number_of_cols, col_list=None):
 
 def sqlite_in_list(l):
     return f"({','.join(['?']*len(l))})"
+
+class BashScript:
+
+    @staticmethod
+    @contextmanager
+    def writer(script_file_path):
+        """
+        Writes an executable bash script: opens script_file_path, writes the shebang,
+        yields the file handle for the script body, then chmods it 0o764.
+        """
+        script_file_path = Path(script_file_path)
+        with open(script_file_path, "w") as f:
+            f.write("#!/bin/bash\n\n")
+            yield f
+
+        os.chmod(script_file_path, 0o764)
+
 
 class TimeLogger:
 

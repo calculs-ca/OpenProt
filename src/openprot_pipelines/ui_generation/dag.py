@@ -33,7 +33,7 @@ def gen_dag(dsl):
 
         yield dsl.task(
             key="ui_search.all"
-        ).produces(
+        ).outputs(
             search_all_db=dsl.file(f"search-all.db")
         ).calls(
             funcs.gen_search_all_db

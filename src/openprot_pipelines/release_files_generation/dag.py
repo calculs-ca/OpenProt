@@ -75,17 +75,17 @@ def dag_gen(dsl):
 
         yield dsl.task(
             key=f"rf_gen-tsvs-and-fastas.{species_sn}"
-        ).consumes(
-            openprot_release_version=dsl.val(openprot_release_version),
-            species_name=dsl.val(species_name),
-            ensembl_name=dsl.val(ensembl_name),
-            refseq_name=dsl.val(refseq_name),
-            uniprot_version=dsl.val(uniprot_version),
-            species_sn=dsl.val(species_sn),
-            species_taxon=dsl.val(taxon),
-            species_common_name=dsl.val(common_name),
-            scientific_name=dsl.val(scientific_name)
-        ).produces(
+        ).inputs(
+            openprot_release_version=openprot_release_version,
+            species_name=species_name,
+            ensembl_name=ensembl_name,
+            refseq_name=refseq_name,
+            uniprot_version=uniprot_version,
+            species_sn=species_sn,
+            species_taxon=taxon,
+            species_common_name=common_name,
+            scientific_name=scientific_name
+        ).outputs(
             metadata_on_files_json=dsl.file("metadata.json")
         ).calls(
             gen_tsvs_and_fastas

@@ -18,6 +18,9 @@ def dag(dsl):
         for completed_flag_file in glob.glob(Path(work_root, "ms", "*", "completed").__str__()):
             yield "ms", Path(completed_flag_file).parent
 
+        for completed_flag_file in glob.glob(Path(work_root, "msdmo", "*", "completed").__str__()):
+            yield "msdmo", Path(completed_flag_file).parent            
+
     completed_work_chunks = list(gen_completed_work_chunks())
 
     def tar_name_for(ms_or_dmo, chunk_dir_to_archive):
@@ -93,9 +96,14 @@ def dag(dsl):
             a = nearline_home.joinpath(tar_name)
             if not (a.exists() or chunk_dir_to_archive.exists()):
                 raise Exception(f"DANGER: {a} should exist !")
+
+            if ms_or_dmo == "ms":
+                k = f"purge-{chunk_dir_to_archive.name}"
+            else:
+                k = f"purge-dmo-{chunk_dir_to_archive.name}"
             
             yield dsl.task(
-                key=f"purge-{chunk_dir_to_archive.name}"
+                key=k
             ).inputs(
                 chunk_root=chunk_dir_to_archive
             ).calls(purge_files)()

@@ -7,11 +7,13 @@ import textwrap
 from pathlib import Path
 import subprocess
 from dry_pipe import DryPipe
+from dry_pipe.cli import enforce_primary_group
 from openprot_pipelines.mass_spec.dag_dmo import DmoParams
 from openprot_pipelines.mass_spec.dmo_src.dmo_search_utils import get_dmo_params
+from openprot_pipelines.mass_spec.dmo_src.mgf import extract_title_reconstruction_info_if_invalid, first_bad_title_if_incorrect
 from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk, has_too_many_mods
 from openprot_pipelines.mass_spec.searchgui import gen_searchgui_args_from_samplesheet_row
-from openprot_pipelines.utils import SqliteHelper
+from openprot_pipelines.utils import BashScript, SqliteHelper
 
 
 
@@ -115,19 +117,35 @@ class Cli:
                 default=Path("/scratch/maxl/openprot-v3")
             )
 
-        def chose_generator(parser):
+        def chose_generator(parser): 
             parser.add_argument('--generator', '-g', required=True, choices=['ms', 'msdmo'], help="")
 
         def chunk(parser):
             parser.add_argument('--chunk', default=None)
 
-        self.add_subparser("gen-pipelines", base_dir, chose_generator, chunk)
+        def exp(parser):
+            parser.add_argument('--exp', default=None)
+
+        self.add_subparser("gen-pipelines", base_dir, chose_generator, chunk, exp)
 
         self.add_subparser("work-table")
 
         self.add_subparser("site-status", base_dir, chose_generator)
 
-        self.add_subparser("report-all")
+        self.add_subparser("report-all")        
+
+        self.add_subparser("validate-mgfs-for-dmo")
+
+        self.add_subparser("validate-chunks-mgfs-for-dmo")
+
+        def dir(parser):
+            parser.add_argument(
+                '--dir',
+                type=Path,
+                required=True                
+            )
+
+        self.add_subparser("gen-dmo-args-combos", dir)
 
         #self.add_subparser("prepare-dmo-args")
 
@@ -153,6 +171,11 @@ class Cli:
         self.cmd_funcs[name] = m
 
     def invoke(self):
+
+
+
+        enforce_primary_group()
+
         try:
             self.parsed_args = self.parser.parse_args(self.args)
 
@@ -453,21 +476,14 @@ class Cli:
 
         env_arc = arc_pipeline_dir.joinpath("env-arc.sh")
 
-        with open(env_arc, "w") as _env_arc:
-            _env_arc.write("#!/bin/bash\n\n")
+        with BashScript.writer(env_arc) as _env_arc:
             _env_arc.write(f"export DRYPIPE_PIPELINE_INSTANCE_DIR={arc_pipeline_dir}\n")
             _env_arc.write(f"export DRYPIPE_PIPELINE_GENERATOR=openprot_pipelines.mass_spec.archive_dag:dag\n")
             _env_arc.write(f". ../env.sh\n")
 
+    def prepare_dmo_args(self, experiments, all_args_dir):
 
-        os.chmod(env_arc, 0o764)
-
-    def prepare_dmo_args(self, chunk, pid):
-
-        import yaml
-        from concurrent.futures import ThreadPoolExecutor
-
-        all_args_dir = Path(pid.joinpath("msfragger-args").absolute())
+        import yaml        
 
         all_args_dir.mkdir(exist_ok=True)
 
@@ -489,9 +505,6 @@ class Cli:
         
         openprot_params_map = yaml.safe_load(open(openprot_params_map_file, "r"))
 
-        # Per-experiment body. Only reads the shared inputs above (fp_params, mf_params,
-        # openprot_params_map, unimod_mininfo, dmo_params) and writes a distinct output
-        # file, so iterations are independent and safe to run concurrently.
         def process_experiment(experiment):
 
             enzyme = experiment.normalized_enzyme_list
@@ -537,8 +550,13 @@ class Cli:
             print(f"wrote {msfrg_dmo_params_file}")
 
 
-        with ThreadPoolExecutor(max_workers=5) as executor:
-            list(executor.map(process_experiment, chunk.experiments_as_list()))
+        for exp in experiments:
+            try:
+                process_experiment(exp)
+            except Exception as ex:
+                print(f"!!!!!!!! {exp}\n{ex}")
+                raise ex
+
 
     def create_filter_pipeline_ms_or_dmo(self, chunk, slurm_account):
 
@@ -546,8 +564,7 @@ class Cli:
 
         pid.mkdir(parents=True, exist_ok=True)        
 
-        with open(pid.joinpath(f"env.sh"), "w") as env_file:
-            env_file.write("#!/bin/bash\n\n")
+        with BashScript.writer(pid.joinpath(f"env.sh")) as env_file:
             env_file.write(f"export DRYPIPE_PIPELINE_INSTANCE_DIR={pid}\n")
             env_file.write(f"export DRYPIPE_PIPELINE_GENERATOR=openprot_pipelines.mass_spec.entrapment_filtration:dag\n")
 
@@ -560,14 +577,60 @@ class Cli:
 
 
         work_chunk_options = pid.joinpath("options.sh")
-        with open(work_chunk_options, "w") as wcf:
+        with BashScript.writer(work_chunk_options) as wcf:
             wcf.write(
                 textwrap.dedent(
-                f"""#!/bin/bash
-export SBATCH_OPTIONS="--account={slurm_account} --mem=3G --cpus-per-task=1 --time=10:00"
-export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx2G"
+                f"""export SBATCH_OPTIONS="--account={slurm_account} --mem=18G --cpus-per-task=2 --time=20:00"
+export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx8G -XX:+ExitOnOutOfMemoryError"
 """)
-        )
+            )
+
+        entrap_pipeline_instance_dir = "/project/def-xroucou/openprot-v3/ms/entrap"
+
+        sn = chunk.species_sn
+
+        def files_to_fetch():
+                        
+            for enzyme in chunk.enzymes_combos_in_chunk():
+                entrap_task_dir = f"output/entrap-{sn}-{enzyme}"
+                yield f"{entrap_task_dir}/prot_db_1.txt"
+                yield f"{entrap_task_dir}/prot_db_2.txt"
+                yield f"{entrap_task_dir}/prot_db_3.txt"
+                yield f"{entrap_task_dir}/prots-{sn}-{enzyme}-s1.fasta"
+                yield f"{entrap_task_dir}/prots-{sn}-{enzyme}-s2.fasta"
+                yield f"{entrap_task_dir}/prots-{sn}-{enzyme}-s3.fasta"
+                yield f"{entrap_task_dir}/digested_db.txt"
+                yield f"{entrap_task_dir}/term_nt_map_ct.tsv"                                        
+                yield f"output/can-seq.{sn}/canonicals_seq.pkl"                
+
+        files_to_import = pid.joinpath("files-to-import.txt")
+        with open(files_to_import, "w") as wcf:
+            for f in files_to_fetch():
+                wcf.write(f"{f}\n")
+
+        os.chmod(files_to_import, 0o764)
+
+
+        import_sh = pid.joinpath("import.sh")
+        with BashScript.writer(import_sh) as i:
+
+            dst = "/scratch/maxl/openprot-v3/prot-dbs"            
+            i.write(f'rsync -avP --files-from={files_to_import.absolute()} ip40:{entrap_pipeline_instance_dir} {dst}\n')
+
+            dst = f"{dst}/output/pg_gen-prot-fasta-for-species.HS/"
+
+            i.write(f"rsync -avP ip40:/project/def-xroucou/openprot-v3/pg/output/pg_gen-prot-fasta-for-species.{sn}/proteome-{sn}.fasta {dst}")
+
+        export_sh = pid.joinpath("export.sh")
+        with BashScript.writer(export_sh) as i:
+
+            dst = "ip40:/project/def-xroucou/openprot-v3/ms/HS-1-TCGA_COCA-filter/"
+
+            src = f"{pid.absolute()}/output"
+            i.write(f'rsync -ravP {src} {dst}\n')
+
+            src = f"{pid.absolute()}/.drypipe"
+            i.write(f'rsync -ravP {src} {dst}\n')
 
 
     def create_sub_pipeline_ms_or_dmo(self, chunk, experiments, slurm_account):
@@ -576,9 +639,6 @@ export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx2G"
 
         pid.mkdir(parents=True, exist_ok=True)
 
-
-        if self.ms_or_dmo() == "msdmo":
-            self.prepare_dmo_args(chunk, pid)
         
         with open(pid.joinpath("mgf-list.txt"), "w") as sync_list_file:
             for e in experiments:
@@ -586,8 +646,7 @@ export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx2G"
                 sync_list_file.write('\n')
                 
 
-        with open(pid.joinpath(f"env-{chunk.name}.sh"), "w") as env_file:
-            env_file.write("#!/bin/bash\n\n")
+        with BashScript.writer(pid.joinpath(f"env-{chunk.name}.sh")) as env_file:
             env_file.write(f"export DRYPIPE_PIPELINE_INSTANCE_DIR={pid}\n")
             env_file.write(f"export DRYPIPE_PIPELINE_GENERATOR={self.generator_module_func()}\n")
             env_file.write(f"export MS_MGF_DIR={pid}/mgfs\n")
@@ -598,15 +657,14 @@ export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx2G"
 
 
         work_chunk_options = pid.joinpath("work-chunk-options.sh")
-        with open(work_chunk_options, "w") as wcf:
+        with BashScript.writer(work_chunk_options) as wcf:
             wcf.write(
                 textwrap.dedent(
-                f"""#!/bin/bash
-export SBATCH_OPTIONS="--account={slurm_account} --mem=20G --cpus-per-task=5 --time=10:00:00 --tmp=19G"
-export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx14G -XX:+UseG1GC -XX:ParallelGCThreads=4 -XX:ConcGCThreads=1"                    
-export DMO_OPTIONS="--mem=90G --cpus-per-task=25"
+                f"""export SBATCH_OPTIONS="--account={slurm_account} --mem=20G --cpus-per-task=5 --time=10:00:00 --tmp=20G"
+export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx14G -XX:+UseG1GC -XX:ParallelGCThreads=4 -XX:ConcGCThreads=1"
+export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
 """)
-        )
+            )
 
 
         if chunk.name == "HS-1-TCGA_BRCA":
@@ -627,9 +685,7 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25"
 
 
         rsync_import = pid.joinpath("rsync-import.sh")
-        with open(rsync_import, "w") as f:
-            f.write("#!/bin/bash\n\n")                       
-
+        with BashScript.writer(rsync_import) as f:
 
             def write_download_cmd(files_from, src, dst):
                 f.write(
@@ -650,8 +706,132 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25"
 
             f.write(f"ln -s {self.get_base_dir()}/prot-dbs .\n")
 
-        for f in [rsync_import, work_chunk_options]:
-            os.chmod(f, 0o764)
+        if self.is_dmo():
+
+            def g():
+                for exp in chunk.experiments_as_list():
+
+                    if self.parsed_args.exp is not None:
+                        if self.parsed_args.exp != exp.experiment_name:
+                            continue            
+                    yield exp
+
+            all_args_dir = Path(pid.joinpath("msfragger-args").absolute())
+
+            self.prepare_dmo_args(g(), all_args_dir)
+
+
+    def validate_mgfs_for_dmo(self):
+
+        pid = os.environ.get("DRYPIPE_PIPELINE_INSTANCE_DIR")
+
+        # temporary: 
+        pid = "/home/maxl/dev/OpenProt/test-pseudo-cluster/msdmo/HS-1-TCGA_COCA"
+
+        if pid is None:
+            raise Exception(f"please provide env var DRYPIPE_PIPELINE_INSTANCE_DIR")
+                    
+        chunk_name = Path(pid).name
+            
+        chunk = StudiesWorkChunk.create_from_chunk_name(chunk_name)
+        experiments = chunk.experiments_as_list()
+
+        for e in experiments:
+            mgf = Path(pid, "mgfs", e.dataset_path)
+            if mgf.exists():
+                if extract_title_reconstruction_info_if_invalid(mgf) is None:
+                    print(f"ok {mgf.name}")
+            else:
+                print(f"warning {mgf.name} does not exist")
+
+
+    def validate_chunks_mgfs_for_dmo(self):        
+
+        base_dir = "/home-vhost32/xroucou_group/no_backup/public_data"
+
+        ready_count = 0
+        chunk_count = 0
+
+        for chunk in StudiesWorkChunk.all_work_chunks():
+            chunk_count += 1
+            total = 0
+            bad = 0
+            missing = 0
+            sample_bad_title = None
+
+            for e in chunk.experiments():
+                total += 1
+                mgf = Path(base_dir, e.dataset_path)
+                if not mgf.exists():
+                    missing += 1
+                else:
+                    bad_title = first_bad_title_if_incorrect(mgf)
+                    if bad_title is not None:
+                        bad += 1
+                        if sample_bad_title is None:
+                            sample_bad_title = bad_title
+
+            # a chunk is only submittable when every one of its mgfs is there and parseable
+            if bad == 0 and missing == 0:
+                ready_count += 1
+                print(f"{chunk.name}\tok\t\t{total} mgfs")
+            else:
+                print(
+                    f"{chunk.name}\tbad"
+                    f"\t{sample_bad_title if sample_bad_title is not None else ''}"
+                    f"\t{total} mgfs, {bad} bad titles, {missing} missing"
+                )
+
+        print(f"# {ready_count} of {chunk_count} chunks ready to submit")
+
+
+
+    def is_dmo(self):
+        return self.ms_or_dmo() == "msdmo"
+
+    def pick_(self):
+
+        def has_carbamido_in_all_experiments(chunk):
+            for e in chunk.experiments():
+                if "arbamido" not in e.fixmods_list:
+                    return False
+            return True
+
+        
+        for chunk in StudiesWorkChunk.all_work_chunks():                
+            if has_carbamido_in_all_experiments(chunk):  
+                print(f"--> {chunk.name}")
+
+
+        for chunk in StudiesWorkChunk.all_work_chunks():                
+            if not has_carbamido_in_all_experiments(chunk):  
+                print(f"!!! {chunk.name}")
+
+            
+    def gen_dmo_args_combos(self):
+        import pandas as pd
+        
+        data = pd.concat([pd.read_csv(f, sep="\t") for f in StudiesWorkChunk.all_ms_sample_sheets()], ignore_index=True)
+
+        all_exp_names = [
+            experiment_name
+            for experiment_name in data.drop_duplicates(["fixmods_list","variable_mods_list"])["experiment_name"]
+        ]        
+
+        all_exp_names_set = set(all_exp_names)
+
+        if len(all_exp_names) > len(all_exp_names_set):
+            raise Exception(f"ambiguous")
+
+
+        def g():
+            for chunk in StudiesWorkChunk.all_work_chunks():
+                for exp in chunk.experiments():
+                    if exp.experiment_name in all_exp_names_set:
+                        yield exp
+        
+
+        self.prepare_dmo_args(g(), self.parsed_args.dir)
 
 
 def run(args):

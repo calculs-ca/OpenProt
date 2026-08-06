@@ -23,13 +23,16 @@ def ms_filtration(dsl, ms_pipeline_instance_dir, experiment, task_conf_func):
         entrap_db_path = Path(eid, "output", f"entrap-{sn}-{enzyme}").__str__()
         cannonical_seq_path = Path(eid, "output", f"can-seq.{sn}").__str__()
     else:
-        entrap_db_path = Path(ms_pipeline_instance_dir, "prot-dbs", "output", f"entrap-{sn}-{enzyme}").__str__()
-        cannonical_seq_path = Path(ms_pipeline_instance_dir, "prot-dbs", "output", f"can-seq.{sn}").__str__()
+        entrap_db_path = Path("/scratch/maxl/openprot-v3", "prot-dbs", "output", f"entrap-{sn}-{enzyme}").__str__()
+        cannonical_seq_path = Path("/scratch/maxl/openprot-v3", "prot-dbs", "output", f"can-seq.{sn}").__str__()
 
 
 
     ms_task_key_prefix = f"ms-{sn}-{experiment.dataset_identifier}-{experiment.experiment_name}.{enzyme}"
-    pg_dir = os.environ['PG_PIPELINE_DIR']
+    pg_dir = os.environ.get('PG_PIPELINE_DIR')
+
+    if pg_dir is None:
+        pg_dir = "/scratch/maxl/openprot-v3/prot-dbs"
 
     return dsl.task(
         key=f"ms-filter-{sn}-{experiment.dataset_identifier}-{experiment.experiment_name}",
@@ -177,13 +180,16 @@ def select_pep_head(lst, prefixes=['CT', 'NT', 'CE', 'NE']):
     
     print('WARNING NO HEAD FOUND', lst)
 
-def clear_peptide(peptidoform, prot_list, seq_to_head, head_to_seq):
-    pep = re.sub(r"[^A-Z]", "", peptidoform.replace('UNIMOD',''))
-    
+def strip_peptidoform(peptidoform):
+    return re.sub(r"[^A-Z]", "", peptidoform.replace('UNIMOD',''))
+
+def clear_peptide(peptidoform, prot_list, seq_is_reversed, head_to_seq):
+    pep = strip_peptidoform(peptidoform)
+
     # This part is added to still consider semi-tryptic peptides in FDRbench calculation (use the associated peptide in fdrbench db)
-    
-    if pep in seq_to_head:
-        if seq_to_head[pep].endswith('REVERSED') == False:
+
+    if pep in seq_is_reversed:
+        if seq_is_reversed[pep] == False:
             return pep
         else:
             good_head = select_pep_head(prot_list)
@@ -191,6 +197,37 @@ def clear_peptide(peptidoform, prot_list, seq_to_head, head_to_seq):
     else:
         good_head = select_pep_head(prot_list)
         return head_to_seq[good_head]
+
+def scan_fasta_lookups(fasta, wanted_seqs, wanted_heads):
+    """
+    One sequential pass over the fasta, keeping only what the PSM table can ask about:
+
+      seq_is_reversed: sequence -> its header ends with 'REVERSED', for sequences in wanted_seqs
+      head_to_seq:     header -> sequence, for headers in wanted_heads
+
+    The entrapment fastas hold ~39M peptide-sized records, so the whole-database
+    seq->head / head->seq dicts (and the .fai pyfaidx needs for random access, which is
+    as big as the fasta itself when records are this small) do not fit in the job's memory.
+    A PSM table only ever asks about a few thousand keys.
+
+    On duplicate sequences the last record wins, as the dict comprehensions this replaces did.
+    """
+    from Bio.SeqIO.FastaIO import SimpleFastaParser
+
+    seq_is_reversed = {}
+    head_to_seq = {}
+
+    with open(fasta) as f:
+        for header, seq in SimpleFastaParser(f):
+            if seq in wanted_seqs:
+                seq_is_reversed[seq] = header.endswith('REVERSED')
+            if header in wanted_heads:
+                # pyfaidx refused a fasta with duplicate headers, keep reporting them
+                if header in head_to_seq:
+                    raise Exception(f'duplicate header in {fasta}: {header}')
+                head_to_seq[header] = seq
+
+    return seq_is_reversed, head_to_seq
 
 def clean_df(df, outfile):
     import pyteomics.auxiliary as aux
@@ -225,12 +262,14 @@ def check_term_mod(peptidoform, term, modf):
             # select protein N-term modifications from factory/ptm table
             mod_prot_n=[f"[{mod_d['shortName']}]-".replace("U","UNIMOD") for mod_name, mod_d in modf['modificationMap'].items() if "protein N-term" in mod_name ]
             return any(mod in  peptidoform for mod in mod_prot_n)
+        return 'None'
     if term=="c":
         is_c_term = ("-[" in peptidoform)
         if is_c_term:
             # select protein C-term modifications from factory/ptm table
             mod_prot_c=[f"-[{mod_d['shortName']}]".replace("U","UNIMOD") for mod_name, mod_d in modf['modificationMap'].items() if "protein C-term" in mod_name ]
             return any(mod in  peptidoform for mod in mod_prot_c)
+        return 'None'
     return 'None'
 
 def mark_header_ct_term_nt(df, term_nt_map_ct, kiwi_dict, prots_nc, modf):    
@@ -268,7 +307,8 @@ def mark_header_ct_term_nt(df, term_nt_map_ct, kiwi_dict, prots_nc, modf):
     # protein N-term modification is expected only on N-term peptide
     # protein C-term modification is expected only on C-term peptide
     df['term_mod'] = df[['peptidoform', 'ct_term_nt_terminus']].apply(lambda x: check_term_mod(x['peptidoform'], x['ct_term_nt_terminus'], modf), axis=1)
-    df['correct_term'] = df['ct_term_nt_terminus'] == df['term_mod']
+    #df['correct_term'] = df['ct_term_nt_terminus'] == df['term_mod']
+    df['correct_term'] = df['term_mod']!='None'
     df['rescue_term_nt'] = (df['ct_term_nt']) & (df['correct_term'])
     # mark rescued identifications by adding suffix to headers - this will be accounted in get_type()
     df['protein_list'] = df.apply(lambda x: [prot+"_TM" for prot in x['protein_list']] if x['rescue_term_nt'] else x['protein_list'], axis=1)
@@ -277,22 +317,26 @@ def mark_header_ct_term_nt(df, term_nt_map_ct, kiwi_dict, prots_nc, modf):
 def split_results(rescored_peptides, c_tsv, nc_tsv, fasta, modf, term_nt_map_ct, kiwi_dict, prots_nc):
 
     import pandas as pd
-    from pyfaidx import Fasta
-        
-    df = pd.read_csv(rescored_peptides, sep='\t')
 
-    db = Fasta(fasta)
-    seq_to_head = {str(db[entry]): db[entry].long_name for entry in db.keys()}
-    head_to_seq = {db[entry].long_name : str(db[entry]) for entry in db.keys()}
+    df = pd.read_csv(rescored_peptides, sep='\t')
 
     df = df[~df['is_decoy']] #Remove decoys
 
     df['protein_list'] = df['protein_list'].apply(ast.literal_eval)
+
+    # the fasta is scanned for these keys only, they are all clear_peptide can look up
+    wanted_seqs = {strip_peptidoform(peptidoform) for peptidoform in df['peptidoform']}
+    wanted_heads = {prot for prot_list in df['protein_list'] for prot in prot_list}
+    seq_is_reversed, head_to_seq = scan_fasta_lookups(fasta, wanted_seqs, wanted_heads)
+
     df['peptide'] = df.apply(
-        lambda row: clear_peptide(row['peptidoform'], row['protein_list'], seq_to_head, head_to_seq),
+        lambda row: clear_peptide(row['peptidoform'], row['protein_list'], seq_is_reversed, head_to_seq),
         axis=1
         )
-    
+
+    del wanted_seqs, wanted_heads, seq_is_reversed, head_to_seq
+
+
     # Check if CT canbe reassigned to NT, in case it is a protein terminus full-enz-NT substing of non-terminal-CT ("semi-enzym CT") but has a terminal modification (best PSM)
     df = mark_header_ct_term_nt(df, term_nt_map_ct, kiwi_dict, prots_nc, modf) 
 
@@ -342,17 +386,28 @@ def run_all_split(m2r_psms_1, c_tsv_1, nc_tsv_1, fasta_1,
 
 
 def get_entrapment_peptides(FILE):
-    import pandas as pd
-    
-    df = pd.read_csv(FILE, sep='\t')
+
     ent_pep = {}
-    for i, peptide in df.iterrows():
-        if peptide['peptide_type'] == 'p_target':
-            ent_pep[peptide['sequence']] = True
-        elif peptide['peptide_type'] == 'target':
-            ent_pep[peptide['sequence']] = False
-        else:
-            print(peptide['sequence'], ' : Not Target NOR Entrapment')
+
+    with open(FILE) as f:
+        header = next(f).rstrip("\n").split("\t")
+        i_sequence = header.index("sequence")
+        i_peptide_type = header.index("peptide_type")
+
+        for line in f:
+            if not line.strip():
+                continue
+            fields = line.rstrip("\n").split("\t")
+            sequence = fields[i_sequence]
+            peptide_type = fields[i_peptide_type]
+
+            if peptide_type == 'p_target':
+                ent_pep[sequence] = True
+            elif peptide_type == 'target':
+                ent_pep[sequence] = False
+            else:
+                print(sequence, ' : Not Target NOR Entrapment')
+
     return ent_pep
 
 # To remove entrapment peptide for the ranking
@@ -380,17 +435,10 @@ def get_max_rank(FDR_df):
 def get_pep(peptidoform):
     return re.sub(r"[^A-Z]", "", peptidoform.replace('UNIMOD','')).split("/")[0] #same peptide may have diff charge, so we need to remove it
 
-def get_proteins_ids(peptide, kiwi_dict, rescue_ct_term_nt, ct_term_nt_terminus, term_nt_map_ct_tsv, canonicals_seq_pkl, prots_fasta):
-    import pickle as pkl
-    from Bio import SeqIO
-    import pandas as pd
+def get_proteins_ids(peptide, kiwi_dict, rescue_ct_term_nt, ct_term_nt_terminus, term_nt_map_ct, prots_nc):
 
-    # Added FAT
-    term_df = pd.read_csv(term_nt_map_ct_tsv, sep="\t")
-    term_nt_map_ct = (term_df.set_index("peptide")[["term", "prot_seq_id_nc", "prot_seq_id_can", "org_header"]].T.to_dict("list"))
-
-    # term_nt_map_ct_tsv, canonicals_seq_pkl and prots_fasta are introduced by filtration()->get_final_df()->get_proteins_ids()
-    #term_nt_map_ct = pkl.load(open(term_nt_map_ct_tsv, "rb"))
+    # term_nt_map_ct and prots_nc are built once by filtration() and passed down through get_final_df(),
+    # this is called once per row so rebuilding them here re-read the tsv and the whole proteome every time
 
     if peptide in kiwi_dict:
         # check if peptide assigment to proteins have to be corrected to only-non-canonical
@@ -404,8 +452,6 @@ def get_proteins_ids(peptide, kiwi_dict, rescue_ct_term_nt, ct_term_nt_terminus,
         if rescue_ct_term_nt:
             # select only non-canonical acessions from prots list that start/end with this peptide
             term = ct_term_nt_terminus
-            canonicals_seq = pkl.load(open(canonicals_seq_pkl, 'rb'))
-            prots_nc = {record.id: str(record.seq) for record in SeqIO.parse(prots_fasta, "fasta") if record.id not in canonicals_seq} #introduce!
             prots = [prot_id for prot_id, prot_seq in prots_nc.items() if (not (peptide in prot_seq) and (prot_seq.startswith(peptide) if term=="n" else prot_seq.endswith(peptide)))]
         else: 
             prots = []
@@ -421,7 +467,7 @@ def get_proteins_ids(peptide, kiwi_dict, rescue_ct_term_nt, ct_term_nt_terminus,
             return str(prots), 'semi-enzymatic', 'unique'
 
 
-def get_final_df(m2r_no_ent, max_rank, kiwi_dict, term_nt_map_ct_tsv, canonicals_seq_pkl, prots_fasta):
+def get_final_df(m2r_no_ent, max_rank, kiwi_dict, term_nt_map_ct, prots_nc):
     import pandas as pd
     m2r_no_ent = m2r_no_ent.copy()
     m2r_no_ent['peptide'] = m2r_no_ent['peptidoform'].apply(get_pep)
@@ -435,11 +481,49 @@ def get_final_df(m2r_no_ent, max_rank, kiwi_dict, term_nt_map_ct_tsv, canonicals
         print('No Confident Identifications')
         return filtered_df
 
-    filtered_df[['prot_ids', 'pep_type', 'unique']] = filtered_df.apply(
-        lambda row: pd.Series(get_proteins_ids(row['peptide'], kiwi_dict, row['rescue_term_nt'], row['ct_term_nt_terminus'], term_nt_map_ct_tsv, canonicals_seq_pkl, prots_fasta)),
-        axis=1)
+    # one Series per row was being built just to spread a 3 tuple over 3 columns
+    prot_ids = [
+        get_proteins_ids(peptide, kiwi_dict, rescue_term_nt, ct_term_nt_terminus, term_nt_map_ct, prots_nc)
+        for peptide, rescue_term_nt, ct_term_nt_terminus
+        in zip(filtered_df['peptide'], filtered_df['rescue_term_nt'], filtered_df['ct_term_nt_terminus'])
+    ]
+
+    filtered_df[['prot_ids', 'pep_type', 'unique']] = pd.DataFrame(
+        prot_ids, columns=['prot_ids', 'pep_type', 'unique'], index=filtered_df.index
+    )
 
     return filtered_df
+
+def archive_intermediate_outputs(output_dir, archive_name="intermediates.tar.gz"):
+    import tarfile
+
+    output_dir = Path(output_dir)
+    archive = output_dir.joinpath(archive_name)
+
+    to_archive = sorted(
+        f for f in output_dir.iterdir()
+        if f.is_file() and not f.name.startswith("final") and not f.name.startswith(".")
+        and f.name != archive_name
+    )
+
+    if len(to_archive) == 0:
+        return
+
+    # build under a temp name, so an interrupted run can't leave a partial archive
+    # that looks like a complete one
+    tmp_archive = output_dir.joinpath(f".{archive_name}.tmp")
+
+    with tarfile.open(tmp_archive, "w:gz") as tar:
+        for f in to_archive:
+            tar.add(f, arcname=f.name)
+
+    tmp_archive.rename(archive)
+
+    for f in to_archive:
+        f.unlink()
+
+    print(f"archived {len(to_archive)} intermediate files into {archive}")
+
 
 @DryPipe.python_call()
 def filtration(m2r_psms_0, kiwi,
@@ -448,7 +532,7 @@ def filtration(m2r_psms_0, kiwi,
                 c_fdr_3, nc_fdr_3, db_txt_3,
                 can_final_id, nc_final_id, 
                 modFactory, term_nt_map_ct_tsv,
-                canonicals_seq_pkl, prots_fasta):
+                canonicals_seq_pkl, prots_fasta, __task_output_dir):
 
     
     import pandas as pd
@@ -467,6 +551,8 @@ def filtration(m2r_psms_0, kiwi,
 
         ent_can_FDR = remove_entrapment(can_FDR_df, entrapment_pep)
         ent_nc_FDR = remove_entrapment(nc_FDR_df, entrapment_pep)
+
+        del entrapment_pep
 
         clean_can_FDR = ent_can_FDR[ent_can_FDR['is_entrapment'] == False]
         clean_nc_FDR = ent_nc_FDR[ent_nc_FDR['is_entrapment'] == False]
@@ -489,6 +575,8 @@ def filtration(m2r_psms_0, kiwi,
     print("No Entrapment Filtration")
 
     m2r_no_ent = pd.read_csv(m2r_psms_0, sep='\t')
+
+    m2r_no_ent['protein_list'] = m2r_no_ent['protein_list'].apply(ast.literal_eval)
 
 
     #Add peptide column
@@ -515,15 +603,16 @@ def filtration(m2r_psms_0, kiwi,
     term_df = pd.read_csv(term_nt_map_ct_tsv, sep="\t")
     term_nt_map_ct = (term_df.set_index("peptide")[["term", "prot_seq_id_nc", "prot_seq_id_can", "org_header"]].T.to_dict("list"))
 
-    # Check if CT canbe reassigned to NT, in case it is a protein terminus full-enz-NT substing of non-terminal-CT ("semi-enzym CT") but has a terminal modification (best PSM)
+    # Check if CT can be reassigned to NT, in case it is a protein terminus full-enz-NT substing of non-terminal-CT ("semi-enzym CT") but has a terminal modification (best PSM)
     m2r_no_ent = mark_header_ct_term_nt(m2r_no_ent, term_nt_map_ct, kiwi_dict, prots_nc, modf) # adds _TM to all headers of peptide
 
     m2r_no_ent['TYPE'] = None
     for i, line in m2r_no_ent.iterrows():
-        pep_list = ast.literal_eval(line['protein_list'])
+        #pep_list = ast.literal_eval(line['protein_list'])
+        pep_list = line['protein_list']
         if all(item.endswith('_TM') for item in pep_list):
            m2r_no_ent.at[i,'TYPE'] = 'non-canonical'
-        if any(item.startswith('C') and item.endswith('_REVERSED')==False for item in pep_list):
+        elif any(item.startswith('C') and item.endswith('_REVERSED')==False for item in pep_list):
             m2r_no_ent.at[i,'TYPE'] = 'canonical'
         elif any(item.startswith('N') and item.endswith('_REVERSED')==False for item in pep_list):
             m2r_no_ent.at[i,'TYPE'] = 'non-canonical'
@@ -543,5 +632,7 @@ def filtration(m2r_psms_0, kiwi,
     if missing_pep > 0:
         print('WARNING WARNING WARNING')
 
-    get_final_df(can_df, CAN_RANK, kiwi_dict, term_nt_map_ct_tsv, canonicals_seq_pkl, prots_fasta).to_csv(can_final_id, sep='\t', index=False)
-    get_final_df(no_can_df, NC_RANK, kiwi_dict, term_nt_map_ct_tsv, canonicals_seq_pkl, prots_fasta).to_csv(nc_final_id, sep='\t', index=False)
+    get_final_df(can_df, CAN_RANK, kiwi_dict, term_nt_map_ct, prots_nc).to_csv(can_final_id, sep='\t', index=False)
+    get_final_df(no_can_df, NC_RANK, kiwi_dict, term_nt_map_ct, prots_nc).to_csv(nc_final_id, sep='\t', index=False)
+
+    archive_intermediate_outputs(__task_output_dir)
