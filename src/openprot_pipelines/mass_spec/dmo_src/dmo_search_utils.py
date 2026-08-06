@@ -170,7 +170,7 @@ def get_dmo_params(
             group.reset_index(drop=True,inplace=True)
             mask_term = ((group["spec"].str.contains("[",regex=False))|(group["spec"].str.contains("]",regex=False))|(group["spec"].str.contains("n*",regex=False))|(group["spec"].str.contains("c*",regex=False)))
             group_aa = group[~mask_term]
-            print(group_aa)
+            #print(group_aa)
             if len(group_aa)>1:
                 aa_specs = "".join(list(group_aa["spec"].unique()))
                 vml_df_cond += [group[mask_term], pd.DataFrame([[m,aa_specs,o]], columns=["mass","spec","occ"])]
