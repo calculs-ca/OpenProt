@@ -386,17 +386,28 @@ def run_all_split(m2r_psms_1, c_tsv_1, nc_tsv_1, fasta_1,
 
 
 def get_entrapment_peptides(FILE):
-    import pandas as pd
-    
-    df = pd.read_csv(FILE, sep='\t')
+
     ent_pep = {}
-    for i, peptide in df.iterrows():
-        if peptide['peptide_type'] == 'p_target':
-            ent_pep[peptide['sequence']] = True
-        elif peptide['peptide_type'] == 'target':
-            ent_pep[peptide['sequence']] = False
-        else:
-            print(peptide['sequence'], ' : Not Target NOR Entrapment')
+
+    with open(FILE) as f:
+        header = next(f).rstrip("\n").split("\t")
+        i_sequence = header.index("sequence")
+        i_peptide_type = header.index("peptide_type")
+
+        for line in f:
+            if not line.strip():
+                continue
+            fields = line.rstrip("\n").split("\t")
+            sequence = fields[i_sequence]
+            peptide_type = fields[i_peptide_type]
+
+            if peptide_type == 'p_target':
+                ent_pep[sequence] = True
+            elif peptide_type == 'target':
+                ent_pep[sequence] = False
+            else:
+                print(sequence, ' : Not Target NOR Entrapment')
+
     return ent_pep
 
 # To remove entrapment peptide for the ranking
