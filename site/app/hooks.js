@@ -9,6 +9,7 @@ import {
     searchAccessions,
     searchProteins,
     fetchRiboseq,
+    fetchRibocrypt,
     fetchIDRs,
     fetchTranscripts,
     fetchProteinPDB,
@@ -137,6 +138,18 @@ export const useEvidenceSummary = ({species_sn, protein_seq_id}) => {
     }, [])
 
     return evidenceSummary
+}
+
+export const useRibocrypt = ({species_sn, protein_seq_id}) => {
+    const [ribocrypt, setRibocrypt] = useState({isReady: false, rows: []})
+
+    useEffect(() => {
+        fetchRibocrypt(species_sn, protein_seq_id).then(res =>
+            setRibocrypt({isReady: true, rows: Array.isArray(res) ? res : []})
+        )
+    }, [species_sn, protein_seq_id])
+
+    return ribocrypt
 }
 
 export const useIdrs = protein_seq_id => {

@@ -158,6 +158,17 @@ export const fetchRiboseq = (species_sn, protein_seq_id) =>
         }
     )
 
+export const fetchRibocrypt = (species_sn, protein_seq_id) =>
+    speciesQuery(species_sn)(`/proteins/${protein_seq_id}/ribocrypt`).then(
+        res => {
+            if (res.details === "Not Found") {
+                return []
+            }
+
+            return res
+        }
+    )
+
 
 export const fetchTranscripts = (species_sn, protein_seq_id) =>
     speciesQuery(species_sn)(`/proteins/${protein_seq_id}/transcripts`).then(

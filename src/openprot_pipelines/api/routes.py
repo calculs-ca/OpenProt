@@ -601,6 +601,43 @@ def init_routes(prefix, app):
             return [dict(x) for x in rows]
 
 
+    @router.get("/{species_sn}/proteins/{protein_seq_id}/ribocrypt", response_class=json_response_class)
+    def ribocrypt(species_sn: str, protein_seq_id: int):
+
+        with databases._sqlite_helper(
+            databases.db_file_path_g_t_tt_db(species_sn), ui_db=databases.ui_db(species_sn), ribo_db=databases.ribocrypt_db(species_sn)
+        ) as db:
+        
+            q = """
+                SELECT DISTINCT 
+                    tt.transcript_transalation_id as tt_id, 
+                    tt.accession as prot_acc,
+                    tt.segments as prot_segments,
+                    tt.type as prot_type,
+                    t.accession as trans_accession,
+                    t.transcript_id as transcript_id,
+                    t.segments as transcript_segments,
+                    tt.strand as strand,
+                    rc.quality_score,
+                    rc.PIF,
+                    rc.UNI,
+                    rc.DROPOFF,
+                    rc.Measured_TE,
+                    rc.RiboNN_TE
+                FROM transcript_translation tt
+                JOIN transcript t ON tt.transcript_id = t.transcript_id 
+                JOIN orfs_scores rc on rc.transcript_transalation_id = tt.transcript_transalation_id
+                WHERE t.transcript_id in (
+                    SELECT DISTINCT tt.transcript_id
+                    FROM transcript_translation tt
+                    WHERE tt.protein_seq_id = ?
+                )
+                ORDER BY ps.combined_evidence_score DESC;
+            """
+            rows = db.execute(q, (protein_seq_id,))
+            return [dict(x) for x in rows]
+        
+
     @router.get("/{species_sn}/proteins/{protein_seq_id}/related_proteins", response_class=json_response_class)
     def related_proteins(species_sn: str, protein_seq_id: int):
 
