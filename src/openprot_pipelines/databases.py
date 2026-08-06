@@ -89,10 +89,7 @@ class Databases:
         )
 
     def ribocrypt_db(self, sn):
-        return self._sqlite_helper(
-            os.path.join(self.rc_output_dir, f"ribocrypt_results.{sn}", f"ribocrypt-{sn}.sql"),
-            pg_db=self.db_file_path_g_t_tt_db(sn)
-        )
+            return os.path.join(self.rc_output_dir, f"ribocrypt_results.{sn}", f"ribocrypt-{sn}.sql")
 
     def g_t_tt_db(self, sn):
         return self._sqlite_helper(self.db_file_path_g_t_tt_db(sn))
