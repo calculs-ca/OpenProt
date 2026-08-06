@@ -180,13 +180,16 @@ def select_pep_head(lst, prefixes=['CT', 'NT', 'CE', 'NE']):
     
     print('WARNING NO HEAD FOUND', lst)
 
-def clear_peptide(peptidoform, prot_list, seq_to_head, head_to_seq):
-    pep = re.sub(r"[^A-Z]", "", peptidoform.replace('UNIMOD',''))
-    
+def strip_peptidoform(peptidoform):
+    return re.sub(r"[^A-Z]", "", peptidoform.replace('UNIMOD',''))
+
+def clear_peptide(peptidoform, prot_list, seq_is_reversed, head_to_seq):
+    pep = strip_peptidoform(peptidoform)
+
     # This part is added to still consider semi-tryptic peptides in FDRbench calculation (use the associated peptide in fdrbench db)
-    
-    if pep in seq_to_head:
-        if seq_to_head[pep].endswith('REVERSED') == False:
+
+    if pep in seq_is_reversed:
+        if seq_is_reversed[pep] == False:
             return pep
         else:
             good_head = select_pep_head(prot_list)
@@ -194,6 +197,37 @@ def clear_peptide(peptidoform, prot_list, seq_to_head, head_to_seq):
     else:
         good_head = select_pep_head(prot_list)
         return head_to_seq[good_head]
+
+def scan_fasta_lookups(fasta, wanted_seqs, wanted_heads):
+    """
+    One sequential pass over the fasta, keeping only what the PSM table can ask about:
+
+      seq_is_reversed: sequence -> its header ends with 'REVERSED', for sequences in wanted_seqs
+      head_to_seq:     header -> sequence, for headers in wanted_heads
+
+    The entrapment fastas hold ~39M peptide-sized records, so the whole-database
+    seq->head / head->seq dicts (and the .fai pyfaidx needs for random access, which is
+    as big as the fasta itself when records are this small) do not fit in the job's memory.
+    A PSM table only ever asks about a few thousand keys.
+
+    On duplicate sequences the last record wins, as the dict comprehensions this replaces did.
+    """
+    from Bio.SeqIO.FastaIO import SimpleFastaParser
+
+    seq_is_reversed = {}
+    head_to_seq = {}
+
+    with open(fasta) as f:
+        for header, seq in SimpleFastaParser(f):
+            if seq in wanted_seqs:
+                seq_is_reversed[seq] = header.endswith('REVERSED')
+            if header in wanted_heads:
+                # pyfaidx refused a fasta with duplicate headers, keep reporting them
+                if header in head_to_seq:
+                    raise Exception(f'duplicate header in {fasta}: {header}')
+                head_to_seq[header] = seq
+
+    return seq_is_reversed, head_to_seq
 
 def clean_df(df, outfile):
     import pyteomics.auxiliary as aux
@@ -283,22 +317,26 @@ def mark_header_ct_term_nt(df, term_nt_map_ct, kiwi_dict, prots_nc, modf):
 def split_results(rescored_peptides, c_tsv, nc_tsv, fasta, modf, term_nt_map_ct, kiwi_dict, prots_nc):
 
     import pandas as pd
-    from pyfaidx import Fasta
-        
-    df = pd.read_csv(rescored_peptides, sep='\t')
 
-    db = Fasta(fasta)
-    seq_to_head = {str(db[entry]): db[entry].long_name for entry in db.keys()}
-    head_to_seq = {db[entry].long_name : str(db[entry]) for entry in db.keys()}
+    df = pd.read_csv(rescored_peptides, sep='\t')
 
     df = df[~df['is_decoy']] #Remove decoys
 
     df['protein_list'] = df['protein_list'].apply(ast.literal_eval)
+
+    # the fasta is scanned for these keys only, they are all clear_peptide can look up
+    wanted_seqs = {strip_peptidoform(peptidoform) for peptidoform in df['peptidoform']}
+    wanted_heads = {prot for prot_list in df['protein_list'] for prot in prot_list}
+    seq_is_reversed, head_to_seq = scan_fasta_lookups(fasta, wanted_seqs, wanted_heads)
+
     df['peptide'] = df.apply(
-        lambda row: clear_peptide(row['peptidoform'], row['protein_list'], seq_to_head, head_to_seq),
+        lambda row: clear_peptide(row['peptidoform'], row['protein_list'], seq_is_reversed, head_to_seq),
         axis=1
         )
-    
+
+    del wanted_seqs, wanted_heads, seq_is_reversed, head_to_seq
+
+
     # Check if CT canbe reassigned to NT, in case it is a protein terminus full-enz-NT substing of non-terminal-CT ("semi-enzym CT") but has a terminal modification (best PSM)
     df = mark_header_ct_term_nt(df, term_nt_map_ct, kiwi_dict, prots_nc, modf) 
 
