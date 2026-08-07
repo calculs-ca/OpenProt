@@ -263,15 +263,15 @@ def check_first_title_is_dependable_indicator(mgf_files):
         return None
     
     mgf_files = list(mgf_files)
+    n = len(mgf_files)
 
-    with TimeLogger as t:
+    with TimeLogger(f"peek all {n} mgfs") as t:
         needs_fixing = {
             mgf_file
             for mgf_file in mgf_files
             if first_bad_title_if_incorrect(mgf_file) is not None
         }
-
-    print(f"{len(mgf_files)} were peeked for first title check")
+    
 
     fully_checked = 0
     false_negatives = 0
