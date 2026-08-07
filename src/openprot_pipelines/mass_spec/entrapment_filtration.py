@@ -181,7 +181,8 @@ def select_pep_head(lst, prefixes=['CT', 'NT', 'CE', 'NE']):
     print('WARNING NO HEAD FOUND', lst)
 
 def strip_peptidoform(peptidoform):
-    return re.sub(r"[^A-Z]", "", peptidoform.replace('UNIMOD',''))
+    #return re.sub(r"[^A-Z]", "", peptidoform.replace('UNIMOD',''))
+    return re.sub(r"[^A-Z]", "", peptidoform.replace('UNIMOD','')).split("/")[0] #same peptide may have diff charge, so we need to remove it
 
 def clear_peptide(peptidoform, prot_list, seq_is_reversed, head_to_seq):
     pep = strip_peptidoform(peptidoform)
