@@ -731,7 +731,11 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
 
             for chunk in StudiesWorkChunk.all_work_chunks():
                 for e in chunk.experiments():                
-                    yield Path(base_dir, e.dataset_path)
+                    p = Path(base_dir, e.dataset_path)
+                    if p.exists():
+                        yield p
+                    else:
+                        print(f"missing {p}")
 
         check_first_title_is_dependable_indicator(all_mgfs())
 
