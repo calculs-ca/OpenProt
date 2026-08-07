@@ -229,7 +229,7 @@ def incremental_id():
         yield num
         num += 1
 
-def insert_psm(psm, ms_results_db):
+def insert_psm(psm, ms_results_db, search_mode):
     # """ current 'experiment_name', 'study_name' should probably be changed to ids...
     # PSMId == scan_number
     # """
@@ -252,18 +252,21 @@ def insert_psm(psm, ms_results_db):
         ]
     values = [psm[c] for c in psm_table_cols]
     values = ', '.join([f'"{x}"' if type(x) == str else str(x) for x in values])
-    ms_results_db.execute(f'insert into peptide_spectrum_matches values ({values});')
+    table = "peptide_spectrum_matches" if search_mode=="closed" else "peptide_spectrum_matches_DMO" if search_mode=="open" else "na"
+    ms_results_db.execute(f'insert into {table} values ({values});')
 
 
-def insert_prot_psm(prot_psm, ms_results_db):
+def insert_prot_psm(prot_psm, ms_results_db, search_mode):
     values = [prot_psm[c] for c in ['prot_psm_id', 'protein_seq_id', 'psm_id']]
     values = ', '.join([f'"{x}"' if type(x) == str else str(x) for x in values])
-    ms_results_db.execute(f'insert into detection_per_prot values ({values});')
+    table = "detection_per_prot" if search_mode=="closed" else "detection_per_prot_DMO" if search_mode=="open" else "na"
+    ms_results_db.execute(f'insert into {table} values ({values});')
 
 
-def insert_mods(psm_mods, ms_results_db):
+def insert_mods(psm_mods, ms_results_db, search_mode):
     # ['psm_id', 'psm_mod_id', 'mod_pep_pos', 'modification_id', 'mod_bestpos_score']
-    query = f'insert into psm_modifications values (?, ?, ?, ?, ?);'
+    table = "psm_modifications" if search_mode=="closed" else "psm_modifications_DMO" if search_mode=="open" else "na"
+    query = f'insert into {table} values (?, ?, ?, ?, ?);'
     ms_results_db.executemany(query, psm_mods)
 
 def get_modification_score(position, localization_string):
@@ -446,7 +449,7 @@ def get_pep(peptidoform):
     return re.sub(r"[^A-Z]", "", peptidoform.replace('UNIMOD','')).split("/")[0]
 
 #@vvsbiocode
-def transform_filtered_ms2r(study_out_tsv_dir, experiment, unimod_db_file):
+def transform_filtered_ms2r(study_out_tsv_dir, experiment, unimod_db_file, search_mode="closed"):
     # reworked process_expriment_psms()
     # this function has to filter PSMs at 1% level and select those retained on peptide level after entrapment_filtration
     import pandas as pd
@@ -455,7 +458,8 @@ def transform_filtered_ms2r(study_out_tsv_dir, experiment, unimod_db_file):
     mgf_blocks = get_mgf_blocks(mgf_path)
 
     seed="s0"
-    task_key = f"ms-{experiment.species_sn}-{experiment.dataset_identifier}-{experiment.experiment_name}.{experiment.normalized_enzyme_list}-{seed}"
+    search_mode_task = "ms" if search_mode=="closed" else "msdmo" if search_mode=="open" else "na"
+    task_key = f"{search_mode_task}-{experiment.species_sn}-{experiment.dataset_identifier}-{experiment.experiment_name}.{experiment.normalized_enzyme_list}-{seed}"
     report_suffix = "_Extended_PSM_Annotation_Report.txt"
     report_path = os.path.join(pipeline_instance_dir, "output", task_key , experiment.experiment_name + report_suffix)
     report_blocks , report_ptmprobs = get_ms_report_blocks_and_ptmprobs(report_path) # select modification localisation scores from report
@@ -493,6 +497,9 @@ def transform_filtered_ms2r(study_out_tsv_dir, experiment, unimod_db_file):
                 prot_ids = ';'.join(
                     ast.literal_eval(sub["prot_ids"].iloc[0]) # prot_ids should account on rescued_ct_term_nt
                 )
+                #if psm["peptide"]=="QERDPANLPWGSLK" or psm["peptide"]=="KEPVSDWTDDVEAR":
+                #    print(psm)
+                #    print(sub)
                 rescued_ct_term_nt = sub["rescued_ct_term_nt"].any() if "rescued_ct_term_nt" in sub.columns.to_list() else False
                 pep_type = sub["pep_type"].iloc[0]
                 pep_type = int(pep_type=='semi-enzymatic')
@@ -606,7 +613,7 @@ def populate_unimod_db(unimod_db_file):
         # add flags (when multiple, separate by | )
         flags = {"substitution":["substitution"],
                  "residue_loss":["Loss of arginine", "Removal of initiator methionine", "Loss of Lysine", "glycine removal"]}
-        unimod_df["flags"] = unimod_df["full_name"].apply(lambda x: "|".join(sorted([flag for flag, substrings in flags.items() for subs in substrings if any( subs.lower() in x.lower()) ])))
+        unimod_df["flags"] = unimod_df["full_name"].apply(lambda x: "|".join(sorted([flag for flag, substrings in flags.items() if any( subs.lower() in x.lower() for subs in substrings) ])))
         # add links to unimod
         base="https://www.unimod.org/modifications_view.php?editid1="
         unimod_df["unimod_link"] = unimod_df["unimod_id"].apply(lambda x: base+str(x))
@@ -631,10 +638,10 @@ def insert_semienz_peptide(psm, ms_results_db):
     #        'pep_type':pep_type,
     #        'is_unique':int(psm['is_unique'])
     #        }
-    print("+")
+    #print("+")
     psm["sequence"] = psm["peptide"]
     psm["peptide_id"] = new_peptide_id
-    print(psm)
+    #print(psm)
     insert_peptide(psm, ms_results_db)
 
 def regen_tables(tables_to_rerun, db):
@@ -642,7 +649,7 @@ def regen_tables(tables_to_rerun, db):
     for table in tables_to_rerun:
         db.execute(query+table)
 
-def create_and_populate_ms_results_db(good_psms_tsv_dir_iterable, ms_results_db, experiment, unimod_db_file):
+def create_and_populate_ms_results_db(good_psms_tsv_dir_iterable, ms_results_db, experiment, unimod_db_file, search_mode):
     psm_id_gen = incremental_id()
     prot_psm_id_gen = incremental_id()
     psm_mod_id_gen = incremental_id()
@@ -681,7 +688,9 @@ def create_and_populate_ms_results_db(good_psms_tsv_dir_iterable, ms_results_db,
             studies_metadata_db_file = None
             # dir parent to ../output/task
             #pipeline_instance_dir = os.path.dirname(os.path.dirname(study_out_tsv_dir)) # available in function level-up
-            print(dataset_identifier, studies_metadata_db_file, pipeline_instance_dir)
+            
+            #print(dataset_identifier, studies_metadata_db_file, pipeline_instance_dir)
+            
             #break
             #@vvsbiocode make itterator on experiment_name here, so no need in `gen_experiments_in_study()` inside next function
 
@@ -698,13 +707,13 @@ def create_and_populate_ms_results_db(good_psms_tsv_dir_iterable, ms_results_db,
             # end I have to account on that we have two filtered files: for can and nc
             #
             # Even better: I can handle all of that inside here before `populate_db_with_good_psms()`
-            print("hi")
+            #print("hi")
             # hoe to parallelise this?
             line_in_tsv = 0
-            for psm in transform_filtered_ms2r(study_out_tsv_dir, experiment, unimod_db_file):
+            for psm in transform_filtered_ms2r(study_out_tsv_dir, experiment, unimod_db_file, search_mode):
                 # find existing peptide_id from `peptides` table
                 row = db.execute("SELECT peptide_id FROM peptides WHERE sequence = ?", (psm["peptide"],)).fetchone()
-                print(row)
+                #print(row)
                 psm["peptide_id"] = None if row is None else row[0]
                 # insert semi-enzymatic peptides into `peptides` table
                 if psm['pep_type']:
@@ -712,50 +721,149 @@ def create_and_populate_ms_results_db(good_psms_tsv_dir_iterable, ms_results_db,
                 # next do similar as `populate_db_with_good_psms()`
                 # this partialy takes on function `read_psm_tsv()`, skip feilds selection and dtype assigment (done above)
                 psm["line_in_tsv"] = line_in_tsv # in ms2out.psms.tsv of s0 
-                print(line_in_tsv)
+                #print(line_in_tsv)
                 line_in_tsv += 1 #is it needed?
                 # this partialy takes on function `filter_psm_tsv_rows()`, 
                 # its okay that I skipp 'is_gene_specific' filtering?
                 psm['psm_id'] = next(psm_id_gen)
-                insert_psm(psm, db)
+                insert_psm(psm, db, search_mode)
                 # populate detection_per_prot
-                protein_seq_ids = [int(x) for x in psm.pop('prot_ids').split(';')]
+                protein_seq_ids = set([int(x) for x in psm['prot_ids'].split(';')])
+
+                if psm["peptide"]=="QERDPANLPWGSLK" or psm["peptide"]=="KEPVSDWTDDVEAR":
+                    print(psm, protein_seq_ids)
+
                 for protein_seq_id in protein_seq_ids: # would it be better to do this with yeild?
                     prot_psm = {'protein_seq_id':protein_seq_id, **psm}
                     prot_psm['prot_psm_id'] = next(prot_psm_id_gen)
-                    insert_prot_psm(prot_psm, db)
+                    if prot_psm["psm_id"] == 2011:
+                        print(prot_psm)
+                    insert_prot_psm(prot_psm, db, search_mode)
                 # new: populate psm_modification table - all psm mods at once
                 # ['psm_id', 'psm_mod_id', ('mod_pep_pos', 'modification_id', 'mod_bestpos_score')]
                 psm_mods = [(psm['psm_id'], next(psm_mod_id_gen), _3, _4, _5) for _3, _4, _5 in psm['modifications_info_tuple']]
-                print(psm_mods)
-                insert_mods(psm_mods, db)
+                #print(psm_mods)
+                insert_mods(psm_mods, db, search_mode)
 
-def assign_modcat(n_studies):
-    # TODO: rethink values ! placeholders for now
-    n = 10 ; m=3
-    if n_studies > n: return 0 #gold
-    elif n_studies < n and n_studies > m: return 1 #silver
+def assign_modcat(pm, species_modcat_criteria, modenrich_experiments):
+    #studies = pm["studies"]
+    n_studies = pm["n_studies"]
+    modification_id = pm["modification_id"]
+    # select category assigment criteria based on the build size (number of datasests)
+    n, m = species_modcat_criteria
+    # if modification_id is one of those any the experiment enriched on - concider (check by experiment, as some study have mix enrich/non-enrich)
+    # concider all modification_id in modenrich_experiments with same mass and specificity
+    is_modenrich = any( modification_id in modenrich_experiments[experiment] for experiment in pm["experiments"] if experiment in modenrich_experiments)
+    if n_studies >= n: return 0 #gold
+    elif (n_studies >= m and n_studies < n) or is_modenrich: return 1 #silver
     else: return 2 #bronze
 
 def insert_protmod(pm, ms_results_db):
-    values = ', '.join([str(pm[c]) for c in ['protmod_id', 'protein_seq_id', 'modification_id', 'mod_pep_pos', 'mod_category']])
-    ms_results_db.execute(f'insert into protein_modification_summary values ({values});')
-    
+    # only for DMO
+    values = ', '.join([str(pm[c]) for c in ['protmod_id', 'protein_seq_id', 'modification_id', 'mod_prot_pos', 'psm_count', 'mod_category']])
+    ms_results_db.execute(f'insert into protein_modification_summary_DMO values ({values});')
 
-def populate_protein_modification_summary(species_sn, pg_pipeline_instance_dir, ms_results_db, unimod_db_file):
-    # aasignation rule: correct?
-    # give modification to all canonical if peptide maps to at least one canonical
-    # else give to non-canonical
-    # Alternatively? : do not give modification to any protein for peptides mapping to both can and nc ; give to one class when peptide maps to one class
+# def insert_protmod_nomodcat(pm, ms_results_db):
+#     columns = ['protmod_id', 'protein_seq_id', 'modification_id', 'mod_prot_pos', 'psm_count']
+#     values = ", ".join(str(pm[c]) for c in columns)
+#     ms_results_db.execute(f"insert into protein_modification_summary ({', '.join(columns)}) values ({values});")
+    
+def get_build_size(species_sn):
+    n_studies_in_chunk = [ len(work_chunk.studies) for work_chunk in StudiesWorkChunk.all_work_chunks() if work_chunk.species_sn == species_sn]
+    return sum(n_studies_in_chunk)
+
+def get_modcategory_criteria(species_sn):
+    # set different n & m for builds of different size (like in UniProt)
+    # number of datasets in a build to be considered small
+    small_build = 20
+    n_studies_species = get_build_size(species_sn)
+    if n_studies_species <= small_build:
+        n , m = 4 , 2
+    else:
+        n , m = 10, 5
+    return (n, m)
+
+def get_species_experiments(species_sn):
+    sp_exp = []
+    for work_chunk in StudiesWorkChunk.all_work_chunks():
+        if work_chunk.species_sn == species_sn:
+            sp_exp += work_chunk.experiments_as_list()
+    return sp_exp
+
+def get_modenrich_experiments(species_sn):
+    # map samplesheets modification names to all modification_ids with same mass and specificity
+    from openprot_pipelines.mass_spec.dag_dmo import DmoParams
+    from openprot_pipelines.mass_spec.searchgui import gen_searchgui_args_from_samplesheet_row
+    dmo_params = DmoParams()
+    unimod_mininfo = dmo_params.unimod_mininfo
+    species_experiments = get_species_experiments(species_sn)
+    modenrich_experiments = {}
+    # modifications from ./dmo_params/maps/mods_sample_sheet_to_unimodfactory.yaml list that experiments could be enriched on
+    # TODO: idealy we would mark each experiment when they are PTM-enrichment
+    mods_to_enrich = [
+        "ADP  Ribose addition of C",
+        "ADP  Ribose addition of D",
+        "ADP  Ribose addition of E",
+        "ADP  Ribose addition of H",
+        "ADP  Ribose addition of K",
+        "ADP  Ribose addition of R",
+        "ADP  Ribose addition of S",
+        "ADP  Ribose addition of T",
+        "ADP  Ribose addition of Y",
+        "Phosphorylation of S",
+        "Phosphorylation of T",
+        "Phosphorylation of Y",
+        "Ubiquitination of K"
+    ]
+    for experiment in species_experiments:
+        #experiment = experiment.experiment_name
+        searchgui_args = gen_searchgui_args_from_samplesheet_row(experiment)
+        dmo_args = dmo_params.gen_dmo_args_from_searchgui_args(experiment, searchgui_args)
+        #print(dmo_args)
+        modsenrich =  set(mod for mod in dmo_args['variable_mods_list'] if mod in mods_to_enrich)
+        if len(modsenrich) > 0:
+            # consider mods of same mass and specificity
+            sub = unimod_mininfo[unimod_mininfo["unimodFactory_name"].isin(modsenrich)].drop_duplicates(['specificity','position_scope', 'monoisotopic_mass'])
+            modification_ids = sub.merge(unimod_mininfo, on=['specificity','position_scope', 'monoisotopic_mass'])["modification_id_y"].unique().tolist()
+
+            modenrich_experiments[experiment.experiment_name] = modification_ids
+    return modenrich_experiments
+
+def populate_protein_modification_summary(species_sn, pg_pipeline_instance_dir, ms_results_db):
+    import numpy as np
+    # select thresholds for assigning a modification on a protein position to either of categories: gold, silver, bronz
+    # categories depend on number of same-species datasets modification was detected in
+    species_modcat_criteria = get_modcategory_criteria(species_sn)
+
+    # get a list of same-species experiments which were enriched on modification
+    # currently such experiments are selected by presence of expected modifications in variable modifications column in sample sheets 
+    # (Phospho, Ubiquitination, ADP-ribosilation etc.) + all modifications of same mass and specificity
+    # Idealy, we would have all experiments marked (in sample sheets?) when they are PTM-enriched
+    modenrich_experiments = get_modenrich_experiments(species_sn)
 
     with SqliteHelper(ms_results_db) as db:
-        # rerun
+        # rerun table population (delete table if exists) each time the function is invoked
         tables_to_rerun = ["protein_modification_summary"]
         regen_tables(tables_to_rerun, db)
+
+        # create empty table
+        schema_file = os.path.join(os.path.dirname(__file__), "ms-schema-analysis-results.sql")
+        db.invoke_script(schema_file)
+
+        # cach protein annotation sql dbs
+        db_pg = cached_lazy_db.get(pg_pipeline_instance_dir, species_sn)
+
+        # initialise a dictianary with structure
+        # key 1 :  (protein_seq_id, modification_id, mod_prot_pos) -> this conciders that same protein position may have different modifications on different peptides
+        # values : {"psm_count": int , "studies": [], "experiments": []}
+        # size of a dictuanary depends on (i) number of proteins (ii) length of proteins (iii) number of PTMs in analyses
         protmodsum_dict = {}
 
+        # match tables based on psm_id and peptide_id
+        # select proteins IDs of PSMs with `detection_per_prot` table
+        # select peptide sequence form `peptide` table
+        # select PSM modifications ID and in-peptide position from `psm_modifications` table
         # here expecting all value combinations to appear once (distinct) 
-        # concider that same protein position may have different modifications on different peptides
         rows = db.execute("""
             select distinct d.protein_seq_id, pep.sequence, psm.peptide_id, m.modification_id, m.mod_pep_pos
             from psm_modifications m
@@ -764,41 +872,48 @@ def populate_protein_modification_summary(species_sn, pg_pipeline_instance_dir, 
             join detection_per_prot d on d.psm_id = psm.psm_id
         """).fetchall()
 
+        # itterate through modification+peptide+protein combinations
         for protein_seq_id, peptide, peptide_id, modification_id, mod_pep_pos in rows:
-            db_pg = cached_lazy_db.get(pg_pipeline_instance_dir, species_sn)
+            # select protein sequence
             protein_seq_row = db_pg.execute(
-                "select tt.protein_seq from g_t_tt.transcript_translation tt where tt.protein_seq_id = ?",
+                "select ps.sequence from all_prots.protein_seq ps where ps.protein_seq_id = ?",
                 (protein_seq_id,),
             ).fetchone()
             protein_seq = protein_seq_row[0]
-            print(protein_seq_id, peptide, peptide_id, modification_id, mod_pep_pos)
-            print(protein_seq_row)
-            print(protein_seq)
-            mod_prot_pos = protein_seq.index(peptide) + mod_pep_pos
-            print(mod_prot_pos)
+            #print(protein_seq_id, peptide, peptide_id, modification_id, mod_pep_pos)
+            #print(protein_seq_row)
+            #print(protein_seq)
+            # get position of modification in protein
+            # this takes the first occurence of a peptide
+            # maybe I should include all of them?
+            mod_prot_pos = protein_seq.index(peptide) + mod_pep_pos # 0-based
+            #print(mod_prot_pos)
 
             key = (protein_seq_id, modification_id, mod_prot_pos)
             if key not in protmodsum_dict:
-                protmodsum_dict[key] = {"psm_count": 0, "studies": []}
-
+                protmodsum_dict[key] = {"psm_count": 0, "studies": [], "experiments": []}
+            # get all PSMs with current peptide+modification+in-peptide position
             psm_study_rows = db.execute("""
-                select m.psm_id, psm.study_id
+                select distinct m.psm_id, psm.study_id, psm.experiment_id
                 from psm_modifications m
                 join peptide_spectrum_matches psm on m.psm_id = psm.psm_id
                 where psm.peptide_id = ? and m.modification_id = ? and m.mod_pep_pos = ?
             """, (peptide_id, modification_id, mod_pep_pos)).fetchall()
 
             psm_study_arr = np.array(psm_study_rows)
-            print(psm_study_arr)
+            #print(psm_study_arr)
             new_psm_count = len(psm_study_rows)
             new_studies = list(np.unique(psm_study_arr[:, 1])) if new_psm_count > 0 else []
-            print(new_studies)
-
+            #print(new_studies)
+            new_experiments = list(np.unique(psm_study_arr[:, 2])) if new_psm_count > 0 else []
+            
+            # increment PSM count when an overlapping peptide with same modification+in-protein position is concidered
             protmodsum_dict[key]["psm_count"] += new_psm_count
             protmodsum_dict[key]["studies"].extend(new_studies)
+            protmodsum_dict[key]["experiments"].extend(new_experiments)
 
-            break
-
+            #break
+        # populate a `protein_modification_summary` table
         protmod_id_gen = incremental_id()
         for key in protmodsum_dict:
             protein_seq_id, modification_id, mod_prot_pos = key
@@ -806,12 +921,14 @@ def populate_protein_modification_summary(species_sn, pg_pipeline_instance_dir, 
                 "protmod_id": next(protmod_id_gen),
                 "protein_seq_id": protein_seq_id,
                 "modification_id": modification_id,
-                "mod_pep_pos": mod_prot_pos,
+                "mod_prot_pos": mod_prot_pos,
                 "psm_count": protmodsum_dict[key]["psm_count"],
-                "n_studies": len(np.unique(protmodsum_dict[key]["studies"])),
+                "studies": np.unique(protmodsum_dict[key]["studies"]),
+                "experiments": np.unique(protmodsum_dict[key]["experiments"]),
             }
-            pm["mod_category"] = assign_modcat(pm["n_studies"])
-            print(pm)
+            pm["n_studies"] = len(pm["studies"])
+            pm["mod_category"] = assign_modcat(pm, species_modcat_criteria, modenrich_experiments)
+            #print(pm)
             insert_protmod(pm, db)
 
     
@@ -826,6 +943,9 @@ from pathlib import Path
 # TODO: do not foget to adress diff_match_other_search​ feild for ui!!
 
 if __name__ == '__main__':
+
+    SEARCH_MODE = "closed" 
+    #SEARCH_MODE = "open" # for detailed mass offset
 
     new_tsvs = [
         os.path.join("/project/def-xroucou/openprot-v3/ms", "SC-g-a-filter", "output", d)
@@ -875,18 +995,23 @@ if __name__ == '__main__':
             good_psms_tsv_dir_iterable=new_tsvs,
             ms_results_db=ms_results_db, # TODO: per dmo and closed?
             experiment=experiment,
-            unimod_db_file=unimod_db_file
+            unimod_db_file=unimod_db_file,
+            search_mode=SEARCH_MODE
         )
 
-    # TODO: when all experiments of species are populated
-    species_sn="SC"
-    print("Start populating protein_modification_summary table for PSMs of all studies")
-    populate_protein_modification_summary(
-        species_sn=species_sn,
-        pg_pipeline_instance_dir='/openprot-pipelines-ssd/v3.0/pg/',
-        ms_results_db=ms_results_db,
-        unimod_db_file=unimod_db_file
-    )
+    if SEARCH_MODE == "closed": # for test its ok to use closed, but this table is for DMO only
+    #if SEARCH_MODE == "open":
+        species_sn_list = set(work_chunk.species_sn for work_chunk in StudiesWorkChunk.all_work_chunks())
+        for species_sn in species_sn_list:
+            if species_sn != "SC": continue
+
+            print("Start populating protein_modification_summary table for PSMs of all studies")
+            populate_protein_modification_summary(
+                species_sn=species_sn,
+                pg_pipeline_instance_dir='/openprot-pipelines-ssd/v3.0/pg/',
+                ms_results_db=ms_results_db,
+                unimod_db_file=unimod_db_file
+            )
 
 #@vvsbiocode
 # """    pg_pipeline_instance_dir = "/openprot-pipelines/pg"

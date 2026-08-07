@@ -24,7 +24,8 @@ def dag(dsl, use_array=False):
     pg_dir = os.environ['PG_PIPELINE_DIR']
     rc_data = os.environ['RIBOCRYPT_DATA']
     rs_dir = os.environ['RS_PIPELINE_DIR']
-    repo = os.environ['REPO']
+    repo = os.environ['REPO_FELIX']
+    db_dir = os.environ['DB_OUT']
 
     
     species = ['AT', 'CE', 'DM', 'DR', 'HS', 'MM', 'RN', 'SC'] # 'BT','OA', 'PT', 'XT' Not available 07/2026
@@ -56,7 +57,7 @@ def dag(dsl, use_array=False):
         genes_count = Path(rs_dir, f"{sn}-rs", "g-c/merged_gc.tsv")
         ribonn = Path(rs_dir, f"{sn}-rs", "RiboNN/merged_preds.tsv")
         db_schema = Path(repo, "openprot_pipelines/riboseq/ribocrypt/rs_schema.sql")
-        rs_db = Path(rs_dir, f"output/rs-db.{sn}", f"rs-{sn}.db")
+        rs_db = Path(db_dir, f"output/ribocrypt_results.{sn}", f"ribocrypt-{sn}.sql")
         
         if fbw.exists() == False:
             raise Exception(f'Species not in RiboCrypt : {fbw}')
@@ -314,13 +315,6 @@ def ribo_rna_corr(gene_dict, orf_df):
 
 def get_TE(orf_df, gene_df):
     gene_dict = {line["gene_id"]:(line["read_count"], line["length"]) for i, line in gene_df.iterrows()}
-
-    n = 0
-    for key, value in gene_dict.items():
-        print(f"{key}: {value}")
-        n+=1
-        if n == 10:
-            break
         
     orfs_counts, m, b = ribo_rna_corr(gene_dict, orf_df)
 
@@ -399,6 +393,10 @@ def populate_db(scores_tsv, genes_count, ribonn, rs_db, db_schema):
     # 2. Calculate TE
     calculated_TE = get_TE(scores_df, genes_df)
 
+    print('Creating final df for db')
+    final_df = create_df(scores_df, calculated_TE, ribonn)
+    print(final_df)
+
     print('Populating infos_thresholds table')
     # 3. Population
     conn = sqlite3.connect(rs_db)
@@ -406,38 +404,39 @@ def populate_db(scores_tsv, genes_count, ribonn, rs_db, db_schema):
     with open(db_schema) as f:
         cur.executescript(f.read())
 
-    cur.execute("""
-        INSERT INTO infos_thresholds (PIF, UNI, DROPOFF, RiboNN_path)
-        VALUES (?, ?, ?, ?)
-    """, (
-        thresholds["PIF"],
-        thresholds["UNI"],
-        thresholds["DROP"],
-        ribonn
-    ))
+        cur.execute("""
+            INSERT INTO infos_thresholds (PIF, UNI, DROPOFF, RiboNN_path)
+            VALUES (?, ?, ?, ?)
+        """, (
+            thresholds["PIF"],
+            thresholds["UNI"],
+            thresholds["DROP"],
+            ribonn
+        ))
 
-    print('Creating final df for db')
-    final_df = create_df(scores_df, calculated_TE, ribonn)
-    print('Populating infos_thresholds table')
-    cols = [
-        "transcript_translation_id",
-        "quality_score",
-        "PIF",
-        "UNI",
-        "DROPOFF",
-        "Measured_TE",
-        "RiboNN_TE"
-    ]
+        print('Populating infos_thresholds table')
+        cols = [
+            "transcript_translation_id",
+            "quality_score",
+            "PIF",
+            "UNI",
+            "DROPOFF",
+            "Measured_TE",
+            "RiboNN_TE"
+        ]
 
-    cur.executemany("""
-    INSERT INTO orfs_scores (
-        transcript_translation_id,
-        quality_score,
-        PIF,
-        UNI,
-        DROPOFF,
-        Measured_TE,
-        RiboNN_TE
-    )
-    VALUES (?, ?, ?, ?, ?, ?, ?)
-    """, final_df[cols].itertuples(index=False, name=None))
+        cur.executemany("""
+        INSERT INTO orfs_scores (
+            transcript_translation_id,
+            quality_score,
+            PIF,
+            UNI,
+            DROPOFF,
+            Measured_TE,
+            RiboNN_TE
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+        """, final_df[cols].itertuples(index=False, name=None))
+
+        conn.commit()
+        conn.close()
