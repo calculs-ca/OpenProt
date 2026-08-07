@@ -622,10 +622,15 @@ export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx8G -XX:+ExitOnOutOfMemoryError"
             dst = f"ip40:/project/def-xroucou/openprot-v3/{self.ms_or_dmo}/{chunk.name}-filter/"
 
             src = f"{pid.absolute()}/output"
-            i.write(f'rsync -ravP {src} {dst}\n\n')
+            i.write(f'rsync -ra --stats {src} {dst}\n\n')
 
             src = f"{pid.absolute()}/.drypipe"
-            i.write(f'rsync -ravP {src} {dst}\n\n')
+            i.write(f'rsync -ra --stats {src} {dst}\n\n')
+
+            i.write(f'ssh ip40 {dst}/done\n\n')
+
+            i.write(f'ssh ip40 {dst}/done\n\n')
+
 
 
     def create_sub_pipeline_ms_or_dmo(self, chunk, experiments, slurm_account):
