@@ -10,7 +10,7 @@ from dry_pipe import DryPipe
 from dry_pipe.cli import enforce_primary_group
 from openprot_pipelines.mass_spec.dag_dmo import DmoParams
 from openprot_pipelines.mass_spec.dmo_src.dmo_search_utils import get_dmo_params
-from openprot_pipelines.mass_spec.dmo_src.mgf import extract_title_reconstruction_info_if_invalid, first_bad_title_if_incorrect
+from openprot_pipelines.mass_spec.dmo_src.mgf import first_bad_title_if_incorrect
 from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk, has_too_many_mods
 from openprot_pipelines.mass_spec.searchgui import gen_searchgui_args_from_samplesheet_row
 from openprot_pipelines.utils import BashScript, SqliteHelper
@@ -133,8 +133,6 @@ class Cli:
         self.add_subparser("site-status", base_dir, chose_generator)
 
         self.add_subparser("report-all")        
-
-        self.add_subparser("validate-mgfs-for-dmo")
 
         self.add_subparser("validate-chunks-mgfs-for-dmo")
 
@@ -621,7 +619,7 @@ export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx8G -XX:+ExitOnOutOfMemoryError"
         
         with BashScript.writer(pid.joinpath("export.sh")) as i:
 
-            dst = "ip40:/project/def-xroucou/openprot-v3/ms/HS-1-TCGA_COCA-filter/"
+            dst = f"ip40:/project/def-xroucou/openprot-v3/{self.ms_or_dmo}/{chunk.name}-filter/"
 
             src = f"{pid.absolute()}/output"
             i.write(f'rsync -ravP {src} {dst}\n\n')
@@ -717,29 +715,6 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
 
             self.prepare_dmo_args(g(), all_args_dir)
 
-
-    def validate_mgfs_for_dmo(self):
-
-        pid = os.environ.get("DRYPIPE_PIPELINE_INSTANCE_DIR")
-
-        # temporary: 
-        pid = "/home/maxl/dev/OpenProt/test-pseudo-cluster/msdmo/HS-1-TCGA_COCA"
-
-        if pid is None:
-            raise Exception(f"please provide env var DRYPIPE_PIPELINE_INSTANCE_DIR")
-                    
-        chunk_name = Path(pid).name
-            
-        chunk = StudiesWorkChunk.create_from_chunk_name(chunk_name)
-        experiments = chunk.experiments_as_list()
-
-        for e in experiments:
-            mgf = Path(pid, "mgfs", e.dataset_path)
-            if mgf.exists():
-                if extract_title_reconstruction_info_if_invalid(mgf) is None:
-                    print(f"ok {mgf.name}")
-            else:
-                print(f"warning {mgf.name} does not exist")
 
 
     def validate_chunks_mgfs_for_dmo(self):        
