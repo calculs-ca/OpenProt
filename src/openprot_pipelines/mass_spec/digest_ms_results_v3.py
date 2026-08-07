@@ -229,7 +229,7 @@ def incremental_id():
         yield num
         num += 1
 
-def insert_psm(psm, ms_results_db):
+def insert_psm(psm, ms_results_db, search_mode):
     # """ current 'experiment_name', 'study_name' should probably be changed to ids...
     # PSMId == scan_number
     # """
@@ -252,18 +252,21 @@ def insert_psm(psm, ms_results_db):
         ]
     values = [psm[c] for c in psm_table_cols]
     values = ', '.join([f'"{x}"' if type(x) == str else str(x) for x in values])
-    ms_results_db.execute(f'insert into peptide_spectrum_matches values ({values});')
+    table = "peptide_spectrum_matches" if search_mode=="closed" else "peptide_spectrum_matches_DMO" if search_mode=="open" else "na"
+    ms_results_db.execute(f'insert into {table} values ({values});')
 
 
-def insert_prot_psm(prot_psm, ms_results_db):
+def insert_prot_psm(prot_psm, ms_results_db, search_mode):
     values = [prot_psm[c] for c in ['prot_psm_id', 'protein_seq_id', 'psm_id']]
     values = ', '.join([f'"{x}"' if type(x) == str else str(x) for x in values])
-    ms_results_db.execute(f'insert into detection_per_prot values ({values});')
+    table = "detection_per_prot" if search_mode=="closed" else "detection_per_prot_DMO" if search_mode=="open" else "na"
+    ms_results_db.execute(f'insert into {table} values ({values});')
 
 
-def insert_mods(psm_mods, ms_results_db):
+def insert_mods(psm_mods, ms_results_db, search_mode):
     # ['psm_id', 'psm_mod_id', 'mod_pep_pos', 'modification_id', 'mod_bestpos_score']
-    query = f'insert into psm_modifications values (?, ?, ?, ?, ?);'
+    table = "psm_modifications" if search_mode=="closed" else "psm_modifications_DMO" if search_mode=="open" else "na"
+    query = f'insert into {table} values (?, ?, ?, ?, ?);'
     ms_results_db.executemany(query, psm_mods)
 
 def get_modification_score(position, localization_string):
@@ -446,7 +449,7 @@ def get_pep(peptidoform):
     return re.sub(r"[^A-Z]", "", peptidoform.replace('UNIMOD','')).split("/")[0]
 
 #@vvsbiocode
-def transform_filtered_ms2r(study_out_tsv_dir, experiment, unimod_db_file):
+def transform_filtered_ms2r(study_out_tsv_dir, experiment, unimod_db_file, search_mode="closed"):
     # reworked process_expriment_psms()
     # this function has to filter PSMs at 1% level and select those retained on peptide level after entrapment_filtration
     import pandas as pd
@@ -455,7 +458,8 @@ def transform_filtered_ms2r(study_out_tsv_dir, experiment, unimod_db_file):
     mgf_blocks = get_mgf_blocks(mgf_path)
 
     seed="s0"
-    task_key = f"ms-{experiment.species_sn}-{experiment.dataset_identifier}-{experiment.experiment_name}.{experiment.normalized_enzyme_list}-{seed}"
+    search_mode_task = "ms" if search_mode=="closed" else "msdmo" if search_mode=="open" else "na"
+    task_key = f"{search_mode_task}-{experiment.species_sn}-{experiment.dataset_identifier}-{experiment.experiment_name}.{experiment.normalized_enzyme_list}-{seed}"
     report_suffix = "_Extended_PSM_Annotation_Report.txt"
     report_path = os.path.join(pipeline_instance_dir, "output", task_key , experiment.experiment_name + report_suffix)
     report_blocks , report_ptmprobs = get_ms_report_blocks_and_ptmprobs(report_path) # select modification localisation scores from report
@@ -645,7 +649,7 @@ def regen_tables(tables_to_rerun, db):
     for table in tables_to_rerun:
         db.execute(query+table)
 
-def create_and_populate_ms_results_db(good_psms_tsv_dir_iterable, ms_results_db, experiment, unimod_db_file):
+def create_and_populate_ms_results_db(good_psms_tsv_dir_iterable, ms_results_db, experiment, unimod_db_file, search_mode):
     psm_id_gen = incremental_id()
     prot_psm_id_gen = incremental_id()
     psm_mod_id_gen = incremental_id()
@@ -706,7 +710,7 @@ def create_and_populate_ms_results_db(good_psms_tsv_dir_iterable, ms_results_db,
             #print("hi")
             # hoe to parallelise this?
             line_in_tsv = 0
-            for psm in transform_filtered_ms2r(study_out_tsv_dir, experiment, unimod_db_file):
+            for psm in transform_filtered_ms2r(study_out_tsv_dir, experiment, unimod_db_file, search_mode):
                 # find existing peptide_id from `peptides` table
                 row = db.execute("SELECT peptide_id FROM peptides WHERE sequence = ?", (psm["peptide"],)).fetchone()
                 #print(row)
@@ -722,7 +726,7 @@ def create_and_populate_ms_results_db(good_psms_tsv_dir_iterable, ms_results_db,
                 # this partialy takes on function `filter_psm_tsv_rows()`, 
                 # its okay that I skipp 'is_gene_specific' filtering?
                 psm['psm_id'] = next(psm_id_gen)
-                insert_psm(psm, db)
+                insert_psm(psm, db, search_mode)
                 # populate detection_per_prot
                 protein_seq_ids = set([int(x) for x in psm['prot_ids'].split(';')])
 
@@ -734,12 +738,12 @@ def create_and_populate_ms_results_db(good_psms_tsv_dir_iterable, ms_results_db,
                     prot_psm['prot_psm_id'] = next(prot_psm_id_gen)
                     if prot_psm["psm_id"] == 2011:
                         print(prot_psm)
-                    insert_prot_psm(prot_psm, db)
+                    insert_prot_psm(prot_psm, db, search_mode)
                 # new: populate psm_modification table - all psm mods at once
                 # ['psm_id', 'psm_mod_id', ('mod_pep_pos', 'modification_id', 'mod_bestpos_score')]
                 psm_mods = [(psm['psm_id'], next(psm_mod_id_gen), _3, _4, _5) for _3, _4, _5 in psm['modifications_info_tuple']]
                 #print(psm_mods)
-                insert_mods(psm_mods, db)
+                insert_mods(psm_mods, db, search_mode)
 
 def assign_modcat(pm, species_modcat_criteria, modenrich_experiments):
     #studies = pm["studies"]
@@ -755,8 +759,9 @@ def assign_modcat(pm, species_modcat_criteria, modenrich_experiments):
     else: return 2 #bronze
 
 def insert_protmod(pm, ms_results_db):
+    # only for DMO
     values = ', '.join([str(pm[c]) for c in ['protmod_id', 'protein_seq_id', 'modification_id', 'mod_prot_pos', 'psm_count', 'mod_category']])
-    ms_results_db.execute(f'insert into protein_modification_summary values ({values});')
+    ms_results_db.execute(f'insert into protein_modification_summary_DMO values ({values});')
 
 # def insert_protmod_nomodcat(pm, ms_results_db):
 #     columns = ['protmod_id', 'protein_seq_id', 'modification_id', 'mod_prot_pos', 'psm_count']
@@ -939,6 +944,9 @@ from pathlib import Path
 
 if __name__ == '__main__':
 
+    SEARCH_MODE = "closed" 
+    #SEARCH_MODE = "open" # for detailed mass offset
+
     new_tsvs = [
         os.path.join("/project/def-xroucou/openprot-v3/ms", "SC-g-a-filter", "output", d)
         for d in new_tsvs
@@ -987,21 +995,23 @@ if __name__ == '__main__':
             good_psms_tsv_dir_iterable=new_tsvs,
             ms_results_db=ms_results_db, # TODO: per dmo and closed?
             experiment=experiment,
-            unimod_db_file=unimod_db_file
+            unimod_db_file=unimod_db_file,
+            search_mode=SEARCH_MODE
         )
 
     # TODO: when all experiments of species are populated
-    species_sn_list = set(work_chunk.species_sn for work_chunk in StudiesWorkChunk.all_work_chunks())
-    for species_sn in species_sn_list:
-        if species_sn != "SC": continue
+    if SEARCH_MODE == "open": # for test its ok to use closed
+        species_sn_list = set(work_chunk.species_sn for work_chunk in StudiesWorkChunk.all_work_chunks())
+        for species_sn in species_sn_list:
+            if species_sn != "SC": continue
 
-        print("Start populating protein_modification_summary table for PSMs of all studies")
-        populate_protein_modification_summary(
-            species_sn=species_sn,
-            pg_pipeline_instance_dir='/openprot-pipelines-ssd/v3.0/pg/',
-            ms_results_db=ms_results_db,
-            unimod_db_file=unimod_db_file
-        )
+            print("Start populating protein_modification_summary table for PSMs of all studies")
+            populate_protein_modification_summary(
+                species_sn=species_sn,
+                pg_pipeline_instance_dir='/openprot-pipelines-ssd/v3.0/pg/',
+                ms_results_db=ms_results_db,
+                unimod_db_file=unimod_db_file
+            )
 
 #@vvsbiocode
 # """    pg_pipeline_instance_dir = "/openprot-pipelines/pg"
