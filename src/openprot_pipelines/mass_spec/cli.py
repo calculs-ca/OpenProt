@@ -10,7 +10,7 @@ from dry_pipe import DryPipe
 from dry_pipe.cli import enforce_primary_group
 from openprot_pipelines.mass_spec.dag_dmo import DmoParams
 from openprot_pipelines.mass_spec.dmo_src.dmo_search_utils import get_dmo_params
-from openprot_pipelines.mass_spec.dmo_src.mgf import first_bad_title_if_incorrect
+from openprot_pipelines.mass_spec.dmo_src.mgf import check_first_title_is_dependable_indicator, first_bad_title_if_incorrect
 from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk, has_too_many_mods
 from openprot_pipelines.mass_spec.searchgui import gen_searchgui_args_from_samplesheet_row
 from openprot_pipelines.utils import BashScript, SqliteHelper
@@ -135,6 +135,8 @@ class Cli:
         self.add_subparser("report-all")        
 
         self.add_subparser("validate-chunks-mgfs-for-dmo")
+
+        self.add_subparser("validate-title-check-dmo")
 
         def dir(parser):
             parser.add_argument(
@@ -654,6 +656,7 @@ export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx8G -XX:+ExitOnOutOfMemoryError"
 
             env_file.write(f". ../../env.sh\n")
             env_file.write(". ./work-chunk-options.sh\n")
+            env_file.write("# restric example : export MS_WHITE_LIST_EXPERIMENT_FILTER=<example white list of mgf names>")
 
 
         work_chunk_options = pid.joinpath("work-chunk-options.sh")
@@ -721,6 +724,20 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
             self.prepare_dmo_args(g(), all_args_dir)
 
 
+    def validate_title_check_dmo(self):
+
+        def all_mgfs():
+            base_dir = "/home-vhost32/xroucou_group/no_backup/public_data"
+
+            for chunk in StudiesWorkChunk.all_work_chunks():
+                for e in chunk.experiments():                
+                    p = Path(base_dir, e.dataset_path)
+                    if p.exists():
+                        yield p
+                    else:
+                        print(f"missing {p}")
+
+        check_first_title_is_dependable_indicator(all_mgfs())
 
     def validate_chunks_mgfs_for_dmo(self):        
 

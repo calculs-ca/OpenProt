@@ -1,4 +1,7 @@
 import re
+from pathlib import Path
+
+from openprot_pipelines.utils import TimeLogger
 
 # MSFragger reads MGF files with its own parser: edu.umich.andykong.msfragger.n$1.run()
 # (verified against MSFragger-4.2.jar). It only recognizes the TITLE=, CHARGE=, PEPMASS=
@@ -14,18 +17,6 @@ import re
 #   RuntimeException: Could not parse the MGF title: <title>
 # and skip the whole file with "Failed in checking <file>. Will ignore it."
 
-CMPD_SCAN_RE = re.compile(r"Cmpd[ \t]+([0-9]+)")
-
-# the first TITLE= sits in the first few lines, but an mgf can start with file level headers
-# (COM=, SEARCH=, CHARGE=, ...), so give it some room, then give up rather than read a whole
-# multi GB file
-FIRST_TITLE_SEARCH_LIMIT = 1024 * 1024
-
-READ_CHUNK_SIZE = 64 * 1024
-
-# stands in for the title of a file that has no TITLE= line at all
-NO_TITLE_FOUND = "<no TITLE= line>"
-
 
 def msfragger_scan_from_title(title):
     """
@@ -35,7 +26,7 @@ def msfragger_scan_from_title(title):
     title = title.strip()
 
     if title.startswith("Cmpd"):
-        match = CMPD_SCAN_RE.search(title)
+        match = re.search(r"Cmpd[ \t]+([0-9]+)", title)
         if match is None:
             return None
         return int(match.group(1))
@@ -51,12 +42,144 @@ def msfragger_scan_from_title(title):
         return None
 
 
-def first_title(mgf_file):
+def scan_from_nativeid_title(title):
+    """
+    Return the scan number encoded in a ProteoWizard nativeID title
+    ("controllerType=0 controllerNumber=1 scan=5"), or None if there is none.
+    """
+
+    match = re.search(r"(?:^|[ \t])scan=([0-9]+)", title)
+
+    return None if match is None else int(match.group(1))
+
+
+def rewrite_titles_for_ms_fragger(mgf_file, out_file, run_name=None):
+    """
+    Copy mgf_file to out_file, replacing every TITLE= that MSFragger would reject with
+    <run_name>.<scan>.<scan>.<charge>, the shape MSFragger and the TPP tools both read.
+
+    Titles MSFragger already parses are left alone, so this is idempotent and safe to run
+    over a tree of mixed provenance. Everything else, peak lines included, is copied
+    verbatim: nothing downstream joins on spectrum order, but PeptideShaker does, since it
+    resolves a pepXML spectrum_query by its index into the mgf rather than by title.
+
+    run_name is provenance only, no tool joins on it. It defaults to the source file name.
+
+    Returns (spectra_seen, titles_rewritten).
+    """
+
+    if run_name is None:
+        run_name = Path(mgf_file).stem
+
+    # within a spectrum, every header line precedes the peak list, and a peak line always
+    # starts with its m/z, so the first char is enough to tell the header from the peaks
+    peak_line_first_chars = "0123456789.-+"
+
+    def first_int(header_line):
+        """
+        The first integer after the "=" of a header line, ie 4 for "CHARGE=4+", or None.
+        """
+        if header_line is None:
+            return None
+
+        match = re.search(r"[0-9]+", header_line.partition("=")[2])
+
+        return None if match is None else int(match.group())
+
+    def fix_header(header_lines, spectrum_number):
+        """
+        Replace header_lines' TITLE= line if MSFragger would reject it, in place.
+        spectrum_number is the spectrum's 1 based position in the file.
+        Returns (title, True if it was rewritten).
+        """
+        title_index = None
+        scans = None
+        charge = None
+
+        for i, line in enumerate(header_lines):
+            if line.startswith("TITLE="):
+                title_index = i
+            elif line.startswith("SCANS="):
+                scans = line
+            elif line.startswith("CHARGE="):
+                charge = line
+
+        title = "" if title_index is None else header_lines[title_index][len("TITLE="):].strip()
+
+        if msfragger_scan_from_title(title) is not None:
+            return title, False
+
+        # MSFragger never reads SCANS=, but it is the best fallback when the title has no
+        # scan of its own. Failing that, the spectrum's own position in the file is as good
+        # a scan number as any, and is unique by construction.
+        scan = scan_from_nativeid_title(title)
+
+        if scan is None:
+            scan = first_int(scans)
+
+        if scan is None:
+            scan = spectrum_number
+
+        title = f"{run_name}.{scan}.{scan}.{first_int(charge) or 0}"
+        eol = "\r\n" if header_lines and header_lines[0].endswith("\r\n") else "\n"
+        line = f"TITLE={title}{eol}"
+
+        if title_index is None:
+            header_lines.insert(0, line)
+        else:
+            header_lines[title_index] = line
+
+        return title, True
+
+    spectra_seen = 0
+    titles_rewritten = 0
+    seen_titles = set()
+
+    with open(mgf_file, newline="") as f_in, open(out_file, "w", newline="") as f_out:
+
+        # the header lines of the spectrum being read, None while outside a header
+        header_lines = None
+
+        for line in f_in:
+            if header_lines is None:
+                f_out.write(line)
+                if line.startswith("BEGIN IONS"):
+                    header_lines = []
+            elif line[0] in peak_line_first_chars or line.startswith("END IONS"):
+                # the header is complete, fix it and hand the rest of the spectrum back
+                # to the passthrough branch above
+                spectra_seen += 1
+                title, was_rewritten = fix_header(header_lines, spectra_seen)
+
+                if title in seen_titles:
+                    raise ValueError(
+                        f"duplicate spectrum title '{title}' in {mgf_file}, "
+                        f"PeptideShaker and MS2Rescore both key spectra by title"
+                    )
+
+                seen_titles.add(title)
+                titles_rewritten += was_rewritten
+                f_out.writelines(header_lines)
+                f_out.write(line)
+                header_lines = None
+            else:
+                header_lines.append(line)
+
+        if header_lines is not None:
+            raise ValueError(f"truncated last spectrum in {mgf_file}")
+
+    return spectra_seen, titles_rewritten
+
+
+def first_title(mgf_file, search_limit=1024 * 1024, chunk_size=64 * 1024):
     """
     Return the value of the first TITLE= line of mgf_file, or None if there is none in the
-    first FIRST_TITLE_SEARCH_LIMIT bytes.
+    first search_limit bytes.
 
     Reads only the head of the file, mgf files are big and a survey inspects many of them.
+    The first TITLE= sits in the first few lines, but an mgf can start with file level
+    headers (COM=, SEARCH=, CHARGE=, ...), so search_limit gives those room while still
+    giving up rather than reading a whole multi GB file that has no title at all.
     """
 
     buffer = b""
@@ -81,33 +204,33 @@ def first_title(mgf_file):
                 # TITLE= not at the start of a line, keep looking
                 search_from = start + 1
 
-            if len(buffer) >= FIRST_TITLE_SEARCH_LIMIT:
+            if len(buffer) >= search_limit:
                 return None
 
-            chunk = f.read(READ_CHUNK_SIZE)
+            chunk = f.read(chunk_size)
             if not chunk:
                 return None
 
             buffer += chunk
 
 
-def first_bad_title_if_incorrect(mgf_file):
+def first_bad_title_if_incorrect(mgf_file, no_title_found="<no TITLE= line>"):
     """
     Return None if MSFragger can parse the first title of mgf_file, otherwise return that
     title, ie the one to work out the reconstruction rule from.
 
-    A file with no TITLE= line at all yields NO_TITLE_FOUND: MSFragger treats a missing title
+    A file with no TITLE= line at all yields no_title_found: MSFragger treats a missing title
     as the empty string, and rejects it the same way, but there is no title to report.
 
     Meant for surveying many files: it assumes every title in a file was written by the same
     converter, so the first one is representative of the whole file. Use
-    extract_title_reconstruction_info_if_invalid for a verdict on every spectrum.
+    rewrite_titles_for_ms_fragger for a verdict on every spectrum.
     """
 
     title = first_title(mgf_file)
 
     if title is None:
-        return NO_TITLE_FOUND
+        return no_title_found
 
     if msfragger_scan_from_title(title) is None:
         return title
@@ -115,43 +238,61 @@ def first_bad_title_if_incorrect(mgf_file):
     return None
 
 
-def extract_title_reconstruction_info_if_invalid(mgf_file, print_func=print):
+def check_first_title_is_dependable_indicator(mgf_files):
     """
-    Return None if every spectrum in mgf_file has a title MSFragger can parse.
-
-    Otherwise return the line number (1 based) of the first TITLE= line MSFragger would
-    reject, ie the line to replace with a reconstructed title. Also reports it with print_func.
-
-    Raises ValueError for files that no title replacement can repair: a spectrum without a
-    TITLE= line, or a file without spectra.
+    Check the assumption first_bad_title_if_incorrect rests on: that the first TITLE= of an
+    mgf tells you whether the whole file needs fixing.
     """
 
-    spectrum_count = 0
-    title = None
+    def bad_title_anywhere(mgf_file):
+        spectrum_number = 0
+        title = None
 
-    with open(mgf_file, encoding="utf-8", errors="replace") as f:
-        for line_number, line in enumerate(f, start=1):
-            line = line.strip()
+        with open(mgf_file, newline="") as f:
+            for line in f:
+                if line.startswith("BEGIN IONS"):
+                    spectrum_number += 1
+                    title = None
+                elif line.startswith("TITLE="):
+                    title = line[len("TITLE="):].strip()
+                    if msfragger_scan_from_title(title) is None:
+                        return spectrum_number, title
+                elif line.startswith("END IONS") and title is None:
+                    return spectrum_number, ""
 
-            if line.startswith("BEGIN IONS"):
-                spectrum_count += 1
-                title = None
-            elif line.startswith("TITLE="):
-                title = line[len("TITLE="):].strip()
-                if msfragger_scan_from_title(title) is None:
-                    print_func(
-                        f"{mgf_file}:{line_number} MSFragger can't parse the MGF title: {title}"
-                    )
-                    return line_number
-            elif line.startswith("END IONS"):
-                if title is None:
-                    raise ValueError(
-                        f"{mgf_file}:{line_number} spectrum has no TITLE= line"
-                    )
+        return None
+    
+    mgf_files = list(mgf_files)
+    n = len(mgf_files)
+    
+    def g():
+        with TimeLogger(f"peek all {n} mgfs") as t:
+            for mgf_file in mgf_files:
+                t.log_once_every("peek", 1000)
+                if first_bad_title_if_incorrect(mgf_file) is not None:
+                    yield mgf_file
 
-    if spectrum_count == 0:
-        raise ValueError(f"{mgf_file} has no spectrum")
+    needs_fixing = set(g())
+    
 
-    return None
+    fully_checked = 0
+    false_negatives = 0
 
-    return True
+    for mgf_file in mgf_files:
+        if mgf_file in needs_fixing:
+            continue
+
+        fully_checked += 1
+        bad = bad_title_anywhere(mgf_file)
+
+        if bad is not None:
+            false_negatives += 1
+            spectrum_number, title = bad
+            print(f"{mgf_file}\tfirst title ok, spectrum {spectrum_number} is not: '{title}'")
+
+    print(
+        f"# {len(mgf_files)} mgfs, {len(needs_fixing)} flagged by their first title, "
+        f"{fully_checked} fully checked, {false_negatives} false negatives"
+    )
+
+    return fully_checked, false_negatives
