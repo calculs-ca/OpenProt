@@ -433,8 +433,6 @@ def get_max_rank(FDR_df):
     max_rank = max(fdp_df['Rank'])
     return max_rank
 
-def get_pep(peptidoform):
-    return re.sub(r"[^A-Z]", "", peptidoform.replace('UNIMOD','')).split("/")[0] #same peptide may have diff charge, so we need to remove it
 
 def get_proteins_ids(peptide, kiwi_dict, rescue_ct_term_nt, ct_term_nt_terminus, term_nt_map_ct, prots_nc):
 
@@ -471,7 +469,7 @@ def get_proteins_ids(peptide, kiwi_dict, rescue_ct_term_nt, ct_term_nt_terminus,
 def get_final_df(m2r_no_ent, max_rank, kiwi_dict, term_nt_map_ct, prots_nc):
     import pandas as pd
     m2r_no_ent = m2r_no_ent.copy()
-    m2r_no_ent['peptide'] = m2r_no_ent['peptidoform'].apply(get_pep)
+    m2r_no_ent['peptide'] = m2r_no_ent['peptidoform'].apply(strip_peptidoform)
     sorted_df = m2r_no_ent.sort_values(by='score', ascending=False).copy()
     df_no_duplicates = sorted_df.drop_duplicates(subset=['peptide'], keep='first').copy()
     df_no_duplicates['Rank'] = df_no_duplicates['score'].rank(method='dense', ascending=False)
