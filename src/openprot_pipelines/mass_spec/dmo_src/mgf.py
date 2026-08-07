@@ -1,6 +1,8 @@
 import re
 from pathlib import Path
 
+from openprot_pipelines.utils import TimeLogger
+
 # MSFragger reads MGF files with its own parser: edu.umich.andykong.msfragger.n$1.run()
 # (verified against MSFragger-4.2.jar). It only recognizes the TITLE=, CHARGE=, PEPMASS=
 # and RTINSECONDS= header keys, SCANS= is never read, so the scan number can only come
@@ -262,11 +264,14 @@ def check_first_title_is_dependable_indicator(mgf_files):
     
     mgf_files = list(mgf_files)
 
-    needs_fixing = {
-        mgf_file
-        for mgf_file in mgf_files
-        if first_bad_title_if_incorrect(mgf_file) is not None
-    }
+    with TimeLogger as t:
+        needs_fixing = {
+            mgf_file
+            for mgf_file in mgf_files
+            if first_bad_title_if_incorrect(mgf_file) is not None
+        }
+
+    print(f"{len(mgf_files)} were peeked for first title check")
 
     fully_checked = 0
     false_negatives = 0
