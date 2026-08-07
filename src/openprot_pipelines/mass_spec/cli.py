@@ -618,8 +618,10 @@ export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx8G -XX:+ExitOnOutOfMemoryError"
             i.write(f"rsync -avP ip40:/project/def-xroucou/openprot-v3/pg/output/pg_gen-prot-fasta-for-species.{sn}/proteome-{sn}.fasta {dst}\n")
         
         with BashScript.writer(pid.joinpath("export.sh")) as i:
+            i.write("set -ex")
 
-            dst = f"ip40:/project/def-xroucou/openprot-v3/{self.ms_or_dmo()}/{chunk.name}-filter/"
+            dst_folder = f"/project/def-xroucou/openprot-v3/{self.ms_or_dmo()}/{chunk.name}-filter/"
+            dst = f"ip40:{dst_folder}"
 
             src = f"{pid.absolute()}/output"
             i.write(f'rsync -ra --stats {src} {dst}\n\n')
@@ -627,7 +629,7 @@ export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx8G -XX:+ExitOnOutOfMemoryError"
             src = f"{pid.absolute()}/.drypipe"
             i.write(f'rsync -ra --stats {src} {dst}\n\n')
 
-            i.write(f'ssh ip40 "touch {dst}done"\n\n')            
+            i.write(f'ssh ip40 "touch {dst_folder}done"\n\n')            
 
 
 
