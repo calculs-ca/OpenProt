@@ -999,8 +999,8 @@ if __name__ == '__main__':
             search_mode=SEARCH_MODE
         )
 
-    # TODO: when all experiments of species are populated
-    if SEARCH_MODE == "open": # for test its ok to use closed
+    if SEARCH_MODE == "closed": # for test its ok to use closed, but this table is for DMO only
+    #if SEARCH_MODE == "open":
         species_sn_list = set(work_chunk.species_sn for work_chunk in StudiesWorkChunk.all_work_chunks())
         for species_sn in species_sn_list:
             if species_sn != "SC": continue
