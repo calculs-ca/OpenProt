@@ -830,6 +830,43 @@ def get_modenrich_experiments(species_sn):
             modenrich_experiments[experiment.experiment_name] = modification_ids
     return modenrich_experiments
 
+def get_peptide_start_positions(protein_seq, peptide, cleavage_pattern, max_missed_cleavages=2, semi_enzymatic=False,):
+    import re
+    # Find all enzyme cleavage sites
+    cleavage_sites = {0, len(protein_seq)}
+    for match in re.finditer(cleavage_pattern, protein_seq):
+        cleavage_sites.add(match.end())
+    cleavage_sites = sorted(cleavage_sites)
+
+    valid_positions = []
+    # Find every occurrence
+    for match in re.finditer(f"(?={re.escape(peptide)})", protein_seq):
+        start = match.start()
+        end = start + len(peptide)
+
+        missed_cleavages = sum(
+            start < site < end
+            for site in cleavage_sites
+        )
+
+        if missed_cleavages > max_missed_cleavages:
+            continue
+
+        # Are terminus enzymatic?
+        n_term_enzymatic = start in cleavage_sites
+        c_term_enzymatic = end in cleavage_sites
+
+        if semi_enzymatic:
+            # At least one terminus must be enzymatic
+            valid = n_term_enzymatic or c_term_enzymatic
+        else:
+            valid = n_term_enzymatic and c_term_enzymatic
+
+        if valid:
+            valid_positions.append(start)
+
+    return valid_positions
+
 def populate_protein_modification_summary(species_sn, pg_pipeline_instance_dir, ms_results_db):
     import numpy as np
     # select thresholds for assigning a modification on a protein position to either of categories: gold, silver, bronz
@@ -884,15 +921,22 @@ def populate_protein_modification_summary(species_sn, pg_pipeline_instance_dir, 
             #print(protein_seq_id, peptide, peptide_id, modification_id, mod_pep_pos)
             #print(protein_seq_row)
             #print(protein_seq)
-            # get position of modification in protein
-            # this takes the first occurence of a peptide
-            # maybe I should include all of them?
-            mod_prot_pos = protein_seq.index(peptide) + mod_pep_pos # 0-based
-            #print(mod_prot_pos)
 
-            key = (protein_seq_id, modification_id, mod_prot_pos)
-            if key not in protmodsum_dict:
-                protmodsum_dict[key] = {"psm_count": 0, "studies": [], "experiments": []}
+            # get position of modification in protein
+            # consider when peptide occures several times in one protein
+            is_semi = db.execute(f"select pep_type from peptides where peptide_id = {peptide_id}").fetchone()
+            enzyme_code = db.execute(f"select enzyme_code from peptides where peptide_id = {peptide_id}").fetchone()
+            # code -> normalized name -> kiwi name -> cleavage regex
+            cleavage_pattern = kiwi_cleavage_site[denormalized_enzyme_table[[name for name, code in enzyme_codes.items() if code==enzyme_code][0]]]
+            inprot_positions = get_peptide_start_positions(protein_seq, peptide, cleavage_pattern, max_missed_cleavages=2, semi_enzymatic=is_semi,)
+            mod_prot_positions = [ p + mod_pep_pos for p in inprot_positions] # 0-based
+            #print(mod_prot_pos)
+            keys = []
+            for mod_prot_pos in mod_prot_positions:
+                key = (protein_seq_id, modification_id, mod_prot_pos)
+                keys.append(keys)
+                if key not in protmodsum_dict:
+                    protmodsum_dict[key] = {"psm_count": 0, "studies": [], "experiments": []}
             # get all PSMs with current peptide+modification+in-peptide position
             psm_study_rows = db.execute("""
                 select distinct m.psm_id, psm.study_id, psm.experiment_id
@@ -909,9 +953,10 @@ def populate_protein_modification_summary(species_sn, pg_pipeline_instance_dir, 
             new_experiments = list(np.unique(psm_study_arr[:, 2])) if new_psm_count > 0 else []
             
             # increment PSM count when an overlapping peptide with same modification+in-protein position is concidered
-            protmodsum_dict[key]["psm_count"] += new_psm_count
-            protmodsum_dict[key]["studies"].extend(new_studies)
-            protmodsum_dict[key]["experiments"].extend(new_experiments)
+            for key in keys:
+                protmodsum_dict[key]["psm_count"] += new_psm_count
+                protmodsum_dict[key]["studies"].extend(new_studies)
+                protmodsum_dict[key]["experiments"].extend(new_experiments)
 
             #break
         # populate a `protein_modification_summary` table
@@ -1036,7 +1081,7 @@ if __name__ == '__main__':
                 if enzyme_filter and enzyme != enzyme_filter: continue
 
                 # construct path to kiwi output file
-                kiwi = os.path.join("/project/def-xroucou/openprot-v3", search_mode_task, "entrap", "output", f"entrap-{species_sn}-{enzyme}", "digested_db.txt")
+                kiwi = os.path.join("/project/def-xroucou/openprot-v3", "ms", "entrap", "output", f"entrap-{species_sn}-{enzyme}", "digested_db.txt")
 
                 ms_results_db = get_ms_results_db_path(search_mode_task, species_sn)
 
@@ -1111,6 +1156,29 @@ if __name__ == '__main__':
                 ms_results_db = get_ms_results_db_path(search_mode_task, species_sn)
 
                 print("Start populating protein_modification_summary table for PSMs of all studies")
+
+                # from entrapment_analysis
+                denormalized_enzyme_table = {
+                    "" : "", # By default to trypsin
+                    "CT" : "chymotrypsin",
+                    "GC" : "gluc",
+                    "LC" : "lysc",
+                    "LCnP" : "lysc-p",
+                    "T" : "trypsin",
+                    "TnP" : "trypsin-p",
+                    "TnPCT" : "try-p+chymo"
+                }
+                # from Kiwi, trancated
+                kiwi_cleavage_site = {
+                    "trypsin-p": "(?<=[RK](?!P))",  # Cleaves after arginine or lysine not followed by proline
+                    "trypsin": "(?<=[RK])",  # Cleaves after arginine or lysine
+                    "lysc-p": "(?<=K(?!P))",  # Cleaves after lysine not followed by proline
+                    "lysc": "(?<=K)",  # Cleaves after lysine
+                    "gluc": "(?<=E)",  # Cleaves after glutamic acid
+                    "chymotrypsin": "(?<=[YWF])",  # Cleaves after tyrosine, tryptophane, phenylalanine
+                    "try-p+chymo": "(?:(?<=[YWF])|(?<=[RK])(?!P))",  # Cleaves after tyrosine, tryptophane, phenylalanine
+                }
+
                 populate_protein_modification_summary(
                     species_sn=species_sn,
                     pg_pipeline_instance_dir='/openprot-pipelines-ssd/v3.0/pg/',
