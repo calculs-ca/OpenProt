@@ -544,7 +544,8 @@ def insert_peptide(pep, ms_results_db):
     if table_nrows:
         # check if peptide in table
         peptide = pep['sequence']
-        peptide_exists = ms_results_db.execute(f"select exists(select 1 from peptides where sequence = '{peptide}')").fetchone()[0]
+        enzyme_code = pep['enzyme_code']
+        peptide_exists = ms_results_db.execute(f"select exists(select 1 from peptides where sequence = '{peptide}' and enzyme_code = {enzyme_code})").fetchone()[0]
         #print(peptide_exists)
         if peptide_exists:
             print(f"WARNING: peptide {peptide} is already in `peptides` table - skipping")
