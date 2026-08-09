@@ -354,6 +354,16 @@ def get_pep_mod_ids(peptidoform):
     mod_dict = extract_modifications(peptidoform)
     return "||".join([ f"{pos}|{unimod_id}" for pos, unimod_id in mod_dict.items()])
 
+def select_modid_from_unimoddb(unimod_id, specificity, position_scope, unimod_db_file):
+    query = "select u.modification_id from unimod u where u.specificity = ? and u.position_scope = ? and u.unimod_id = ?"
+    with SqliteHelper(unimod_db_file) as unimod_db:
+        modification_id = unimod_db.execute(
+            query, (specificity, position_scope, unimod_id)
+        ).fetchone()
+        modification_id = modification_id[0] if modification_id else None
+    return modification_id
+
+
 def select_modid_from_modinfo(position, unimod_id, peptide, unimod_db_file):
     term = None
     if position == 0:
@@ -499,10 +509,26 @@ def transform_filtered_ms2r(pipeline_instance_dir, study_out_tsv_dir, experiment
                 #    print(psm)
                 #    print(sub)
                 rescued_ct_term_nt = sub["rescued_ct_term_nt"].any() if "rescued_ct_term_nt" in sub.columns.to_list() else False
-                # TODO: should I flag only those PSMs that have an according term modification... if do not - change prot ids back to canonical
-                ...
                 pep_type = sub["pep_type"].iloc[0]
                 pep_type = int(pep_type=='semi-enzymatic')
+                # remove flag from PSMs that do not have a protein terminal modification
+                # give back canonical protein ids
+                if rescued_ct_term_nt:
+                    modifications_info_tuple = psm["modifications_info_tuple"]
+                    prottermmods=[1 for mod_pep_pos, modification_id, _ in modifications_info_tuple if (mod_pep_pos==0 and (modification_id in modid_prot_n) ) or (mod_pep_pos==(len(psm["peptide"])+1) and (modification_id in modid_prot_c) )]
+                    # map back canonical proteins
+                    if len(prottermmods)==0:
+                        print("giving back canonical protien ids to rescued_ct_term_nt=True peptide without terminal modifications")
+                        rescued_ct_term_nt = False
+                        # logic from get_proteins_ids() of entrapment_filtration.py
+                        term = psm["ct_term_nt_terminus"]
+                        if pep_type: # semienz
+                            prot_ids = [prot_id for prot_id, prot_seq in prots_nc.items() if (not (psm["peptide"] in prot_seq) and (prot_seq.startswith(psm["peptide"]) if term=="n" else prot_seq.endswith(psm["peptide"])))]
+                        else:
+                            prot_ids = term_nt_map_ct[psm["peptide"]][2] #canonical
+                        prot_ids = ";".join(prot_ids)
+                        print(psm["peptide"], pep_type, term, prot_ids, modifications_info_tuple)
+
                 unique = int(sub["unique"].iloc[0] == "unique")
                 yield {
                     **psm,
@@ -930,7 +956,19 @@ def populate_protein_modification_summary(species_sn, pg_pipeline_instance_dir, 
             cleavage_pattern = kiwi_cleavage_site[denormalized_enzyme_table[[name for name, code in enzyme_codes.items() if code==enzyme_code][0]]]
             inprot_positions = get_peptide_start_positions(protein_seq, peptide, cleavage_pattern, max_missed_cleavages=2, semi_enzymatic=is_semi,)
             mod_prot_positions = [ p + mod_pep_pos for p in inprot_positions] # 0-based
-            #print(mod_prot_pos)
+            # if modification is protein n/c terminal - leave only one position (most "left" (n, smallest) or most "right" (c, largest) )
+            # double-check that the peptide is terminal
+            is_modN_protein = modification_id in modid_prot_n
+            is_modC_protein = modification_id in modid_prot_c
+            if is_modN_protein and inprot_positions[0]==0:
+                mod_prot_positions = [mod_prot_positions[0]]
+            elif is_modC_protein and inprot_positions[-1]+len(peptide)==len(protein_seq):
+                mod_prot_positions = [mod_prot_positions[-1]]
+            print(is_semi, enzyme_code, is_modN_protein, is_modC_protein, inprot_positions, mod_prot_positions)
+                
+            # flag that modification will be split between several locations in the protein due to intra-protein multimapping of a peptide
+            mod_pep_split = len(mod_prot_positions) > 1 # do not report as it becomes complecated (same mode&pos, but diff peptides -> yes/no split)
+            
             keys = []
             for mod_prot_pos in mod_prot_positions:
                 key = (protein_seq_id, modification_id, mod_prot_pos)
@@ -995,6 +1033,10 @@ if __name__ == '__main__':
 
     from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk
     from pathlib import Path
+    import json
+    import pandas as pd
+    from Bio import SeqIO
+    import pickle as pkl
 
     import logging
 
@@ -1026,6 +1068,8 @@ if __name__ == '__main__':
     #@vvsbiocode temporal solution? best if taken from env?
     MS_MGF_DIR = "/home-vhost32/xroucou_group/no_backup/public_data"
 
+    pg_pipeline_instance_dir='/openprot-pipelines-ssd/v3.0/pg/'
+
     enzyme_codes = {
         "T" : 0,
         "TnP" : 1,
@@ -1036,6 +1080,16 @@ if __name__ == '__main__':
         "LCnP" : 6,
     }
 
+    # select all N/C protein terminal modifications
+    # '$__pipeline_code_dir/dmo_params/mods/modificationFactory-5.0.42.json'
+    modFactory = '/project/def-xroucou/openprot-v3/valeria-openprot/src/openprot_pipelines/mass_spec/dmo_params/mods/modificationFactory-5.0.42.json'
+    modf = json.load(open(modFactory, 'r'))
+    modid_prot_n=set([int(mod_d['shortName'].replace("U:","")) for mod_name, mod_d in modf['modificationMap'].items() if "protein N-term" in mod_name ])
+    modid_prot_c=set([int(mod_d['shortName'].replace("U:","")) for mod_name, mod_d in modf['modificationMap'].items() if "protein C-term" in mod_name ])
+    # match unimod_id to modification_id
+    modid_prot_n = [select_modid_from_unimoddb(unimod_id, "N-term", "protein", unimod_db_file) for unimod_id in modid_prot_n]
+    modid_prot_c = [select_modid_from_unimoddb(unimod_id, "C-term", "protein", unimod_db_file) for unimod_id in modid_prot_c]
+    
     # rerun settings
     PEPTIDES_RERUN = False # rerun `peptides` table population
     PSMS_RERUN = False # rerun PSM-related tables population
@@ -1106,6 +1160,13 @@ if __name__ == '__main__':
 
             ms_results_db = get_ms_results_db_path(search_mode_task, species_sn)
 
+            # load non-canonical proteins accessions
+            prots_fasta = Path(pg_pipeline_instance_dir, f"output/pg_gen-prot-fasta-for-species.{species_sn}", f"proteome-{species_sn}.fasta")
+            canonicals_seq_pkl = os.path.join("/project/def-xroucou/openprot-v3", "ms", "entrap", "output", f"can-seq.{species_sn}", "canonicals_seq.pkl")
+            canonicals_seq = pkl.load(open(canonicals_seq_pkl, 'rb'))
+            prots_nc = {record.id: str(record.seq) for record in SeqIO.parse(prots_fasta, "fasta") if record.id not in canonicals_seq}
+
+
             for work_chunk in StudiesWorkChunk.all_work_chunks():
         
                 if work_chunk.species_sn != species_sn: continue
@@ -1127,6 +1188,12 @@ if __name__ == '__main__':
                     logger.info(f"Processing experiment: {experiment.experiment_name}")
 
                     good_psms_tsv  = [get_good_psms_tsv_dir(work_chunk_name, search_mode_task, species_sn, experiment)]
+
+                    # load table with potential protein-term-mod rescue peptides info
+                    enzyme_experiment = experiment.normalized_enzyme
+                    term_nt_map_ct_tsv = os.path.join("/project/def-xroucou/openprot-v3", "ms", "entrap", "output", f"entrap-{species_sn}-{enzyme_experiment}", "term_nt_map_ct.tsv")
+                    term_df = pd.read_csv(term_nt_map_ct_tsv, sep="\t")
+                    term_nt_map_ct = (term_df.set_index("peptide")[["term", "prot_seq_id_nc", "prot_seq_id_can", "org_header"]].T.to_dict("list"))
 
                     create_and_populate_ms_results_db(
                         pipeline_instance_dir = pipeline_instance_dir,
@@ -1181,7 +1248,7 @@ if __name__ == '__main__':
 
                 populate_protein_modification_summary(
                     species_sn=species_sn,
-                    pg_pipeline_instance_dir='/openprot-pipelines-ssd/v3.0/pg/',
+                    pg_pipeline_instance_dir=pg_pipeline_instance_dir,
                     ms_results_db=ms_results_db,
                     unimod_db_file=unimod_db_file
                 )
