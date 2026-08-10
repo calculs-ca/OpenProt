@@ -170,6 +170,18 @@ export const fetchRibocrypt = (species_sn, protein_seq_id) =>
     )
 
 
+export const fetchRibocryptDetails = (species_sn, transcript_translation_id) =>
+    speciesQuery(species_sn)(`/proteins/${transcript_translation_id}/ribocrypt_details`).then(
+        res => {
+            if (res && res.details === "Not Found") {
+                return null
+            }
+            // ribocrypt_details returns a coverage array (or null)
+            return Array.isArray(res) ? res : null
+        }
+    )
+
+
 export const fetchTranscripts = (species_sn, protein_seq_id) =>
     speciesQuery(species_sn)(`/proteins/${protein_seq_id}/transcripts`).then(
         res => {

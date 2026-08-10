@@ -10,6 +10,7 @@ import {
     searchProteins,
     fetchRiboseq,
     fetchRibocrypt,
+    fetchRibocryptDetails,
     fetchIDRs,
     fetchTranscripts,
     fetchProteinPDB,
@@ -150,6 +151,24 @@ export const useRibocrypt = ({species_sn, protein_seq_id}) => {
     }, [species_sn, protein_seq_id])
 
     return ribocrypt
+}
+
+export const useRibocryptDetails = ({species_sn, transcript_translation_id}) => {
+    const [details, setDetails] = useState({isReady: false, coverage: null})
+
+    useEffect(() => {
+        if (transcript_translation_id === null || transcript_translation_id === undefined) {
+            setDetails({isReady: false, coverage: null})
+            return
+        }
+
+        setDetails({isReady: false, coverage: null})
+        fetchRibocryptDetails(species_sn, transcript_translation_id).then(res =>
+            setDetails({isReady: true, coverage: Array.isArray(res) ? res : null})
+        )
+    }, [species_sn, transcript_translation_id])
+
+    return details
 }
 
 export const useIdrs = protein_seq_id => {

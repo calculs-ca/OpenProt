@@ -5,7 +5,7 @@ import DomainsTile from "../components/DomainsTile.jsx";
 import SlimsTile from "../components/ShortLinearMotifsTile.jsx";
 import SpectrumViewer from "../components/SpectrumViewer.jsx";
 import ConservationTile from "../components/ConservationTile.jsx";
-import RiboseqTile from "../components/RiboseqTile.jsx";
+import RibocryptViewer from "../components/RibocryptViewer.jsx";
 import PtmViewer from "../components/PtmViewer.jsx";
 import IdrViewer from "../components/IdrViewer.jsx";
 import ProteinTranscriptsTile from "../components/ProteinTranscriptsTile.jsx";
@@ -22,7 +22,7 @@ const panelNames = [
     "Mass Spectrometry",
     "Structure Prediction",
     "Transcripts",
-    "Riboseq",
+    "Ribocrypt",
     "Post-Translational Modifications",
     "Protein Info",
     "Transcripts",
@@ -157,8 +157,8 @@ export default ({}) => {
                 return <SpectrumViewer species_sn={species_sn} protein_seq_id={protein_seq_id} protein_sequence={displayProtDetails.sequence}/>
             case selectedPanelName.includes("Conservation"):
                 return <ConservationTile species_sn={species_sn} protein_seq_id={protein_seq_id}/>
-            case selectedPanelName.includes("Riboseq"):
-                return <RiboseqTile species_sn={species_sn} protein_seq_id={protein_seq_id}/>
+            case selectedPanelName.includes("Ribocrypt"):
+                return <RibocryptViewer species_sn={species_sn} protein_seq_id={protein_seq_id}/>
             case selectedPanelName.includes("Post-Translational Modifications"):
                 return <PtmViewer species_sn={species_sn} protein_seq_id={protein_seq_id} protein_sequence={displayProtDetails.sequence}/>
             case selectedPanelName.includes("Disordered Regions"):
@@ -196,7 +196,7 @@ export default ({}) => {
             <PanelItem label={`Mass Spectrometry (${evidence.ms_score})`} />
             <PanelItem label={`Domains (${evidence.domains_detected_count})`}/>
             <PanelItem label={"Conservation"}/>
-            <PanelItem label={`Riboseq (${evidence.rs_score})`}/>
+            <PanelItem label={"Ribocrypt"}/>
             <PanelItem label={"Post-Translational Modifications"}/>
             <PanelItem label={"Disordered Regions"}/>
             <PanelItem label={"Structure"}/>

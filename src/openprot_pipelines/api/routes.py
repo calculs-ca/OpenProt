@@ -1,3 +1,4 @@
+from ast import literal_eval
 import json
 import os
 from itertools import groupby
@@ -613,7 +614,6 @@ def init_routes(prefix, app):
                     tt.transcript_translation_id as tt_id, 
                     tt.accession as prot_acc,
                     tt.segments as prot_segments,
-                    tt.type as prot_type,
                     t.accession as trans_accession,
                     t.transcript_id as transcript_id,
                     t.segments as transcript_segments,
@@ -632,7 +632,58 @@ def init_routes(prefix, app):
             """
             rows = db.execute(q, (protein_seq_id,))
             return [dict(x) for x in rows]
+
+
+    @router.get("/{species_sn}/proteins/{transcript_translation_id}/ribocrypt_details", response_class=json_response_class)
+    def ribocrypt_details(species_sn: str, transcript_translation_id: int):
+
+        with databases._sqlite_helper(
+            databases.db_file_path_g_t_tt_db(species_sn), ui_db=databases.ui_db(species_sn), ribo_db=databases.ribocrypt_db(species_sn)
+        ) as db:
         
+            q = """
+                SELECT DISTINCT 
+                    tt.transcript_translation_id as tt_id, 
+                    tt.accession as prot_acc,
+                    tt.segments as prot_segments,
+                    tt.location_chr as location_chr,
+                    t.accession as trans_accession,
+                    t.transcript_id as transcript_id,
+                    t.segments as transcript_segments,
+                    tt.strand as strand,
+                    rc.quality_score,
+                    rc.PIF,
+                    rc.UNI,
+                    rc.DROPOFF,
+                    rc.Measured_TE,
+                    rc.RiboNN_TE
+                FROM transcript_translation tt
+                JOIN transcript t ON tt.transcript_id = t.transcript_id 
+                JOIN orfs_scores rc on rc.transcript_translation_id = tt.transcript_translation_id
+                WHERE tt.transcript_id = ?
+                ;
+            """
+
+            tt = db.execute(q, (transcript_translation_id,))
+            strand = "forward" if tt[0]['strand'] == '+' else "reverse"
+            bigwig = os.path.join(pipelines_base_dir, "rc", "output", f"ribocrypt_results.{species_sn}", f"ribocrypt_coverage-{strand}-{species_sn}.bigwig")
+
+            def coverage(bigwig, exons, chr, strand):
+                if bigwig is None:
+                    return None
+                from pyBigWig import open as bw_open
+                bw = bw_open(bigwig)
+                coverage = []
+                for exon in literal_eval(exons):
+                    start, end = exon
+                    if strand == '-':
+                        coverage += list(bw.values(chr, start, end))[::-1]
+                    else:
+                        coverage += list(bw.values(chr, start, end))
+                return coverage
+
+        return coverage(bigwig, tt[0]['transcript_segments'], tt[0]['location_chr'], tt[0]['strand']) if tt else None
+
 
     @router.get("/{species_sn}/proteins/{protein_seq_id}/related_proteins", response_class=json_response_class)
     def related_proteins(species_sn: str, protein_seq_id: int):
