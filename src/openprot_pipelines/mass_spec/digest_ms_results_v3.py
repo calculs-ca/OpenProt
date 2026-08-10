@@ -638,10 +638,6 @@ def quickly_populate_default_peptides_table(kiwi_path, peptides_path, enzyme_cod
                 peptide_id = START_ID
             }
 
-            NR == 1 {
-                next
-            }
-
             {
                 # Deduplicate by column 1
                 if ($1 in seen)
@@ -1398,9 +1394,9 @@ if __name__ == '__main__':
                 peptides_path = os.path.join( os.path.dirname(ms_results_db), f"peptides_{species_sn}_enzc{enzyme_code}.tsv")
                 quickly_populate_default_peptides_table(kiwi, peptides_path, enzyme_code, ms_results_db)
                 os.remove(peptides_path) # free memory
-                logger.info("Finished peptides table")
+                logger.info(f"Finished peptides table for {enzyme}")
 
-            logger.info("Finished peptides table population")
+            logger.info(f"Finished peptides table population for {species_sn}")
     else: 
         logger.info("Skipp peptides table population")
 
