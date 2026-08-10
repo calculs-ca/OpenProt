@@ -301,7 +301,7 @@ class Cli:
 
                 yield [cluster_name, f"{chunk.name}-dmo"] + get_states(dmo) + get_states(dmo_filter)
             
-        with open(base_dir.joinpath("reports").joinpath("site-summary.tsv"), "w") as f:
+        with open(base_dir.joinpath("reports").joinpath(f"site-summary-{cluster_name}.tsv"), "w") as f:
             for row in g():
                 line = "\t".join(map(str, row))
                 f.write(f"{line}\n")
@@ -376,6 +376,37 @@ class Cli:
                 print(f"last report, will save in {last_copy}")
                 shutil.copy(prog_tsv, last_copy)
                 
+
+    def report_summary(self):
+        repo_root = Path(__file__).parent.parent.parent.parent.absolute()
+        report_dir = repo_root.joinpath("report-all")
+        report_dir.mkdir(exist_ok=True)
+
+        clusters = [
+            "rorqual", 
+            "fir", 
+            "nibi", "narval"
+        ]
+
+        def fetch():
+
+            
+            for host in clusters:
+
+                for r in report_dir.glob("*.tsv"):
+                    if f"-{host}-" in r.name:
+                        r.unlink()
+
+
+                cmd = f'ssh {host} "/scratch/maxl/openprot-v3/summary.sh"'
+                print(cmd)
+                subprocess.run(cmd, shell=True)
+                cmd = f"scp {host}:/scratch/maxl/openprot-v3/reports/site-summary-{host}.tsv {report_dir}/"
+                print(cmd)
+                subprocess.run(cmd, shell=True)
+
+        fetch()
+
 
     def report_all(self):
 
