@@ -132,6 +132,8 @@ class Cli:
 
         self.add_subparser("site-status", base_dir, chose_generator)
 
+        self.add_subparser("site-summary", base_dir)
+
         self.add_subparser("report-all")        
 
         self.add_subparser("validate-chunks-mgfs-for-dmo")
@@ -259,7 +261,52 @@ class Cli:
             z.write(f"{generator}\t{chunk_name}\t{cluster_name}\t{sn}\t{completed_count}\t{tasks_total}\n")
         
         shutil.copy(final_count, final_count_copy)
-        
+
+    def site_summary(self):
+
+        cluster_name = os.environ['CLUSTER_NAME']                
+        base_dir = self.get_base_dir()
+
+
+
+        def get_states(d):
+            def get_state(state_name):
+                if d.joinpath(state_name).exists():
+                    return 1
+                return 0
+
+            def g0():
+                yield get_state("active")
+                yield get_state("completed")
+                yield get_state("archived")
+                yield get_state("purged")
+                yield get_state("exported")
+            return list(g0())
+            
+
+        def g():
+            for chunk in StudiesWorkChunk.all_work_chunks():
+                cs = Path(base_dir, "ms", chunk.name)
+                cs_filter = Path(base_dir, "ms", f"{chunk.name}-filter")
+
+                cs_states = get_states(cs)
+
+                if cs_states[0] == 0:
+                    continue
+
+                yield [cluster_name, f"{chunk.name}-cs"] + cs_states + get_states(cs_filter)
+
+                dmo = Path(base_dir, "msdmo", chunk.name)
+                dmo_filter = Path(base_dir, "msdmo", f"{chunk.name}-filter")
+
+                yield [cluster_name, f"{chunk.name}-dmo"] + get_states(dmo) + get_states(dmo_filter)
+            
+        with open("site-summary.tsv") as f:
+            for row in g():
+                line = "\t".join(row)
+                f.write(f"{line}\n")
+
+
 
     def site_status(self):        
 
@@ -582,7 +629,7 @@ class Cli:
         with BashScript.writer(work_chunk_options) as wcf:
             wcf.write(
                 textwrap.dedent(
-                f"""export SBATCH_OPTIONS="--account={slurm_account} --mem=18G --cpus-per-task=2 --time=20:00"
+                f"""export SBATCH_OPTIONS="--account={slurm_account} --mem=18G --cpus-per-task=2 --time=30:00"
 export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx8G -XX:+ExitOnOutOfMemoryError"
 """)
             )
