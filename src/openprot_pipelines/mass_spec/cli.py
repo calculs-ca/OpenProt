@@ -570,6 +570,8 @@ class Cli:
 
             ms_pid = Path(self.get_base_dir(), self.ms_or_dmo(), f"{chunk.name}")
 
+            env_file.write(f"export MS_OR_MSDMO={self.ms_or_dmo()}\n")
+
             env_file.write(f"export MS_PID={ms_pid}\n")
 
             env_file.write(f". ../../env.sh\n")
@@ -633,7 +635,7 @@ export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx8G -XX:+ExitOnOutOfMemoryError"
 
             i.write(f'ssh ip40 "touch {dst_folder}done"\n\n')            
 
-            i. write(f'touch {pid.joinpath("exported")}')
+            i. write(f'touch {pid.joinpath("exported")}\n')
             
 
 
