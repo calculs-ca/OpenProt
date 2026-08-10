@@ -555,6 +555,40 @@ def transform_filtered_ms2r(pipeline_instance_dir, study_out_tsv_dir, experiment
     #        for res in p.map(iterate_psms()): #works?
     #            yield res
 
+def check_default_peptides_table_completeness(ms_results_db, enzyme_species, species_sn):
+    with SqliteHelper(ms_results_db) as db:
+        schema_file = os.path.join(os.path.dirname(__file__), "ms-schema-analysis-results.sql")
+        db.invoke_script(schema_file)
+        completeness = {}
+        reverse_enzyme_codes = {enzyme_code: enzyme for enzyme, enzyme_code in enzyme_codes.items()}
+        for enzyme in enzyme_species:
+            enzyme_code = enzyme_codes[enzyme]
+            # check number of fully-enzymatic peptides for enzyme in database
+            enzyme_fullenz_nrows = db.execute(f"select count(*) from peptides where enzyme_code = {enzyme_code} and pep_type = 0").fetchone()
+            enzyme_fullenz_nrows = 0 if enzyme_fullenz_nrows is None else enzyme_fullenz_nrows[0]
+            # check number of peptides in kiwi
+            kiwi = get_kiwi_results_path(species_sn, enzyme)
+            result = subprocess.run(
+                f"cut -d',' -f1 {kiwi} | sort -u | wc -l",
+                shell=True,
+                capture_output=True,
+                text=True,
+                check=True
+            )
+            enzyme_kiwi_nrows = int(result.stdout.strip())
+            print(enzyme, enzyme_code, enzyme_fullenz_nrows, enzyme_kiwi_nrows)
+            completeness[enzyme_code] = {"Empty":enzyme_fullenz_nrows==0, "Complete": enzyme_fullenz_nrows == enzyme_kiwi_nrows}
+        logger.info("\n".join([f"Enzyme {reverse_enzyme_codes[enzyme_code]} ({enzyme_code}): empty {v['Empty']}, complete {v['Complete']}" for enzyme_code, v in completeness.items()]))
+        if all( v["Empty"] for _, v in completeness.items()):
+            logger.info("The `peptides` table has no rows for fully-enzimatic peptides of any enzyme.")
+            return 0
+        elif all( v["Complete"] for _, v in completeness.items()):
+            logger.info("All fully-enzimatic peptides from kiwi output were inserted into `peptides` table.")
+            return 1
+        else:
+            logger.info("At least one enzyme kiwi output was not inserted completely into `peptides` table.")
+            return 0
+
 def quickly_populate_default_peptides_table(kiwi_path, peptides_path, enzyme_code, ms_results_db):
     # leave only first and forth column from csv file
     # substitute "unique" values with 1 and "non-unique" with zeros
@@ -565,31 +599,37 @@ def quickly_populate_default_peptides_table(kiwi_path, peptides_path, enzyme_cod
     import subprocess
     with SqliteHelper(ms_results_db) as db:
     
-            # check if table table exist
-            table_exists = db.execute("""
-                select exists (
-                    select 1
-                    from sqlite_master
-                    where type = 'table'
-                    and name = ?
-                )
-            """, ("peptides",)).fetchone()[0]
-            print(table_exists)
-            table_nrows = 0
-            if table_exists:
-                print(bool(table_exists))
-                table_nrows= db.execute(f"select count(*) from peptides where enzyme_code = {enzyme_code}").fetchone()[0]
-                print(table_nrows)
-                if table_nrows!=0:
-                    print(f"WARNING: table `peptides` is not empty for enzyme {enzyme_code}. Number of rows: {table_nrows}.")
-                    print("Aborting `peptides` table population.")
-                    return
+            # # check if table table exist
+            # table_exists = db.execute("""
+            #     select exists (
+            #         select 1
+            #         from sqlite_master
+            #         where type = 'table'
+            #         and name = ?
+            #     )
+            # """, ("peptides",)).fetchone()[0]
+            # print(table_exists)
+            # table_nrows = 0
+            # if table_exists:
+            #     print(bool(table_exists))
+            #     table_nrows= db.execute(f"select count(*) from peptides where enzyme_code = {enzyme_code}").fetchone()[0]
+            #     print(table_nrows)
+            #     if table_nrows!=0:
+            #         print(f"WARNING: table `peptides` is not empty for enzyme {enzyme_code}. Number of rows: {table_nrows}.")
+            #         if rerun:
+            #             print(f"Rerun {rerun}. The peptides table will be constructed from scratch with enzyme {enzyme_code} being first.")
+            #             print(f"WARNING: if you already have PSMs-related tables populated, be sure that new peptide_ids match an enzyme and sequence from previous peptides table.")
+            #             print(f"To avoid any problems, rerun psm population too, to update peptide_ids.")
+            #             regen_tables(["peptides"], db)
+            #         else:
+            #             print(f"Rerun {rerun}. Aborting `peptides` table population. Values of peptides_id has to be continous. Better rerun full peptides table in full.")
+            #             return 1
 
             schema_file = os.path.join(os.path.dirname(__file__), "ms-schema-analysis-results.sql")
             db.invoke_script(schema_file)
 
             first_peptide_id = db.execute("select peptide_id from peptides order by peptide_id desc limit 1").fetchone()
-            first_peptide_id = 0 if first_peptide_id is None else first_peptide_id+1
+            first_peptide_id = 0 if first_peptide_id is None else first_peptide_id[0]+1
 
             awk_script = r'''
             BEGIN {
@@ -1221,12 +1261,14 @@ def populate_compare_searches_psms(ms_results_db):
                 """
         db.execute(query)
 
+def get_kiwi_results_path(species_sn, enzyme):
+    return os.path.join("/project/def-xroucou/openprot-v3", "ms", "entrap", "output", f"entrap-{species_sn}-{enzyme}", "digested_db.txt")
+
 def get_good_psms_tsv_dir(work_chunk_name, search_mode_task, species_sn, experiment):
     return os.path.join("/project/def-xroucou/openprot-v3", search_mode_task, f"{work_chunk_name}-filter", "output", f"{search_mode_task}-filter-{species_sn}-{experiment.dataset_identifier}-{experiment.experiment_name}")
 
-def get_ms_results_db_path(search_mode_task, species_sn):
-    # TODO: test name
-    return os.path.join("/openprot-pipelines-ssd/v3.0", search_mode_task, "output", f"ms_results-db.{species_sn}", f"ms-results-{species_sn}-vv.db")
+def get_ms_results_db_path(species_sn):
+    return os.path.join("/openprot-pipelines-ssd/v3.0", "ms", "output", f"ms_results-db.{species_sn}", f"ms-results-{species_sn}.db")
     
 
 if __name__ == '__main__':
@@ -1237,6 +1279,7 @@ if __name__ == '__main__':
     import pandas as pd
     from Bio import SeqIO
     import pickle as pkl
+    import subprocess
 
     import logging
 
@@ -1321,9 +1364,23 @@ if __name__ == '__main__':
 
             # select one work chunk of species
             work_chunk = [work_chunk for work_chunk in StudiesWorkChunk.all_work_chunks() if work_chunk.species_sn == species_sn][0]
-            # collect all enzymes in species
-            enzyme_species = work_chunk.enzymes_combos_in_chunk()
+            # collect all enzymes in species, makesure to always follow same order of enzymes (important for continuity of peptide_id) - sort
+            enzyme_species = sorted(work_chunk.enzymes_combos_in_chunk())
             logger.info(f"Found {len(enzyme_species)} enzyme(s)")
+
+            ms_results_db = get_ms_results_db_path(species_sn)
+            os.makedirs(os.path.dirname(ms_results_db), exist_ok=True)
+
+            # check if the peptides table is complete for this species -> skipp
+            is_compelete = check_default_peptides_table_completeness(ms_results_db, enzyme_species, species_sn)
+            if is_compelete:
+                logger.info(f"Skipp {species_sn}. The default `peptides` table is compelte.")
+                continue
+            else:
+                logger.warning(f"Delete `peptides` table for {species_sn}, as it is incomplete. To gain semi-enzymatic peptides, rerun PSM population for this species.")
+                with SqliteHelper(ms_results_db) as db:
+                    regen_tables(["peptides"], db)
+                
 
             #peptide_id should be contnious through enzymes
             peptide_id_gen = incremental_id()
@@ -1332,10 +1389,7 @@ if __name__ == '__main__':
                 if enzyme_filter and enzyme != enzyme_filter: continue
 
                 # construct path to kiwi output file
-                kiwi = os.path.join("/project/def-xroucou/openprot-v3", "ms", "entrap", "output", f"entrap-{species_sn}-{enzyme}", "digested_db.txt")
-
-                ms_results_db = get_ms_results_db_path(search_mode_task, species_sn)
-                os.makedirs(os.path.dirname(ms_results_db), exist_ok=True)
+                kiwi = get_kiwi_results_path(species_sn, enzyme)
 
                 enzyme_code = enzyme_codes[enzyme]
 
@@ -1359,7 +1413,7 @@ if __name__ == '__main__':
             if species_sn_filter and species_sn!=species_sn_filter: continue
             logger.info(f"Species: {species_sn}")
 
-            ms_results_db = get_ms_results_db_path(search_mode_task, species_sn)
+            ms_results_db = get_ms_results_db_path(species_sn)
 
             # load non-canonical proteins accessions
             prots_fasta = Path(pg_pipeline_instance_dir, f"output/pg_gen-prot-fasta-for-species.{species_sn}", f"proteome-{species_sn}.fasta")
@@ -1419,7 +1473,7 @@ if __name__ == '__main__':
             if species_sn_filter and species_sn!=species_sn_filter: continue
             logger.info(f"Species: {species_sn}")
 
-            ms_results_db = get_ms_results_db_path(search_mode_task, species_sn)
+            ms_results_db = get_ms_results_db_path(species_sn)
 
             populate_compare_searches_psms(ms_results_db)
             logger.info(f"Finished species: {species_sn}")
@@ -1436,7 +1490,7 @@ if __name__ == '__main__':
                 if species_sn_filter and species_sn != species_sn: continue
                 logger.info(f"Processing species: {species_sn}")
 
-                ms_results_db = get_ms_results_db_path(search_mode_task, species_sn)
+                ms_results_db = get_ms_results_db_path(species_sn)
 
                 print("Start populating protein_modification_summary table for PSMs of all studies")
 
