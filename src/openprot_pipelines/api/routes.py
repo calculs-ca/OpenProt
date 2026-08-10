@@ -660,7 +660,7 @@ def init_routes(prefix, app):
                 FROM transcript_translation tt
                 JOIN transcript t ON tt.transcript_id = t.transcript_id 
                 JOIN orfs_scores rc on rc.transcript_translation_id = tt.transcript_translation_id
-                WHERE tt.transcript_id = ?
+                WHERE tt.transcript_translation_id = ?
                 ;
             """
 
