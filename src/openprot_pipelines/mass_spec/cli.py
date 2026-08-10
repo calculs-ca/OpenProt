@@ -303,7 +303,7 @@ class Cli:
             
         with open(base_dir.joinpath("reports").joinpath("site-summary.tsv"), "w") as f:
             for row in g():
-                line = "\t".join(row)
+                line = "\t".join(map(str, row))
                 f.write(f"{line}\n")
 
 
