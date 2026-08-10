@@ -176,11 +176,11 @@ class Cli:
     def invoke(self):
 
 
-        if self.parsed_args.command not in ["site-summary", "site-status"]:
-            enforce_primary_group()
-
         try:
             self.parsed_args = self.parser.parse_args(self.args)
+
+            if self.parsed_args.command not in ["site-summary", "site-status"]:
+                enforce_primary_group()
 
             if self.parsed_args.v:
                 self.logger.setLevel(logging.DEBUG)
