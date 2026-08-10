@@ -553,16 +553,122 @@ def transform_filtered_ms2r(pipeline_instance_dir, study_out_tsv_dir, experiment
     #        for res in p.map(iterate_psms()): #works?
     #            yield res
 
-def get_peptides_info(kiwi):
-    peptides_set = set()
-    with open(kiwi) as f:
-        for line in f:
-            parts = line.strip().split(', ')
-            key = parts[0]
-            u = parts[3]
-            if key not in peptides_set:
-                peptides_set.add(key)
-                yield {"sequence": key , "is_unique" : int(u=="unique")}
+def quickly_populate_default_peptides_table(kiwi_path, peptides_path, enzyme_code, ms_results_db):
+    # leave only first and forth column from csv file
+    # substitute "unique" values with 1 and "non-unique" with zeros
+    # deduplicate rows by first column
+    # insert two columns before existing one. First is a number starting from user input (last peptide_id+1 in peptides table). Second one is enzyme_code value (same for every row)
+    # insert fifth column with all values zeros (fully-enzimatic peptides)
+    # insert file into sql
+    import subprocess
+    with SqliteHelper(ms_results_db) as db:
+    
+            # check if table table exist
+            table_exists = db.execute("""
+                select exists (
+                    select 1
+                    from sqlite_master
+                    where type = 'table'
+                    and name = ?
+                )
+            """, ("peptides",)).fetchone()[0]
+            print(table_exists)
+            table_nrows = 0
+            if table_exists:
+                print(bool(table_exists))
+                table_nrows= db.execute(f"select count(*) from peptides where enzyme_code = {enzyme_code}").fetchone()[0]
+                print(table_nrows)
+                if table_nrows!=0:
+                    print(f"WARNING: table `peptides` is not empty for enzyme {enzyme_code}. Number of rows: {table_nrows}.")
+                    print("Aborting `peptides` table population.")
+                    return
+
+            schema_file = os.path.join(os.path.dirname(__file__), "ms-schema-analysis-results.sql")
+            db.invoke_script(schema_file)
+
+            first_peptide_id = db.execute("select peptide_id from peptides order by peptide_id desc limit 1").fetchone()
+            first_peptide_id = 0 if first_peptide_id is None else first_peptide_id+1
+
+            awk_script = r'''
+            BEGIN {
+                FS = ", "
+                OFS = "\t"
+                peptide_id = START_ID
+            }
+
+            NR == 1 {
+                next
+            }
+
+            {
+                # Deduplicate by column 1
+                if ($1 in seen)
+                    next
+
+                seen[$1] = 1
+
+                # Convert column 4
+                if ($4 == "unique")
+                    uniqueness = 1
+                else if ($4 == "non-unique")
+                    uniqueness = 0
+                else {
+                    print "Unexpected value in column 4: " $4 > "/dev/stderr"
+                    exit 1
+                }
+
+                # peptide_id, enzyme_code, peptide, uniqueness, fully_enzymatic
+                print peptide_id, ENZYME_CODE, $1, uniqueness, 0
+
+                peptide_id++
+            }
+            '''
+
+            logger.info(f"Preparing `peptides` table insert from {kiwi_path}")
+
+            with open(peptides_path, "w") as out:
+                subprocess.run(
+                    [
+                        "awk",
+                        "-v", f"START_ID={first_peptide_id}",
+                        "-v", f"ENZYME_CODE={enzyme_code}",
+                        awk_script,
+                        kiwi_path,
+                    ],
+                    stdout=out,
+                    check=True,
+                )
+
+            logger.info(f"Inserting {peptides_path} into `peptides` table with first peptide_id {first_peptide_id}")
+
+            cmd = [
+                "sqlite3",
+                ms_results_db,
+            ]
+
+            sql = (
+                ".mode tabs\n"
+                f".import {peptides_path} peptides\n"
+            )
+
+            subprocess.run(
+                cmd,
+                input=sql,
+                text=True,
+                check=True
+            )
+
+
+# def get_peptides_info(kiwi):
+#     peptides_set = set()
+#     with open(kiwi) as f:
+#         for line in f:
+#             parts = line.strip().split(', ')
+#             key = parts[0]
+#             u = parts[3]
+#             if key not in peptides_set:
+#                 peptides_set.add(key)
+#                 yield {"sequence": key , "is_unique" : int(u=="unique")}
 
 def insert_peptide(pep, ms_results_db):
     # check if table is not empty
@@ -580,45 +686,45 @@ def insert_peptide(pep, ms_results_db):
     ms_results_db.execute(f'insert into peptides values ({values});')
         
 
-def populate_default_peptides_table(peptide_id_gen, enzyme_code, kiwi, ms_results_db, rerun=False):
-    #from openprot_pipelines.mass_spec.entrapment_filtration import get_kiwi_dict
-    print(f"populate peptides table in {ms_results_db}") 
+# def populate_default_peptides_table(peptide_id_gen, enzyme_code, kiwi, ms_results_db, rerun=False):
+#     #from openprot_pipelines.mass_spec.entrapment_filtration import get_kiwi_dict
+#     print(f"populate peptides table in {ms_results_db}") 
     
-    pep_type = 0 # from kiwi - always enzymatic
+#     pep_type = 0 # from kiwi - always enzymatic
 
-    # should we include protein_seq_id in table ?
-    # should it be a separate db (outside ms_results_db)?
+#     # should we include protein_seq_id in table ?
+#     # should it be a separate db (outside ms_results_db)?
 
-    with SqliteHelper(ms_results_db) as db:
+#     with SqliteHelper(ms_results_db) as db:
 
-        # check if table table exist
-        table_exists = db.execute("""
-            select exists (
-                select 1
-                from sqlite_master
-                where type = 'table'
-                and name = ?
-            )
-        """, ("peptides",)).fetchone()[0]
-        print(table_exists)
-        table_nrows = 0
-        if table_exists:
-            print(bool(table_exists))
-            table_nrows= db.execute("select count(*) from peptides").fetchone()[0]
-            print(table_nrows)
-            print(f"WARNING: table `peptides` is not empty. Number of rows: {table_nrows}. Rerun: {rerun}")
+#         # check if table table exist
+#         table_exists = db.execute("""
+#             select exists (
+#                 select 1
+#                 from sqlite_master
+#                 where type = 'table'
+#                 and name = ?
+#             )
+#         """, ("peptides",)).fetchone()[0]
+#         print(table_exists)
+#         table_nrows = 0
+#         if table_exists:
+#             print(bool(table_exists))
+#             table_nrows= db.execute("select count(*) from peptides").fetchone()[0]
+#             print(table_nrows)
+#             print(f"WARNING: table `peptides` is not empty. Number of rows: {table_nrows}. Rerun: {rerun}")
 
-        if rerun or table_nrows==0:
-            # rerun
-            print("REGEN")
-            regen_tables(["peptides"], db)
-            schema_file = os.path.join(os.path.dirname(__file__), "ms-schema-analysis-results.sql")
-            db.invoke_script(schema_file)
-            for pep in get_peptides_info(kiwi):
-                pep["peptide_id"] = next(peptide_id_gen)
-                pep["pep_type"] = pep_type
-                pep["enzyme_code"] = enzyme_code
-                insert_peptide(pep, db)
+#         if rerun or table_nrows==0:
+#             # rerun
+#             print("REGEN")
+#             regen_tables(["peptides"], db)
+#             schema_file = os.path.join(os.path.dirname(__file__), "ms-schema-analysis-results.sql")
+#             db.invoke_script(schema_file)
+#             for pep in get_peptides_info(kiwi):
+#                 pep["peptide_id"] = next(peptide_id_gen)
+#                 pep["pep_type"] = pep_type
+#                 pep["enzyme_code"] = enzyme_code
+#                 insert_peptide(pep, db)
         
 
 
@@ -1020,7 +1126,7 @@ def get_good_psms_tsv_dir(work_chunk_name, search_mode_task, species_sn, experim
 
 def get_ms_results_db_path(search_mode_task, species_sn):
     # TODO: test name
-    return os.path.join("/openprot-pipelines-ssd/v3.0", search_mode_task, "output", f"ms_results-db.{species_sn}", f"ms-results-{species_sn}-vv.db")
+    return os.path.join("/openprot-pipelines-ssd/v3.0", search_mode_task, "output", f"ms_results-db.{species_sn}", f"ms-results-{species_sn}-vv2.db")
     
 #@vvsbiocode
 new_tsvs = """
@@ -1091,19 +1197,19 @@ if __name__ == '__main__':
     modid_prot_c = [select_modid_from_unimoddb(unimod_id, "C-term", "protein", unimod_db_file) for unimod_id in modid_prot_c]
     
     # rerun settings
-    PEPTIDES_RERUN = False # rerun `peptides` table population
+    PEPTIDES_RERUN = True # rerun `peptides` table population
     PSMS_RERUN = False # rerun PSM-related tables population
     PROTMOD_RERUN = False # rerun `protein_modification_summary` table
 
     # task filters for test runs
     # set all to None or empty if no filter wanted
-    species_sn_filter = "SC"
-    chunk_name_filter = "SC-g-a"
+    species_sn_filter = "HS" #"SC"
+    chunk_name_filter = "HS-1-TCGA_BRCA" #"SC-g-a"
     # new_tsvs = [
     #     os.path.join("/project/def-xroucou/openprot-v3/ms", "SC-g-a-filter", "output", d)
     #     for d in new_tsvs
     # ]
-    experiment_filter = "20171013_OR15_Ag2_Leijt008_SA_Yeast_10_reinjected"
+    experiment_filter = "TCGA_AO-A0JE_A2-A0T2_AN-A0AJ_117C_P_BI_20130901_H-PM_fA" #"20171013_OR15_Ag2_Leijt008_SA_Yeast_10_reinjected"
     enzyme_filter = "TnP"
     logger.info(
         f"Filters: species={species_sn_filter}, "
@@ -1138,11 +1244,14 @@ if __name__ == '__main__':
                 kiwi = os.path.join("/project/def-xroucou/openprot-v3", "ms", "entrap", "output", f"entrap-{species_sn}-{enzyme}", "digested_db.txt")
 
                 ms_results_db = get_ms_results_db_path(search_mode_task, species_sn)
+                os.makedirs(os.path.dirname(ms_results_db), exist_ok=True)
 
                 enzyme_code = enzyme_codes[enzyme]
 
                 logger.info(f"Processing enzyme / enzyme code: {enzyme} / {enzyme_code}")
-                populate_default_peptides_table(peptide_id_gen, enzyme_code, kiwi, ms_results_db, rerun=PEPTIDES_RERUN)
+                #populate_default_peptides_table(peptide_id_gen, enzyme_code, kiwi, ms_results_db, rerun=PEPTIDES_RERUN)
+                peptides_path = os.path.join( os.path.dirname(ms_results_db), f"peptides_{species_sn}_enzc{enzyme_code}.tsv")
+                quickly_populate_default_peptides_table(kiwi, peptides_path, enzyme_code, ms_results_db)
                 logger.info("Finished peptides table")
 
             logger.info("Finished peptides table population")
