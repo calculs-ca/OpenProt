@@ -570,6 +570,8 @@ class Cli:
 
             ms_pid = Path(self.get_base_dir(), self.ms_or_dmo(), f"{chunk.name}")
 
+            env_file.write(f"export MS_OR_MSDMO={self.ms_or_dmo()}\n")
+
             env_file.write(f"export MS_PID={ms_pid}\n")
 
             env_file.write(f". ../../env.sh\n")
@@ -632,6 +634,9 @@ export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx8G -XX:+ExitOnOutOfMemoryError"
             i.write(f'rsync -ra --stats {src} {dst}\n\n')
 
             i.write(f'ssh ip40 "touch {dst_folder}done"\n\n')            
+
+            i. write(f'touch {pid.joinpath("exported")}\n')
+            
 
 
 
@@ -709,7 +714,7 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
 
             f.write(f"ln -s {self.get_base_dir()}/prot-dbs .\n")
 
-        if self.is_dmo():
+        if self.is_dmo() and self.parsed_args.chunk is not None:
 
             def g():
                 for exp in chunk.experiments_as_list():
