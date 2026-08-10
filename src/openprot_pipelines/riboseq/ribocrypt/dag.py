@@ -15,6 +15,7 @@ from pathlib import Path
 from ast import literal_eval
 import numpy as np
 import pandas as pd
+import json
 
 
 from dry_pipe import TaskConf, DryPipe
@@ -22,10 +23,9 @@ from dry_pipe import TaskConf, DryPipe
 
 def dag(dsl, use_array=False):
     pg_dir = os.environ['PG_PIPELINE_DIR']
-    rc_data = os.environ['RIBOCRYPT_DATA']
+    op_ssd = os.environ['OP_SSD']
     rs_dir = os.environ['RS_PIPELINE_DIR']
-    repo = os.environ['REPO_FELIX']
-    db_dir = os.environ['DB_OUT']
+    repo = os.environ['REPO']
 
     
     species = ['AT', 'CE', 'DM', 'DR', 'HS', 'MM', 'RN', 'SC'] # 'BT','OA', 'PT', 'XT' Not available 07/2026
@@ -45,24 +45,41 @@ def dag(dsl, use_array=False):
 
     for sn in species + cell_lines:
         if sn in species:
-            way = "merged_per_species"
-        elif sn in cell_lines:
-            way = "Human_cell_lines"
+            way = None
+        elif sn in cell_lines: # We have cell lines only for human reset variables
+            cl = sn
+            sn = 'HS'
+            way = "cell_lines"
         else:
             raise Exception(f'Species not in Lists')
-        lsn = long_sn[sn]
-        g_t_tt_database = Path(pg_dir, f"output/pg_gen-g-t-tt-db.{sn}", f"genes-transcripts-transcript-translations-{sn}.db")
-        fbw = Path(rc_data, f"{way}", f"{lsn}_all_merged_forward.bigWig")
-        rbw = Path(rc_data, f"{way}", f"{lsn}_all_merged_reverse.bigWig")
-        genes_count = Path(rs_dir, f"{sn}-rs", "g-c/merged_gc.tsv")
-        ribonn = Path(rs_dir, f"{sn}-rs", "RiboNN/merged_preds.tsv")
+
+        g_t_tt_database = Path(pg_dir, f"output/pg_gen-g-t-tt-db.{sn}", f"genes-transcripts-transcript-translations-{sn}.db") # This dosen't change/cell lines
         db_schema = Path(repo, "openprot_pipelines/riboseq/ribocrypt/rs_schema.sql")
-        rs_db = Path(db_dir, f"output/ribocrypt_results.{sn}", f"ribocrypt-{sn}.sql")
+        json_threshold = Path(op_ssd, "thresholds.json")
+
+        if way != None:
+            fbw = Path(op_ssd, f"ribocrypt_results.{sn}", way, f"ribocrypt_coverage-forward-{cl}.bigwig")
+            rbw = Path(op_ssd, f"ribocrypt_results.{sn}", way, f"ribocrypt_coverage-reverse-{cl}.bigwig")
+            genes_count = Path(rs_dir, f"{sn}-rs", "g-c", way, cl, "merged_gc.tsv")
+            ribonn = Path(rs_dir, f"{sn}-rs", "RiboNN", way, cl, "merged_preds.tsv")
+            rs_db = Path(op_ssd, f"ribocrypt_results.{sn}", way, f"ribocrypt-{cl}.sql")
+            sn_cl = f'{sn}_{cl}'
+
+        else:
+            fbw = Path(op_ssd, f"ribocrypt_results.{sn}", f"ribocrypt_coverage-forward-{sn}.bigwig")
+            rbw = Path(op_ssd, f"ribocrypt_results.{sn}", f"ribocrypt_coverage-reverse-{sn}.bigwig")
+            genes_count = Path(rs_dir, f"{sn}-rs", "g-c/merged_gc.tsv")
+            ribonn = Path(rs_dir, f"{sn}-rs", "RiboNN/merged_preds.tsv")
+            rs_db = Path(op_ssd, f"ribocrypt_results.{sn}", f"ribocrypt-{sn}.sql")
+            sn_cl = f'{sn}'
         
         if fbw.exists() == False:
-            raise Exception(f'Species not in RiboCrypt : {fbw}')
+            print(fbw)
+            continue
+            #raise Exception(f'Species not in RiboCrypt : {fbw}')
         if rbw.exists() == False:
-            raise Exception(f'Species not in RiboCrypt : {rbw}')
+            #raise Exception(f'Species not in RiboCrypt : {rbw}')
+            continue
 
         riboseq_task = dsl.task(
             f"rs-{sn}",
@@ -76,11 +93,12 @@ def dag(dsl, use_array=False):
             rbw=rbw,
             genes_count=genes_count,
             ribonn=ribonn,
-            db_schema=db_schema
+            db_schema=db_schema,
+            sn_cl=sn_cl
         ).outputs(
             scores_tsv=dsl.file("rc_scores.tsv"),
             rs_db=rs_db,
-
+            json_threshold=json_threshold
         ).calls(
             orfs_scores   
         ).calls(
@@ -380,7 +398,7 @@ def create_df(scores_df, calculated_TE, ribonn):
 
     
 @DryPipe.python_call()
-def populate_db(scores_tsv, genes_count, ribonn, rs_db, db_schema):
+def populate_db(scores_tsv, genes_count, ribonn, rs_db, db_schema, sn_cl, json_threshold):
     scores_df = pd.read_csv(scores_tsv, sep='\t')
     genes_df = pd.read_csv(genes_count, sep='\t')
 
@@ -397,24 +415,14 @@ def populate_db(scores_tsv, genes_count, ribonn, rs_db, db_schema):
     final_df = create_df(scores_df, calculated_TE, ribonn)
     print(final_df)
 
-    print('Populating infos_thresholds table')
+    print(f'Populating {rs_db} table')
     # 3. Population
     conn = sqlite3.connect(rs_db)
     cur = conn.cursor()
     with open(db_schema) as f:
         cur.executescript(f.read())
 
-        cur.execute("""
-            INSERT INTO infos_thresholds (PIF, UNI, DROPOFF, RiboNN_path)
-            VALUES (?, ?, ?, ?)
-        """, (
-            thresholds["PIF"],
-            thresholds["UNI"],
-            thresholds["DROP"],
-            ribonn
-        ))
-
-        print('Populating infos_thresholds table')
+        print('Populating orfs_scores table')
         cols = [
             "transcript_translation_id",
             "quality_score",
@@ -426,7 +434,7 @@ def populate_db(scores_tsv, genes_count, ribonn, rs_db, db_schema):
         ]
 
         cur.executemany("""
-        INSERT INTO orfs_scores (
+        INSERT OR REPLACE INTO orfs_scores (
             transcript_translation_id,
             quality_score,
             PIF,
@@ -440,3 +448,23 @@ def populate_db(scores_tsv, genes_count, ribonn, rs_db, db_schema):
 
         conn.commit()
         conn.close()
+
+    print('Updating threshold json')
+
+    json_threshold = Path(json_threshold)
+    if json_threshold.exists():
+        with open(json_threshold, "r") as file:
+            th_json = json.load(file)
+
+    else:
+        th_json = {}
+
+    th_json[sn_cl] = {'PIF':thresholds["PIF"],
+                'UNI':thresholds["UNI"],
+                'DROP':thresholds["DROP"],
+                'RiboNN':ribonn}
+
+    
+
+    with open(json_threshold, "w") as file:
+        json.dump(th_json, file, indent=4)

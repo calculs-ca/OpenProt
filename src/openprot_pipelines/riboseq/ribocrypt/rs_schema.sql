@@ -7,10 +7,3 @@ create table if not exists orfs_scores (
   Measured_TE float,
   RiboNN_TE float
 );
-
-create table if not exists infos_thresholds (
-  PIF float,
-  UNI float,
-  DROPOFF float,
-  RiboNN_path text
-);
