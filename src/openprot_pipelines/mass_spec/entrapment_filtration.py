@@ -16,6 +16,10 @@ def ms_filtration(dsl, ms_pipeline_instance_dir, experiment, task_conf_func):
     enzyme = experiment.normalized_enzyme_list
     sn = experiment.species_sn            
 
+    ms_or_msdmo = os.environ.get("MS_OR_MSDMO")
+    if ms_or_msdmo is None:
+        raise Exception("env var MS_OR_MSDMO must be defined, and set to 'ms' or 'msdmo'")
+
 
     eid = os.environ.get("ENTRAP_INSTANCE_DIR")
 
@@ -28,7 +32,7 @@ def ms_filtration(dsl, ms_pipeline_instance_dir, experiment, task_conf_func):
 
 
 
-    ms_task_key_prefix = f"ms-{sn}-{experiment.dataset_identifier}-{experiment.experiment_name}.{enzyme}"
+    ms_task_key_prefix = f"{ms_or_msdmo}-{sn}-{experiment.dataset_identifier}-{experiment.experiment_name}.{enzyme}"
     pg_dir = os.environ.get('PG_PIPELINE_DIR')
 
     if pg_dir is None:
