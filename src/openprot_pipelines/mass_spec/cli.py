@@ -301,7 +301,7 @@ class Cli:
 
                 yield [cluster_name, f"{chunk.name}-dmo"] + get_states(dmo) + get_states(dmo_filter)
             
-        with open(base_dir.joinpath("reports").joinpath("site-summary.tsv")) as f:
+        with open(base_dir.joinpath("reports").joinpath("site-summary.tsv"), "w") as f:
             for row in g():
                 line = "\t".join(row)
                 f.write(f"{line}\n")
