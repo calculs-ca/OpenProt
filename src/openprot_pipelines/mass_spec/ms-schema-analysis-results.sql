@@ -1,8 +1,10 @@
 create table if not exists peptides (
   peptide_id integer primary key,
-  sequence text unique,
+  enzyme_code integer,
+  sequence text ,
+  is_unique integer,
   pep_type integer,
-  is_unique integer
+  unique(enzyme_code, sequence)
 );
 CREATE INDEX IF NOT EXISTS idx_peptides_id ON peptides (peptide_id);
 
