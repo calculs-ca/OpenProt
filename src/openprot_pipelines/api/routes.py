@@ -664,7 +664,8 @@ def init_routes(prefix, app):
                 ;
             """
 
-            tt = db.execute(q, (transcript_translation_id,))
+            rows = db.execute(q, (transcript_translation_id,))
+            tt = [dict(x) for x in rows]
             strand = "forward" if tt[0]['strand'] == '+' else "reverse"
             bigwig = os.path.join(pipelines_base_dir, "rc", "output", f"ribocrypt_results.{species_sn}", f"ribocrypt_coverage-{strand}-{species_sn}.bigwig")
 
