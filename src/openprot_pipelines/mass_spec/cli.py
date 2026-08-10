@@ -135,6 +135,7 @@ class Cli:
         self.add_subparser("site-summary", base_dir)
 
         self.add_subparser("report-all")        
+        self.add_subparser("report-summary")        
 
         self.add_subparser("validate-chunks-mgfs-for-dmo")
 
@@ -175,8 +176,8 @@ class Cli:
     def invoke(self):
 
 
-
-        enforce_primary_group()
+        if self.parsed_args.command not in ["site-summary", "site-status"]:
+            enforce_primary_group()
 
         try:
             self.parsed_args = self.parser.parse_args(self.args)
@@ -384,28 +385,24 @@ class Cli:
 
         clusters = [
             "rorqual", 
-            "fir", 
-            "nibi", "narval"
+            #"fir",  "nibi", "narval"
         ]
 
-        def fetch():
-
             
-            for host in clusters:
+        for host in clusters:
 
-                for r in report_dir.glob("*.tsv"):
-                    if f"-{host}-" in r.name:
-                        r.unlink()
+            summary_report = report_dir.joinpath(f"site-summary-{host}.tsv")
+            if summary_report.exists():
+                summary_report.unlink()
 
 
-                cmd = f'ssh {host} "/scratch/maxl/openprot-v3/summary.sh"'
-                print(cmd)
-                subprocess.run(cmd, shell=True)
-                cmd = f"scp {host}:/scratch/maxl/openprot-v3/reports/site-summary-{host}.tsv {report_dir}/"
-                print(cmd)
-                subprocess.run(cmd, shell=True)
+            cmd = f'ssh {host} "/scratch/maxl/openprot-v3/summary.sh"'
+            print(cmd)
+            subprocess.run(cmd, shell=True)
+            cmd = f"scp {host}:/scratch/maxl/openprot-v3/reports/{summary_report.name} {report_dir}/"
+            print(cmd)
+            subprocess.run(cmd, shell=True)
 
-        fetch()
 
 
     def report_all(self):
