@@ -273,7 +273,7 @@ class Cli:
             def get_state(state_name):
                 if d.joinpath(state_name).exists():
                     return 1
-                return 0
+                return ""
 
             def g0():
                 yield get_state("active")
