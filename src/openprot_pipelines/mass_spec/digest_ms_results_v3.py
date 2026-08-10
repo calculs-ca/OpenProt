@@ -469,7 +469,8 @@ def transform_filtered_ms2r(pipeline_instance_dir, study_out_tsv_dir, experiment
     search_mode_task = "ms" if search_mode=="closed" else "msdmo" if search_mode=="open" else "na"
     task_key = f"{search_mode_task}-{experiment.species_sn}-{experiment.dataset_identifier}-{experiment.experiment_name}.{experiment.normalized_enzyme_list}-{seed}"
     report_suffix = "_Extended_PSM_Annotation_Report.txt"
-    report_path = os.path.join(pipeline_instance_dir, "output", task_key , experiment.experiment_name + report_suffix)
+    report_path = os.path.join(study_out_tsv_dir, experiment.experiment_name + report_suffix)
+    #report_path = os.path.join(pipeline_instance_dir, "output", task_key , experiment.experiment_name + report_suffix)
     report_blocks , report_ptmprobs = get_ms_report_blocks_and_ptmprobs(report_path) # select modification localisation scores from report
     print(len(mgf_blocks), len(report_blocks), len(report_ptmprobs))
     if mgf_blocks and report_blocks:
@@ -480,7 +481,8 @@ def transform_filtered_ms2r(pipeline_instance_dir, study_out_tsv_dir, experiment
     #return 1
 
     ms2r_psm_basename = "ms2out.psms.tsv"
-    ms2r_psm_path = os.path.join(pipeline_instance_dir, "output", task_key , ms2r_psm_basename)
+    ms2r_psm_path = os.path.join(study_out_tsv_dir, ms2r_psm_basename)
+    #ms2r_psm_path = os.path.join(pipeline_instance_dir, "output", task_key , ms2r_psm_basename)
 
     # read and concatinate nc and can filtered files from s0
     # select retained peptides
@@ -1121,19 +1123,111 @@ def populate_protein_modification_summary(species_sn, pg_pipeline_instance_dir, 
             #print(pm)
             insert_protmod(pm, db)
 
+def populate_compare_searches_psms(ms_results_db):
+    with SqliteHelper(ms_results_db) as db:
+        # rerun table population (delete table if exists) each time the function is invoked
+        tables_to_rerun = ["compare_searches_psms"]
+        regen_tables(tables_to_rerun, db)
+
+        # create empty table
+        schema_file = os.path.join(os.path.dirname(__file__), "ms-schema-analysis-results.sql")
+        db.invoke_script(schema_file)
+
+        query = """
+                INSERT INTO compare_searches_psms (
+                    experiment_id,
+                    scan_number,
+                    psm_id_closed,
+                    psm_id_dmo,
+                    diff
+                )
+                WITH matched AS (
+                    SELECT
+                        COALESCE(c.experiment_id, d.experiment_id) AS experiment_id,
+                        COALESCE(c.scan_number, d.scan_number) AS scan_number,
+
+                        c.psm_id AS psm_id_closed,
+                        d.psm_id AS psm_id_dmo,
+
+                        c.peptide_id AS peptide_id_closed,
+                        d.peptide_id AS peptide_id_dmo
+
+                    FROM peptide_spectrum_matches c
+                    FULL OUTER JOIN peptide_spectrum_matches_DMO d
+                        ON  c.experiment_id = d.experiment_id
+                        AND c.scan_number = d.scan_number
+                ),
+
+                mod_comparison AS (
+                    SELECT
+                        m.*,
+
+                        CASE
+                            -- PSM exists only in one search
+                            WHEN m.psm_id_closed IS NULL
+                            OR m.psm_id_dmo IS NULL
+                            THEN 2
+
+                            -- Peptide IDs differ
+                            WHEN m.peptide_id_closed != m.peptide_id_dmo
+                            THEN 1
+
+                            -- Peptides match, check modifications
+                            WHEN
+                                NOT EXISTS (
+                                    SELECT 1
+                                    FROM psm_modifications cm
+                                    WHERE cm.psm_id = m.psm_id_closed
+                                    AND NOT EXISTS (
+                                        SELECT 1
+                                        FROM psm_modifications_DMO dm
+                                        WHERE dm.psm_id = m.psm_id_dmo
+                                            AND dm.mod_pep_pos = cm.mod_pep_pos
+                                            AND dm.modification_id = cm.modification_id
+                                    )
+                                )
+
+                                AND
+
+                                NOT EXISTS (
+                                    SELECT 1
+                                    FROM psm_modifications_DMO dm
+                                    WHERE dm.psm_id = m.psm_id_dmo
+                                    AND NOT EXISTS (
+                                        SELECT 1
+                                        FROM psm_modifications cm
+                                        WHERE cm.psm_id = m.psm_id_closed
+                                            AND cm.mod_pep_pos = dm.mod_pep_pos
+                                            AND cm.modification_id = dm.modification_id
+                                    )
+                                )
+
+                            THEN 0
+
+                            -- Peptides match but modifications differ
+                            ELSE 1
+                        END AS diff
+
+                    FROM matched m
+                )
+
+                SELECT
+                    experiment_id,
+                    scan_number,
+                    psm_id_closed,
+                    psm_id_dmo,
+                    diff
+                FROM mod_comparison;
+                """
+        db.execute(query)
+
 def get_good_psms_tsv_dir(work_chunk_name, search_mode_task, species_sn, experiment):
     return os.path.join("/project/def-xroucou/openprot-v3", search_mode_task, f"{work_chunk_name}-filter", "output", f"{search_mode_task}-filter-{species_sn}-{experiment.dataset_identifier}-{experiment.experiment_name}")
 
 def get_ms_results_db_path(search_mode_task, species_sn):
     # TODO: test name
-    return os.path.join("/openprot-pipelines-ssd/v3.0", search_mode_task, "output", f"ms_results-db.{species_sn}", f"ms-results-{species_sn}-vv2.db")
+    return os.path.join("/openprot-pipelines-ssd/v3.0", search_mode_task, "output", f"ms_results-db.{species_sn}", f"ms-results-{species_sn}-vv.db")
     
-#@vvsbiocode
-new_tsvs = """
-ms-filter-SC-PXD011929-20171013_OR15_Ag2_Leijt008_SA_Yeast_10_reinjected
-""".strip().split("\n")
-
-# TODO: do not foget to adress diff_match_other_search​ feild for ui!!
 
 if __name__ == '__main__':
 
@@ -1200,17 +1294,14 @@ if __name__ == '__main__':
     PEPTIDES_RERUN = True # rerun `peptides` table population
     PSMS_RERUN = False # rerun PSM-related tables population
     PROTMOD_RERUN = False # rerun `protein_modification_summary` table
+    COMSEARCHS_RERUN = False # rerun
 
     # task filters for test runs
     # set all to None or empty if no filter wanted
-    species_sn_filter = "HS" #"SC"
-    chunk_name_filter = "HS-1-TCGA_BRCA" #"SC-g-a"
-    # new_tsvs = [
-    #     os.path.join("/project/def-xroucou/openprot-v3/ms", "SC-g-a-filter", "output", d)
-    #     for d in new_tsvs
-    # ]
-    experiment_filter = "TCGA_AO-A0JE_A2-A0T2_AN-A0AJ_117C_P_BI_20130901_H-PM_fA" #"20171013_OR15_Ag2_Leijt008_SA_Yeast_10_reinjected"
-    enzyme_filter = "TnP"
+    species_sn_filter = None #"HS" #"SC"
+    chunk_name_filter = None #"HS-s-BioPlex_1-1500" #"HS-1-TCGA_BRCA" #"SC-g-a"
+    experiment_filter = None #"b6879" #"TCGA_AO-A0JE_A2-A0T2_AN-A0AJ_117C_P_BI_20130901_H-PM_fA" #"20171013_OR15_Ag2_Leijt008_SA_Yeast_10_reinjected"
+    enzyme_filter = None #"T" #"TnP"
     logger.info(
         f"Filters: species={species_sn_filter}, "
         f"chunk={chunk_name_filter}, "
@@ -1252,6 +1343,7 @@ if __name__ == '__main__':
                 #populate_default_peptides_table(peptide_id_gen, enzyme_code, kiwi, ms_results_db, rerun=PEPTIDES_RERUN)
                 peptides_path = os.path.join( os.path.dirname(ms_results_db), f"peptides_{species_sn}_enzc{enzyme_code}.tsv")
                 quickly_populate_default_peptides_table(kiwi, peptides_path, enzyme_code, ms_results_db)
+                os.remove(peptides_path) # free memory
                 logger.info("Finished peptides table")
 
             logger.info("Finished peptides table population")
@@ -1281,12 +1373,13 @@ if __name__ == '__main__':
                 if work_chunk.species_sn != species_sn: continue
 
                 work_chunk_name = work_chunk.name
-                logger.info(f"Work chunk: {work_chunk_name}")
-                pipeline_instance_dir = Path(os.path.join("/openprot-pipelines-ssd/v3.0", search_mode_task, work_chunk_name))
 
                 # test run
                 #if species_sn_filter and work_chunk.species_sn != species_sn_filter: continue
                 if chunk_name_filter and work_chunk_name != chunk_name_filter: continue
+
+                logger.info(f"Work chunk: {work_chunk_name}")
+                pipeline_instance_dir = Path(os.path.join("/openprot-pipelines-ssd/v3.0", search_mode_task, work_chunk_name))
 
                 experiments = work_chunk.experiments_as_list()
                 logger.info(f"Found {len(experiments)} experiment(s)")
@@ -1299,7 +1392,7 @@ if __name__ == '__main__':
                     good_psms_tsv  = [get_good_psms_tsv_dir(work_chunk_name, search_mode_task, species_sn, experiment)]
 
                     # load table with potential protein-term-mod rescue peptides info
-                    enzyme_experiment = experiment.normalized_enzyme
+                    enzyme_experiment = experiment.normalized_enzyme_list
                     term_nt_map_ct_tsv = os.path.join("/project/def-xroucou/openprot-v3", "ms", "entrap", "output", f"entrap-{species_sn}-{enzyme_experiment}", "term_nt_map_ct.tsv")
                     term_df = pd.read_csv(term_nt_map_ct_tsv, sep="\t")
                     term_nt_map_ct = (term_df.set_index("peptide")[["term", "prot_seq_id_nc", "prot_seq_id_can", "org_header"]].T.to_dict("list"))
@@ -1310,13 +1403,27 @@ if __name__ == '__main__':
                         ms_results_db = ms_results_db,
                         experiment = experiment,
                         unimod_db_file = unimod_db_file,
-                        search_mode_task=SEARCH_MODE
+                        search_mode=SEARCH_MODE
                     )
                     logger.info(f"Finished experiment: {experiment.experiment_name}")
 
         logger.info("Finished psm-related tables population")
     else: 
         logger.info("Skipp psm-related tables population")
+
+    if COMSEARCHS_RERUN:
+        logger.info("Start compare_searches_psms population")
+
+        for species_sn  in species_sn_list:
+            # test run
+            if species_sn_filter and species_sn!=species_sn_filter: continue
+            logger.info(f"Species: {species_sn}")
+
+            ms_results_db = get_ms_results_db_path(search_mode_task, species_sn)
+
+            populate_compare_searches_psms(ms_results_db)
+            logger.info(f"Finished species: {species_sn}")
+        logger.info("Finished compare_searches_psms population")
 
     if PROTMOD_RERUN:
         logger.info("Starting protein_modification_summary population")
