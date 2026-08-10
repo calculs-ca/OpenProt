@@ -627,11 +627,8 @@ def init_routes(prefix, app):
                 FROM transcript_translation tt
                 JOIN transcript t ON tt.transcript_id = t.transcript_id 
                 JOIN orfs_scores rc on rc.transcript_translation_id = tt.transcript_translation_id
-                WHERE t.transcript_id in (
-                    SELECT DISTINCT tt.transcript_id
-                    FROM transcript_translation tt
-                    WHERE tt.protein_seq_id = ?
-                );
+                WHERE tt.protein_seq_id = ?
+                ;
             """
             rows = db.execute(q, (protein_seq_id,))
             return [dict(x) for x in rows]
