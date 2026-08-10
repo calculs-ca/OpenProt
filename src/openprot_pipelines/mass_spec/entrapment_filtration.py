@@ -16,7 +16,7 @@ def ms_filtration(dsl, ms_pipeline_instance_dir, experiment, task_conf_func):
     enzyme = experiment.normalized_enzyme_list
     sn = experiment.species_sn            
 
-    ms_or_msdmo = os.environ("MS_OR_MSDMO")
+    ms_or_msdmo = os.environ.get("MS_OR_MSDMO")
     if ms_or_msdmo is None:
         raise Exception("env var MS_OR_MSDMO must be defined, and set to 'ms' or 'msdmo'")
 
