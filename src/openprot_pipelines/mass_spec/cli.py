@@ -712,7 +712,7 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
 
             f.write(f"ln -s {self.get_base_dir()}/prot-dbs .\n")
 
-        if self.is_dmo():
+        if self.is_dmo() and self.parsed.chunk is not None:
 
             def g():
                 for exp in chunk.experiments_as_list():
