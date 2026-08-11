@@ -54,8 +54,6 @@ const RibocryptViewer = ({species_sn, protein_seq_id}) => {
                         <table className="w-full text-sm">
                             <thead>
                                 <tr className="border-b border-slate-200 text-left text-slate-500">
-                                    <th className="py-1 pr-3 font-medium">ORF acc.</th>
-                                    <th className="py-1 pr-3 font-medium">Type</th>
                                     <th className="py-1 pr-3 font-medium">Transcript</th>
                                     <th className="py-1 pr-3 font-medium">Quality</th>
                                     <th className="py-1 pr-3 font-medium">PIF</th>
@@ -72,8 +70,6 @@ const RibocryptViewer = ({species_sn, protein_seq_id}) => {
                                         onClick={() => setSelectedTtId(r.tt_id)}
                                         className={`cursor-pointer border-b border-slate-100 last:border-0 hover:bg-slate-50 ${selectedTtId === r.tt_id ? 'bg-slate-100' : ''}`}
                                     >
-                                        <td className="py-1 pr-3 font-mono">{r.prot_acc}</td>
-                                        <td className="py-1 pr-3">{r.prot_type}</td>
                                         <td className="py-1 pr-3 font-mono">{r.trans_accession}</td>
                                         <td className="py-1 pr-3">{r.quality_score}</td>
                                         <td className="py-1 pr-3">{formatNum(r.PIF)}</td>
