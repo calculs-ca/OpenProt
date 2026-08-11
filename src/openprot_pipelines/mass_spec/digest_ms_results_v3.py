@@ -511,7 +511,7 @@ def get_proteins_ids_il(peptide, kiwi_dict_il, rescue_ct_term_nt, ct_term_nt_ter
             return str(prots), 'semi-enzymatic', 'unique'
 
 #@vvsbiocode
-def transform_filtered_ms2r(study_out_tsv_dir, experiment, unimod_db_file, kiwi_dict_il, term_nt_map_ct_il, prots_nc_il, search_mode="closed"):
+def transform_filtered_ms2r(study_out_tsv_dir, work_chunk_name, experiment, unimod_db_file, kiwi_dict_il, term_nt_map_ct, term_nt_map_ct_il, prots_nc_il, search_mode="closed"):
     # reworked process_expriment_psms()
     # this function has to filter PSMs at 1% level and select those retained on peptide level after entrapment_filtration
     import pandas as pd
@@ -557,20 +557,20 @@ def transform_filtered_ms2r(study_out_tsv_dir, experiment, unimod_db_file, kiwi_
                 if psm["peptide"] not in ms2r_retained_peptides:
                     continue
                 sub = ms2r_pep_df[(ms2r_pep_df["peptide"]==psm["peptide"])] # expect 1 row per peptide
-                #prot_ids = ';'.join(
-                #    ast.literal_eval(sub["prot_ids"].iloc[0]) # prot_ids should account on rescued_ct_term_nt
-                #)
                 # TODO: remap peptides to protein_ids concidering I->L. For rescued_ct_term_nt==True it is unneeded(?check!?) because I->L was accounted
-                prot_ids = [
+                new_values = [
                     get_proteins_ids_il(peptide, kiwi_dict_il, rescue_term_nt, ct_term_nt_terminus, term_nt_map_ct_il, prots_nc_il)
                     for peptide, rescue_term_nt, ct_term_nt_terminus
                     in zip(sub['peptide'], sub['rescue_term_nt'], sub['ct_term_nt_terminus'])
                 ]
 
                 sub[['prot_ids', 'pep_type', 'unique']] = pd.DataFrame(
-                    prot_ids, columns=['prot_ids', 'pep_type', 'unique'], index=sub.index
+                    new_values, columns=['prot_ids', 'pep_type', 'unique'], index=sub.index
                 )
                 prot_ids = sub["prot_ids"].iloc[0]
+                prot_ids = ';'.join(
+                    ast.literal_eval(prot_ids) if isinstance(prot_ids, str) else  prot_ids
+                )
                 if prot_ids == "":
                     print(f"EMPTY prot_ids. Skipp spectrum_id={psm['spectrum_id']}, peptide={psm['peptide']}")
                     continue
@@ -920,37 +920,40 @@ def create_and_populate_ms_results_db(good_psms_dict, species_sn, unimod_db_file
             #pipeline_instance_dir = Path(os.path.join("/openprot-pipelines-ssd/v3.0", search_mode_task, work_chunk_name))
 
             experiment_done = 0
+            previous_enzyme = None
             for experiment in experiments:
-                logger.info(f"Digest experiment {work_chunk_name} : {experiment}")
+                logger.info(f"Digest experiment {work_chunk_name} : {experiment.experiment_name}")
                 study_out_tsv_dir  = get_good_psms_tsv_dir(work_chunk_name, search_mode_task, species_sn, experiment)
 
                 enzyme = experiment.normalized_enzyme_list
                 enzyme_code = enzyme_codes[enzyme]
-                
-                kiwi = get_kiwi_results_path(species_sn, enzyme)
-                kiwi_dict_il = get_kiwi_dict_il(kiwi) # used by get_protein_ids_il()
-                # load table with potential protein-term-mod rescue peptides info
-                term_nt_map_ct_tsv = os.path.join("/project/def-xroucou/openprot-v3", "ms", "entrap", "output", f"entrap-{species_sn}-{enzyme}", "term_nt_map_ct.tsv")
-                term_df = pd.read_csv(term_nt_map_ct_tsv, sep="\t")
-                term_nt_map_ct = (term_df.set_index("peptide")[["term", "prot_seq_id_nc", "prot_seq_id_can", "org_header"]].T.to_dict("list"))
-                # the term_nt_map_ct was constracted considerng I>L, but just in case still transform the keys
-                term_nt_map_ct_il = {}
-                for key, values in term_nt_map_ct.items():
-                    new_key = I_to_L(key)
-                    if new_key not in term_nt_map_ct_il:
-                        term_nt_map_ct_il[new_key] = values
-                    else:
-                        # try to merge by terminus
-                        if values[0] == term_nt_map_ct_il[new_key][0]:
-                            term_nt_map_ct_il[new_key][1]+=values[1]
-                            term_nt_map_ct_il[new_key][2]+=values[2]
-                            term_nt_map_ct_il[new_key][3]+=values[3]
-                        else: #use original peptide
-                            logger.info(f"I->L duplicate was found in term_nt_map_ct {key}. Writing original peptide into term_nt_map_ct_il")
-                            term_nt_map_ct_il[key] = values
+
+                # do not reload heavy variables if enzyme is same
+                if enzyme != previous_enzyme:
+                    kiwi = get_kiwi_results_path(species_sn, enzyme)
+                    kiwi_dict_il = get_kiwi_dict_il(kiwi) # used by get_protein_ids_il()
+                    # load table with potential protein-term-mod rescue peptides info
+                    term_nt_map_ct_tsv = os.path.join("/project/def-xroucou/openprot-v3", "ms", "entrap", "output", f"entrap-{species_sn}-{enzyme}", "term_nt_map_ct.tsv")
+                    term_df = pd.read_csv(term_nt_map_ct_tsv, sep="\t")
+                    term_nt_map_ct = (term_df.set_index("peptide")[["term", "prot_seq_id_nc", "prot_seq_id_can", "org_header"]].T.to_dict("list"))
+                    # the term_nt_map_ct was constracted considerng I>L, but just in case still transform the keys
+                    term_nt_map_ct_il = {}
+                    for key, values in term_nt_map_ct.items():
+                        new_key = I_to_L(key)
+                        if new_key not in term_nt_map_ct_il:
+                            term_nt_map_ct_il[new_key] = values
+                        else:
+                            # try to merge by terminus
+                            if values[0] == term_nt_map_ct_il[new_key][0]:
+                                term_nt_map_ct_il[new_key][1]+=values[1]
+                                term_nt_map_ct_il[new_key][2]+=values[2]
+                                term_nt_map_ct_il[new_key][3]+=values[3]
+                            else: #use original peptide
+                                logger.info(f"I->L duplicate was found in term_nt_map_ct {key}. Writing original peptide into term_nt_map_ct_il")
+                                term_nt_map_ct_il[key] = values
 
                 line_in_tsv = 0
-                for psm in transform_filtered_ms2r(study_out_tsv_dir, experiment, unimod_db_file, kiwi_dict_il, term_nt_map_ct_il, prots_nc_il, search_mode):
+                for psm in transform_filtered_ms2r(study_out_tsv_dir, work_chunk_name, experiment, unimod_db_file, kiwi_dict_il, term_nt_map_ct, term_nt_map_ct_il, prots_nc_il, search_mode):
                     # find existing peptide_id from `peptides` table
                     psm["enzyme_code"] = enzyme_code
                     row = db.execute("SELECT peptide_id FROM peptides WHERE sequence = ? and enzyme_code = ?", (psm["peptide"], psm["enzyme_code"])).fetchone()
@@ -967,7 +970,7 @@ def create_and_populate_ms_results_db(good_psms_dict, species_sn, unimod_db_file
                     # this partialy takes on function `filter_psm_tsv_rows()`, 
                     # its okay that I skipp 'is_gene_specific' filtering?
                     psm['psm_id'] = next(psm_id_gen)
-                    #print(psm)
+                    print(psm)
                     insert_psm(psm, db, search_mode)
 
                     # populate detection_per_prot
@@ -981,6 +984,8 @@ def create_and_populate_ms_results_db(good_psms_dict, species_sn, unimod_db_file
                     psm_mods = [(psm['psm_id'], next(psm_mod_id_gen), _3, _4, _5) for _3, _4, _5 in psm['modifications_info_tuple']]
                     #print(psm_mods)
                     insert_mods(psm_mods, db, search_mode)
+
+                previous_enzyme = enzyme
                 experiment_done +=1
                 logger.info(f"Finished experiment. Done {experiment_done}/{len(experiments)}")
             work_chunk_done += 1
@@ -1510,8 +1515,7 @@ if __name__ == '__main__':
             good_psms_dict = select_psm_data(species_sn, chunk_name_filter, experiment_filter)
             n_experiments = sum([len(exps) for _, exps in good_psms_dict.items() ])
             logger.info(
-                f"Will process {len(good_psms_dict)} work chunks and {n_experiments} experiments:\n",
-                ", ".join([f"{wch} (n={len(exps)})" for wch, exps in good_psms_dict.items()])
+                f"Will process {len(good_psms_dict)} work chunks and {n_experiments} experiments: "+", ".join([f"{wch} (n={len(exps)})" for wch, exps in good_psms_dict.items()])
             )
             # TODO: write a work-around disrupted population
             create_and_populate_ms_results_db(
