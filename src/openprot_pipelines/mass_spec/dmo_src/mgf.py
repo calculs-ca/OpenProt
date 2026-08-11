@@ -239,12 +239,31 @@ def first_bad_title_if_incorrect(mgf_file, no_title_found="<no TITLE= line>"):
 
 
 def check_first_title_is_dependable_indicator(mgf_files):
+    
+    mgf_files = list(mgf_files)
+    n = len(mgf_files)
+    
+    def g():
+        with TimeLogger(f"peek all {n} mgfs") as t:
+            for mgf_file in mgf_files:
+                t.log_once_every("peek", 1000)
+                if first_bad_title_if_incorrect(mgf_file) is not None:
+                    yield mgf_file            
+
+    needs_fixing = set(g())
+
+    print(f"done peeking")
+    
+
+    fully_checked = 0
+    false_negatives = 0
+
     """
     Check the assumption first_bad_title_if_incorrect rests on: that the first TITLE= of an
     mgf tells you whether the whole file needs fixing.
     """
 
-    def bad_title_anywhere(mgf_file):
+    def has_bad_title_anywhere(mgf_file):
         spectrum_number = 0
         title = None
 
@@ -261,29 +280,13 @@ def check_first_title_is_dependable_indicator(mgf_files):
                     return spectrum_number, ""
 
         return None
-    
-    mgf_files = list(mgf_files)
-    n = len(mgf_files)
-    
-    def g():
-        with TimeLogger(f"peek all {n} mgfs") as t:
-            for mgf_file in mgf_files:
-                t.log_once_every("peek", 1000)
-                if first_bad_title_if_incorrect(mgf_file) is not None:
-                    yield mgf_file
-
-    needs_fixing = set(g())
-    
-
-    fully_checked = 0
-    false_negatives = 0
 
     for mgf_file in mgf_files:
         if mgf_file in needs_fixing:
             continue
 
         fully_checked += 1
-        bad = bad_title_anywhere(mgf_file)
+        bad = has_bad_title_anywhere(mgf_file)
 
         if bad is not None:
             false_negatives += 1
