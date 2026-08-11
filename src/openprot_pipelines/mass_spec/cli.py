@@ -706,7 +706,7 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
 
             def write_download_cmd(files_from, src, dst):
                 f.write(
-                    f'rsync -a --stats--files-from={files_from} ip40:{src} {dst}\n\n'
+                    f'rsync -a --stats --files-from={files_from} ip40:{src} {dst}\n\n'
                 )
 
             if self.ms_or_dmo() == "msdmo":
