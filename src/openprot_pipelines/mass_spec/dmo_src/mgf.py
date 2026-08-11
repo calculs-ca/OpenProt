@@ -1,5 +1,7 @@
+import argparse
 import re
 from pathlib import Path
+import sys
 
 from openprot_pipelines.utils import TimeLogger
 
@@ -214,7 +216,7 @@ def first_title(mgf_file, search_limit=1024 * 1024, chunk_size=64 * 1024):
             buffer += chunk
 
 
-def first_bad_title_if_incorrect(mgf_file, no_title_found="<no TITLE= line>"):
+def peek_first_title(mgf_file, no_title_found="<no TITLE= line>"):
     """
     Return None if MSFragger can parse the first title of mgf_file, otherwise return that
     title, ie the one to work out the reconstruction rule from.
@@ -247,7 +249,7 @@ def check_first_title_is_dependable_indicator(mgf_files):
         with TimeLogger(f"peek all {n} mgfs") as t:
             for mgf_file in mgf_files:
                 t.log_once_every("peek", 1000)
-                if first_bad_title_if_incorrect(mgf_file) is not None:
+                if peek_first_title(mgf_file) is not None:
                     yield mgf_file            
 
     needs_fixing = set(g())
@@ -299,3 +301,50 @@ def check_first_title_is_dependable_indicator(mgf_files):
     )
 
     return fully_checked, false_negatives
+
+
+def cli(args):
+
+    def parse_args():
+
+        parser = argparse.ArgumentParser(
+            description="inspect and fix MGF titles MSFragger would reject"
+        )
+
+        subparsers = parser.add_subparsers(required=True, dest="cmd")
+
+        peek = subparsers.add_parser(
+            "peek", help="print 'needs-fix' if the first title of <mgf> is unparsable"
+        )
+        peek.add_argument("mgf", type=Path)
+
+        fix = subparsers.add_parser(
+            "fix", help="copy <mgf> to <fixed-mgf>, rewriting the titles that need it"
+        )
+        fix.add_argument("mgf", type=Path)
+        fix.add_argument("fixed_mgf", type=Path, metavar="fixed-mgf")
+        fix.add_argument(
+            "experiment_name", metavar="experiment-name", nargs="?", default=None,
+            help="run name put in the rewritten titles, defaults to the source file name"
+        )
+
+        return parser.parse_args(args)
+
+    parsed_args = parse_args()
+
+    if parsed_args.cmd == "peek":
+        res = peek_first_title(parsed_args.mgf)
+        if res == None:
+            pass
+        else:
+            print("needs-fix")
+
+    elif parsed_args.cmd == "fix":
+        rewrite_titles_for_ms_fragger(parsed_args.mgf, parsed_args.fixed_mgf, parsed_args.experiment_name)
+
+    else:
+        raise Exception(f"unknown command {parsed_args.cmd}")
+
+
+if __name__ == '__main__':
+    cli(sys.argv[1:])

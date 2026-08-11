@@ -207,6 +207,8 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         id 
         source $__pipeline_code_dir/ms-bash-helpers.sh                             
 
+        export IS_DMO=True
+
         copyFastaAndSpectra
         prepareMsfraggerTools
         
