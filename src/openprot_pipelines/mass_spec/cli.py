@@ -709,7 +709,7 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
                     f'rsync -avz --files-from={files_from} ip40:{src} {dst}\n\n'
                 )
 
-            if self.ms_or_dmo == "msdmo":
+            if self.ms_or_dmo() == "msdmo":
                 f.write(f"ln -s {self.get_base_dir()}/ms/{chunk.name}/mgfs .\n\n")
 
             write_download_cmd(
