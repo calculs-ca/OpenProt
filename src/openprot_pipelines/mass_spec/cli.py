@@ -630,6 +630,9 @@ export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx8G -XX:+ExitOnOutOfMemoryError"
             dst = f"{dst}/output/pg_gen-prot-fasta-for-species.HS/"
 
             i.write(f"rsync -avP ip40:/project/def-xroucou/openprot-v3/pg/output/pg_gen-prot-fasta-for-species.{sn}/proteome-{sn}.fasta {dst}\n")
+
+            i.write(f"touch {pid.absolute()}/active")
+
         
         with BashScript.writer(pid.joinpath("export.sh")) as i:
             i.write("set -ex\n\n")
@@ -706,6 +709,9 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
                     f'rsync -avz --files-from={files_from} ip40:{src} {dst}\n\n'
                 )
 
+            if self.ms_or_dmo == "msdmo":
+                f.write(f"ln -s {self.get_base_dir()}/ms/{chunk.name}/mgfs .\n\n")
+
             write_download_cmd(
                 "./mgf-list.txt",
                 "/home-vhost32/xroucou_group/no_backup/public_data/",
@@ -719,6 +725,9 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
             )
 
             f.write(f"ln -s {self.get_base_dir()}/prot-dbs .\n")
+
+
+            i.write(f"touch {pid.absolute()}/active\n")
 
         with BashScript.writer(pid.joinpath("export.sh")) as i:
             i.write("set -ex\n\n")
