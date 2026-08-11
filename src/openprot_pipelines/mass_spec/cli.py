@@ -17,76 +17,6 @@ from openprot_pipelines.utils import BashScript, SqliteHelper
 
 
 
-def experiment_set_for_perf_test():
-    exp_list = """
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f23	6862
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f24	6524
-    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_W_BI_20130412_H-PM_f13	6193
-    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_W_BI_20130412_H-PM_f06	5747
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f15	5483
-    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_P_BI_20130426_H-JQ_f12	5091
-    TCGA_AR-A1AP_AN-A0FK_AO-A0J6_117C_W_BI_20130517_H-PM_f23	4840
-    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_W_BI_20130412_H-PM_f07	4645
-    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_P_BI_20130426_H-JQ_f05	4429
-    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_W_BI_20130412_H-PM_f14	4344
-    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_P_BI_20130426_H-JQ_f06	4266
-    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_W_BI_20130412_H-PM_f20	3703
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_P_BI_20130702_H-PM_f04	3658
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f22	3304
-    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_W_BI_20130412_H-PM_f21	3131
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f09	2838
-    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_W_BI_20130412_H-PM_f19	2647
-    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_P_BI_20130426_H-JQ_f04	2456
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_P_BI_20130702_H-PM_f05	2413
-    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_W_BI_20130412_H-PM_f05	1951
-    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_P_BI_20130426_H-JQ_f11	1923
-    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_W_BI_20130412_H-PM_f12	1888
-    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_P_BI_20130426_H-JQ_f03	1765
-    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_P_BI_20130426_H-JQ_f07	1457
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_fA	1302
-    TCGA_AR-A1AP_AN-A0FK_AO-A0J6_117C_W_BI_20130517_H-PM_f24	1176
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f14	1050
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f16	887
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f10	871
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f21	857
-    TCGA_AR-A1AP_AN-A0FK_AO-A0J6_117C_W_BI_20130517_H-PM_f22	803
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f08	748
-    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_P_BI_20130426_H-JQ_f10	700
-    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_W_BI_20130412_H-PM_f08	658
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_P_BI_20130702_H-PM_f09	560
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f07	546
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_P_BI_20130702_H-PM_f06	516
-    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_W_BI_20130412_H-PM_f15	505
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_P_BI_20130702_H-PM_f03	417
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f02	408
-    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_W_BI_20130412_H-PM_f18	402
-    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_W_BI_20130412_H-PM_f04	395
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f03	385
-    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_W_BI_20130412_H-PM_f11	351
-    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_W_BI_20130412_H-PM_f22	325
-    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_P_BI_20130426_H-JQ_fA	285
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f11	272
-    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_W_BI_20130412_H-PM_f01	245
-    TCGA_AR-A1AP_AN-A0FK_AO-A0J6_117C_W_BI_20130517_H-PM_fA	220
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f17	202
-    TCGA_AR-A1AP_AN-A0FK_AO-A0J6_117C_W_BI_20130517_H-PM_f21	193
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_P_BI_20130702_H-PM_f10	189
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f01	157
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_P_BI_20130702_H-PM_f11	106
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f05	104
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_P_BI_20130702_H-PM_f12	103
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_P_BI_20130702_H-PM_f02	102
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f13	97
-    """.strip()
-
-    def g():
-        for e in exp_list.split("\n"):
-            name, cnt = e.split("\t")
-            yield name.strip()
-
-    return set(g())
-
-
 class Cli:
 
 
@@ -150,8 +80,6 @@ class Cli:
 
         self.add_subparser("gen-dmo-args-combos", dir)
 
-        #self.add_subparser("prepare-dmo-args")
-
         self.logger = logging.getLogger(__name__)
         self.logger.handlers.clear()
         stdout_handler = logging.StreamHandler(sys.stdout)
@@ -174,7 +102,6 @@ class Cli:
         self.cmd_funcs[name] = m
 
     def invoke(self):
-
 
         try:
             self.parsed_args = self.parser.parse_args(self.args)
@@ -389,23 +316,27 @@ class Cli:
         ]
 
         all_summary_report = report_dir.joinpath(f"summary.tsv")
-            
-        for host in clusters:
 
-            summary_report = report_dir.joinpath(f"site-summary-{host}.tsv")
-            if summary_report.exists():
-                summary_report.unlink()
+        def fetch():
+                
+            for host in clusters:
+
+                summary_report = report_dir.joinpath(f"site-summary-{host}.tsv")
+                if summary_report.exists():
+                    summary_report.unlink()
 
 
-            cmd = f'ssh {host} "/scratch/maxl/openprot-v3/summary.sh"'
-            print(cmd)
-            subprocess.run(cmd, shell=True)
-            cmd = f"scp {host}:/scratch/maxl/openprot-v3/reports/{summary_report.name} {report_dir}/"
-            print(cmd)
-            subprocess.run(cmd, shell=True)
+                cmd = f'ssh {host} "/scratch/maxl/openprot-v3/summary.sh"'
+                print(cmd)
+                subprocess.run(cmd, shell=True)
+                cmd = f"scp {host}:/scratch/maxl/openprot-v3/reports/{summary_report.name} {report_dir}/"
+                print(cmd)
+                subprocess.run(cmd, shell=True)
+
+        fetch()
 
         print(f"fetching done")
-        cmd = f"{report_dir}/site-summary-*.tsv > {all_summary_report}"
+        cmd = f"cat {report_dir}/site-summary-*.tsv > {all_summary_report}"
         subprocess.run(cmd, shell=True)
 
 
@@ -753,12 +684,6 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
 """)
             )
 
-
-        if chunk.name == "HS-1-TCGA_BRCA":
-            s1 = experiment_set_for_perf_test()
-            with open(pid.joinpath("perf-set.tsv"), "w") as f:
-                f.write("\n".join(s1))
-
         sn = chunk.species_sn
         print(f"{chunk.name}, {len(experiments)}")
 
@@ -792,6 +717,22 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
             )
 
             f.write(f"ln -s {self.get_base_dir()}/prot-dbs .\n")
+
+        with BashScript.writer(pid.joinpath("export.sh")) as i:
+            i.write("set -ex\n\n")
+
+            dst_folder = f"/project/def-xroucou/openprot-v3/{self.ms_or_dmo()}/{chunk.name}"
+            dst = f"ip40:{dst_folder}"
+
+            src = f"{pid.absolute()}/output"
+            i.write(f'rsync -ra --stats {src} {dst}\n\n')
+
+            src = f"{pid.absolute()}/.drypipe"
+            i.write(f'rsync -ra --stats {src} {dst}\n\n')
+
+            i.write(f'ssh ip40 "touch {dst_folder}done"\n\n')            
+
+            i. write(f'touch {pid.joinpath("exported")}\n')
 
         if self.is_dmo() and self.parsed_args.chunk is not None:
 
