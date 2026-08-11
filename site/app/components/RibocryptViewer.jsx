@@ -9,12 +9,45 @@ import { useRibocrypt, useRibocryptDetails } from "../hooks.js";
 
 const margin = {top: 20, right: 30, bottom: 40, left: 55};
 const width = 1000 - margin.left - margin.right;
-const height = 260 - margin.top - margin.bottom;
+const plotHeight = 160;
+const xAxisY = margin.top + plotHeight;
+const trackCenterY = xAxisY + 64;
+const exonHeight = 7;
+const orfHeight = 13;
+const totalHeight = trackCenterY + 34;
 
-// Ribo-seq footprint (RFP) coverage plot. Renders the per-nucleotide coverage
-// array as a green area chart. The x-axis (transcript position) can be zoomed
-// (mouse wheel) and panned (click + drag); the y-axis shows RFP coverage.
-const RibocryptCoveragePlot = ({coverage}) => {
+// Parse a segments column ("[[start,end],...]" genomic coordinates) into an
+// array of [start, end] pairs. Returns null when unavailable/invalid.
+const parseSegments = s => {
+    if (!s) return null;
+    try {
+        const parsed = typeof s === "string" ? JSON.parse(s) : s;
+        return Array.isArray(parsed) && parsed.length > 0 ? parsed : null;
+    } catch {
+        return null;
+    }
+};
+
+// Map a genomic coordinate to a transcript (spliced) coordinate, mirroring how
+// the ribocrypt_details coverage array is built server-side: exons are walked
+// in list order and, on the minus strand, each exon is read 3'→5'.
+const genomicToTranscript = (g, exons, strand) => {
+    let offset = 0;
+    for (const [s, e] of exons) {
+        const len = e - s;
+        if (g >= s && g <= e) {
+            return strand === "-" ? offset + (e - g) : offset + (g - s);
+        }
+        offset += len;
+    }
+    return null;
+};
+
+// Ribo-seq footprint (RFP) coverage plot with a transcript/ORF track below.
+// The coverage array is drawn as a green area chart in transcript coordinates.
+// The track shows the transcript exons (slate boxes) and the location of the
+// displayed ORF (green box) on the same, zoomable/pannable x-axis.
+const RibocryptCoveragePlot = ({coverage, transcriptSegments, protSegments, strand}) => {
     const svgRef = useRef();
     const [currentZoomState, setCurrentZoomState] = useState();
 
@@ -27,10 +60,40 @@ const RibocryptCoveragePlot = ({coverage}) => {
         const values = coverage.map(v => (Number.isFinite(v) ? v : 0));
         const maxValue = Math.max(1, ...values);
 
+        // Transcript exons -> cumulative spans in transcript coordinates.
+        const exons = parseSegments(transcriptSegments);
+        const orfSegs = parseSegments(protSegments);
+
+        let exonSpans = [];
+        let transcriptLen = values.length;
+        if (exons) {
+            let offset = 0;
+            exonSpans = exons.map(([s, e]) => {
+                const span = [offset, offset + (e - s)];
+                offset += (e - s);
+                return span;
+            });
+            transcriptLen = Math.max(offset, values.length);
+        }
+
+        let orfRange = null;
+        if (exons && orfSegs) {
+            const coords = [];
+            for (const [s, e] of orfSegs) {
+                const a = genomicToTranscript(s, exons, strand);
+                const b = genomicToTranscript(e, exons, strand);
+                if (a !== null) coords.push(a);
+                if (b !== null) coords.push(b);
+            }
+            if (coords.length > 0) {
+                orfRange = [Math.min(...coords), Math.max(...coords)];
+            }
+        }
+
         const svg = select(svgRef.current);
 
         const xScale = scaleLinear()
-            .domain([0, values.length - 1])
+            .domain([0, Math.max(values.length - 1, transcriptLen)])
             .range([margin.left, margin.left + width]);
 
         if (currentZoomState) {
@@ -40,12 +103,12 @@ const RibocryptCoveragePlot = ({coverage}) => {
 
         const yScale = scaleLinear()
             .domain([0, maxValue])
-            .range([margin.top + height, margin.top]);
+            .range([xAxisY, margin.top]);
 
         const xAxis = axisBottom(xScale);
         const yAxis = axisLeft(yScale);
         svg.select(".x-axis")
-            .style("transform", `translateY(${margin.top + height}px)`)
+            .style("transform", `translateY(${xAxisY}px)`)
             .call(xAxis);
         svg.select(".y-axis")
             .style("transform", `translateX(${margin.left}px)`)
@@ -72,29 +135,87 @@ const RibocryptCoveragePlot = ({coverage}) => {
             .attr("text-anchor", "middle")
             .attr("fill", "#334155")
             .style("font-size", "12px")
-            .attr("x", -(margin.top + height / 2))
+            .attr("x", -(margin.top + plotHeight / 2))
             .attr("y", 14)
             .attr("transform", "rotate(-90)")
             .text(d => d);
 
+        svg.selectAll(".x-axis-label")
+            .data(["Transcript position (nt)"])
+            .join("text")
+            .attr("class", "x-axis-label")
+            .attr("text-anchor", "middle")
+            .attr("fill", "#334155")
+            .style("font-size", "12px")
+            .attr("x", margin.left + width / 2)
+            .attr("y", xAxisY + 36)
+            .text(d => d);
+
+        // ---- Transcript / ORF track ----------------------------------------
+        // Backbone line spanning the full transcript.
+        svg.selectAll(".transcript-backbone")
+            .data(exonSpans.length > 0 ? [[0, transcriptLen]] : [])
+            .join("line")
+            .attr("class", "transcript-backbone")
+            .attr("clip-path", "url(#ribocrypt-clip)")
+            .attr("x1", d => xScale(d[0]))
+            .attr("x2", d => xScale(d[1]))
+            .attr("y1", trackCenterY)
+            .attr("y2", trackCenterY)
+            .attr("stroke", "#94a3b8")
+            .attr("stroke-width", 1);
+
+        svg.selectAll(".exon-box")
+            .data(exonSpans)
+            .join("rect")
+            .attr("class", "exon-box")
+            .attr("clip-path", "url(#ribocrypt-clip)")
+            .attr("x", d => xScale(d[0]))
+            .attr("width", d => Math.max(1, xScale(d[1]) - xScale(d[0])))
+            .attr("y", trackCenterY - exonHeight / 2)
+            .attr("height", exonHeight)
+            .attr("fill", "#64748b");
+
+        svg.selectAll(".orf-box")
+            .data(orfRange ? [orfRange] : [])
+            .join("rect")
+            .attr("class", "orf-box")
+            .attr("clip-path", "url(#ribocrypt-clip)")
+            .attr("x", d => xScale(d[0]))
+            .attr("width", d => Math.max(1, xScale(d[1]) - xScale(d[0])))
+            .attr("y", trackCenterY - orfHeight / 2)
+            .attr("height", orfHeight)
+            .attr("fill", "#16a34a")
+            .attr("fill-opacity", 0.85);
+
+        svg.selectAll(".track-label")
+            .data(exonSpans.length > 0 ? ["Transcript / ORF"] : [])
+            .join("text")
+            .attr("class", "track-label")
+            .attr("fill", "#334155")
+            .style("font-size", "11px")
+            .attr("x", margin.left)
+            .attr("y", trackCenterY - orfHeight / 2 - 8)
+            .text(d => d);
+
         const zoomBehavior = zoom()
             .scaleExtent([1, 50])
-            .translateExtent([[margin.left, 0], [margin.left + width, height]])
-            .extent([[margin.left, 0], [margin.left + width, height]])
+            .translateExtent([[margin.left, 0], [margin.left + width, plotHeight]])
+            .extent([[margin.left, 0], [margin.left + width, plotHeight]])
             .on("zoom", event => setCurrentZoomState(event.transform));
 
         svg.call(zoomBehavior);
-    }, [coverage, currentZoomState]);
+    }, [coverage, transcriptSegments, protSegments, strand, currentZoomState]);
 
     return (
         <svg
             ref={svgRef}
             className="mt-4 w-full"
-            viewBox={`0 0 ${width + margin.left + margin.right} ${height + margin.top + margin.bottom}`}
+            viewBox={`0 0 ${width + margin.left + margin.right} ${totalHeight}`}
         >
             <defs>
                 <clipPath id="ribocrypt-clip">
-                    <rect x={margin.left} y={margin.top} width={width} height={height} />
+                    <rect x={margin.left} y={0} width={width} height={totalHeight} />
                 </clipPath>
             </defs>
             <path className="coverage-area" />
@@ -109,8 +230,10 @@ const RibocryptCoveragePlot = ({coverage}) => {
 // one row per (transcript_translation, transcript) pairing with quality
 // scores (PIF, UNI, DROPOFF, Measured_TE, RiboNN_TE). Selecting a row loads
 // per-ORF ribo-seq coverage from /proteins/:tt_id/ribocrypt_details (see
-// routes.py :: ribocrypt_details) and renders it as a zoomable/pannable RFP
-// coverage area chart (RibocryptCoveragePlot), with the score table below.
+// routes.py :: ribocrypt_details) — { coverage, transcript_segments,
+// prot_segments } — and renders it as a zoomable/pannable RFP coverage area
+// chart with a transcript/ORF track below (RibocryptCoveragePlot), plus the
+// score table.
 const RibocryptViewer = ({species_sn, protein_seq_id}) => {
     const {isReady, rows} = useRibocrypt({species_sn, protein_seq_id});
 
@@ -122,10 +245,12 @@ const RibocryptViewer = ({species_sn, protein_seq_id}) => {
         }
     }, [isReady, rows, selectedTtId]);
 
-    const {isReady: detailsReady, coverage} = useRibocryptDetails({
+    const {isReady: detailsReady, coverage, transcriptSegments, protSegments} = useRibocryptDetails({
         species_sn,
         transcript_translation_id: selectedTtId
     });
+
+    const selectedRow = rows.find(r => r.tt_id === selectedTtId);
 
     return (
         <div className="shadow-[0px_0px_6px_0px_rgba(0,0,0,0.2)] rounded p-3 mt-3 mr-3">
@@ -157,7 +282,13 @@ const RibocryptViewer = ({species_sn, protein_seq_id}) => {
                         </div>
                     ) : (
                         <div>
-                            <RibocryptCoveragePlot key={selectedTtId} coverage={coverage} />
+                            <RibocryptCoveragePlot
+                                key={selectedTtId}
+                                coverage={coverage}
+                                transcriptSegments={transcriptSegments}
+                                protSegments={protSegments}
+                                strand={selectedRow ? selectedRow.strand : null}
+                            />
                         </div>
                     )}
 

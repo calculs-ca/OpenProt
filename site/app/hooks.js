@@ -154,17 +154,23 @@ export const useRibocrypt = ({species_sn, protein_seq_id}) => {
 }
 
 export const useRibocryptDetails = ({species_sn, transcript_translation_id}) => {
-    const [details, setDetails] = useState({isReady: false, coverage: null})
+    const emptyDetails = {isReady: false, coverage: null, transcriptSegments: null, protSegments: null}
+    const [details, setDetails] = useState(emptyDetails)
 
     useEffect(() => {
         if (transcript_translation_id === null || transcript_translation_id === undefined) {
-            setDetails({isReady: false, coverage: null})
+            setDetails(emptyDetails)
             return
         }
 
-        setDetails({isReady: false, coverage: null})
+        setDetails(emptyDetails)
         fetchRibocryptDetails(species_sn, transcript_translation_id).then(res =>
-            setDetails({isReady: true, coverage: Array.isArray(res) ? res : null})
+            setDetails({
+                isReady: true,
+                coverage: res && Array.isArray(res.coverage) ? res.coverage : null,
+                transcriptSegments: res ? res.transcript_segments : null,
+                protSegments: res ? res.prot_segments : null
+            })
         )
     }, [species_sn, transcript_translation_id])
 

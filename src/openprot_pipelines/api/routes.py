@@ -682,8 +682,12 @@ def init_routes(prefix, app):
                     else:
                         coverage += list(bw.values(chr, start, end))
                 return coverage
-
-        return coverage(bigwig, tt[0]['transcript_segments'], tt[0]['location_chr'], tt[0]['strand']) if tt else None
+        ribocrypt_coverage = {
+            'coverage': coverage(bigwig, tt[0]['transcript_segments'], tt[0]['location_chr'], tt[0]['strand']) if tt else None,
+            'transcript_segments': tt[0]['transcript_segments'] if tt else None,
+            'prot_segments': tt[0]['prot_segments'] if tt else None,
+        }
+        return ribocrypt_coverage
 
 
     @router.get("/{species_sn}/proteins/{protein_seq_id}/related_proteins", response_class=json_response_class)
