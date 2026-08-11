@@ -555,17 +555,19 @@ class Cli:
                 variable_mods_list,
                 ms_type,
                 enzyme_msfr
-            )
-
-            print(f"wrote {msfrg_dmo_params_file}")
+            )            
 
 
+        c = 0
         for exp in experiments:
             try:
+                c += 1
                 process_experiment(exp)
             except Exception as ex:
                 print(f"!!!!!!!! {exp}\n{ex}")
                 raise ex
+
+        print(f"wrote {c} dmo param files")
 
 
     def create_filter_pipeline_ms_or_dmo(self, chunk, slurm_account):
@@ -727,7 +729,17 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
             f.write(f"ln -s {self.get_base_dir()}/prot-dbs .\n")
 
 
+            f.write(f"mscli gen-pipelines -g=msdmo --chunk={chunk.name}")
+
+            f.write(f"drypipe prepare")
+
             f.write(f"touch {pid.absolute()}/active\n")
+
+            if self.ms_or_dmo() == "msdmo":
+                f.write(f'echo "launch DMO batch with : "')
+                f.write(f'echo drypipe array-submit -k msdmo-array --stop-after-step=0 --tasks-per-job=7 --sbatch-options="--mem=90G --cpus-per-task=25 --time=1:20:00"')
+
+
 
         with BashScript.writer(pid.joinpath("export.sh")) as i:
             i.write("set -ex\n\n")
