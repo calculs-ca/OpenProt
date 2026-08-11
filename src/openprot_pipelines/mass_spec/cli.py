@@ -292,7 +292,7 @@ class Cli:
 
                 cs_states = get_states(cs)
 
-                if cs_states[0] == 0:
+                if cs_states[0] == "":
                     continue
 
                 yield [cluster_name, f"{chunk.name}-cs"] + cs_states + get_states(cs_filter)
@@ -385,9 +385,10 @@ class Cli:
 
         clusters = [
             "rorqual", 
-            #"fir",  "nibi", "narval"
+            "fir",  "nibi", "narval"
         ]
 
+        all_summary_report = report_dir.joinpath(f"summary.tsv")
             
         for host in clusters:
 
@@ -403,6 +404,9 @@ class Cli:
             print(cmd)
             subprocess.run(cmd, shell=True)
 
+        print(f"fetching done")
+        cmd = f"{report_dir}/site-summary-*.tsv > {all_summary_report}"
+        subprocess.run(cmd, shell=True)
 
 
     def report_all(self):
