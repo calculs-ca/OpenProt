@@ -727,7 +727,7 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
             f.write(f"ln -s {self.get_base_dir()}/prot-dbs .\n")
 
 
-            i.write(f"touch {pid.absolute()}/active\n")
+            f.write(f"touch {pid.absolute()}/active\n")
 
         with BashScript.writer(pid.joinpath("export.sh")) as i:
             i.write("set -ex\n\n")
