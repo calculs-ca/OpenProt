@@ -643,6 +643,8 @@ export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx8G -XX:+ExitOnOutOfMemoryError"
             src = f"{pid.absolute()}/.drypipe"
             i.write(f'rsync -ra --stats {src} {dst}\n\n')
 
+            i.write(f'rm -Rf {src}\n\n')
+
             i.write(f'ssh ip40 "touch {dst_folder}done"\n\n')            
 
             i. write(f'touch {pid.joinpath("exported")}\n')

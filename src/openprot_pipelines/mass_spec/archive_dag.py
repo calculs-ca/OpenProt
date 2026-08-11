@@ -126,10 +126,11 @@ def dag(dsl):
 def purge_files(chunk_root):
 
 
-    drypipe_work_dir = Path(chunk_root, ".drypipe")
-
-    if drypipe_work_dir.exists():
-        shutil.rmtree(drypipe_work_dir)
+    # purging will be done after export to ip40
+    
+    #drypipe_work_dir = Path(chunk_root, ".drypipe")
+    #if drypipe_work_dir.exists():
+    #    shutil.rmtree(drypipe_work_dir)
 
     def purge(f):
 
