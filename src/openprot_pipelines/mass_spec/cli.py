@@ -197,10 +197,13 @@ class Cli:
 
 
 
-        def get_states(d):
+        def get_states(d, is_dmo):
             def get_state(state_name):
                 if d.joinpath(state_name).exists():
-                    return 1
+                    if is_dmo:
+                        return 2
+                    else:
+                        return 1
                 return ""
 
             def g0():
@@ -217,17 +220,17 @@ class Cli:
                 cs = Path(base_dir, "ms", chunk.name)
                 cs_filter = Path(base_dir, "ms", f"{chunk.name}-filter")
 
-                cs_states = get_states(cs)
+                cs_states = get_states(cs, False)
 
                 if cs_states[0] == "":
                     continue
 
-                yield [cluster_name, f"{chunk.name}-cs"] + cs_states + get_states(cs_filter)
+                yield [cluster_name, f"{chunk.name}-cs"] + cs_states + get_states(cs_filter, False)
 
                 dmo = Path(base_dir, "msdmo", chunk.name)
                 dmo_filter = Path(base_dir, "msdmo", f"{chunk.name}-filter")
 
-                yield [cluster_name, f"{chunk.name}-dmo"] + get_states(dmo) + get_states(dmo_filter)
+                yield [cluster_name, f"{chunk.name}-dmo"] + get_states(dmo, True) + get_states(dmo_filter, True)
             
         with open(base_dir.joinpath("reports").joinpath(f"site-summary-{cluster_name}.tsv"), "w") as f:
             for row in g():
