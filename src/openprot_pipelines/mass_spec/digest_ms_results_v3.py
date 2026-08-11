@@ -457,40 +457,78 @@ def get_pep(peptidoform):
     import re
     return re.sub(r"[^A-Z]", "", peptidoform.replace('UNIMOD',''))
 
-def get_proteins_ids_il(peptide, kiwi_dict, rescue_term_nt, ct_term_nt_terminus, term_nt_map_ct, prots_nc):
-    def get_proteins_ids(peptide, kiwi_dict, rescue_ct_term_nt, ct_term_nt_terminus, term_nt_map_ct, prots_nc):
+def I_to_L(seq):
+    return seq.replace('I', 'L')
 
-    # term_nt_map_ct and prots_nc are built once by filtration() and passed down through get_final_df(),
-    # this is called once per row so rebuilding them here re-read the tsv and the whole proteome every time
+def get_kiwi_dict_il(kiwi):
+    kiwi_dict_il = {}
+    with open(kiwi) as f:
+        for line in f:
+            parts = line.strip().split(', ')
+            key_il = I_to_L(parts[0])
+            value = parts[1]
+            u = parts[3]
+            if key_il not in kiwi_dict_il:
+                kiwi_dict_il[key_il] = [[], None]
+            kiwi_dict_il[key_il][0].append(value)
+            kiwi_dict_il[key_il][1] = u
+    # recheck uniqueness, as kiwi , when assigning uniqueness, did not concider I->L
+    for key_il, values in kiwi_dict_il.items():
+        if len(set(values[0]))>1:
+            kiwi_dict_il[key_il][1] = "non-unique"
+        else:
+            kiwi_dict_il[key_il][1] = "unique"
+    return kiwi_dict_il
 
-    if peptide in kiwi_dict:
+# modified from entrapment_filtration.py
+def get_proteins_ids_il(peptide, kiwi_dict_il, rescue_ct_term_nt, ct_term_nt_terminus, term_nt_map_ct, prots_nc):
+    # the term_nt_map_ct was constracted considerng I>L, but just in case still transform the keys
+    term_nt_map_ct_il = {}
+    for key, values in term_nt_map_ct.items():
+        new_key = I_to_L(key)
+        if new_key not in term_nt_map_ct_il:
+            term_nt_map_ct_il[new_key] = values
+        else:
+            # try to merge by terminus
+            if values[0] == term_nt_map_ct_il[new_key][0]:
+                term_nt_map_ct_il[new_key][1]+=values[1]
+                term_nt_map_ct_il[new_key][2]+=values[2]
+                term_nt_map_ct_il[new_key][3]+=values[3]
+            else: #use original peptide
+                print(f"I->L dublicate was found in term_nt_map_ct {key}. Writing original peptide into term_nt_map_ct_il")
+                term_nt_map_ct_il[key] = values
+    # transform prots_nc
+    prots_nc_il = {prot_id:I_to_L(prot_seq) for prot_id, prot_seq in prots_nc.items()}
+
+    peptide_il = I_to_L(peptide)
+    if peptide_il in kiwi_dict_il:
         # check if peptide assigment to proteins have to be corrected to only-non-canonical
         # in case it was detected with protein terminal modification characteristic only to non-canonical proteins in list
-        if (peptide in term_nt_map_ct) and rescue_ct_term_nt:
-            return str(term_nt_map_ct[peptide][1]), 'enzymatic', kiwi_dict[peptide][1]
+        if (peptide_il in term_nt_map_ct_il or peptide in term_nt_map_ct_il) and rescue_ct_term_nt:
+            return str(term_nt_map_ct_il[peptide_il][1]), 'enzymatic', kiwi_dict_il[peptide_il][1]
         
-        return str(kiwi_dict[peptide][0]), 'enzymatic', kiwi_dict[peptide][1]
+        return str(kiwi_dict_il[peptide_il][0]), 'enzymatic', kiwi_dict_il[peptide_il][1]
     else:
         # check if rescue needed - already accounted for semi-enz
         if rescue_ct_term_nt:
             # select only non-canonical acessions from prots list that start/end with this peptide
             term = ct_term_nt_terminus
-            prots = [prot_id for prot_id, prot_seq in prots_nc.items() if (not (peptide in prot_seq) and (prot_seq.startswith(peptide) if term=="n" else prot_seq.endswith(peptide)))]
+            prots = [prot_id for prot_id, prot_seq in prots_nc_il.items() if (not (peptide_il in prot_seq) and (prot_seq.startswith(peptide_il) if term=="n" else prot_seq.endswith(peptide_il)))]
         else: 
             prots = []
-            for pep, l in kiwi_dict.items():
-                if peptide in pep:
+            for pep, l in kiwi_dict_il.items():
+                if peptide_il in pep:
                     prots+=l[0]
 
         if len(prots) == 0:
-            print(f'WARNING NOTHING FOUND {peptide}')
+            print(f'WARNING NOTHING FOUND {peptide} / {peptide_il}')
         if len(prots) > 1:
             return str(prots), 'semi-enzymatic', 'non-unique'
         else:
             return str(prots), 'semi-enzymatic', 'unique'
 
 #@vvsbiocode
-def transform_filtered_ms2r(pipeline_instance_dir, study_out_tsv_dir, experiment, unimod_db_file, search_mode="closed"):
+def transform_filtered_ms2r(pipeline_instance_dir, study_out_tsv_dir, experiment, unimod_db_file, kiwi_dict_il, search_mode="closed"):
     # reworked process_expriment_psms()
     # this function has to filter PSMs at 1% level and select those retained on peptide level after entrapment_filtration
     import pandas as pd
@@ -536,19 +574,20 @@ def transform_filtered_ms2r(pipeline_instance_dir, study_out_tsv_dir, experiment
                 if psm["peptide"] not in ms2r_retained_peptides:
                     continue
                 sub = ms2r_pep_df[(ms2r_pep_df["peptide"]==psm["peptide"])] # expect 1 row per peptide
-                prot_ids = ';'.join(
-                    ast.literal_eval(sub["prot_ids"].iloc[0]) # prot_ids should account on rescued_ct_term_nt
-                )
+                #prot_ids = ';'.join(
+                #    ast.literal_eval(sub["prot_ids"].iloc[0]) # prot_ids should account on rescued_ct_term_nt
+                #)
                 # TODO: remap peptides to protein_ids concidering I->L. For rescued_ct_term_nt==True it is unneeded(?check!?) because I->L was accounted
                 prot_ids = [
-                    get_proteins_ids(peptide, kiwi_dict, rescue_term_nt, ct_term_nt_terminus, term_nt_map_ct, prots_nc)
+                    get_proteins_ids_il(peptide, kiwi_dict_il, rescue_term_nt, ct_term_nt_terminus, term_nt_map_ct, prots_nc)
                     for peptide, rescue_term_nt, ct_term_nt_terminus
-                    in zip(filtered_df['peptide'], filtered_df['rescue_term_nt'], filtered_df['ct_term_nt_terminus'])
+                    in zip(sub['peptide'], sub['rescue_term_nt'], sub['ct_term_nt_terminus'])
                 ]
 
-                filtered_df[['prot_ids', 'pep_type', 'unique']] = pd.DataFrame(
-                    prot_ids, columns=['prot_ids', 'pep_type', 'unique'], index=filtered_df.index
+                sub[['prot_ids', 'pep_type', 'unique']] = pd.DataFrame(
+                    prot_ids, columns=['prot_ids', 'pep_type', 'unique'], index=sub.index
                 )
+                prot_ids = sub["prot_ids"].iloc[0]
                 if prot_ids == "":
                     print(f"EMPTY prot_ids. Skipp spectrum_id={psm['spectrum_id']}, peptide={psm['peptide']}")
                     continue
@@ -872,6 +911,7 @@ def create_and_populate_ms_results_db(pipeline_instance_dir, good_psms_tsv_dir_i
     print(f"will populate {ms_results_db} with good PSMs")
 
     enzyme_code = enzyme_codes[experiment.normalized_enzyme_list]
+    kiwi_dict_il = get_kiwi_dict_il(kiwi) # used by get_protein_ids_il()
 
     with SqliteHelper(ms_results_db) as db: #do not delete db as peptides table is long
 
@@ -882,7 +922,7 @@ def create_and_populate_ms_results_db(pipeline_instance_dir, good_psms_tsv_dir_i
         schema_file = os.path.join(os.path.dirname(__file__), "ms-schema-analysis-results.sql")
         db.invoke_script(schema_file)
 
-        for study_out_tsv_dir in good_psms_tsv_dir_iterable:
+        for study_out_tsv_dir in good_psms_tsv_dir_iterable: # TODO: not itterable, one experiment passsed into function
             print(f"will digest psms in {study_out_tsv_dir}")
             #@vvsbiocode looks like this function was not always here, because it assumes that the tsvs are already ready for insertion... (or they were filtered by a different code that I cant find)
             # this function updates only `detection_per_prot` table
@@ -928,7 +968,7 @@ def create_and_populate_ms_results_db(pipeline_instance_dir, good_psms_tsv_dir_i
             #print("hi")
             # hoe to parallelise this?
             line_in_tsv = 0
-            for psm in transform_filtered_ms2r(pipeline_instance_dir, study_out_tsv_dir, experiment, unimod_db_file, search_mode):
+            for psm in transform_filtered_ms2r(pipeline_instance_dir, study_out_tsv_dir, experiment, unimod_db_file, kiwi_dict_il, search_mode):
                 # find existing peptide_id from `peptides` table
                 psm["enzyme_code"] = enzyme_code
                 row = db.execute("SELECT peptide_id FROM peptides WHERE sequence = ? and enzyme_code = ?", (psm["peptide"], psm["enzyme_code"])).fetchone()
@@ -1398,6 +1438,8 @@ if __name__ == '__main__':
         f"experiment={experiment_filter}, "
         f"enzyme={enzyme_filter}"
     )
+
+    # Note, peptides are populated without I->L conversion, but protein ids are assigned concidering I->L.
 
     # populate `peptides` table for each species and enzyme if not exist from kiwi results
     # during experiment itteration (below) uppend identified semi-tryptic peptides
