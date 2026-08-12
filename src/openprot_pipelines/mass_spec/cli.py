@@ -715,6 +715,7 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
 
         rsync_import = pid.joinpath("rsync-import.sh")
         with BashScript.writer(rsync_import) as f:
+            f.write(f"set -xe\n\n")
 
             def write_download_cmd(files_from, src, dst):
                 f.write(
@@ -722,7 +723,7 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
                 )
 
             if self.ms_or_dmo() == "msdmo":
-                f.write(f"ln -s {self.get_base_dir()}/ms/{chunk.name}/mgfs .\n\n")
+                f.write(f"ln -sf {self.get_base_dir()}/ms/{chunk.name}/mgfs .\n\n")
 
             write_download_cmd(
                 "./mgf-list.txt",
@@ -736,7 +737,7 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
                 "../../prot-dbs/"
             )
 
-            f.write(f"ln -s {self.get_base_dir()}/prot-dbs .\n")
+            f.write(f"ln -sf {self.get_base_dir()}/prot-dbs .\n")
 
 
             f.write(f"mscli gen-pipelines -g=msdmo --chunk={chunk.name}")
