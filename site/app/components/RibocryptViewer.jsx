@@ -3,7 +3,7 @@ import { select } from "d3-selection";
 import { axisBottom, axisLeft } from "d3-axis";
 import { scaleLinear } from "d3-scale";
 import { zoom } from "d3-zoom";
-import { area } from "d3-shape";
+import { line, area } from "d3-shape";
 import { HeaderWithModal } from "../utils.jsx";
 import { useRibocrypt, useRibocryptDetails } from "../hooks.js";
 
@@ -11,10 +11,14 @@ const margin = {top: 20, right: 30, bottom: 40, left: 55};
 const width = 1000 - margin.left - margin.right;
 const plotHeight = 160;
 const xAxisY = margin.top + plotHeight;
-const trackCenterY = xAxisY + 64;
+const transcriptY = xAxisY + 62;   // transcript backbone / exon boxes
+const orfY = transcriptY + 18;     // ORF row, sitting below the transcript
 const exonHeight = 7;
-const orfHeight = 13;
-const totalHeight = trackCenterY + 34;
+const orfHeight = 9;
+const totalHeight = orfY + 22;
+
+// Reading-frame colors: frame 0 green, frame 1 red, frame 2 blue.
+const FRAME_COLORS = ["#16a34a", "#dc2626", "#2563eb"];
 
 // Parse a segments column ("[[start,end],...]" genomic coordinates) into an
 // array of [start, end] pairs. Returns null when unavailable/invalid.
@@ -44,10 +48,12 @@ const genomicToTranscript = (g, exons, strand) => {
 };
 
 // Ribo-seq footprint (RFP) coverage plot with a transcript/ORF track below.
-// The coverage array is drawn as a green area chart in transcript coordinates.
-// The track shows the transcript exons (slate boxes) and the location of the
-// displayed ORF (green box) on the same, zoomable/pannable x-axis.
-const RibocryptCoveragePlot = ({coverage, transcriptSegments, protSegments, strand}) => {
+// The coverage is split into the three reading frames (relative to the ORF
+// start) and drawn as three curves: frame 0 green, frame 1 red, frame 2 blue,
+// all in transcript coordinates. The track below shows the transcript exons
+// (slate boxes) with the displayed ORF (green box) on a separate row, sharing
+// the same zoomable/pannable x-axis.
+const RibocryptCoveragePlot = ({coverage, transcriptSegments, protSegments, strand, transcriptLabel, orfLabel}) => {
     const svgRef = useRef();
     const [currentZoomState, setCurrentZoomState] = useState();
 
@@ -114,19 +120,42 @@ const RibocryptCoveragePlot = ({coverage, transcriptSegments, protSegments, stra
             .style("transform", `translateX(${margin.left}px)`)
             .call(yAxis);
 
-        const areaGenerator = area()
-            .x((d, i) => xScale(i))
-            .y0(yScale(0))
-            .y1(d => yScale(d));
+        // Split the signal into the three reading frames. The frame is defined
+        // relative to the ORF start (transcript coord) when known, so frame 0
+        // aligns with the ORF's codon first positions.
+        const frameOrigin = orfRange ? orfRange[0] : 0;
+        const frameOf = i => (((i - frameOrigin) % 3) + 3) % 3;
+        const framePoints = [[], [], []];
+        values.forEach((v, i) => framePoints[frameOf(i)].push({i, v}));
 
-        svg.select(".coverage-area")
-            .datum(values)
-            .attr("fill", "#16a34a")
-            .attr("fill-opacity", 0.35)
-            .attr("stroke", "#15803d")
+        const lineGenerator = line()
+            .x(d => xScale(d.i))
+            .y(d => yScale(d.v));
+
+        const areaGenerator = area()
+            .x(d => xScale(d.i))
+            .y0(yScale(0))
+            .y1(d => yScale(d.v));
+
+        svg.selectAll(".frame-area")
+            .data(framePoints)
+            .join("path")
+            .attr("class", "frame-area")
+            .attr("fill", (d, i) => FRAME_COLORS[i])
+            .attr("fill-opacity", 0.2)
+            .attr("stroke", "none")
+            .attr("clip-path", "url(#ribocrypt-clip)")
+            .attr("d", d => areaGenerator(d));
+
+        svg.selectAll(".frame-curve")
+            .data(framePoints)
+            .join("path")
+            .attr("class", "frame-curve")
+            .attr("fill", "none")
+            .attr("stroke", (d, i) => FRAME_COLORS[i])
             .attr("stroke-width", 1)
             .attr("clip-path", "url(#ribocrypt-clip)")
-            .attr("d", areaGenerator);
+            .attr("d", d => lineGenerator(d));
 
         svg.selectAll(".y-axis-label")
             .data(["RFP"])
@@ -160,8 +189,8 @@ const RibocryptCoveragePlot = ({coverage, transcriptSegments, protSegments, stra
             .attr("clip-path", "url(#ribocrypt-clip)")
             .attr("x1", d => xScale(d[0]))
             .attr("x2", d => xScale(d[1]))
-            .attr("y1", trackCenterY)
-            .attr("y2", trackCenterY)
+            .attr("y1", transcriptY)
+            .attr("y2", transcriptY)
             .attr("stroke", "#94a3b8")
             .attr("stroke-width", 1);
 
@@ -172,7 +201,7 @@ const RibocryptCoveragePlot = ({coverage, transcriptSegments, protSegments, stra
             .attr("clip-path", "url(#ribocrypt-clip)")
             .attr("x", d => xScale(d[0]))
             .attr("width", d => Math.max(1, xScale(d[1]) - xScale(d[0])))
-            .attr("y", trackCenterY - exonHeight / 2)
+            .attr("y", transcriptY - exonHeight / 2)
             .attr("height", exonHeight)
             .attr("fill", "#64748b");
 
@@ -183,19 +212,31 @@ const RibocryptCoveragePlot = ({coverage, transcriptSegments, protSegments, stra
             .attr("clip-path", "url(#ribocrypt-clip)")
             .attr("x", d => xScale(d[0]))
             .attr("width", d => Math.max(1, xScale(d[1]) - xScale(d[0])))
-            .attr("y", trackCenterY - orfHeight / 2)
+            .attr("y", orfY - orfHeight / 2)
             .attr("height", orfHeight)
             .attr("fill", "#16a34a")
             .attr("fill-opacity", 0.85);
 
+        // Protein accession of the displayed ORF, placed just after the ORF box.
+        svg.selectAll(".orf-label")
+            .data(orfRange && orfLabel ? [orfRange] : [])
+            .join("text")
+            .attr("class", "orf-label")
+            .attr("clip-path", "url(#ribocrypt-clip)")
+            .attr("fill", "#166534")
+            .style("font-size", "11px")
+            .attr("x", d => xScale(d[1]) + 4)
+            .attr("y", orfY + 3)
+            .text(orfLabel);
+
         svg.selectAll(".track-label")
-            .data(exonSpans.length > 0 ? ["Transcript / ORF"] : [])
+            .data(exonSpans.length > 0 && transcriptLabel ? [transcriptLabel] : [])
             .join("text")
             .attr("class", "track-label")
             .attr("fill", "#334155")
             .style("font-size", "11px")
             .attr("x", margin.left)
-            .attr("y", trackCenterY - orfHeight / 2 - 8)
+            .attr("y", transcriptY - exonHeight / 2 - 8)
             .text(d => d);
 
         const zoomBehavior = zoom()
@@ -205,7 +246,7 @@ const RibocryptCoveragePlot = ({coverage, transcriptSegments, protSegments, stra
             .on("zoom", event => setCurrentZoomState(event.transform));
 
         svg.call(zoomBehavior);
-    }, [coverage, transcriptSegments, protSegments, strand, currentZoomState]);
+    }, [coverage, transcriptSegments, protSegments, strand, transcriptLabel, orfLabel, currentZoomState]);
 
     return (
         <svg
@@ -218,7 +259,6 @@ const RibocryptCoveragePlot = ({coverage, transcriptSegments, protSegments, stra
                     <rect x={margin.left} y={0} width={width} height={totalHeight} />
                 </clipPath>
             </defs>
-            <path className="coverage-area" />
             <g className="x-axis" />
             <g className="y-axis" />
         </svg>
@@ -288,6 +328,8 @@ const RibocryptViewer = ({species_sn, protein_seq_id}) => {
                                 transcriptSegments={transcriptSegments}
                                 protSegments={protSegments}
                                 strand={selectedRow ? selectedRow.strand : null}
+                                transcriptLabel={selectedRow ? selectedRow.trans_accession : null}
+                                orfLabel={selectedRow ? selectedRow.prot_acc : null}
                             />
                         </div>
                     )}
