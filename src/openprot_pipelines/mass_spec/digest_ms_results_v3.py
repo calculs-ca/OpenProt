@@ -543,8 +543,8 @@ def transform_filtered_ms2r(study_out_tsv_dir, work_chunk_name, experiment, unim
     ms2r_pep_df = pd.concat([pd.read_csv(os.path.join(study_out_tsv_dir, f), sep="\t") for f in basenames], ignore_index=True)
     ms2r_pep_df["peptide"] = ms2r_pep_df['peptidoform'].apply(get_pep)
     ms2r_retained_peptides = ms2r_pep_df["peptide"].unique()
-    if "rescued_ct_term_nt" not in ms2r_pep_df.columns.to_list():
-        print("WARNING: no column rescued_ct_term_nt. Database ms_results_db, table peptide_spectrum_matches will have False for all rescued_ct_term_nt column values")
+    #if "rescued_ct_term_nt" not in ms2r_pep_df.columns.to_list():
+    #    print("WARNING: no column rescued_ct_term_nt. Database ms_results_db, table peptide_spectrum_matches will have False for all rescued_ct_term_nt column values")
     #print(ms2r_df.head())
     
     fdr = 0.01
@@ -557,7 +557,7 @@ def transform_filtered_ms2r(study_out_tsv_dir, work_chunk_name, experiment, unim
                 if psm["peptide"] not in ms2r_retained_peptides:
                     continue
                 sub = ms2r_pep_df[(ms2r_pep_df["peptide"]==psm["peptide"])] # expect 1 row per peptide
-                # TODO: remap peptides to protein_ids concidering I->L. For rescued_ct_term_nt==True it is unneeded(?check!?) because I->L was accounted
+                # remap peptides to protein_ids concidering I->L. For rescued_ct_term_nt==True it is unneeded(?check!?) because I->L was accounted
                 new_values = [
                     get_proteins_ids_il(peptide, kiwi_dict_il, rescue_term_nt, ct_term_nt_terminus, term_nt_map_ct_il, prots_nc_il)
                     for peptide, rescue_term_nt, ct_term_nt_terminus
@@ -986,6 +986,11 @@ def create_and_populate_ms_results_db(good_psms_dict, species_sn, unimod_db_file
                         insert_semienz_peptide(psm, db)
                     row = db.execute("SELECT peptide_id FROM peptides WHERE sequence = ? and enzyme_code = ?", (psm["peptide"], psm["enzyme_code"])).fetchone()
                     #print(row)
+                    # if row is None, than it is a peptide, that was matched to proteins only thanks to I->L rule (otherwise it does not exist in the database)
+                    # add this peptide to table and select peptide_id again
+                    if row is None:
+                        insert_semienz_peptide(psm, db)
+                        row = db.execute("SELECT peptide_id FROM peptides WHERE sequence = ? and enzyme_code = ?", (psm["peptide"], psm["enzyme_code"])).fetchone()
                     psm["peptide_id"] = None if row is None else row[0]
                     # next do similar as `populate_db_with_good_psms()`
                     # this partialy takes on function `read_psm_tsv()`, skip feilds selection and dtype assigment (done above)
@@ -1397,7 +1402,7 @@ def get_restart_from_point(species_sn, search_mode, start_from):
         logger.info(f"Population will restart from last study={restart_study_id}, experiment={restart_experiment_id}")
         # delete all rows of this experiment
         db.execute(f"delete from {psm_table} where experiment_id = ? and study_id = ?;", (restart_experiment_id, restart_study_id))
-        logger.info(f"Number of rows deleted from {psm_table}: ",db.execute("select changes();").fetchone()[0])
+        logger.info(f"Number of rows deleted from {psm_table}: {db.execute('select changes();').fetchone()[0]}")
         # get new last psm_id + 1
         restart_psm_id = 1+db.execute(f"select psm_id from {psm_table} order by psm_id desc limit 1;").fetchone()[0]
         # delete rows from other tables with psm_id>= restart_psm_id
@@ -1579,7 +1584,7 @@ if __name__ == '__main__':
             logger.info(
                 f"Check {len(good_psms_dict)} work chunks and {n_experiments} experiments: "+", ".join([f"{wch} (n={len(exps)})" for wch, exps in good_psms_dict.items()])
             )
-            # TODO: write a work-around disrupted population
+            # a work-around disrupted population
             start_from = {"psm_id_gen":0, "prot_psm_id_gen":0, "psm_mod_id":0, "restart_experiment_id":None, "restart_study_id":None}
             # restart switch
             if RESTART_PSM_SN == species_sn:
