@@ -420,6 +420,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         set -xe                        
 
         source $MS2_VENV/bin/activate
+        source $__pipeline_code_dir/ms-bash-helpers.sh
             
         tmp_dir=$__scratch_dir/tmp
         mkdir -p $tmp_dir        
