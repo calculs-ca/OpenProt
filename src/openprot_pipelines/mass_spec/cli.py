@@ -680,7 +680,8 @@ export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx8G -XX:+ExitOnOutOfMemoryError"
                 sync_list_file.write('\n')
                 
 
-        with BashScript.writer(pid.joinpath(f"env-{chunk.name}.sh")) as env_file:
+        env_script = pid.joinpath(f"env-{chunk.name}.sh")
+        with BashScript.writer(env_script) as env_file:
             env_file.write(f"export DRYPIPE_PIPELINE_INSTANCE_DIR={pid}\n")
             env_file.write(f"export DRYPIPE_PIPELINE_GENERATOR={self.generator_module_func()}\n")
             env_file.write(f"export MS_MGF_DIR={pid}/mgfs\n")
@@ -717,6 +718,8 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
         with BashScript.writer(rsync_import) as f:
             f.write(f"set -xe\n\n")
 
+            f.write(f"./{env_script.name}\n\n")
+
             def write_download_cmd(files_from, src, dst):
                 f.write(
                     f'rsync -a --stats --files-from={files_from} ip40:{src} {dst}\n\n'
@@ -742,13 +745,13 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
 
             f.write(f"mscli gen-pipelines -g=msdmo --chunk={chunk.name}")
 
-            f.write(f"drypipe prepare")
+            f.write(f"drypipe prepare\n\n")
 
             f.write(f"touch {pid.absolute()}/active\n")
 
             if self.ms_or_dmo() == "msdmo":
-                f.write(f'echo "launch DMO batch with : "')
-                f.write(f'echo drypipe array-submit -k msdmo-array --stop-after-step=0 --tasks-per-job=7 --sbatch-options="--mem=90G --cpus-per-task=25 --time=1:20:00"')
+                f.write(f'echo "launch DMO batch with : "\n')
+                f.write(f'echo drypipe array-submit -k msdmo-array --stop-after-step=0 --tasks-per-job=7 --sbatch-options="--mem=90G --cpus-per-task=25 --time=1:20:00"\n')
 
 
         self.export_script(chunk, pid, is_filter=False)
