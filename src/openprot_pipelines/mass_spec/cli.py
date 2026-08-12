@@ -638,26 +638,33 @@ export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx8G -XX:+ExitOnOutOfMemoryError"
 
             i.write(f"touch {pid.absolute()}/active")
 
-        
+        self.export_script(chunk, pid, is_filter=True)
+
+
+    def export_script(self, chunk, pid, is_filter):
+
         with BashScript.writer(pid.joinpath("export.sh")) as i:
             i.write("set -ex\n\n")
 
-            dst_folder = f"/project/def-xroucou/openprot-v3/{self.ms_or_dmo()}/{chunk.name}-filter/"
+            filter_suffix = "-filter" if is_filter else ""
+
+            dst_folder = f"/project/def-xroucou/openprot-v3/{self.ms_or_dmo()}/{chunk.name}{filter_suffix}/"
             dst = f"ip40:{dst_folder}"
 
-            src = f"{pid.absolute()}/output"
-            i.write(f'rsync -ra --stats {src} {dst}\n\n')
+            output_dir = f"{pid.absolute()}/output"
+            i.write(f'rsync -ra --stats {output_dir} {dst}\n\n')
 
-            src = f"{pid.absolute()}/.drypipe"
-            i.write(f'rsync -ra --stats {src} {dst}\n\n')
+            drypipe_dir = f"{pid.absolute()}/.drypipe"
+            i.write(f'rsync -ra --stats {drypipe_dir} {dst}\n\n')
 
-            i.write(f'rm -Rf {src}\n\n')
+            i.write(f'rm -Rf {drypipe_dir}\n\n')
+
+            if is_filter:
+                i.write(f'rm -Rf {output_dir}\n\n')
 
             i.write(f'ssh ip40 "touch {dst_folder}done"\n\n')            
 
             i. write(f'touch {pid.joinpath("exported")}\n')
-            
-
 
 
     def create_sub_pipeline_ms_or_dmo(self, chunk, experiments, slurm_account):
@@ -743,22 +750,7 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
                 f.write(f'echo drypipe array-submit -k msdmo-array --stop-after-step=0 --tasks-per-job=7 --sbatch-options="--mem=90G --cpus-per-task=25 --time=1:20:00"')
 
 
-
-        with BashScript.writer(pid.joinpath("export.sh")) as i:
-            i.write("set -ex\n\n")
-
-            dst_folder = f"/project/def-xroucou/openprot-v3/{self.ms_or_dmo()}/{chunk.name}"
-            dst = f"ip40:{dst_folder}"
-
-            src = f"{pid.absolute()}/output"
-            i.write(f'rsync -ra --stats {src} {dst}\n\n')
-
-            src = f"{pid.absolute()}/.drypipe"
-            i.write(f'rsync -ra --stats {src} {dst}\n\n')
-
-            i.write(f'ssh ip40 "touch {dst_folder}done"\n\n')            
-
-            i. write(f'touch {pid.joinpath("exported")}\n')
+        self.export_script(chunk, pid, is_filter=False)
 
         if self.is_dmo() and self.parsed_args.chunk is not None:
 
