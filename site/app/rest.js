@@ -176,7 +176,7 @@ export const fetchRibocryptDetails = (species_sn, transcript_translation_id) =>
             if (res && res.details === "Not Found") {
                 return null
             }
-            // ribocrypt_details returns { coverage, transcript_segments, prot_segments }
+            // ribocrypt_details returns { coverage, transcript_segments, prot_segments, transcript_sequence }
             return res && typeof res === "object" && !Array.isArray(res) ? res : null
         }
     )

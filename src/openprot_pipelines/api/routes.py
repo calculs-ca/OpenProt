@@ -650,6 +650,7 @@ def init_routes(prefix, app):
                     t.accession as trans_accession,
                     t.transcript_id as transcript_id,
                     t.segments as transcript_segments,
+                    t.rna_seq as rna_seq,
                     tt.strand as strand,
                     rc.quality_score,
                     rc.PIF,
@@ -686,6 +687,7 @@ def init_routes(prefix, app):
             'coverage': coverage(bigwig, tt[0]['transcript_segments'], tt[0]['location_chr'], tt[0]['strand']) if tt else None,
             'transcript_segments': tt[0]['transcript_segments'] if tt else None,
             'prot_segments': tt[0]['prot_segments'] if tt else None,
+            'transcript_sequence': tt[0]['rna_seq'] if tt else None,
         }
         return ribocrypt_coverage
 

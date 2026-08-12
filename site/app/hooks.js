@@ -154,7 +154,7 @@ export const useRibocrypt = ({species_sn, protein_seq_id}) => {
 }
 
 export const useRibocryptDetails = ({species_sn, transcript_translation_id}) => {
-    const emptyDetails = {isReady: false, coverage: null, transcriptSegments: null, protSegments: null}
+    const emptyDetails = {isReady: false, coverage: null, transcriptSegments: null, protSegments: null, transcriptSequence: null}
     const [details, setDetails] = useState(emptyDetails)
 
     useEffect(() => {
@@ -169,7 +169,8 @@ export const useRibocryptDetails = ({species_sn, transcript_translation_id}) => 
                 isReady: true,
                 coverage: res && Array.isArray(res.coverage) ? res.coverage : null,
                 transcriptSegments: res ? res.transcript_segments : null,
-                protSegments: res ? res.prot_segments : null
+                protSegments: res ? res.prot_segments : null,
+                transcriptSequence: res ? res.transcript_sequence : null
             })
         )
     }, [species_sn, transcript_translation_id])

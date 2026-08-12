@@ -15,10 +15,16 @@ const transcriptY = xAxisY + 62;   // transcript backbone / exon boxes
 const orfY = transcriptY + 18;     // ORF row, sitting below the transcript
 const exonHeight = 7;
 const orfHeight = 9;
-const totalHeight = orfY + 22;
+const frameTrackTop = orfY + 16;   // top of the three-frame codon track
+const frameBandHeight = 10;        // height of each of the three frame bands
+const frameBandGap = 1;            // vertical gap between frame bands
+const frameTrackHeight = 3 * frameBandHeight + 2 * frameBandGap;
+const totalHeight = frameTrackTop + frameTrackHeight + 10;
 
 // Reading-frame colors: frame 0 green, frame 1 red, frame 2 blue.
 const FRAME_COLORS = ["#16a34a", "#dc2626", "#2563eb"];
+const START_CODONS = new Set(["ATG"]);
+const STOP_CODONS = new Set(["TAA", "TAG", "TGA"]);
 
 // Parse a segments column ("[[start,end],...]" genomic coordinates) into an
 // array of [start, end] pairs. Returns null when unavailable/invalid.
@@ -53,7 +59,7 @@ const genomicToTranscript = (g, exons, strand) => {
 // all in transcript coordinates. The track below shows the transcript exons
 // (slate boxes) with the displayed ORF (green box) on a separate row, sharing
 // the same zoomable/pannable x-axis.
-const RibocryptCoveragePlot = ({coverage, transcriptSegments, protSegments, strand, transcriptLabel, orfLabel}) => {
+const RibocryptCoveragePlot = ({coverage, transcriptSegments, protSegments, strand, transcriptLabel, orfLabel, transcriptSequence}) => {
     const svgRef = useRef();
     const [currentZoomState, setCurrentZoomState] = useState();
 
@@ -239,6 +245,68 @@ const RibocryptCoveragePlot = ({coverage, transcriptSegments, protSegments, stra
             .attr("y", transcriptY - exonHeight / 2 - 8)
             .text(d => d);
 
+        // ---- Three-frame codon track ---------------------------------------
+        // Three stacked bands, one per reading frame (relative to the ORF start
+        // so band 0 = the ORF's own frame). Each band is filled with its frame
+        // color; within it, start codons (ATG) are drawn as white vertical
+        // lines and stop codons (TAA/TAG/TGA) as black vertical lines. Codon
+        // positions are read from the transcript nucleotide sequence, which
+        // shares the transcript-coordinate x-axis with the coverage.
+        const seq = typeof transcriptSequence === "string" ? transcriptSequence.toUpperCase() : null;
+        const bandTop = b => frameTrackTop + b * (frameBandHeight + frameBandGap);
+
+        const frameBands = seq ? [0, 1, 2] : [];
+        svg.selectAll(".frame-band")
+            .data(frameBands)
+            .join("rect")
+            .attr("class", "frame-band")
+            .attr("clip-path", "url(#ribocrypt-clip)")
+            .attr("x", xScale(0))
+            .attr("width", Math.max(1, xScale(Math.max(seq ? seq.length : 0, transcriptLen)) - xScale(0)))
+            .attr("y", b => bandTop(b))
+            .attr("height", frameBandHeight)
+            .attr("fill", b => FRAME_COLORS[b])
+            .attr("fill-opacity", 0.55);
+
+        // Collect codon marks for all three bands.
+        const codonMarks = [];
+        if (seq) {
+            for (let b = 0; b < 3; b++) {
+                const start = ((frameOrigin + b) % 3 + 3) % 3;
+                for (let p = start; p + 3 <= seq.length; p += 3) {
+                    const codon = seq.slice(p, p + 3);
+                    if (START_CODONS.has(codon)) {
+                        codonMarks.push({p, band: b, type: "start"});
+                    } else if (STOP_CODONS.has(codon)) {
+                        codonMarks.push({p, band: b, type: "stop"});
+                    }
+                }
+            }
+        }
+
+        svg.selectAll(".codon-mark")
+            .data(codonMarks)
+            .join("line")
+            .attr("class", "codon-mark")
+            .attr("clip-path", "url(#ribocrypt-clip)")
+            .attr("x1", d => xScale(d.p))
+            .attr("x2", d => xScale(d.p))
+            .attr("y1", d => bandTop(d.band))
+            .attr("y2", d => bandTop(d.band) + frameBandHeight)
+            .attr("stroke", d => (d.type === "start" ? "#ffffff" : "#000000"))
+            .attr("stroke-width", 1);
+
+        // Left-hand label for the frame track.
+        svg.selectAll(".frame-track-label")
+            .data(seq ? ["Frames"] : [])
+            .join("text")
+            .attr("class", "frame-track-label")
+            .attr("fill", "#334155")
+            .style("font-size", "11px")
+            .attr("x", margin.left)
+            .attr("y", frameTrackTop - 4)
+            .text(d => d);
+
         const zoomBehavior = zoom()
             .scaleExtent([1, 50])
             .translateExtent([[margin.left, 0], [margin.left + width, plotHeight]])
@@ -246,7 +314,7 @@ const RibocryptCoveragePlot = ({coverage, transcriptSegments, protSegments, stra
             .on("zoom", event => setCurrentZoomState(event.transform));
 
         svg.call(zoomBehavior);
-    }, [coverage, transcriptSegments, protSegments, strand, transcriptLabel, orfLabel, currentZoomState]);
+    }, [coverage, transcriptSegments, protSegments, strand, transcriptLabel, orfLabel, transcriptSequence, currentZoomState]);
 
     return (
         <svg
@@ -271,9 +339,9 @@ const RibocryptCoveragePlot = ({coverage, transcriptSegments, protSegments, stra
 // scores (PIF, UNI, DROPOFF, Measured_TE, RiboNN_TE). Selecting a row loads
 // per-ORF ribo-seq coverage from /proteins/:tt_id/ribocrypt_details (see
 // routes.py :: ribocrypt_details) — { coverage, transcript_segments,
-// prot_segments } — and renders it as a zoomable/pannable RFP coverage area
-// chart with a transcript/ORF track below (RibocryptCoveragePlot), plus the
-// score table.
+// prot_segments, transcript_sequence } — and renders it as a zoomable/pannable
+// RFP coverage area chart with a transcript/ORF track and a three-frame codon
+// track below (RibocryptCoveragePlot), plus the score table.
 const RibocryptViewer = ({species_sn, protein_seq_id}) => {
     const {isReady, rows} = useRibocrypt({species_sn, protein_seq_id});
 
@@ -285,7 +353,7 @@ const RibocryptViewer = ({species_sn, protein_seq_id}) => {
         }
     }, [isReady, rows, selectedTtId]);
 
-    const {isReady: detailsReady, coverage, transcriptSegments, protSegments} = useRibocryptDetails({
+    const {isReady: detailsReady, coverage, transcriptSegments, protSegments, transcriptSequence} = useRibocryptDetails({
         species_sn,
         transcript_translation_id: selectedTtId
     });
@@ -330,6 +398,7 @@ const RibocryptViewer = ({species_sn, protein_seq_id}) => {
                                 strand={selectedRow ? selectedRow.strand : null}
                                 transcriptLabel={selectedRow ? selectedRow.trans_accession : null}
                                 orfLabel={selectedRow ? selectedRow.prot_acc : null}
+                                transcriptSequence={transcriptSequence}
                             />
                         </div>
                     )}
