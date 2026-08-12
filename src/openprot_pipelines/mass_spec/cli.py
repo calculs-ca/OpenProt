@@ -743,7 +743,7 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
             f.write(f"ln -sf {self.get_base_dir()}/prot-dbs .\n")
 
 
-            f.write(f"mscli gen-pipelines -g=msdmo --chunk={chunk.name}")
+            f.write(f"mscli gen-pipelines -g=msdmo --chunk={chunk.name}\n\n")
 
             f.write(f"drypipe prepare\n\n")
 
