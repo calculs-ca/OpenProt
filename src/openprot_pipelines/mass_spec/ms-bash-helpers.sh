@@ -81,7 +81,9 @@ function copyFastaAndSpectra {
         fi
     fi
 
-
+    if [[ ${NO_FASTA_COPY:-} == "True" ]]; then
+        return 0
+    fi 
 
     if [ ! -f "$local_search_db" ]; then
         cp $search_db $local_search_db
