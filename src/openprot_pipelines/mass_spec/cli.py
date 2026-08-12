@@ -718,7 +718,7 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
         with BashScript.writer(rsync_import) as f:
             f.write(f"set -xe\n\n")
 
-            f.write(f"./{env_script.name}\n\n")
+            f.write(f". ./{env_script.name}\n\n")
 
             def write_download_cmd(files_from, src, dst):
                 f.write(
