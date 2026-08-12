@@ -46,8 +46,9 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         modFactory='$__pipeline_code_dir/closed_search_ptmfactory/modificationFactory-5.0.42.json',
         compomics_dir_name=compomics_dir_name,        
         config_schema_default= '$__pipeline_code_dir/dmo_params/ms2rescore/config_schema.json',
-        config_default= '$__pipeline_code_dir/dmo_params/ms2rescore/config_default.json',        
-        LOCAL_UNIMOD_TABLE=os.environ['LOCAL_UNIMOD_TABLE']
+        config_default= '$__pipeline_code_dir/dmo_params/ms2rescore/config_default.json',
+        LOCAL_UNIMOD_TABLE=os.environ['LOCAL_UNIMOD_TABLE'],
+        IS_DMO="False"
     ).outputs(
         searchgui_id_param=dsl.file('id_params.par'),
         searchgui_out=dsl.file('searchgui_out.zip'),        

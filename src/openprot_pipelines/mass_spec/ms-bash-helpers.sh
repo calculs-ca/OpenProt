@@ -54,32 +54,11 @@ function copyFastaAndSpectra {
 
     export tmp_dir=$__scratch_dir/tmp
     mkdir -p $tmp_dir
-    export local_spectra=$tmp_dir/local_spectra.mgf
     export local_search_db=$tmp_dir/db.fasta
-
-
-    if [ ! -f "$local_spectra" ]; then
-
-        mgf_verdict=""
-
-        if [[ ${IS_DMO:-} == "True" ]]; then
-            echo "Will check if MGF needs fixing"
-            mgf_verdict=$(python3 $__pipeline_code_dir/dmo_src/mgf.py peek $spectra_file)
-        fi
-
-        # write through a .tmp, a task that dies mid write must not leave a truncated
-        # local_spectra.mgf behind, the test above would take it for a finished copy
-        if [[ $mgf_verdict == "needs-fix" ]]; then
-            echo "MGF titles need fixing"
-            python3 $__pipeline_code_dir/dmo_src/mgf.py fix $spectra_file $local_spectra.tmp $dataset_name
-            mv $local_spectra.tmp $local_spectra
-            echo "$local_spectra is a fixed version of $spectra_file" 
-        else
-            echo "MGF is fine, no need for foxing"
-            cp $spectra_file $local_spectra.tmp
-            mv $local_spectra.tmp $local_spectra
-        fi
-    fi
+    
+    local_spectra=$(python3 $__pipeline_code_dir/dmo_src/mgf.py check_fix_or_copy \
+        "$__scratch_dir" "$spectra_file" "$dataset_name" "${IS_DMO:-False}")
+    export local_spectra
 
     if [[ ${NO_FASTA_COPY:-} == "True" ]]; then
         return 0
