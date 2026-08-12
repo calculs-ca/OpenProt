@@ -5,7 +5,7 @@ import { scaleLinear } from "d3-scale";
 import { zoom } from "d3-zoom";
 import { line, area } from "d3-shape";
 import { HeaderWithModal } from "../utils.jsx";
-import { useRibocrypt, useRibocryptDetails } from "../hooks.js";
+import { useRibocrypt, useRibocryptDetails, useFetchProtDetails } from "../hooks.js";
 
 const margin = {top: 20, right: 30, bottom: 40, left: 55};
 const width = 1000 - margin.left - margin.right;
@@ -26,6 +26,72 @@ const FRAME_COLORS = ["#16a34a", "#dc2626", "#2563eb"];
 const START_CODONS = new Set(["ATG"]);
 const STOP_CODONS = new Set(["TAA", "TAG", "TGA"]);
 
+// ---------------------------------------------------------------------------
+// Translation helpers (shared by the plot and the splicing-debug modal)
+// ---------------------------------------------------------------------------
+
+// Standard genetic code (DNA codons -> one-letter amino acids; '*' = stop).
+const CODON_TABLE = {
+    TTT: "F", TTC: "F", TTA: "L", TTG: "L", CTT: "L", CTC: "L", CTA: "L", CTG: "L",
+    ATT: "I", ATC: "I", ATA: "I", ATG: "M", GTT: "V", GTC: "V", GTA: "V", GTG: "V",
+    TCT: "S", TCC: "S", TCA: "S", TCG: "S", CCT: "P", CCC: "P", CCA: "P", CCG: "P",
+    ACT: "T", ACC: "T", ACA: "T", ACG: "T", GCT: "A", GCC: "A", GCA: "A", GCG: "A",
+    TAT: "Y", TAC: "Y", TAA: "*", TAG: "*", CAT: "H", CAC: "H", CAA: "Q", CAG: "Q",
+    AAT: "N", AAC: "N", AAA: "K", AAG: "K", GAT: "D", GAC: "D", GAA: "E", GAG: "E",
+    TGT: "C", TGC: "C", TGA: "*", TGG: "W", CGT: "R", CGC: "R", CGA: "R", CGG: "R",
+    AGT: "S", AGC: "S", AGA: "R", AGG: "R", GGT: "G", GGC: "G", GGA: "G", GGG: "G"
+};
+
+const COMPLEMENT = {A: "T", T: "A", G: "C", C: "G", N: "N"};
+
+const reverseComplement = seq =>
+    seq.split("").reverse().map(b => COMPLEMENT[b] || "N").join("");
+
+// Normalize an RNA/DNA sequence for translation (uppercase, U->T).
+const normalizeSeq = s => (typeof s === "string" ? s.toUpperCase().replace(/U/g, "T") : null);
+
+// Translate a nucleotide sequence starting at `frame` (0/1/2) to the stop or
+// the end of the sequence.
+const translateFrame = (seq, frame) => {
+    let aa = "";
+    for (let i = frame; i + 3 <= seq.length; i += 3) {
+        aa += CODON_TABLE[seq.slice(i, i + 3)] || "X";
+    }
+    return aa;
+};
+
+// Try to locate the exact protein sequence within a translated frame. Also
+// tries the protein without its leading residue (alt/non-AUG starts often
+// leave the initiator differing). Returns match info or null.
+const findProtein = (peptide, protein) => {
+    if (!peptide || !protein) return null;
+    let idx = peptide.indexOf(protein);
+    if (idx >= 0) return {aaOffset: idx, mode: "exact"};
+    if (protein.length > 1) {
+        idx = peptide.indexOf(protein.slice(1));
+        if (idx >= 0) return {aaOffset: idx - 1, mode: "minus-initiator"};
+    }
+    return null;
+};
+
+// Locate the ORF for `protein` inside the forward transcript sequence by
+// translating all three frames and matching the protein. Returns transcript
+// (nt) coordinates {start, end} where [start, end) is the coding region and
+// `end` is the first base of the stop codon — or null if not found on the
+// forward strand. This anchors the ORF diagram to rna_seq (the authoritative
+// spliced sequence), which the ribocrypt coverage/segments can disagree with.
+const findOrfInSequence = (seq, protein) => {
+    if (!seq || !protein) return null;
+    for (let f = 0; f < 3; f++) {
+        const hit = findProtein(translateFrame(seq, f), protein);
+        if (hit) {
+            const start = f + hit.aaOffset * 3;
+            return {start, end: start + protein.length * 3, mode: hit.mode};
+        }
+    }
+    return null;
+};
+
 // Parse a segments column ("[[start,end],...]" genomic coordinates) into an
 // array of [start, end] pairs. Returns null when unavailable/invalid.
 const parseSegments = s => {
@@ -40,13 +106,14 @@ const parseSegments = s => {
 
 // Map a genomic coordinate to a transcript (spliced) coordinate, mirroring how
 // the ribocrypt_details coverage array is built server-side: exons are walked
-// in list order and, on the minus strand, each exon is read 3'→5'.
+// in list order and, on the minus strand, each exon [s,e) is read 3'→5' so its
+// last genomic base (e-1) is the first transcript position of that exon.
 const genomicToTranscript = (g, exons, strand) => {
     let offset = 0;
     for (const [s, e] of exons) {
         const len = e - s;
-        if (g >= s && g <= e) {
-            return strand === "-" ? offset + (e - g) : offset + (g - s);
+        if (g >= s && g < e) {
+            return strand === "-" ? offset + (e - 1 - g) : offset + (g - s);
         }
         offset += len;
     }
@@ -54,12 +121,14 @@ const genomicToTranscript = (g, exons, strand) => {
 };
 
 // Ribo-seq footprint (RFP) coverage plot with a transcript/ORF track below.
-// The coverage is split into the three reading frames (relative to the ORF
-// start) and drawn as three curves: frame 0 green, frame 1 red, frame 2 blue,
-// all in transcript coordinates. The track below shows the transcript exons
-// (slate boxes) with the displayed ORF (green box) on a separate row, sharing
-// the same zoomable/pannable x-axis.
-const RibocryptCoveragePlot = ({coverage, transcriptSegments, protSegments, strand, transcriptLabel, orfLabel, transcriptSequence}) => {
+// The coverage is split into the three absolute reading frames (position mod 3)
+// and drawn as three curves: frame 0 green, frame 1 red, frame 2 blue. The ORF
+// box, codon marks and frame bands are anchored to rna_seq (the authoritative
+// spliced sequence): the ORF is located by matching the protein, so its start
+// lands on a start codon and its end on a stop codon in the same frame. The
+// coverage/exon boxes are rebuilt from genomic segments and can disagree with
+// rna_seq by a few nt, so they are best-effort on the shared x-axis.
+const RibocryptCoveragePlot = ({coverage, transcriptSegments, protSegments, strand, transcriptLabel, orfLabel, transcriptSequence, proteinSequence}) => {
     const svgRef = useRef();
     const [currentZoomState, setCurrentZoomState] = useState();
 
@@ -71,6 +140,14 @@ const RibocryptCoveragePlot = ({coverage, transcriptSegments, protSegments, stra
         // Coverage values can contain NaN (positions with no data): treat as 0.
         const values = coverage.map(v => (Number.isFinite(v) ? v : 0));
         const maxValue = Math.max(1, ...values);
+
+        // rna_seq is the authoritative spliced transcript sequence. Everything
+        // in the transcript/ORF/frame tracks is anchored to it. Note it can be
+        // longer/shorter than the coverage array (which is rebuilt from the
+        // genomic segments and may disagree by a few nt), so the coverage/exon
+        // boxes are best-effort while the ORF box and codon marks are exact.
+        const seq = normalizeSeq(transcriptSequence);
+        const seqLen = seq ? seq.length : 0;
 
         // Transcript exons -> cumulative spans in transcript coordinates.
         const exons = parseSegments(transcriptSegments);
@@ -88,24 +165,31 @@ const RibocryptCoveragePlot = ({coverage, transcriptSegments, protSegments, stra
             transcriptLen = Math.max(offset, values.length);
         }
 
+        // Locate the ORF in rna_seq coordinates by matching the protein. This
+        // is exact (start codon at start, stop codon at end) and robust to
+        // non-AUG starts. Fall back to the genomic-segment mapping only when
+        // the sequence or protein is unavailable.
         let orfRange = null;
-        if (exons && orfSegs) {
+        const orfFromSeq = findOrfInSequence(seq, normalizeSeq(proteinSequence));
+        if (orfFromSeq) {
+            orfRange = [orfFromSeq.start, orfFromSeq.end];
+        } else if (exons && orfSegs) {
             const coords = [];
             for (const [s, e] of orfSegs) {
                 const a = genomicToTranscript(s, exons, strand);
-                const b = genomicToTranscript(e, exons, strand);
+                const b = genomicToTranscript(e - 1, exons, strand);
                 if (a !== null) coords.push(a);
                 if (b !== null) coords.push(b);
             }
             if (coords.length > 0) {
-                orfRange = [Math.min(...coords), Math.max(...coords)];
+                orfRange = [Math.min(...coords), Math.max(...coords) + 1];
             }
         }
 
         const svg = select(svgRef.current);
 
         const xScale = scaleLinear()
-            .domain([0, Math.max(values.length - 1, transcriptLen)])
+            .domain([0, Math.max(values.length - 1, transcriptLen, seqLen - 1)])
             .range([margin.left, margin.left + width]);
 
         if (currentZoomState) {
@@ -126,10 +210,10 @@ const RibocryptCoveragePlot = ({coverage, transcriptSegments, protSegments, stra
             .style("transform", `translateX(${margin.left}px)`)
             .call(yAxis);
 
-        // Split the signal into the three reading frames. The frame is defined
-        // relative to the ORF start (transcript coord) when known, so frame 0
-        // aligns with the ORF's codon first positions.
-        const frameOrigin = orfRange ? orfRange[0] : 0;
+        // Split the signal into the three reading frames. Frames are absolute
+        // (transcript position mod 3), so the bands/curves and the ORF box all
+        // share one consistent definition and the ORF falls into a real frame.
+        const frameOrigin = 0;
         const frameOf = i => (((i - frameOrigin) % 3) + 3) % 3;
         const framePoints = [[], [], []];
         values.forEach((v, i) => framePoints[frameOf(i)].push({i, v}));
@@ -220,7 +304,7 @@ const RibocryptCoveragePlot = ({coverage, transcriptSegments, protSegments, stra
             .attr("width", d => Math.max(1, xScale(d[1]) - xScale(d[0])))
             .attr("y", orfY - orfHeight / 2)
             .attr("height", orfHeight)
-            .attr("fill", "#16a34a")
+            .attr("fill", d => FRAME_COLORS[frameOf(d[0])])
             .attr("fill-opacity", 0.85);
 
         // Protein accession of the displayed ORF, placed just after the ORF box.
@@ -229,7 +313,7 @@ const RibocryptCoveragePlot = ({coverage, transcriptSegments, protSegments, stra
             .join("text")
             .attr("class", "orf-label")
             .attr("clip-path", "url(#ribocrypt-clip)")
-            .attr("fill", "#166534")
+            .attr("fill", "#334155")
             .style("font-size", "11px")
             .attr("x", d => xScale(d[1]) + 4)
             .attr("y", orfY + 3)
@@ -246,13 +330,11 @@ const RibocryptCoveragePlot = ({coverage, transcriptSegments, protSegments, stra
             .text(d => d);
 
         // ---- Three-frame codon track ---------------------------------------
-        // Three stacked bands, one per reading frame (relative to the ORF start
-        // so band 0 = the ORF's own frame). Each band is filled with its frame
-        // color; within it, start codons (ATG) are drawn as white vertical
-        // lines and stop codons (TAA/TAG/TGA) as black vertical lines. Codon
-        // positions are read from the transcript nucleotide sequence, which
-        // shares the transcript-coordinate x-axis with the coverage.
-        const seq = typeof transcriptSequence === "string" ? transcriptSequence.toUpperCase() : null;
+        // Three stacked bands, one per absolute reading frame (transcript
+        // position mod 3). Each band is filled with its frame color; within it,
+        // start codons (ATG) are drawn as white vertical lines and stop codons
+        // (TAA/TAG/TGA) as black vertical lines. Codon positions are read from
+        // rna_seq, the same authoritative sequence the ORF box is anchored to.
         const bandTop = b => frameTrackTop + b * (frameBandHeight + frameBandGap);
 
         const frameBands = seq ? [0, 1, 2] : [];
@@ -296,15 +378,17 @@ const RibocryptCoveragePlot = ({coverage, transcriptSegments, protSegments, stra
             .attr("stroke", d => (d.type === "start" ? "#ffffff" : "#000000"))
             .attr("stroke-width", 1);
 
-        // Left-hand label for the frame track.
+        // Rotated y-axis-style label for the frame track, centered on it.
         svg.selectAll(".frame-track-label")
             .data(seq ? ["Frames"] : [])
             .join("text")
             .attr("class", "frame-track-label")
+            .attr("text-anchor", "middle")
             .attr("fill", "#334155")
-            .style("font-size", "11px")
-            .attr("x", margin.left)
-            .attr("y", frameTrackTop - 4)
+            .style("font-size", "12px")
+            .attr("x", -(frameTrackTop + frameTrackHeight / 2))
+            .attr("y", 14)
+            .attr("transform", "rotate(-90)")
             .text(d => d);
 
         const zoomBehavior = zoom()
@@ -314,7 +398,7 @@ const RibocryptCoveragePlot = ({coverage, transcriptSegments, protSegments, stra
             .on("zoom", event => setCurrentZoomState(event.transform));
 
         svg.call(zoomBehavior);
-    }, [coverage, transcriptSegments, protSegments, strand, transcriptLabel, orfLabel, transcriptSequence, currentZoomState]);
+    }, [coverage, transcriptSegments, protSegments, strand, transcriptLabel, orfLabel, transcriptSequence, proteinSequence, currentZoomState]);
 
     return (
         <svg
@@ -358,6 +442,9 @@ const RibocryptViewer = ({species_sn, protein_seq_id}) => {
         transcript_translation_id: selectedTtId
     });
 
+    const {data: protDetails} = useFetchProtDetails({species_sn, protein_seq_id});
+    const proteinSequence = Array.isArray(protDetails) && protDetails.length > 0 ? protDetails[0].sequence : null;
+
     const selectedRow = rows.find(r => r.tt_id === selectedTtId);
 
     return (
@@ -399,6 +486,7 @@ const RibocryptViewer = ({species_sn, protein_seq_id}) => {
                                 transcriptLabel={selectedRow ? selectedRow.trans_accession : null}
                                 orfLabel={selectedRow ? selectedRow.prot_acc : null}
                                 transcriptSequence={transcriptSequence}
+                                proteinSequence={proteinSequence}
                             />
                         </div>
                     )}
