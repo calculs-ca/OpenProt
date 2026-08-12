@@ -223,8 +223,8 @@ def sanitize_spectrum_title(st):
 
 
 
-def incremental_id():
-    num = 0
+def incremental_id(num=0):
+    #num = 0 # to start id from the middle, pass the next num to be inserted
     while True:
         yield num
         num += 1
@@ -543,7 +543,7 @@ def transform_filtered_ms2r(study_out_tsv_dir, work_chunk_name, experiment, unim
     ms2r_pep_df = pd.concat([pd.read_csv(os.path.join(study_out_tsv_dir, f), sep="\t") for f in basenames], ignore_index=True)
     ms2r_pep_df["peptide"] = ms2r_pep_df['peptidoform'].apply(get_pep)
     ms2r_retained_peptides = ms2r_pep_df["peptide"].unique()
-    if "rescued_ct_term_nt" in ms2r_pep_df.columns.to_list():
+    if "rescued_ct_term_nt" not in ms2r_pep_df.columns.to_list():
         print("WARNING: no column rescued_ct_term_nt. Database ms_results_db, table peptide_spectrum_matches will have False for all rescued_ct_term_nt column values")
     #print(ms2r_df.head())
     
@@ -884,15 +884,16 @@ def insert_semienz_peptide(psm, ms_results_db):
     insert_peptide(psm, ms_results_db)
 
 def regen_tables(tables_to_rerun, db):
+    logger.info(f"Clear "+", ".join([f"`{t}`" for t in tables_to_rerun])+"tables.")
     query = "drop table if exists "
     for table in tables_to_rerun:
         db.execute(query+table)
 
-def create_and_populate_ms_results_db(good_psms_dict, species_sn, unimod_db_file, search_mode):
+def create_and_populate_ms_results_db(good_psms_dict, species_sn, unimod_db_file, search_mode, start_from):
     # init unique ids
-    psm_id_gen = incremental_id()
-    prot_psm_id_gen = incremental_id()
-    psm_mod_id_gen = incremental_id()
+    psm_id_gen = incremental_id(num=start_from["psm_id_gen"])
+    prot_psm_id_gen = incremental_id(num=start_from["prot_psm_id_gen"])
+    psm_mod_id_gen = incremental_id(num=start_from["psm_mod_id"])
 
     ms_results_db = get_ms_results_db_path(species_sn)
     search_mode_task = "ms" if search_mode=="closed" else "msdmo" if search_mode=="open" else "na"
@@ -907,16 +908,40 @@ def create_and_populate_ms_results_db(good_psms_dict, species_sn, unimod_db_file
     logger.info(f"Populate {ms_results_db} with PSMs for {search_mode} search")
 
     with SqliteHelper(ms_results_db) as db:
-        # rerun
-        tables_to_rerun = ["peptide_spectrum_matches", "psm_modifications", "detection_per_prot"]
-        regen_tables(tables_to_rerun, db)
+        # rerun, unless restart was passed
+        if not all(num==0 for _, num in start_from.items()):
+            tables_to_rerun = ["peptide_spectrum_matches", "psm_modifications", "detection_per_prot"]
+            regen_tables(tables_to_rerun, db)
+        else:
+            logger.info(f"Tables population will be restarted from "+", ".join([f"{k}={v}" for k,v in start_from.items()]))
+            # filter good_psms_dict according to restart criteria, assuming same order for every itteration
+            found = False
+            for work_chunk_name in list(good_psms_dict):
+                if found: break
+                experiments = good_psms_dict[work_chunk_name]
+                for i, exp in enumerate(experiments):
+                    if (exp.experiment_name == start_from["experiment_id"] and exp.dataset_identifier == start_from["study_id"] ):
+                        # Remove experiments preceding start_from
+                        good_psms_dict[work_chunk_name] = experiments[i:]
+                        found = True
+                        break
+                if not found:
+                    # This entire work chunk precedes the start_from work chunk
+                    del good_psms_dict[work_chunk_name]
+            if len(good_psms_dict)==0:
+                logger.warning("After restart filtering, the good_psms_dict is empty. Aborting.")
+                return 0
+            logger.info(
+                f"Will process {len(good_psms_dict)} work chunks and {n_experiments} experiments: "+", ".join([f"{wch} (n={len(exps)})" for wch, exps in good_psms_dict.items()])
+            )
 
+            
         schema_file = os.path.join(os.path.dirname(__file__), "ms-schema-analysis-results.sql")
         db.invoke_script(schema_file)
 
         work_chunk_done = 0
         for work_chunk_name, experiments in good_psms_dict.items():
-            logger.info(f"Digest work chunk {work_chunk_name}")
+            logger.info(f"Digest work chunk {work_chunk_name}.")
             #pipeline_instance_dir = Path(os.path.join("/openprot-pipelines-ssd/v3.0", search_mode_task, work_chunk_name))
 
             experiment_done = 0
@@ -956,12 +981,12 @@ def create_and_populate_ms_results_db(good_psms_dict, species_sn, unimod_db_file
                 for psm in transform_filtered_ms2r(study_out_tsv_dir, work_chunk_name, experiment, unimod_db_file, kiwi_dict_il, term_nt_map_ct, term_nt_map_ct_il, prots_nc_il, search_mode):
                     # find existing peptide_id from `peptides` table
                     psm["enzyme_code"] = enzyme_code
-                    row = db.execute("SELECT peptide_id FROM peptides WHERE sequence = ? and enzyme_code = ?", (psm["peptide"], psm["enzyme_code"])).fetchone()
-                    #print(row)
-                    psm["peptide_id"] = None if row is None else row[0]
                     # insert semi-enzymatic peptides into `peptides` table
                     if psm['pep_type']:
                         insert_semienz_peptide(psm, db)
+                    row = db.execute("SELECT peptide_id FROM peptides WHERE sequence = ? and enzyme_code = ?", (psm["peptide"], psm["enzyme_code"])).fetchone()
+                    #print(row)
+                    psm["peptide_id"] = None if row is None else row[0]
                     # next do similar as `populate_db_with_good_psms()`
                     # this partialy takes on function `read_psm_tsv()`, skip feilds selection and dtype assigment (done above)
                     psm["line_in_tsv"] = line_in_tsv # in ms2out.psms.tsv of s0 
@@ -1356,6 +1381,41 @@ def select_psm_data(species_sn, chunk_name_filter, experiment_filter):
             good_psms_dict[work_chunk_name].append(experiment)
     return good_psms_dict
 
+def get_restart_from_point(species_sn, search_mode, start_from):
+    ms_results_db = get_ms_results_db_path(species_sn)
+    with SqliteHelper(ms_results_db) as db:
+        # select table depending on search_mode
+        psm_table = "peptide_spectrum_matches" if search_mode=="closed" else "peptide_spectrum_matches_DMO" if search_mode=="open" else "na"
+        is_empty = db.execute(f"select not exists (select 1 from {psm_table});").fetchone()[0]
+        if is_empty:
+            logger.warning(f"PSM-related tables are empty. Ignore RESTART_PSM_SN argument.")
+            return start_from
+        # get last experiment processed
+        restart_experiment_id, restart_study_id = db.execute(f"select experiment_id, study_id from {psm_table} order by psm_id desc limit 1;").fetchone()
+        start_from["restart_experiment_id"] = restart_experiment_id
+        start_from["restart_study_id"] = restart_study_id
+        logger.info(f"Population will restart from last study={restart_study_id}, experiment={restart_experiment_id}")
+        # delete all rows of this experiment
+        db.execute(f"delete from {psm_table} where experiment_id = ? and study_id = ?;", (restart_experiment_id, restart_study_id))
+        logger.info(f"Number of rows deleted from {psm_table}: ",db.execute("select changes();").fetchone()[0])
+        # get new last psm_id + 1
+        restart_psm_id = 1+db.execute(f"select psm_id from {psm_table} order by psm_id desc limit 1;").fetchone()[0]
+        # delete rows from other tables with psm_id>= restart_psm_id
+        dp_table = "detection_per_prot" if search_mode=="closed" else "detection_per_prot_DMO" if search_mode=="open" else "na"
+        pm_table = "psm_modifications" if search_mode=="closed" else "psm_modifications_DMO" if search_mode=="open" else "na"
+        db.execute(f"delete from {dp_table} where psm_id >= {restart_psm_id};")
+        logger.info(f"Number of rows deleted from {dp_table}: {db.execute('select changes();').fetchone()[0]}")
+        db.execute(f"delete from {pm_table} where psm_id >= {restart_psm_id};")
+        logger.info(f"Number of rows deleted from {pm_table}: {db.execute('select changes();').fetchone()[0]}")
+        # get new last prot_psm_id_gen+1 and psm_mod_id_gen+1
+        restart_prot_psm_id = 1+db.execute(f"select prot_psm_id from {dp_table} order by prot_psm_id desc limit 1;").fetchone()[0]
+        restart_psm_mod_id = 1+db.execute(f"select psm_mod_id from {pm_table} order by psm_mod_id desc limit 1;").fetchone()[0]
+        # update _id counters
+        start_from["psm_id_gen"] = restart_psm_id
+        start_from["prot_psm_id_gen"] = restart_prot_psm_id
+        start_from["psm_mod_id"] = restart_psm_mod_id
+    return start_from
+
 if __name__ == '__main__':
 
     from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk
@@ -1421,12 +1481,14 @@ if __name__ == '__main__':
     # rerun settings
     PEPTIDES_RERUN = False # rerun `peptides` table population
     PSMS_RERUN = True # rerun PSM-related tables population
+    RESTART_PSM_SN = "HS" # species_sn for which start PSM-related tables population from last experiment
     PROTMOD_RERUN = False # rerun `protein_modification_summary` table
     COMSEARCHS_RERUN = False # rerun
     logger.info(
         f"Scedualed runs: search={SEARCH_MODE}, "
         f"`peptides` table={PEPTIDES_RERUN}, "
         f"PSM-related tables={PSMS_RERUN}, "
+        f"Launch PSM-related tables from last experiment={RESTART_PSM_SN}"
         f"`protein_modification_summary_DMO` table={PROTMOD_RERUN}, "
         f"`compare_searches_psms` table={COMSEARCHS_RERUN}"
     )    
@@ -1515,16 +1577,22 @@ if __name__ == '__main__':
             good_psms_dict = select_psm_data(species_sn, chunk_name_filter, experiment_filter)
             n_experiments = sum([len(exps) for _, exps in good_psms_dict.items() ])
             logger.info(
-                f"Will process {len(good_psms_dict)} work chunks and {n_experiments} experiments: "+", ".join([f"{wch} (n={len(exps)})" for wch, exps in good_psms_dict.items()])
+                f"Check {len(good_psms_dict)} work chunks and {n_experiments} experiments: "+", ".join([f"{wch} (n={len(exps)})" for wch, exps in good_psms_dict.items()])
             )
             # TODO: write a work-around disrupted population
+            start_from = {"psm_id_gen":0, "prot_psm_id_gen":0, "psm_mod_id":0, "restart_experiment_id":None, "restart_study_id":None}
+            # restart switch
+            if RESTART_PSM_SN == species_sn:
+                start_from = get_restart_from_point(species_sn, SEARCH_MODE, start_from)
+                print(start_from)
+
+            #break
             create_and_populate_ms_results_db(
                 good_psms_dict = good_psms_dict,
                 species_sn = species_sn,
                 unimod_db_file = unimod_db_file,
                 search_mode=SEARCH_MODE,
-                #start_from = {"work_chunk": psm_restart_work_chunk,
-                #              }
+                start_from = start_from
             )            
             species_sn_done += 1
             logger.info(f"Finished psm-related tables population for {species_sn}. Done {species_sn_done}/{len(species_sn_list)}")
