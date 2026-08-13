@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { select } from "d3-selection";
 import { axisBottom, axisLeft } from "d3-axis";
 import { scaleLinear } from "d3-scale";
-import { zoom } from "d3-zoom";
+import { zoom, zoomIdentity } from "d3-zoom";
 import { line, area } from "d3-shape";
 import { HeaderWithModal } from "../utils.jsx";
 import { useRibocrypt, useRibocryptDetails, useFetchProtDetails } from "../hooks.js";
@@ -188,8 +188,9 @@ const RibocryptCoveragePlot = ({coverage, transcriptSegments, protSegments, stra
 
         const svg = select(svgRef.current);
 
+        const domainMax = Math.max(values.length - 1, transcriptLen, seqLen - 1);
         const xScale = scaleLinear()
-            .domain([0, Math.max(values.length - 1, transcriptLen, seqLen - 1)])
+            .domain([0, domainMax])
             .range([margin.left, margin.left + width]);
 
         if (currentZoomState) {
@@ -307,16 +308,18 @@ const RibocryptCoveragePlot = ({coverage, transcriptSegments, protSegments, stra
             .attr("fill", d => FRAME_COLORS[frameOf(d[0])])
             .attr("fill-opacity", 0.85);
 
-        // Protein accession of the displayed ORF, placed just after the ORF box.
+        // Protein accession of the displayed ORF, centered on top of the ORF box.
         svg.selectAll(".orf-label")
             .data(orfRange && orfLabel ? [orfRange] : [])
             .join("text")
             .attr("class", "orf-label")
             .attr("clip-path", "url(#ribocrypt-clip)")
-            .attr("fill", "#334155")
+            .attr("text-anchor", "middle")
+            .attr("dominant-baseline", "central")
+            .attr("fill", "#ffffff")
             .style("font-size", "11px")
-            .attr("x", d => xScale(d[1]) + 4)
-            .attr("y", orfY + 3)
+            .attr("x", d => xScale((d[0] + d[1]) / 2))
+            .attr("y", orfY)
             .text(orfLabel);
 
         svg.selectAll(".track-label")
@@ -392,12 +395,31 @@ const RibocryptCoveragePlot = ({coverage, transcriptSegments, protSegments, stra
             .text(d => d);
 
         const zoomBehavior = zoom()
-            .scaleExtent([1, 50])
+            .scaleExtent([1, 500])
             .translateExtent([[margin.left, 0], [margin.left + width, plotHeight]])
             .extent([[margin.left, 0], [margin.left + width, plotHeight]])
             .on("zoom", event => setCurrentZoomState(event.transform));
 
         svg.call(zoomBehavior);
+
+        // On first render for this transcript (no user zoom yet), auto-fit the
+        // view so the ORF is centered and fills most of the visible width.
+        if (!currentZoomState && orfRange && domainMax > 0) {
+            const R0 = margin.left;
+            const orfLen = Math.max(1, orfRange[1] - orfRange[0]);
+            const center = (orfRange[0] + orfRange[1]) / 2;
+            // Let the ORF occupy ~70% of the visible width.
+            let win = Math.min(orfLen / 0.7, domainMax);
+            let dL = center - win / 2;
+            let dR = center + win / 2;
+            if (dL < 0) { dR -= dL; dL = 0; }
+            if (dR > domainMax) { dL -= (dR - domainMax); dR = domainMax; }
+            if (dL < 0) dL = 0;
+            const k = Math.max(1, Math.min(500, domainMax / Math.max(1, dR - dL)));
+            const sL = R0 + (dL / domainMax) * width;   // screen x of dL at k=1
+            const tx = R0 - k * sL;
+            svg.call(zoomBehavior.transform, zoomIdentity.translate(tx, 0).scale(k));
+        }
     }, [coverage, transcriptSegments, protSegments, strand, transcriptLabel, orfLabel, transcriptSequence, proteinSequence, currentZoomState]);
 
     return (
