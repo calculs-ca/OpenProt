@@ -14,7 +14,7 @@ const xAxisY = margin.top + plotHeight;
 const transcriptY = xAxisY + 62;   // transcript backbone / exon boxes
 const orfY = transcriptY + 18;     // ORF row, sitting below the transcript
 const exonHeight = 7;
-const orfHeight = 9;
+const orfHeight = 16;
 const frameTrackTop = orfY + 16;   // top of the three-frame codon track
 const frameBandHeight = 10;        // height of each of the three frame bands
 const frameBandGap = 1;            // vertical gap between frame bands
@@ -322,7 +322,7 @@ const RibocryptCoveragePlot = ({coverage, transcriptSegments, protSegments, stra
             .attr("text-anchor", "middle")
             .attr("dominant-baseline", "central")
             .attr("fill", "#ffffff")
-            .style("font-size", "11px")
+            .style("font-size", "12px")
             .attr("x", d => xScale((d[0] + d[1]) / 2))
             .attr("y", orfY)
             .text(orfLabel);
@@ -357,6 +357,19 @@ const RibocryptCoveragePlot = ({coverage, transcriptSegments, protSegments, stra
             .attr("height", frameBandHeight)
             .attr("fill", b => FRAME_COLORS[b])
             .attr("fill-opacity", 0.55);
+
+        // Reading-frame numbers (1/2/3) in front of each band, in the frame color.
+        svg.selectAll(".frame-number")
+            .data(frameBands)
+            .join("text")
+            .attr("class", "frame-number")
+            .attr("text-anchor", "end")
+            .attr("dominant-baseline", "central")
+            .attr("fill", b => FRAME_COLORS[b])
+            .style("font-size", "11px")
+            .attr("x", margin.left - 6)
+            .attr("y", b => bandTop(b) + frameBandHeight / 2)
+            .text(b => b + 1);
 
         // Collect codon marks for all three bands.
         const codonMarks = [];
