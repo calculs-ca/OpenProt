@@ -480,6 +480,26 @@ def get_kiwi_dict_il(kiwi):
             kiwi_dict_il[key_il][1] = "unique"
     return kiwi_dict_il
 
+
+
+def mismatch_pattern(query, n, full_enz=True):
+    import re
+    from itertools import combinations
+    alternatives = [re.escape(query)]  # 0 mismatches
+    for k in range(1, n + 1):
+        for positions in combinations(range(len(query)), k):
+            pattern = []
+            for i, char in enumerate(query):
+                if i in positions:
+                    pattern.append(".")  # mismatch position
+                else:
+                    pattern.append(re.escape(char))
+            alternatives.append("".join(pattern))
+    if full_enz:
+        return re.compile("^(?:" + "|".join(alternatives) + ")$")
+    else:
+        return re.compile("(?:" + "|".join(alternatives) + ")")
+
 # modified from entrapment_filtration.py
 def get_proteins_ids_il(peptide, kiwi_dict_il, rescue_ct_term_nt, ct_term_nt_terminus, term_nt_map_ct_il, prots_nc_il):
 
@@ -504,7 +524,38 @@ def get_proteins_ids_il(peptide, kiwi_dict_il, rescue_ct_term_nt, ct_term_nt_ter
                     prots+=l[0]
 
         if len(prots) == 0:
-            raise ValueError(f'WARNING NOTHING FOUND {peptide} / {peptide_il}')
+            # explore a possability, that found sequence maps peptide with one "X" amino acid
+            # from https://compomics.github.io/projects/compomics-utilities/wiki/IdentificationParametersCLI
+            # -sequence_matching_x      The maximal share of Xs in a sequence, 0.25 means 25% of Xs, default is 0.25.
+            sequence_matching_x = 0.25
+            sequence_x_max = round(len(peptide_il)*sequence_matching_x)
+            peptide_il_xs_pattern = mismatch_pattern(peptide_il, sequence_x_max)
+            # select from kiwi only peptides with X
+            kiwi_dict_il_x = {k:v for k,v in kiwi_dict_il.items() if "X" in k and k.count("X")<=peptide_il_xs_pattern}
+            # select the matches with smallest number of Xs #bool(pattern.fullmatch("PEPTIDE"))
+            # assume that the peptide is fully-enzimatic
+            xs_matches = [(pep, bool(mismatch_pattern(peptide_il, n_xs).fullmatch(pep))) for n_xs in range(1,sequence_x_max+1) for pep in kiwi_dict_il_x if pep.count("X")==n_xs]
+            xs_matches_pep = [pep for pep, match in xs_matches if match]
+            if len(xs_matches_pep)>0:
+                prots = [] # as it is Xs, fully enzimatic may match several peptides. take proteins of all of them
+                for pep_x in xs_matches_pep:
+                    prots += kiwi_dict_il_x[pep_x][0]
+                logger.info(f"A new peptide matching X-tags peptides was found. {peptide_il}: {str(xs_matches_pep)} map to {str(prots)}")
+                return str(prots), 'enzymatic', ("unique" if len(prots)==0 else "non-unique")
+            else:
+                # check if it is a semi-enzimatic match with Xs
+                xs_matches_semi = [(pep, bool(mismatch_pattern(peptide_il, n_xs, False).fullmatch(pep))) for n_xs in range(1,sequence_x_max+1) for pep in kiwi_dict_il_x if pep.count("X")==n_xs]
+                xs_matches_semi_pep = [pep for pep, match in xs_matches_semi if match]
+                if len(xs_matches_semi)>0:
+                    prots = []
+                    for pep_x in xs_matches_semi_pep:
+                        for pep, l in kiwi_dict_il_x.items():
+                            if pep_x in pep:
+                                prots+=l[0]
+                        logger.info(f"A new peptide matching X-tags peptides was found. {peptide_il}: {str(xs_matches_semi_pep)} map to {str(prots)}")
+                        return str(prots), 'semi-enzymatic', ("unique" if len(prots)==0 else "non-unique")
+                else:
+                    raise ValueError(f'WARNING NOTHING FOUND {peptide} / {peptide_il}')
         if len(prots) > 1:
             return str(prots), 'semi-enzymatic', 'non-unique'
         else:
@@ -909,7 +960,7 @@ def create_and_populate_ms_results_db(good_psms_dict, species_sn, unimod_db_file
 
     with SqliteHelper(ms_results_db) as db:
         # rerun, unless restart was passed
-        if not all(num==0 for _, num in start_from.items()):
+        if all(num==0 or num is None for _, num in start_from.items()):
             tables_to_rerun = ["peptide_spectrum_matches", "psm_modifications", "detection_per_prot"]
             regen_tables(tables_to_rerun, db)
         else:
@@ -987,6 +1038,7 @@ def create_and_populate_ms_results_db(good_psms_dict, species_sn, unimod_db_file
                     row = db.execute("SELECT peptide_id FROM peptides WHERE sequence = ? and enzyme_code = ?", (psm["peptide"], psm["enzyme_code"])).fetchone()
                     #print(row)
                     # if row is None, than it is a peptide, that was matched to proteins only thanks to I->L rule (otherwise it does not exist in the database)
+                    # or thanks to X-tags mapping
                     # add this peptide to table and select peptide_id again
                     if row is None:
                         insert_semienz_peptide(psm, db)
@@ -1142,6 +1194,7 @@ def get_peptide_start_positions(protein_seq, peptide, cleavage_pattern, max_miss
 
     return valid_positions
 
+# TODO: assign category not by modification_id, but mass offset+specificity!!!
 def populate_protein_modification_summary(species_sn, pg_pipeline_instance_dir, ms_results_db):
     import numpy as np
     # select thresholds for assigning a modification on a protein position to either of categories: gold, silver, bronz
