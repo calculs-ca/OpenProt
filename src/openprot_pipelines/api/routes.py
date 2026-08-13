@@ -679,9 +679,9 @@ def init_routes(prefix, app):
                 for exon in literal_eval(exons):
                     start, end = exon
                     if strand == '-':
-                        coverage += list(bw.values(chr, start, end))[::-1]
+                        coverage += list(bw.values(chr, start, end+1))[::-1]
                     else:
-                        coverage += list(bw.values(chr, start, end))
+                        coverage += list(bw.values(chr, start, end+1))
                 return coverage
         ribocrypt_coverage = {
             'coverage': coverage(bigwig, tt[0]['transcript_segments'], tt[0]['location_chr'], tt[0]['strand']) if tt else None,

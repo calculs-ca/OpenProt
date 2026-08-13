@@ -4,7 +4,7 @@ import { axisBottom, axisLeft } from "d3-axis";
 import { scaleLinear } from "d3-scale";
 import { zoom, zoomIdentity } from "d3-zoom";
 import { line, area } from "d3-shape";
-import { HeaderWithModal } from "../utils.jsx";
+import { HeaderWithModal, Modal } from "../utils.jsx";
 import { useRibocrypt, useRibocryptDetails, useFetchProtDetails } from "../hooks.js";
 
 const margin = {top: 20, right: 30, bottom: 40, left: 55};
@@ -439,6 +439,172 @@ const RibocryptCoveragePlot = ({coverage, transcriptSegments, protSegments, stra
     );
 };
 
+// ---------------------------------------------------------------------------
+// Splicing debug modal
+// ---------------------------------------------------------------------------
+
+// Sum of exon lengths for a parsed segments array.
+const splicedLength = segs => (segs ? segs.reduce((n, [s, e]) => n + (e - s), 0) : null);
+
+// Inclusive spliced length: exon segments [s, e] are inclusive genomic ranges,
+// so the true spliced transcript length is Σ (e - s + 1). This equals rna_seq;
+// the difference from the half-open Σ (e - s) is exactly the exon count.
+const splicedLengthInclusive = segs => (segs ? segs.reduce((n, [s, e]) => n + (e - s + 1), 0) : null);
+
+// ORF transcript coordinates derived from the genomic prot_segments mapping,
+// mirroring the plot's fallback path.
+const orfRangeFromSegments = (exons, orfSegs, strand) => {
+    if (!exons || !orfSegs) return null;
+    const coords = [];
+    for (const [s, e] of orfSegs) {
+        const a = genomicToTranscript(s, exons, strand);
+        const b = genomicToTranscript(e - 1, exons, strand);
+        if (a !== null) coords.push(a);
+        if (b !== null) coords.push(b);
+    }
+    return coords.length > 0 ? [Math.min(...coords), Math.max(...coords) + 1] : null;
+};
+
+// Debug modal: translate the transcript sequence in all six reading frames
+// (both orientations) and check whether the exact protein sequence is
+// recovered — a direct test of the transcript splicing/orientation. Also
+// reports the transcript_segments-derived spliced length and how it disagrees
+// with rna_seq (a known data inconsistency that affects coverage alignment).
+const SplicingDebug = ({transcriptSequence, proteinSequence, strand, transcriptLabel, orfLabel, transcriptSegments, protSegments, coverage}) => {
+    const seq = normalizeSeq(transcriptSequence);
+    const protein = normalizeSeq(proteinSequence);
+
+    if (!seq || !protein) {
+        return <p className="text-sm text-slate-600">
+            Missing {!seq ? "transcript sequence" : "protein sequence"} for this selection.
+        </p>;
+    }
+
+    const rc = reverseComplement(seq);
+    const orientations = [
+        {label: "forward (as stored)", nt: seq},
+        {label: "reverse-complement", nt: rc}
+    ];
+
+    const results = [];
+    for (const o of orientations) {
+        for (let f = 0; f < 3; f++) {
+            const peptide = translateFrame(o.nt, f);
+            const hit = findProtein(peptide, protein);
+            results.push({orientation: o.label, frame: f, peptide, hit});
+        }
+    }
+    const anyHit = results.find(r => r.hit);
+
+    // Transcript-segments vs rna_seq comparison.
+    const exons = parseSegments(transcriptSegments);
+    const orfSegs = parseSegments(protSegments);
+    const nExons = exons ? exons.length : null;
+    const splicedLen = splicedLength(exons);
+    const splicedLenIncl = splicedLengthInclusive(exons);
+    const covLen = Array.isArray(coverage) ? coverage.length : null;
+    const seqLen = seq.length;
+    const discrepancy = splicedLen !== null ? seqLen - splicedLen : null;
+    const covMatchesSpliced = covLen !== null && splicedLenIncl !== null && covLen === splicedLenIncl;
+
+    const orfSeg = orfRangeFromSegments(exons, orfSegs, strand);
+    const orfSeqRange = findOrfInSequence(seq, protein);
+    const segOrfLen = orfSeg ? orfSeg[1] - orfSeg[0] : null;
+    const seqOrfLen = orfSeqRange ? orfSeqRange[1] - orfSeqRange[0] : null;
+
+    const row = (label, value, warn) => (
+        <div className="flex justify-between gap-6">
+            <span className="text-slate-500">{label}</span>
+            <span className={warn ? "font-semibold text-amber-700" : "font-mono"}>{value}</span>
+        </div>
+    );
+
+    return (
+        <div className="text-sm text-slate-700" style={{minWidth: "640px"}}>
+            <div className="mb-3 space-y-1">
+                <div><span className="font-semibold">Transcript:</span> {transcriptLabel || "—"} ({seqLen} nt)</div>
+                <div><span className="font-semibold">Protein:</span> {orfLabel || "—"} ({protein.length} aa)</div>
+                <div><span className="font-semibold">Reported strand:</span> {strand || "—"}</div>
+            </div>
+
+            <div className={`mb-3 rounded p-2 ${anyHit ? "bg-green-50 text-green-800" : "bg-red-50 text-red-800"}`}>
+                {anyHit
+                    ? `✓ Protein recovered in ${anyHit.orientation}, frame ${anyHit.frame} (${anyHit.hit.mode}, aa offset ${anyHit.hit.aaOffset}). Splicing/orientation looks correct.`
+                    : "✗ Protein not found in any of the six reading frames. Splicing or the stored transcript sequence is likely wrong."}
+            </div>
+
+            <table className="mb-4 w-full border-collapse">
+                <thead>
+                    <tr className="border-b border-slate-200 text-left text-slate-500">
+                        <th className="py-1 pr-3 font-medium">Orientation</th>
+                        <th className="py-1 pr-3 font-medium">Frame</th>
+                        <th className="py-1 pr-3 font-medium">Match</th>
+                        <th className="py-1 pr-3 font-medium">nt offset</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {results.map((r, i) => (
+                        <tr key={i} className={`border-b border-slate-100 ${r.hit ? "bg-green-50" : ""}`}>
+                            <td className="py-1 pr-3">{r.orientation}</td>
+                            <td className="py-1 pr-3">{r.frame}</td>
+                            <td className="py-1 pr-3">{r.hit ? `yes (${r.hit.mode})` : "no"}</td>
+                            <td className="py-1 pr-3">{r.hit ? r.frame + r.hit.aaOffset * 3 : "—"}</td>
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+
+            <div className="mb-2 font-semibold">Coverage length vs spliced transcript (from segments)</div>
+            {covLen !== null && splicedLenIncl !== null && (
+                <div className={`mb-3 rounded p-2 ${covMatchesSpliced ? "bg-green-50 text-green-800" : "bg-red-50 text-red-800"}`}>
+                    {covMatchesSpliced
+                        ? `✓ Coverage length (${covLen}) matches the spliced transcript length from segments (Σ(e−s+1) = ${splicedLenIncl}).`
+                        : `✗ Coverage length (${covLen}) does NOT match the spliced transcript length from segments (Σ(e−s+1) = ${splicedLenIncl}); difference ${covLen - splicedLenIncl} nt.`}
+                </div>
+            )}
+            <div className="mb-3 space-y-1 rounded bg-slate-50 p-2">
+                {row("Exon count (transcript_segments)", nExons ?? "—")}
+                {row("Coverage array length (nt)", covLen ?? "—")}
+                {row("Spliced length Σ(e−s+1), inclusive (nt)", splicedLenIncl ?? "—")}
+                {row("coverage vs Σ(e−s+1)", covMatchesSpliced ? "match" : "MISMATCH", !covMatchesSpliced)}
+                {row("rna_seq length (nt)", seqLen)}
+                {row("rna_seq vs Σ(e−s+1)", splicedLenIncl !== null && splicedLenIncl === seqLen ? "match" : "MISMATCH", !(splicedLenIncl !== null && splicedLenIncl === seqLen))}
+                {row("Σ(e−s), half-open (old server)", splicedLen ?? "—")}
+                {row("rna_seq − Σ(e−s)  (= exon count)", discrepancy ?? "—", discrepancy !== null && discrepancy !== 0)}
+            </div>
+
+            <div className="mb-2 font-semibold">ORF position: segments vs rna_seq</div>
+            <div className="mb-3 space-y-1 rounded bg-slate-50 p-2">
+                {row("ORF from segments (nt)", orfSeg ? `${orfSeg[0]}–${orfSeg[1]} (len ${segOrfLen})` : "—")}
+                {row("  segments ORF length ÷ 3", segOrfLen !== null ? (segOrfLen % 3 === 0 ? `${segOrfLen / 3} codons` : `${(segOrfLen / 3).toFixed(2)} — NOT a whole codon count`) : "—", segOrfLen !== null && segOrfLen % 3 !== 0)}
+                {row("ORF from rna_seq (nt)", orfSeqRange ? `${orfSeqRange[0]}–${orfSeqRange[1]} (len ${seqOrfLen})` : "—")}
+                {row("  rna_seq ORF length ÷ 3", seqOrfLen !== null ? (seqOrfLen % 3 === 0 ? `${seqOrfLen / 3} codons` : `${(seqOrfLen / 3).toFixed(2)}`) : "—", seqOrfLen !== null && seqOrfLen % 3 !== 0)}
+                {orfSeg && orfSeqRange &&
+                    row("start / end offset (rna_seq − segments)", `${orfSeqRange[0] - orfSeg[0]} / ${orfSeqRange[1] - orfSeg[1]}`, (orfSeqRange[0] - orfSeg[0]) !== (orfSeqRange[1] - orfSeg[1]))}
+            </div>
+            {discrepancy !== null && discrepancy !== 0 && (
+                <p className="mb-3 rounded bg-amber-50 p-2 text-xs text-amber-800">
+                    rna_seq and transcript_segments describe transcripts of different length. The ORF box and codon
+                    marks are anchored to rna_seq (authoritative), but the coverage/exon boxes are rebuilt from the
+                    segments, so they can drift by up to this many nt on the shared x-axis.
+                </p>
+            )}
+
+            <div className="mt-3">
+                <div className="font-semibold">Protein sequence ({protein.length} aa)</div>
+                <pre className="mt-1 whitespace-pre-wrap break-all rounded bg-slate-50 p-2 font-mono text-xs">{protein}</pre>
+            </div>
+
+            {anyHit && (
+                <div className="mt-3">
+                    <div className="font-semibold">Best-frame translation ({anyHit.orientation}, frame {anyHit.frame})</div>
+                    <pre className="mt-1 whitespace-pre-wrap break-all rounded bg-slate-50 p-2 font-mono text-xs">{anyHit.peptide}</pre>
+                </div>
+            )}
+        </div>
+    );
+};
+
 // Ribocrypt viewer.
 // Consumes /proteins/:id/ribocrypt (see routes.py :: ribocrypt) which returns
 // one row per (transcript_translation, transcript) pairing with quality
@@ -452,6 +618,7 @@ const RibocryptViewer = ({species_sn, protein_seq_id}) => {
     const {isReady, rows} = useRibocrypt({species_sn, protein_seq_id});
 
     const [selectedTtId, setSelectedTtId] = useState(null);
+    const [showDebug, setShowDebug] = useState(false);
 
     useEffect(() => {
         if (isReady && rows.length > 0 && selectedTtId === null) {
@@ -499,6 +666,14 @@ const RibocryptViewer = ({species_sn, protein_seq_id}) => {
                         </div>
                     ) : (
                         <div>
+                            <div className="mt-2 flex justify-end">
+                                <button
+                                    onClick={() => setShowDebug(true)}
+                                    className="rounded border border-slate-300 px-2 py-1 text-xs text-slate-600 hover:bg-slate-50"
+                                >
+                                    Debug splicing
+                                </button>
+                            </div>
                             <RibocryptCoveragePlot
                                 key={selectedTtId}
                                 coverage={coverage}
@@ -511,6 +686,21 @@ const RibocryptViewer = ({species_sn, protein_seq_id}) => {
                                 proteinSequence={proteinSequence}
                             />
                         </div>
+                    )}
+
+                    {showDebug && (
+                        <Modal title="Splicing debug — translate transcript" onClose={() => setShowDebug(false)}>
+                            <SplicingDebug
+                                transcriptSequence={transcriptSequence}
+                                proteinSequence={proteinSequence}
+                                strand={selectedRow ? selectedRow.strand : null}
+                                transcriptLabel={selectedRow ? selectedRow.trans_accession : null}
+                                orfLabel={selectedRow ? selectedRow.prot_acc : null}
+                                transcriptSegments={transcriptSegments}
+                                protSegments={protSegments}
+                                coverage={coverage}
+                            />
+                        </Modal>
                     )}
 
                     <div className="mt-4 overflow-x-auto">
