@@ -62,7 +62,7 @@ def dag(dsl, use_array=False):
             rbw = Path(op_ssd, f"ribocrypt_results.{sn}", way, f"ribocrypt_coverage-reverse-{cl}.bigwig")
             genes_count = Path(rs_dir, f"{sn}-rs", "g-c", way, cl, "merged_gc.tsv")
             ribonn = Path(rs_dir, f"{sn}-rs", "RiboNN", way, cl, "merged_preds.tsv")
-            rs_db = Path(op_ssd, f"ribocrypt_results.{sn}", way, f"ribocrypt-{cl}.sql")
+            rs_db = Path(rs_dir, f"{sn}-rs", way, f"ribocrypt-{cl}.sql")
             sn_cl = f'{sn}_{cl}'
 
         else:
@@ -70,7 +70,7 @@ def dag(dsl, use_array=False):
             rbw = Path(op_ssd, f"ribocrypt_results.{sn}", f"ribocrypt_coverage-reverse-{sn}.bigwig")
             genes_count = Path(rs_dir, f"{sn}-rs", "g-c/merged_gc.tsv")
             ribonn = Path(rs_dir, f"{sn}-rs", "RiboNN/merged_preds.tsv")
-            rs_db = Path(op_ssd, f"ribocrypt_results.{sn}", f"ribocrypt-{sn}.sql")
+            rs_db = Path(rs_dir, f"{sn}-rs", f"ribocrypt-{sn}.sql")
             sn_cl = f'{sn}'
         
         if fbw.exists() == False:
@@ -243,19 +243,25 @@ def orfs_scores(g_t_tt_database, fbw, rbw, scores_tsv):
     trans_coords = get_trans_coords(g_t_tt_database)
     orf_infos = get_orf_infos(g_t_tt_database)
 
+    print("Starting lenght", len(orf_infos))
+
     trans_cov = get_trans_cov(trans_coords, FBW, RBW)
     
     orf_scores = {}
 
     print('Got Coverages')
 
+    missing = 0
+
     for orf_id, infos in orf_infos.items():
         trans = infos['trans']
         if trans == None:
             print(f'Transcript is None ({trans}) for {orf_id} \n {infos}')
+            missing +=1
             continue 
         if trans not in trans_cov:
             print(f'Unable to find transcript {trans} for {orf_id} \n {infos}')
+            missing +=1
             continue
         cov = trans_cov[trans]
         start = infos['t_start']-1
@@ -281,7 +287,7 @@ def orfs_scores(g_t_tt_database, fbw, rbw, scores_tsv):
                               'CAT':infos['type'],
                               'GENE':gene_id}
 
-    print('Saving results')
+    print('Saving results --- Missing tt_id  ', missing)
     df = pd.DataFrame(orf_scores).T
     df.index.name = "transcript_translation_id"
     df.to_csv(scores_tsv, sep="\t")
@@ -385,14 +391,26 @@ def riboseq_score(line, thresholds):
     return f'{score}/3'
 
 def create_df(scores_df, calculated_TE, ribonn):
+    
+
     ribonn_df = pd.read_csv(ribonn, sep='\t',usecols=['tt_id', 'mean_predicted_TE'])
     ribonn_df = ribonn_df.rename(columns={'tt_id': 'transcript_translation_id', 'mean_predicted_TE': 'RiboNN_TE'})
 
+    print("duplicate ids in ribonn_df:", ribonn_df['transcript_translation_id'].duplicated().sum())
+    print("rn tsv length", len(ribonn_df))
+
     scores_df = scores_df[['transcript_translation_id', 'quality_score', 'PIF', 'UNI', 'DROP']]
     scores_df = scores_df.rename(columns={'DROP': 'DROPOFF', 'mean_predicted_TE': 'RiboNN_TE'})
-    orfs_scores = scores_df.merge(ribonn_df, on="transcript_translation_id")
+
+    print("score tsv length", len(scores_df))
+
+    orfs_scores = scores_df.merge(ribonn_df, on="transcript_translation_id", how="left")
+
+    print("merged tsv length", len(orfs_scores))
 
     orfs_scores["Measured_TE"] = (orfs_scores["transcript_translation_id"].map(calculated_TE))
+
+    print("mapped tsv length", len(orfs_scores))
 
     return orfs_scores
 
@@ -402,10 +420,14 @@ def populate_db(scores_tsv, genes_count, ribonn, rs_db, db_schema, sn_cl, json_t
     scores_df = pd.read_csv(scores_tsv, sep='\t')
     genes_df = pd.read_csv(genes_count, sep='\t')
 
+    print("tsv length", len(scores_df))
+
     print('Calculating score thresholds')
     # 1. Get Scores and calculate threshold
     thresholds = scores_threshold(scores_df)
     scores_df["quality_score"] = scores_df.apply(riboseq_score, axis=1, thresholds=thresholds)
+
+    print("tsv length", len(scores_df))
 
     print('Calculating TE')
     # 2. Calculate TE
@@ -413,7 +435,8 @@ def populate_db(scores_tsv, genes_count, ribonn, rs_db, db_schema, sn_cl, json_t
 
     print('Creating final df for db')
     final_df = create_df(scores_df, calculated_TE, ribonn)
-    print(final_df)
+
+    print("tsv length", len(final_df))
 
     print(f'Populating {rs_db} table')
     # 3. Population
