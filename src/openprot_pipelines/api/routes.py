@@ -688,6 +688,9 @@ def init_routes(prefix, app):
             'transcript_segments': tt[0]['transcript_segments'] if tt else None,
             'prot_segments': tt[0]['prot_segments'] if tt else None,
             'transcript_sequence': tt[0]['rna_seq'] if tt else None,
+            'location_chr': tt[0]['location_chr'] if tt else None,
+            'strand': tt[0]['strand'] if tt else None,
+            'bigwig_file': os.path.basename(bigwig) if bigwig else None,
         }
         return ribocrypt_coverage
 

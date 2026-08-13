@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { select } from "d3-selection";
+import { select, pointer } from "d3-selection";
 import { axisBottom, axisLeft } from "d3-axis";
 import { scaleLinear } from "d3-scale";
 import { zoom, zoomIdentity } from "d3-zoom";
@@ -131,6 +131,7 @@ const genomicToTranscript = (g, exons, strand) => {
 const RibocryptCoveragePlot = ({coverage, transcriptSegments, protSegments, strand, transcriptLabel, orfLabel, transcriptSequence, proteinSequence}) => {
     const svgRef = useRef();
     const [currentZoomState, setCurrentZoomState] = useState();
+    const [hover, setHover] = useState(null);
 
     useEffect(() => {
         if (!svgRef.current || !Array.isArray(coverage) || coverage.length === 0) {
@@ -420,22 +421,73 @@ const RibocryptCoveragePlot = ({coverage, transcriptSegments, protSegments, stra
             const tx = R0 - k * sL;
             svg.call(zoomBehavior.transform, zoomIdentity.translate(tx, 0).scale(k));
         }
+
+        // ---- Coverage tooltip -------------------------------------------------
+        // Transparent overlay over the plot area: convert the cursor to a
+        // transcript position (xScale.invert), then report position, RFP and
+        // absolute reading frame in a fixed-position HTML tooltip.
+        svg.selectAll(".hover-overlay")
+            .on("mousemove", event => {
+                const [mx] = pointer(event, svgRef.current);
+                const pos = Math.round(xScale.invert(mx));
+                if (pos >= 0 && pos < values.length) {
+                    setHover({
+                        pos,
+                        rfp: values[pos],
+                        frame: frameOf(pos),
+                        clientX: event.clientX,
+                        clientY: event.clientY
+                    });
+                } else {
+                    setHover(null);
+                }
+            })
+            .on("mouseleave", () => setHover(null));
     }, [coverage, transcriptSegments, protSegments, strand, transcriptLabel, orfLabel, transcriptSequence, proteinSequence, currentZoomState]);
 
     return (
-        <svg
-            ref={svgRef}
-            className="mt-4 w-full"
-            viewBox={`0 0 ${width + margin.left + margin.right} ${totalHeight}`}
-        >
-            <defs>
-                <clipPath id="ribocrypt-clip">
-                    <rect x={margin.left} y={0} width={width} height={totalHeight} />
-                </clipPath>
-            </defs>
-            <g className="x-axis" />
-            <g className="y-axis" />
-        </svg>
+        <>
+            <svg
+                ref={svgRef}
+                className="mt-4 w-full"
+                viewBox={`0 0 ${width + margin.left + margin.right} ${totalHeight}`}
+            >
+                <defs>
+                    <clipPath id="ribocrypt-clip">
+                        <rect x={margin.left} y={0} width={width} height={totalHeight} />
+                    </clipPath>
+                </defs>
+                <g className="x-axis" />
+                <g className="y-axis" />
+                <rect
+                    className="hover-overlay"
+                    x={margin.left}
+                    y={margin.top}
+                    width={width}
+                    height={plotHeight}
+                    fill="transparent"
+                />
+            </svg>
+            {hover && (
+                <div
+                    className="pointer-events-none fixed z-50 rounded-md bg-slate-900/95 px-3 py-2 text-xs text-white shadow-lg"
+                    style={{left: hover.clientX + 14, top: hover.clientY + 14}}
+                >
+                    <div className="flex justify-between gap-6">
+                        <span className="text-slate-400">Position</span>
+                        <span className="font-mono">{hover.pos} nt</span>
+                    </div>
+                    <div className="flex justify-between gap-6">
+                        <span className="text-slate-400">RFP</span>
+                        <span className="font-mono">{Number.isInteger(hover.rfp) ? hover.rfp : hover.rfp.toFixed(2)}</span>
+                    </div>
+                    <div className="flex justify-between gap-6">
+                        <span className="text-slate-400">Frame</span>
+                        <span className="font-mono" style={{color: FRAME_COLORS[hover.frame]}}>{hover.frame}</span>
+                    </div>
+                </div>
+            )}
+        </>
     );
 };
 
@@ -470,7 +522,7 @@ const orfRangeFromSegments = (exons, orfSegs, strand) => {
 // recovered — a direct test of the transcript splicing/orientation. Also
 // reports the transcript_segments-derived spliced length and how it disagrees
 // with rna_seq (a known data inconsistency that affects coverage alignment).
-const SplicingDebug = ({transcriptSequence, proteinSequence, strand, transcriptLabel, orfLabel, transcriptSegments, protSegments, coverage}) => {
+const SplicingDebug = ({transcriptSequence, proteinSequence, strand, transcriptLabel, orfLabel, transcriptSegments, protSegments, coverage, locationChr, coverageStrand, bigwigFile}) => {
     const seq = normalizeSeq(transcriptSequence);
     const protein = normalizeSeq(proteinSequence);
 
@@ -525,6 +577,13 @@ const SplicingDebug = ({transcriptSequence, proteinSequence, strand, transcriptL
                 <div><span className="font-semibold">Transcript:</span> {transcriptLabel || "—"} ({seqLen} nt)</div>
                 <div><span className="font-semibold">Protein:</span> {orfLabel || "—"} ({protein.length} aa)</div>
                 <div><span className="font-semibold">Reported strand:</span> {strand || "—"}</div>
+            </div>
+
+            <div className="mb-3 rounded bg-slate-50 p-2">
+                <div className="mb-1 font-semibold">Coverage extraction (bigwig)</div>
+                {row("location_chr (used in bw.values)", locationChr ?? "—")}
+                {row("strand (used in bw.values)", coverageStrand ?? "—")}
+                {row("bigwig file", bigwigFile ?? "—")}
             </div>
 
             <div className={`mb-3 rounded p-2 ${anyHit ? "bg-green-50 text-green-800" : "bg-red-50 text-red-800"}`}>
@@ -626,7 +685,7 @@ const RibocryptViewer = ({species_sn, protein_seq_id}) => {
         }
     }, [isReady, rows, selectedTtId]);
 
-    const {isReady: detailsReady, coverage, transcriptSegments, protSegments, transcriptSequence} = useRibocryptDetails({
+    const {isReady: detailsReady, coverage, transcriptSegments, protSegments, transcriptSequence, locationChr, strand: detailsStrand, bigwigFile} = useRibocryptDetails({
         species_sn,
         transcript_translation_id: selectedTtId
     });
@@ -699,6 +758,9 @@ const RibocryptViewer = ({species_sn, protein_seq_id}) => {
                                 transcriptSegments={transcriptSegments}
                                 protSegments={protSegments}
                                 coverage={coverage}
+                                locationChr={locationChr}
+                                coverageStrand={detailsStrand}
+                                bigwigFile={bigwigFile}
                             />
                         </Modal>
                     )}
