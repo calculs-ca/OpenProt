@@ -26,6 +26,10 @@ const FRAME_COLORS = ["#16a34a", "#dc2626", "#2563eb"];
 const START_CODONS = new Set(["ATG"]);
 const STOP_CODONS = new Set(["TAA", "TAG", "TGA"]);
 
+// Hide (but keep) the splicing-debug modal: the button and modal are not
+// rendered while this is false; flip to true to re-enable the debug UI.
+const SHOW_DEBUG_MODAL = false;
+
 // ---------------------------------------------------------------------------
 // Translation helpers (shared by the plot and the splicing-debug modal)
 // ---------------------------------------------------------------------------
@@ -725,14 +729,16 @@ const RibocryptViewer = ({species_sn, protein_seq_id}) => {
                         </div>
                     ) : (
                         <div>
-                            <div className="mt-2 flex justify-end">
-                                <button
-                                    onClick={() => setShowDebug(true)}
-                                    className="rounded border border-slate-300 px-2 py-1 text-xs text-slate-600 hover:bg-slate-50"
-                                >
-                                    Debug splicing
-                                </button>
-                            </div>
+                            {SHOW_DEBUG_MODAL && (
+                                <div className="mt-2 flex justify-end">
+                                    <button
+                                        onClick={() => setShowDebug(true)}
+                                        className="rounded border border-slate-300 px-2 py-1 text-xs text-slate-600 hover:bg-slate-50"
+                                    >
+                                        Debug splicing
+                                    </button>
+                                </div>
+                            )}
                             <RibocryptCoveragePlot
                                 key={selectedTtId}
                                 coverage={coverage}
@@ -747,7 +753,7 @@ const RibocryptViewer = ({species_sn, protein_seq_id}) => {
                         </div>
                     )}
 
-                    {showDebug && (
+                    {SHOW_DEBUG_MODAL && showDebug && (
                         <Modal title="Splicing debug — translate transcript" onClose={() => setShowDebug(false)}>
                             <SplicingDebug
                                 transcriptSequence={transcriptSequence}
