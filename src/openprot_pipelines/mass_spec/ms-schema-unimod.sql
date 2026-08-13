@@ -4,6 +4,7 @@ create table unimod (
   specificity text,
   position_scope text,
   mass float,
+  mod_mass_spec_id integer,
   mod_type text,
   modfactory_name text,
   unimod_id integer,

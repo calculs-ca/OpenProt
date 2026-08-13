@@ -911,6 +911,9 @@ def populate_unimod_db(unimod_db_file):
         unimod_df.sort_values("mass", inplace=True)
         unimod_df.reset_index(drop=True, inplace=True)
         unimod_df["modification_id"] = unimod_df.index
+        keys = (unimod_df["specificity"].astype(str) + "|" + unimod_df["position_scope"].astype(str) + "|" + unimod_df["mass"].astype(str) )
+        mod_mass_spec_id = {key: i for i, key in enumerate(keys.unique())}
+        unimod_df["mod_mass_spec_id"] = keys.map(mod_mass_spec_id)
 
         unimod_df.to_sql(
             "unimod",
@@ -1194,7 +1197,6 @@ def get_peptide_start_positions(protein_seq, peptide, cleavage_pattern, max_miss
 
     return valid_positions
 
-# TODO: assign category not by modification_id, but mass offset+specificity!!!
 def populate_protein_modification_summary(species_sn, pg_pipeline_instance_dir, ms_results_db):
     import numpy as np
     # select thresholds for assigning a modification on a protein position to either of categories: gold, silver, bronz
@@ -1300,17 +1302,31 @@ def populate_protein_modification_summary(species_sn, pg_pipeline_instance_dir, 
 
             #break
         # populate a `protein_modification_summary` table
-        protmod_id_gen = incremental_id()
+        # agregate modifications_id by mod_mass_spec_id
+        protmodsum_dict_agg = {}
         for key in protmodsum_dict:
             protein_seq_id, modification_id, mod_prot_pos = key
+            with SqliteHelper(unimod_db_file) as unimod_db:
+                mod_mass_spec_id = unimod_db.execute(f"select mod_mass_spec_id from unimod where modification_id = {modification_id}").fetchone()[0]
+            new_key = protein_seq_id, mod_mass_spec_id, mod_prot_pos
+            if new_key not in protmodsum_dict_agg:
+                protmodsum_dict_agg[new_key]=protmodsum_dict[key]
+            else:
+                protmodsum_dict_agg[new_key]["psm_count"] += protmodsum_dict[key]["psm_count"]
+                protmodsum_dict_agg[new_key]["studies"].extend(protmodsum_dict[key]["studies"])
+                protmodsum_dict_agg[new_key]["experiments"].extend(protmodsum_dict[key]["experiments"])
+
+        protmod_id_gen = incremental_id()
+        for key in protmodsum_dict_agg:
+            protein_seq_id, mod_mass_spec_id, mod_prot_pos = key
             pm = {
                 "protmod_id": next(protmod_id_gen),
                 "protein_seq_id": protein_seq_id,
-                "modification_id": modification_id,
+                "mod_mass_spec_id": mod_mass_spec_id,
                 "mod_prot_pos": mod_prot_pos,
-                "psm_count": protmodsum_dict[key]["psm_count"],
-                "studies": np.unique(protmodsum_dict[key]["studies"]),
-                "experiments": np.unique(protmodsum_dict[key]["experiments"]),
+                "psm_count": protmodsum_dict_agg[key]["psm_count"],
+                "studies": np.unique(protmodsum_dict_agg[key]["studies"]),
+                "experiments": np.unique(protmodsum_dict_agg[key]["experiments"]),
             }
             pm["n_studies"] = len(pm["studies"])
             pm["mod_category"] = assign_modcat(pm, species_modcat_criteria, modenrich_experiments)

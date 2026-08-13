@@ -68,7 +68,7 @@ create table if not exists peptide_spectrum_matches_DMO (
 create table if not exists protein_modification_summary_DMO (
     protmod_id integer PRIMARY KEY,
     protein_seq_id integer,
-    modification_id integer,
+    mod_mass_spec_id integer,
     mod_prot_pos integer,
     psm_count integer,
     mod_category integer
