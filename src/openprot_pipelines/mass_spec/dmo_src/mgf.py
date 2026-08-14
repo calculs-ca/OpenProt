@@ -20,6 +20,35 @@ from openprot_pipelines.utils import TimeLogger
 # Any other title makes MSFragger throw
 #   RuntimeException: Could not parse the MGF title: <title>
 # and skip the whole file with "Failed in checking <file>. Will ignore it."
+#
+# msfragger_scan_from_title answers what MSFragger does, nothing more, because it is the one
+# function here that can be checked against the jar. Deciding what to do about a title it
+# rejects is the caller's business, see scan_from_* below.
+
+# where a rewritten title's scan number came from. The first three are the scan the
+# instrument assigned, the last one is a number we made up.
+SCAN_SOURCE_TITLE = "title"
+SCAN_SOURCE_SCANS_LINE = "SCANS="
+SCAN_SOURCE_POSITION = "position in file"
+
+
+def split_dots_like_java(title):
+    """
+    Split title on "." the way java.lang.String.split does, ie discarding trailing empty
+    strings, which str.split keeps.
+
+    Not a detail: "run.39.39." (charge field left empty, all 86267 spectra of PXD003115's
+    FN01_N179T180_180min_10ug_C1_032714.mgf look like that) splits into 4 fields in python
+    but only 3 in java, and MSFragger wants MORE than 3. Splitting it the python way calls
+    a file good that MSFragger rejects.
+    """
+
+    fields = title.split(".")
+
+    while fields and fields[-1] == "":
+        fields.pop()
+
+    return fields
 
 
 def msfragger_scan_from_title(title):
@@ -35,13 +64,36 @@ def msfragger_scan_from_title(title):
             return None
         return int(match.group(1))
 
-    fields = title.split(".")
+    fields = split_dots_like_java(title)
 
     if len(fields) <= 3:
         return None
 
     try:
         return int(fields[2])
+    except ValueError:
+        return None
+
+
+def scan_from_tpp_like_title(title):
+    """
+    Return the scan number of a title shaped like <run>.<scan>.<scan> that MSFragger rejects
+    anyway, typically because the charge field is missing, as in "run.39.39.".
+
+    The scan is right there in the title, so reading it back beats every other fallback:
+    those titles carry the acquisition scan, and numbering the spectra some other way would
+    relabel all of them with something the instrument never assigned.
+
+    Returns None when the title is not that shape.
+    """
+
+    fields = split_dots_like_java(title.strip())
+
+    if len(fields) < 3 or fields[1] != fields[2]:
+        return None
+
+    try:
+        return int(fields[1])
     except ValueError:
         return None
 
@@ -57,7 +109,7 @@ def scan_from_nativeid_title(title):
     return None if match is None else int(match.group(1))
 
 
-def rewrite_titles_for_ms_fragger(mgf_file, out_file, run_name=None):
+def rewrite_titles_for_ms_fragger(mgf_file, out_file, run_name=None, allow_fabricated_scans=False):
     """
     Copy mgf_file to out_file, replacing every TITLE= that MSFragger would reject with
     <run_name>.<scan>.<scan>.<charge>, the shape MSFragger and the TPP tools both read.
@@ -69,7 +121,10 @@ def rewrite_titles_for_ms_fragger(mgf_file, out_file, run_name=None):
 
     run_name is provenance only, no tool joins on it. It defaults to the source file name.
 
-    Returns (spectra_seen, titles_rewritten).
+    A spectrum whose scan cannot be recovered from its title or a SCANS= line raises, unless
+    allow_fabricated_scans, which numbers those spectra by their position in the file.
+
+    Returns (spectra_seen, titles_rewritten, scans_fabricated).
     """
 
     if run_name is None:
@@ -94,7 +149,7 @@ def rewrite_titles_for_ms_fragger(mgf_file, out_file, run_name=None):
         """
         Replace header_lines' TITLE= line if MSFragger would reject it, in place.
         spectrum_number is the spectrum's 1 based position in the file.
-        Returns (title, True if it was rewritten).
+        Returns (title, scan_source), scan_source being None when nothing was rewritten.
         """
         title_index = None
         scans = None
@@ -111,18 +166,32 @@ def rewrite_titles_for_ms_fragger(mgf_file, out_file, run_name=None):
         title = "" if title_index is None else header_lines[title_index][len("TITLE="):].strip()
 
         if msfragger_scan_from_title(title) is not None:
-            return title, False
+            return title, None
 
-        # MSFragger never reads SCANS=, but it is the best fallback when the title has no
-        # scan of its own. Failing that, the spectrum's own position in the file is as good
-        # a scan number as any, and is unique by construction.
-        scan = scan_from_nativeid_title(title)
+        # the title's own scan first, then SCANS=, which MSFragger never reads but which
+        # carries the same number the title lost. Both are the instrument's scan.
+        scan = scan_from_tpp_like_title(title)
+        scan_source = SCAN_SOURCE_TITLE
+
+        if scan is None:
+            scan = scan_from_nativeid_title(title)
 
         if scan is None:
             scan = first_int(scans)
+            scan_source = SCAN_SOURCE_SCANS_LINE
 
         if scan is None:
+            # numbering by position would be unique, and MSFragger would accept it, but it
+            # is a claim about the instrument that we invented, and nothing downstream can
+            # tell it from a real scan. Refuse unless the caller has decided otherwise.
+            if not allow_fabricated_scans:
+                raise ValueError(
+                    f"spectrum {spectrum_number} of {mgf_file} has no scan number to recover: "
+                    f"title '{title}' carries none and there is no SCANS= line. Pass "
+                    f"allow_fabricated_scans to number the spectra by position instead"
+                )
             scan = spectrum_number
+            scan_source = SCAN_SOURCE_POSITION
 
         title = f"{run_name}.{scan}.{scan}.{first_int(charge) or 0}"
         eol = "\r\n" if header_lines and header_lines[0].endswith("\r\n") else "\n"
@@ -133,10 +202,11 @@ def rewrite_titles_for_ms_fragger(mgf_file, out_file, run_name=None):
         else:
             header_lines[title_index] = line
 
-        return title, True
+        return title, scan_source
 
     spectra_seen = 0
     titles_rewritten = 0
+    scans_fabricated = 0
     seen_titles = set()
 
     with open(mgf_file, newline="") as f_in, open(out_file, "w", newline="") as f_out:
@@ -153,7 +223,7 @@ def rewrite_titles_for_ms_fragger(mgf_file, out_file, run_name=None):
                 # the header is complete, fix it and hand the rest of the spectrum back
                 # to the passthrough branch above
                 spectra_seen += 1
-                title, was_rewritten = fix_header(header_lines, spectra_seen)
+                title, scan_source = fix_header(header_lines, spectra_seen)
 
                 if title in seen_titles:
                     raise ValueError(
@@ -162,7 +232,8 @@ def rewrite_titles_for_ms_fragger(mgf_file, out_file, run_name=None):
                     )
 
                 seen_titles.add(title)
-                titles_rewritten += was_rewritten
+                titles_rewritten += scan_source is not None
+                scans_fabricated += scan_source == SCAN_SOURCE_POSITION
                 f_out.writelines(header_lines)
                 f_out.write(line)
                 header_lines = None
@@ -172,7 +243,7 @@ def rewrite_titles_for_ms_fragger(mgf_file, out_file, run_name=None):
         if header_lines is not None:
             raise ValueError(f"truncated last spectrum in {mgf_file}")
 
-    return spectra_seen, titles_rewritten
+    return spectra_seen, titles_rewritten, scans_fabricated
 
 
 def first_title(mgf_file, search_limit=1024 * 1024, chunk_size=64 * 1024):
@@ -328,7 +399,7 @@ def check_and_fix_or_copy_spectra_file(__scratch_dir, spectra_file, dataset_name
     if local_spectra_file.exists():
         log(f"local_spectra_file exists {local_spectra_file}")
     else:
-        log(f"local_spectra_file {local_spectra_file} not found, will fix {spectra_file}")
+        log(f"local_spectra_file {local_spectra_file} not found, will fix or copy {spectra_file}")
 
         # write through a .tmp, a task that dies mid write must not leave a truncated
         # local_spectra.mgf behind, the test above would take it for a finished copy
