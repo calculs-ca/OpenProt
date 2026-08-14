@@ -356,17 +356,20 @@ def check_first_title_is_dependable_indicator(mgf_files):
 
         return None
 
-    for mgf_file in mgf_files:
-        if mgf_file in needs_fixing:
-            continue
+    with TimeLogger(f"peek all {n} mgfs") as t2:
+        for mgf_file in mgf_files:
+            if mgf_file in needs_fixing:
+                continue
 
-        fully_checked += 1
-        bad = has_bad_title_anywhere(mgf_file)
+            t2.log_once_every("full-check", 1000)
 
-        if bad is not None:
-            false_negatives += 1
-            spectrum_number, title = bad
-            print(f"{mgf_file}\tfirst title ok, spectrum {spectrum_number} is not: '{title}'")
+            fully_checked += 1
+            bad = has_bad_title_anywhere(mgf_file)
+
+            if bad is not None:
+                false_negatives += 1
+                spectrum_number, title = bad
+                print(f"{mgf_file}\tfirst title ok, spectrum {spectrum_number} is not: '{title}'")
 
     print(
         f"# {len(mgf_files)} mgfs, {len(needs_fixing)} flagged by their first title, "
