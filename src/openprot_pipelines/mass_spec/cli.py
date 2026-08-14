@@ -632,7 +632,7 @@ export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx8G -XX:+ExitOnOutOfMemoryError"
             dst = "/scratch/maxl/openprot-v3/prot-dbs"            
             i.write(f'rsync -avP --files-from={files_to_import.absolute()} ip40:{entrap_pipeline_instance_dir} {dst}\n\n')
 
-            dst = f"{dst}/output/pg_gen-prot-fasta-for-species.HS/"
+            dst = f"{dst}/output/pg_gen-prot-fasta-for-species.{sn}/"
 
             i.write(f"rsync -avP ip40:/project/def-xroucou/openprot-v3/pg/output/pg_gen-prot-fasta-for-species.{sn}/proteome-{sn}.fasta {dst}\n")
 
