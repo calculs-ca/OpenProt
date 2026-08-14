@@ -652,7 +652,22 @@ export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx8G -XX:+ExitOnOutOfMemoryError"
             dst = f"ip40:{dst_folder}"
 
             output_dir = f"{pid.absolute()}/output"
-            i.write(f'rsync -ra --stats {output_dir} {dst}\n\n')
+
+
+            if is_filter:
+                i.write(f'rsync -ra --stats {output_dir} {dst}\n\n')
+            else:
+                i.write(
+f"""
+rsync -ra --stats -m \\
+  --include='*/' \\
+  --include='ms2out.psms.tsv' \\
+  --include='*_Extended_PSM_Annotation_Report.txt' \\
+  --include='*_Certificate_of_Analysis.txt' \\
+  --exclude='*' \\
+  {output_dir} {dst}
+"""
+)
 
             drypipe_dir = f"{pid.absolute()}/.drypipe"
             i.write(f'rsync -ra --stats {drypipe_dir} {dst}\n\n')
