@@ -671,7 +671,7 @@ rsync -ra --stats -m \\
 )
 
             drypipe_dir = f"{pid.absolute()}/.drypipe"
-            i.write(f'rsync -ra --stats {drypipe_dir} {dst}\n\n')
+            i.write(f'rsync -ra --stats --chown=$USER:def-xroucou {drypipe_dir} {dst}\n\n')
 
             i.write(f'rm -Rf {drypipe_dir}\n\n')
 
