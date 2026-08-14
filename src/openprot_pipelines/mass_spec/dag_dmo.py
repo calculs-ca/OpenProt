@@ -143,6 +143,11 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
 
     MSFRAGGER_MEM='85'
 
+    ms_fragger_mem_override = os.environ.get("MSFRAGGER_MEM")
+    if ms_fragger_mem_override is not None:
+        MSFRAGGER_MEM = int(ms_fragger_mem_override)
+
+
     return dsl.task(
         key=task_key,
         task_conf=task_conf_func,
