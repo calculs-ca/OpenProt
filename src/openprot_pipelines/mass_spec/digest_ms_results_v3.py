@@ -223,8 +223,8 @@ def sanitize_spectrum_title(st):
 
 
 
-def incremental_id():
-    num = 0
+def incremental_id(num=0):
+    #num = 0 # to start id from the middle, pass the next num to be inserted
     while True:
         yield num
         num += 1
@@ -457,8 +457,112 @@ def get_pep(peptidoform):
     import re
     return re.sub(r"[^A-Z]", "", peptidoform.replace('UNIMOD',''))
 
+def I_to_L(seq):
+    return seq.replace('I', 'L')
+
+def get_kiwi_dict_il(kiwi):
+    kiwi_dict_il = {}
+    with open(kiwi) as f:
+        for line in f:
+            parts = line.strip().split(', ')
+            key_il = I_to_L(parts[0])
+            value = parts[1]
+            u = parts[3]
+            if key_il not in kiwi_dict_il:
+                kiwi_dict_il[key_il] = [[], None]
+            kiwi_dict_il[key_il][0].append(value)
+            kiwi_dict_il[key_il][1] = u
+    # recheck uniqueness, as kiwi , when assigning uniqueness, did not concider I->L
+    for key_il, values in kiwi_dict_il.items():
+        if len(set(values[0]))>1:
+            kiwi_dict_il[key_il][1] = "non-unique"
+        else:
+            kiwi_dict_il[key_il][1] = "unique"
+    return kiwi_dict_il
+
+
+
+def mismatch_pattern(query, n, full_enz=True):
+    import re
+    from itertools import combinations
+    alternatives = [re.escape(query)]  # 0 mismatches
+    for k in range(1, n + 1):
+        for positions in combinations(range(len(query)), k):
+            pattern = []
+            for i, char in enumerate(query):
+                if i in positions:
+                    pattern.append(".")  # mismatch position
+                else:
+                    pattern.append(re.escape(char))
+            alternatives.append("".join(pattern))
+    if full_enz:
+        return re.compile("^(?:" + "|".join(alternatives) + ")$")
+    else:
+        return re.compile("(?:" + "|".join(alternatives) + ")")
+
+# modified from entrapment_filtration.py
+def get_proteins_ids_il(peptide, kiwi_dict_il, rescue_ct_term_nt, ct_term_nt_terminus, term_nt_map_ct_il, prots_nc_il):
+
+    peptide_il = I_to_L(peptide)
+    if peptide_il in kiwi_dict_il:
+        # check if peptide assigment to proteins have to be corrected to only-non-canonical
+        # in case it was detected with protein terminal modification characteristic only to non-canonical proteins in list
+        if (peptide_il in term_nt_map_ct_il or peptide in term_nt_map_ct_il) and rescue_ct_term_nt:
+            return str(term_nt_map_ct_il[peptide_il][1]), 'enzymatic', kiwi_dict_il[peptide_il][1]
+        
+        return str(kiwi_dict_il[peptide_il][0]), 'enzymatic', kiwi_dict_il[peptide_il][1]
+    else:
+        # check if rescue needed - already accounted for semi-enz
+        if rescue_ct_term_nt:
+            # select only non-canonical acessions from prots list that start/end with this peptide
+            term = ct_term_nt_terminus
+            prots = [prot_id for prot_id, prot_seq in prots_nc_il.items() if (not (peptide_il in prot_seq) and (prot_seq.startswith(peptide_il) if term=="n" else prot_seq.endswith(peptide_il)))]
+        else: 
+            prots = []
+            for pep, l in kiwi_dict_il.items():
+                if peptide_il in pep:
+                    prots+=l[0]
+
+        if len(prots) == 0:
+            # explore a possability, that found sequence maps peptide with one "X" amino acid
+            # from https://compomics.github.io/projects/compomics-utilities/wiki/IdentificationParametersCLI
+            # -sequence_matching_x      The maximal share of Xs in a sequence, 0.25 means 25% of Xs, default is 0.25.
+            sequence_matching_x = 0.25
+            sequence_x_max = round(len(peptide_il)*sequence_matching_x)
+            #peptide_il_xs_pattern = mismatch_pattern(peptide_il, sequence_x_max)
+            # select from kiwi only peptides with X
+            kiwi_dict_il_x = {k:v for k,v in kiwi_dict_il.items() if "X" in k and k.count("X")<=sequence_x_max}
+            # select the matches with smallest number of Xs #bool(pattern.fullmatch("PEPTIDE"))
+            # assume that the peptide is fully-enzimatic
+            xs_matches = [(pep, bool(mismatch_pattern(peptide_il, n_xs).fullmatch(pep))) for n_xs in range(1,sequence_x_max+1) for pep in kiwi_dict_il_x if pep.count("X")==n_xs]
+            xs_matches_pep = [pep for pep, match in xs_matches if match]
+            if len(xs_matches_pep)>0:
+                prots = [] # as it is Xs, fully enzimatic may match several peptides. take proteins of all of them
+                for pep_x in xs_matches_pep:
+                    prots += kiwi_dict_il_x[pep_x][0]
+                logger.info(f"A new peptide matching X-tags peptides was found. {peptide_il}: {str(xs_matches_pep)} map to {str(prots)}")
+                return str(prots), 'enzymatic', ("unique" if len(prots)==0 else "non-unique")
+            else:
+                # check if it is a semi-enzimatic match with Xs
+                xs_matches_semi = [(pep, bool(mismatch_pattern(peptide_il, n_xs, False).fullmatch(pep))) for n_xs in range(1,sequence_x_max+1) for pep in kiwi_dict_il_x if pep.count("X")==n_xs]
+                xs_matches_semi_pep = [pep for pep, match in xs_matches_semi if match]
+                if len(xs_matches_semi)>0:
+                    prots = []
+                    for pep_x in xs_matches_semi_pep:
+                        for pep, l in kiwi_dict_il_x.items():
+                            if pep_x in pep:
+                                prots+=l[0]
+                        logger.info(f"A new peptide matching X-tags peptides was found. {peptide_il}: {str(xs_matches_semi_pep)} map to {str(prots)}")
+                        return str(prots), 'semi-enzymatic', ("unique" if len(prots)==0 else "non-unique")
+                else:
+                    raise ValueError(f'WARNING NOTHING FOUND {peptide} / {peptide_il}')
+        if len(prots) > 1:
+            return str(prots), 'semi-enzymatic', 'non-unique'
+        else:
+            return str(prots), 'semi-enzymatic', 'unique'
+
 #@vvsbiocode
-def transform_filtered_ms2r(pipeline_instance_dir, study_out_tsv_dir, experiment, unimod_db_file, search_mode="closed"):
+def transform_filtered_ms2r(study_out_tsv_dir, work_chunk_name, experiment, unimod_db_file, kiwi_dict_il, term_nt_map_ct, term_nt_map_ct_il, prots_nc_il, search_mode="closed"):
     # reworked process_expriment_psms()
     # this function has to filter PSMs at 1% level and select those retained on peptide level after entrapment_filtration
     import pandas as pd
@@ -469,10 +573,10 @@ def transform_filtered_ms2r(pipeline_instance_dir, study_out_tsv_dir, experiment
     search_mode_task = "ms" if search_mode=="closed" else "msdmo" if search_mode=="open" else "na"
     task_key = f"{search_mode_task}-{experiment.species_sn}-{experiment.dataset_identifier}-{experiment.experiment_name}.{experiment.normalized_enzyme_list}-{seed}"
     report_suffix = "_Extended_PSM_Annotation_Report.txt"
-    report_path = os.path.join(study_out_tsv_dir, experiment.experiment_name + report_suffix)
-    #report_path = os.path.join(pipeline_instance_dir, "output", task_key , experiment.experiment_name + report_suffix)
+    #report_path = os.path.join(study_out_tsv_dir, experiment.experiment_name + report_suffix)
+    report_path = os.path.join("/project/def-xroucou/openprot-v3", search_mode_task, work_chunk_name, "output", task_key , experiment.experiment_name + report_suffix)
     report_blocks , report_ptmprobs = get_ms_report_blocks_and_ptmprobs(report_path) # select modification localisation scores from report
-    print(len(mgf_blocks), len(report_blocks), len(report_ptmprobs))
+    #print(len(mgf_blocks), len(report_blocks), len(report_ptmprobs))
     if mgf_blocks and report_blocks:
         print("retrieved spec block successfully")
         #print(mgf_blocks)
@@ -481,7 +585,7 @@ def transform_filtered_ms2r(pipeline_instance_dir, study_out_tsv_dir, experiment
     #return 1
 
     ms2r_psm_basename = "ms2out.psms.tsv"
-    ms2r_psm_path = os.path.join(study_out_tsv_dir, ms2r_psm_basename)
+    ms2r_psm_path = os.path.join("/project/def-xroucou/openprot-v3", search_mode_task, work_chunk_name, "output", task_key, ms2r_psm_basename)
     #ms2r_psm_path = os.path.join(pipeline_instance_dir, "output", task_key , ms2r_psm_basename)
 
     # read and concatinate nc and can filtered files from s0
@@ -490,8 +594,8 @@ def transform_filtered_ms2r(pipeline_instance_dir, study_out_tsv_dir, experiment
     ms2r_pep_df = pd.concat([pd.read_csv(os.path.join(study_out_tsv_dir, f), sep="\t") for f in basenames], ignore_index=True)
     ms2r_pep_df["peptide"] = ms2r_pep_df['peptidoform'].apply(get_pep)
     ms2r_retained_peptides = ms2r_pep_df["peptide"].unique()
-    if "rescued_ct_term_nt" in ms2r_pep_df.columns.to_list():
-        print("WARNING: no column rescued_ct_term_nt. Database ms_results_db, table peptide_spectrum_matches will have False for all rescued_ct_term_nt column values")
+    #if "rescued_ct_term_nt" not in ms2r_pep_df.columns.to_list():
+    #    print("WARNING: no column rescued_ct_term_nt. Database ms_results_db, table peptide_spectrum_matches will have False for all rescued_ct_term_nt column values")
     #print(ms2r_df.head())
     
     fdr = 0.01
@@ -504,9 +608,23 @@ def transform_filtered_ms2r(pipeline_instance_dir, study_out_tsv_dir, experiment
                 if psm["peptide"] not in ms2r_retained_peptides:
                     continue
                 sub = ms2r_pep_df[(ms2r_pep_df["peptide"]==psm["peptide"])] # expect 1 row per peptide
-                prot_ids = ';'.join(
-                    ast.literal_eval(sub["prot_ids"].iloc[0]) # prot_ids should account on rescued_ct_term_nt
+                # remap peptides to protein_ids concidering I->L. For rescued_ct_term_nt==True it is unneeded(?check!?) because I->L was accounted
+                new_values = [
+                    get_proteins_ids_il(peptide, kiwi_dict_il, rescue_term_nt, ct_term_nt_terminus, term_nt_map_ct_il, prots_nc_il)
+                    for peptide, rescue_term_nt, ct_term_nt_terminus
+                    in zip(sub['peptide'], sub['rescue_term_nt'], sub['ct_term_nt_terminus'])
+                ]
+
+                sub[['prot_ids', 'pep_type', 'unique']] = pd.DataFrame(
+                    new_values, columns=['prot_ids', 'pep_type', 'unique'], index=sub.index
                 )
+                prot_ids = sub["prot_ids"].iloc[0]
+                prot_ids = ';'.join(
+                    ast.literal_eval(prot_ids) if isinstance(prot_ids, str) else  prot_ids
+                )
+                if prot_ids == "":
+                    print(f"EMPTY prot_ids. Skipp spectrum_id={psm['spectrum_id']}, peptide={psm['peptide']}")
+                    continue
                 #if psm["peptide"]=="QERDPANLPWGSLK" or psm["peptide"]=="KEPVSDWTDDVEAR":
                 #    print(psm)
                 #    print(sub)
@@ -520,14 +638,15 @@ def transform_filtered_ms2r(pipeline_instance_dir, study_out_tsv_dir, experiment
                     prottermmods=[1 for mod_pep_pos, modification_id, _ in modifications_info_tuple if (mod_pep_pos==0 and (modification_id in modid_prot_n) ) or (mod_pep_pos==(len(psm["peptide"])+1) and (modification_id in modid_prot_c) )]
                     # map back canonical proteins
                     if len(prottermmods)==0:
+                        peptide_il = I_to_L(psm["peptide"])
                         print("giving back canonical protien ids to rescued_ct_term_nt=True peptide without terminal modifications")
                         rescued_ct_term_nt = False
                         # logic from get_proteins_ids() of entrapment_filtration.py
                         term = psm["ct_term_nt_terminus"]
                         if pep_type: # semienz
-                            prot_ids = [prot_id for prot_id, prot_seq in prots_nc.items() if (not (psm["peptide"] in prot_seq) and (prot_seq.startswith(psm["peptide"]) if term=="n" else prot_seq.endswith(psm["peptide"])))]
+                            prot_ids = [prot_id for prot_id, prot_seq in prots_nc_il.items() if (not (peptide_il in prot_seq) and (prot_seq.startswith(peptide_il) if term=="n" else prot_seq.endswith(peptide_il)))]
                         else:
-                            prot_ids = term_nt_map_ct[psm["peptide"]][2] #canonical
+                            prot_ids = term_nt_map_ct_il[psm["peptide"]][2] if peptide_il in term_nt_map_ct_il  else term_nt_map_ct[psm["peptide"]][2]#canonical
                         prot_ids = ";".join(prot_ids)
                         print(psm["peptide"], pep_type, term, prot_ids, modifications_info_tuple)
 
@@ -555,6 +674,40 @@ def transform_filtered_ms2r(pipeline_instance_dir, study_out_tsv_dir, experiment
     #        for res in p.map(iterate_psms()): #works?
     #            yield res
 
+def check_default_peptides_table_completeness(ms_results_db, enzyme_species, species_sn):
+    with SqliteHelper(ms_results_db) as db:
+        schema_file = os.path.join(os.path.dirname(__file__), "ms-schema-analysis-results.sql")
+        db.invoke_script(schema_file)
+        completeness = {}
+        reverse_enzyme_codes = {enzyme_code: enzyme for enzyme, enzyme_code in enzyme_codes.items()}
+        for enzyme in enzyme_species:
+            enzyme_code = enzyme_codes[enzyme]
+            # check number of fully-enzymatic peptides for enzyme in database
+            enzyme_fullenz_nrows = db.execute(f"select count(*) from peptides where enzyme_code = {enzyme_code} and pep_type = 0").fetchone()
+            enzyme_fullenz_nrows = 0 if enzyme_fullenz_nrows is None else enzyme_fullenz_nrows[0]
+            # check number of peptides in kiwi
+            kiwi = get_kiwi_results_path(species_sn, enzyme)
+            result = subprocess.run(
+                f"cut -d',' -f1 {kiwi} | sort -u | wc -l",
+                shell=True,
+                capture_output=True,
+                text=True,
+                check=True
+            )
+            enzyme_kiwi_nrows = int(result.stdout.strip())
+            print(enzyme, enzyme_code, enzyme_fullenz_nrows, enzyme_kiwi_nrows)
+            completeness[enzyme_code] = {"Empty":enzyme_fullenz_nrows==0, "Complete": enzyme_fullenz_nrows == enzyme_kiwi_nrows}
+        logger.info("\n".join([f"Enzyme {reverse_enzyme_codes[enzyme_code]} ({enzyme_code}): empty {v['Empty']}, complete {v['Complete']}" for enzyme_code, v in completeness.items()]))
+        if all( v["Empty"] for _, v in completeness.items()):
+            logger.info("The `peptides` table has no rows for fully-enzimatic peptides of any enzyme.")
+            return 0
+        elif all( v["Complete"] for _, v in completeness.items()):
+            logger.info("All fully-enzimatic peptides from kiwi output were inserted into `peptides` table.")
+            return 1
+        else:
+            logger.info("At least one enzyme kiwi output was not inserted completely into `peptides` table.")
+            return 0
+
 def quickly_populate_default_peptides_table(kiwi_path, peptides_path, enzyme_code, ms_results_db):
     # leave only first and forth column from csv file
     # substitute "unique" values with 1 and "non-unique" with zeros
@@ -565,41 +718,43 @@ def quickly_populate_default_peptides_table(kiwi_path, peptides_path, enzyme_cod
     import subprocess
     with SqliteHelper(ms_results_db) as db:
     
-            # check if table table exist
-            table_exists = db.execute("""
-                select exists (
-                    select 1
-                    from sqlite_master
-                    where type = 'table'
-                    and name = ?
-                )
-            """, ("peptides",)).fetchone()[0]
-            print(table_exists)
-            table_nrows = 0
-            if table_exists:
-                print(bool(table_exists))
-                table_nrows= db.execute(f"select count(*) from peptides where enzyme_code = {enzyme_code}").fetchone()[0]
-                print(table_nrows)
-                if table_nrows!=0:
-                    print(f"WARNING: table `peptides` is not empty for enzyme {enzyme_code}. Number of rows: {table_nrows}.")
-                    print("Aborting `peptides` table population.")
-                    return
+            # # check if table table exist
+            # table_exists = db.execute("""
+            #     select exists (
+            #         select 1
+            #         from sqlite_master
+            #         where type = 'table'
+            #         and name = ?
+            #     )
+            # """, ("peptides",)).fetchone()[0]
+            # print(table_exists)
+            # table_nrows = 0
+            # if table_exists:
+            #     print(bool(table_exists))
+            #     table_nrows= db.execute(f"select count(*) from peptides where enzyme_code = {enzyme_code}").fetchone()[0]
+            #     print(table_nrows)
+            #     if table_nrows!=0:
+            #         print(f"WARNING: table `peptides` is not empty for enzyme {enzyme_code}. Number of rows: {table_nrows}.")
+            #         if rerun:
+            #             print(f"Rerun {rerun}. The peptides table will be constructed from scratch with enzyme {enzyme_code} being first.")
+            #             print(f"WARNING: if you already have PSMs-related tables populated, be sure that new peptide_ids match an enzyme and sequence from previous peptides table.")
+            #             print(f"To avoid any problems, rerun psm population too, to update peptide_ids.")
+            #             regen_tables(["peptides"], db)
+            #         else:
+            #             print(f"Rerun {rerun}. Aborting `peptides` table population. Values of peptides_id has to be continous. Better rerun full peptides table in full.")
+            #             return 1
 
             schema_file = os.path.join(os.path.dirname(__file__), "ms-schema-analysis-results.sql")
             db.invoke_script(schema_file)
 
             first_peptide_id = db.execute("select peptide_id from peptides order by peptide_id desc limit 1").fetchone()
-            first_peptide_id = 0 if first_peptide_id is None else first_peptide_id+1
+            first_peptide_id = 0 if first_peptide_id is None else first_peptide_id[0]+1
 
             awk_script = r'''
             BEGIN {
                 FS = ", "
                 OFS = "\t"
                 peptide_id = START_ID
-            }
-
-            NR == 1 {
-                next
             }
 
             {
@@ -756,6 +911,9 @@ def populate_unimod_db(unimod_db_file):
         unimod_df.sort_values("mass", inplace=True)
         unimod_df.reset_index(drop=True, inplace=True)
         unimod_df["modification_id"] = unimod_df.index
+        keys = (unimod_df["specificity"].astype(str) + "|" + unimod_df["position_scope"].astype(str) + "|" + unimod_df["mass"].astype(str) )
+        mod_mass_spec_id = {key: i for i, key in enumerate(keys.unique())}
+        unimod_df["mod_mass_spec_id"] = keys.map(mod_mass_spec_id)
 
         unimod_df.to_sql(
             "unimod",
@@ -780,105 +938,144 @@ def insert_semienz_peptide(psm, ms_results_db):
     insert_peptide(psm, ms_results_db)
 
 def regen_tables(tables_to_rerun, db):
+    logger.info(f"Clear "+", ".join([f"`{t}`" for t in tables_to_rerun])+"tables.")
     query = "drop table if exists "
     for table in tables_to_rerun:
         db.execute(query+table)
 
-def create_and_populate_ms_results_db(pipeline_instance_dir, good_psms_tsv_dir_iterable, ms_results_db, experiment, unimod_db_file, search_mode):
-    psm_id_gen = incremental_id()
-    prot_psm_id_gen = incremental_id()
-    psm_mod_id_gen = incremental_id()
-    print(f"will populate {ms_results_db} with good PSMs")
+def create_and_populate_ms_results_db(good_psms_dict, species_sn, unimod_db_file, search_mode, start_from):
+    # init unique ids
+    psm_id_gen = incremental_id(num=start_from["psm_id_gen"])
+    prot_psm_id_gen = incremental_id(num=start_from["prot_psm_id_gen"])
+    psm_mod_id_gen = incremental_id(num=start_from["psm_mod_id"])
 
-    enzyme_code = enzyme_codes[experiment.normalized_enzyme_list]
+    ms_results_db = get_ms_results_db_path(species_sn)
+    search_mode_task = "ms" if search_mode=="closed" else "msdmo" if search_mode=="open" else "na"
 
-    with SqliteHelper(ms_results_db) as db: #do not delete db as peptides table is long
+    # load non-canonical proteins accessions
+    prots_fasta = Path(pg_pipeline_instance_dir, f"output/pg_gen-prot-fasta-for-species.{species_sn}", f"proteome-{species_sn}.fasta")
+    canonicals_seq_pkl = os.path.join("/project/def-xroucou/openprot-v3", "ms", "entrap", "output", f"can-seq.{species_sn}", "canonicals_seq.pkl")
+    canonicals_seq = pkl.load(open(canonicals_seq_pkl, 'rb'))
+    prots_nc_il = {record.id: I_to_L(str(record.seq)) for record in SeqIO.parse(prots_fasta, "fasta") if record.id not in canonicals_seq}
+    del prots_fasta, canonicals_seq_pkl, canonicals_seq
+    
+    logger.info(f"Populate {ms_results_db} with PSMs for {search_mode} search")
 
-        # rerun
-        tables_to_rerun = ["peptide_spectrum_matches", "psm_modifications", "detection_per_prot"]
-        regen_tables(tables_to_rerun, db)
+    with SqliteHelper(ms_results_db) as db:
+        # rerun, unless restart was passed
+        if all(num==0 or num is None for _, num in start_from.items()):
+            #return 1
+            tables_to_rerun = ["peptide_spectrum_matches", "psm_modifications", "detection_per_prot"]
+            regen_tables(tables_to_rerun, db)
+        else:
+            logger.info(f"Tables population will be restarted from "+", ".join([f"{k}={v}" for k,v in start_from.items()]))
+            # filter good_psms_dict according to restart criteria, assuming same order for every itteration
+            found = False
+            for work_chunk_name in list(good_psms_dict):
+                if found: break
+                experiments = good_psms_dict[work_chunk_name]
+                for i, exp in enumerate(experiments):
+                    if (exp.experiment_name == start_from["restart_experiment_id"] and exp.dataset_identifier == start_from["restart_study_id"] ):
+                        # Remove experiments preceding start_from
+                        good_psms_dict[work_chunk_name] = experiments[i:]
+                        found = True
+                        break
+                if not found:
+                    # This entire work chunk precedes the start_from work chunk
+                    del good_psms_dict[work_chunk_name]
+            if len(good_psms_dict)==0:
+                logger.warning("After restart filtering, the good_psms_dict is empty. Aborting.")
+                return 0
+            logger.info(
+                f"Will process {len(good_psms_dict)} work chunks and {n_experiments} experiments: "+", ".join([f"{wch} (n={len(exps)})" for wch, exps in good_psms_dict.items()])
+            )
 
+            
         schema_file = os.path.join(os.path.dirname(__file__), "ms-schema-analysis-results.sql")
         db.invoke_script(schema_file)
 
-        for study_out_tsv_dir in good_psms_tsv_dir_iterable:
-            print(f"will digest psms in {study_out_tsv_dir}")
-            #@vvsbiocode looks like this function was not always here, because it assumes that the tsvs are already ready for insertion... (or they were filtered by a different code that I cant find)
-            # this function updates only `detection_per_prot` table
-            # ah ok, the inner function `insert_psm()` inside `filter_psm_tsv_rows()` also updates `peptide_spectrum_matches` table
-            # so next tables of ms-results-{sn}.db are not populated by this code: `peptides` , `detection_summary` ~~~ do we need them?
-            # I will add also a table `peptides_positions` and add columns existing tables
-            #populate_db_with_good_psms(study_out_tsv_dir, psm_id_gen, prot_psm_id_gen, db, protein_seq_id_to_type_dict, single_tsv)
+        work_chunk_done = 0
+        for work_chunk_name, experiments in good_psms_dict.items():
+            logger.info(f"Digest work chunk {work_chunk_name}.")
+            #pipeline_instance_dir = Path(os.path.join("/openprot-pipelines-ssd/v3.0", search_mode_task, work_chunk_name))
 
-            #@vvsbiocode to start from actually parsing I probably need this function `extract_all_good_psms_of_study_into_tsvs_per_experiment()`
-            # but I first need to get all input arguments...
-            # `dataset_identifier` can be found in `study_out_tsv_dir`
-            # `studies_metadata_db_file` is path to `studies_meta_data_db` which has tables `studies` and `experiments`. 
-            #       The schema is in ms-schema-studies-meta-data.sql . It should be populated by `digest_sample_sheets()` in funcs.py (I guess this is outdated?).
-            #       Maybe instead I should use StudiesWorkChunks class from samplesheets.py similar to dag.py ?? ("experiments = studies_chunk.experiments_as_list()")
-            # `MS_MGF_DIR`- root to all mgf files by studies
-            # `pipeline_instance_dir` - required by `gen_experiments_in_study()` to make path to task results, same as in `study_out_tsv_dir`
-            # is taken from env?
+            experiment_done = 0
+            previous_enzyme = None
+            for experiment in experiments:
+                logger.info(f"Digest experiment {work_chunk_name} : {experiment.experiment_name}")
+                study_out_tsv_dir  = get_good_psms_tsv_dir(work_chunk_name, search_mode_task, species_sn, experiment)
 
-            #@vvsbiocode temporal solution
-            #dataset_identifier = experiment.dataset_identifier #study_out_tsv_dir.split("/")[-1].split("-")[3]
-            #studies_metadata_db_file = None
-            # dir parent to ../output/task
-            #pipeline_instance_dir = os.path.dirname(os.path.dirname(study_out_tsv_dir)) # available in function level-up
-            
-            #print(dataset_identifier, studies_metadata_db_file, pipeline_instance_dir)
-            
-            #break
-            #@vvsbiocode make itterator on experiment_name here, so no need in `gen_experiments_in_study()` inside next function
+                enzyme = experiment.normalized_enzyme_list
+                enzyme_code = enzyme_codes[enzyme]
 
-            # extract_all_good_psms_of_study_into_tsvs_per_experiment(
-            #     species_sn, dataset_identifier, studies_metadata_db_file, MS_MGF_DIR,
-            #     pipeline_instance_dir, study_out_tsv_dir, N=None, time_logger=None,
-            #     parallelize_process_per_experiment=True, experiment_name=None
-            # )
-            
-            #@vvsbiocode
-            # Actually, this big function is best suited outside of current one
-            # And I do not need this big function at all, because we have already filtered data
-            # The only missing part is selection of nessesary feilds which is handled by `process_expriment_psms()`
-            # end I have to account on that we have two filtered files: for can and nc
-            #
-            # Even better: I can handle all of that inside here before `populate_db_with_good_psms()`
-            #print("hi")
-            # hoe to parallelise this?
-            line_in_tsv = 0
-            for psm in transform_filtered_ms2r(pipeline_instance_dir, study_out_tsv_dir, experiment, unimod_db_file, search_mode):
-                # find existing peptide_id from `peptides` table
-                psm["enzyme_code"] = enzyme_code
-                row = db.execute("SELECT peptide_id FROM peptides WHERE sequence = ? and enzyme_code = ?", (psm["peptide"], psm["enzyme_code"])).fetchone()
-                #print(row)
-                psm["peptide_id"] = None if row is None else row[0]
-                # insert semi-enzymatic peptides into `peptides` table
-                if psm['pep_type']:
-                    insert_semienz_peptide(psm, db)
-                # next do similar as `populate_db_with_good_psms()`
-                # this partialy takes on function `read_psm_tsv()`, skip feilds selection and dtype assigment (done above)
-                psm["line_in_tsv"] = line_in_tsv # in ms2out.psms.tsv of s0 
-                #print(line_in_tsv)
-                line_in_tsv += 1 #is it needed?
-                # this partialy takes on function `filter_psm_tsv_rows()`, 
-                # its okay that I skipp 'is_gene_specific' filtering?
-                psm['psm_id'] = next(psm_id_gen)
-                insert_psm(psm, db, search_mode)
+                # do not reload heavy variables if enzyme is same
+                if enzyme != previous_enzyme:
+                    kiwi = get_kiwi_results_path(species_sn, enzyme)
+                    kiwi_dict_il = get_kiwi_dict_il(kiwi) # used by get_protein_ids_il()
+                    # load table with potential protein-term-mod rescue peptides info
+                    term_nt_map_ct_tsv = os.path.join("/project/def-xroucou/openprot-v3", "ms", "entrap", "output", f"entrap-{species_sn}-{enzyme}", "term_nt_map_ct.tsv")
+                    term_df = pd.read_csv(term_nt_map_ct_tsv, sep="\t")
+                    term_nt_map_ct = (term_df.set_index("peptide")[["term", "prot_seq_id_nc", "prot_seq_id_can", "org_header"]].T.to_dict("list"))
+                    # the term_nt_map_ct was constracted considerng I>L, but just in case still transform the keys
+                    term_nt_map_ct_il = {}
+                    for key, values in term_nt_map_ct.items():
+                        new_key = I_to_L(key)
+                        if new_key not in term_nt_map_ct_il:
+                            term_nt_map_ct_il[new_key] = values
+                        else:
+                            # try to merge by terminus
+                            if values[0] == term_nt_map_ct_il[new_key][0]:
+                                term_nt_map_ct_il[new_key][1]+=values[1]
+                                term_nt_map_ct_il[new_key][2]+=values[2]
+                                term_nt_map_ct_il[new_key][3]+=values[3]
+                            else: #use original peptide
+                                logger.info(f"I->L duplicate was found in term_nt_map_ct {key}. Writing original peptide into term_nt_map_ct_il")
+                                term_nt_map_ct_il[key] = values
 
-                # populate detection_per_prot
-                protein_seq_ids = set([int(x) for x in psm['prot_ids'].split(';')])
-                for protein_seq_id in protein_seq_ids: # would it be better to do this with yeild?
-                    prot_psm = {'protein_seq_id':protein_seq_id, **psm}
-                    prot_psm['prot_psm_id'] = next(prot_psm_id_gen)
-                    if prot_psm["psm_id"] == 2011:
-                        print(prot_psm)
-                    insert_prot_psm(prot_psm, db, search_mode)
-                # new: populate psm_modification table - all psm mods at once
-                # ['psm_id', 'psm_mod_id', ('mod_pep_pos', 'modification_id', 'mod_bestpos_score')]
-                psm_mods = [(psm['psm_id'], next(psm_mod_id_gen), _3, _4, _5) for _3, _4, _5 in psm['modifications_info_tuple']]
-                #print(psm_mods)
-                insert_mods(psm_mods, db, search_mode)
+                line_in_tsv = 0
+                for psm in transform_filtered_ms2r(study_out_tsv_dir, work_chunk_name, experiment, unimod_db_file, kiwi_dict_il, term_nt_map_ct, term_nt_map_ct_il, prots_nc_il, search_mode):
+                    # find existing peptide_id from `peptides` table
+                    psm["enzyme_code"] = enzyme_code
+                    # insert semi-enzymatic peptides into `peptides` table
+                    if psm['pep_type']:
+                        insert_semienz_peptide(psm, db)
+                    row = db.execute("SELECT peptide_id FROM peptides WHERE sequence = ? and enzyme_code = ?", (psm["peptide"], psm["enzyme_code"])).fetchone()
+                    #print(row)
+                    # if row is None, than it is a peptide, that was matched to proteins only thanks to I->L rule (otherwise it does not exist in the database)
+                    # or thanks to X-tags mapping
+                    # add this peptide to table and select peptide_id again
+                    if row is None:
+                        insert_semienz_peptide(psm, db)
+                        row = db.execute("SELECT peptide_id FROM peptides WHERE sequence = ? and enzyme_code = ?", (psm["peptide"], psm["enzyme_code"])).fetchone()
+                    psm["peptide_id"] = None if row is None else row[0]
+                    # next do similar as `populate_db_with_good_psms()`
+                    # this partialy takes on function `read_psm_tsv()`, skip feilds selection and dtype assigment (done above)
+                    psm["line_in_tsv"] = line_in_tsv # in ms2out.psms.tsv of s0 
+                    #print(line_in_tsv)
+                    line_in_tsv += 1 #is it needed?
+                    # this partialy takes on function `filter_psm_tsv_rows()`, 
+                    # its okay that I skipp 'is_gene_specific' filtering?
+                    psm['psm_id'] = next(psm_id_gen)
+                    print(psm)
+                    insert_psm(psm, db, search_mode)
+
+                    # populate detection_per_prot
+                    protein_seq_ids = set([int(x) for x in psm['prot_ids'].split(';')])
+                    for protein_seq_id in protein_seq_ids: # would it be better to do this with yeild?
+                        prot_psm = {'protein_seq_id':protein_seq_id, **psm}
+                        prot_psm['prot_psm_id'] = next(prot_psm_id_gen)
+                        insert_prot_psm(prot_psm, db, search_mode)
+                    # new: populate psm_modification table - all psm mods at once
+                    # ['psm_id', 'psm_mod_id', ('mod_pep_pos', 'modification_id', 'mod_bestpos_score')]
+                    psm_mods = [(psm['psm_id'], next(psm_mod_id_gen), _3, _4, _5) for _3, _4, _5 in psm['modifications_info_tuple']]
+                    #print(psm_mods)
+                    insert_mods(psm_mods, db, search_mode)
+
+                previous_enzyme = enzyme
+                experiment_done +=1
+                logger.info(f"Finished experiment. Done {experiment_done}/{len(experiments)}")
+            work_chunk_done += 1
+            logger.info(f"Finished work chunk. Done {work_chunk_done}/{len(good_psms_dict)}")
 
 def assign_modcat(pm, species_modcat_criteria, modenrich_experiments):
     #studies = pm["studies"]
@@ -1106,17 +1303,31 @@ def populate_protein_modification_summary(species_sn, pg_pipeline_instance_dir, 
 
             #break
         # populate a `protein_modification_summary` table
-        protmod_id_gen = incremental_id()
+        # agregate modifications_id by mod_mass_spec_id
+        protmodsum_dict_agg = {}
         for key in protmodsum_dict:
             protein_seq_id, modification_id, mod_prot_pos = key
+            with SqliteHelper(unimod_db_file) as unimod_db:
+                mod_mass_spec_id = unimod_db.execute(f"select mod_mass_spec_id from unimod where modification_id = {modification_id}").fetchone()[0]
+            new_key = protein_seq_id, mod_mass_spec_id, mod_prot_pos
+            if new_key not in protmodsum_dict_agg:
+                protmodsum_dict_agg[new_key]=protmodsum_dict[key]
+            else:
+                protmodsum_dict_agg[new_key]["psm_count"] += protmodsum_dict[key]["psm_count"]
+                protmodsum_dict_agg[new_key]["studies"].extend(protmodsum_dict[key]["studies"])
+                protmodsum_dict_agg[new_key]["experiments"].extend(protmodsum_dict[key]["experiments"])
+
+        protmod_id_gen = incremental_id()
+        for key in protmodsum_dict_agg:
+            protein_seq_id, mod_mass_spec_id, mod_prot_pos = key
             pm = {
                 "protmod_id": next(protmod_id_gen),
                 "protein_seq_id": protein_seq_id,
-                "modification_id": modification_id,
+                "mod_mass_spec_id": mod_mass_spec_id,
                 "mod_prot_pos": mod_prot_pos,
-                "psm_count": protmodsum_dict[key]["psm_count"],
-                "studies": np.unique(protmodsum_dict[key]["studies"]),
-                "experiments": np.unique(protmodsum_dict[key]["experiments"]),
+                "psm_count": protmodsum_dict_agg[key]["psm_count"],
+                "studies": np.unique(protmodsum_dict_agg[key]["studies"]),
+                "experiments": np.unique(protmodsum_dict_agg[key]["experiments"]),
             }
             pm["n_studies"] = len(pm["studies"])
             pm["mod_category"] = assign_modcat(pm, species_modcat_criteria, modenrich_experiments)
@@ -1221,13 +1432,64 @@ def populate_compare_searches_psms(ms_results_db):
                 """
         db.execute(query)
 
+def get_kiwi_results_path(species_sn, enzyme):
+    return os.path.join("/project/def-xroucou/openprot-v3", "ms", "entrap", "output", f"entrap-{species_sn}-{enzyme}", "digested_db.txt")
+
 def get_good_psms_tsv_dir(work_chunk_name, search_mode_task, species_sn, experiment):
     return os.path.join("/project/def-xroucou/openprot-v3", search_mode_task, f"{work_chunk_name}-filter", "output", f"{search_mode_task}-filter-{species_sn}-{experiment.dataset_identifier}-{experiment.experiment_name}")
 
-def get_ms_results_db_path(search_mode_task, species_sn):
-    # TODO: test name
-    return os.path.join("/openprot-pipelines-ssd/v3.0", search_mode_task, "output", f"ms_results-db.{species_sn}", f"ms-results-{species_sn}-vv.db")
-    
+def get_ms_results_db_path(species_sn):
+    return os.path.join("/openprot-pipelines-ssd/v3.0", "ms", "output", f"ms_results-db.{species_sn}", f"ms-results-{species_sn}.db")
+
+def select_psm_data(species_sn, chunk_name_filter, experiment_filter):
+    good_psms_dict = {}
+    for work_chunk in StudiesWorkChunk.all_work_chunks():
+        if work_chunk.species_sn != species_sn: continue
+        work_chunk_name = work_chunk.name
+        # test run
+        if chunk_name_filter and work_chunk_name != chunk_name_filter: continue
+        good_psms_dict[work_chunk_name] = []
+        experiments = work_chunk.experiments_as_list()
+        for experiment in experiments:            
+            # test run
+            if experiment_filter and experiment.experiment_name != experiment_filter: continue
+            good_psms_dict[work_chunk_name].append(experiment)
+    return good_psms_dict
+
+def get_restart_from_point(species_sn, search_mode, start_from):
+    ms_results_db = get_ms_results_db_path(species_sn)
+    with SqliteHelper(ms_results_db) as db:
+        # select table depending on search_mode
+        psm_table = "peptide_spectrum_matches" if search_mode=="closed" else "peptide_spectrum_matches_DMO" if search_mode=="open" else "na"
+        is_empty = db.execute(f"select not exists (select 1 from {psm_table});").fetchone()[0]
+        if is_empty:
+            logger.warning(f"PSM-related tables are empty. Ignore RESTART_PSM_SN argument.")
+            return start_from
+        # get last experiment processed
+        restart_experiment_id, restart_study_id = db.execute(f"select experiment_id, study_id from {psm_table} order by psm_id desc limit 1;").fetchone()
+        start_from["restart_experiment_id"] = restart_experiment_id
+        start_from["restart_study_id"] = restart_study_id
+        logger.info(f"Population will restart from last study={restart_study_id}, experiment={restart_experiment_id}")
+        # delete all rows of this experiment
+        db.execute(f"delete from {psm_table} where experiment_id = ? and study_id = ?;", (restart_experiment_id, restart_study_id))
+        logger.info(f"Number of rows deleted from {psm_table}: {db.execute('select changes();').fetchone()[0]}")
+        # get new last psm_id + 1
+        restart_psm_id = 1+db.execute(f"select psm_id from {psm_table} order by psm_id desc limit 1;").fetchone()[0]
+        # delete rows from other tables with psm_id>= restart_psm_id
+        dp_table = "detection_per_prot" if search_mode=="closed" else "detection_per_prot_DMO" if search_mode=="open" else "na"
+        pm_table = "psm_modifications" if search_mode=="closed" else "psm_modifications_DMO" if search_mode=="open" else "na"
+        db.execute(f"delete from {dp_table} where psm_id >= {restart_psm_id};")
+        logger.info(f"Number of rows deleted from {dp_table}: {db.execute('select changes();').fetchone()[0]}")
+        db.execute(f"delete from {pm_table} where psm_id >= {restart_psm_id};")
+        logger.info(f"Number of rows deleted from {pm_table}: {db.execute('select changes();').fetchone()[0]}")
+        # get new last prot_psm_id_gen+1 and psm_mod_id_gen+1
+        restart_prot_psm_id = 1+db.execute(f"select prot_psm_id from {dp_table} order by prot_psm_id desc limit 1;").fetchone()[0]
+        restart_psm_mod_id = 1+db.execute(f"select psm_mod_id from {pm_table} order by psm_mod_id desc limit 1;").fetchone()[0]
+        # update _id counters
+        start_from["psm_id_gen"] = restart_psm_id
+        start_from["prot_psm_id_gen"] = restart_prot_psm_id
+        start_from["psm_mod_id"] = restart_psm_mod_id
+    return start_from
 
 if __name__ == '__main__':
 
@@ -1237,6 +1499,7 @@ if __name__ == '__main__':
     import pandas as pd
     from Bio import SeqIO
     import pickle as pkl
+    import subprocess
 
     import logging
 
@@ -1262,7 +1525,7 @@ if __name__ == '__main__':
 
     search_mode_task = "ms" if SEARCH_MODE=="closed" else "msdmo" if SEARCH_MODE=="open" else "na"
 
-    species_sn_list = set(work_chunk.species_sn for work_chunk in StudiesWorkChunk.all_work_chunks())
+    species_sn_list = sorted(set(work_chunk.species_sn for work_chunk in StudiesWorkChunk.all_work_chunks()))
     logger.info(f"Found {len(species_sn_list)} species: {sorted(species_sn_list)}")
 
     #@vvsbiocode temporal solution? best if taken from env?
@@ -1291,17 +1554,26 @@ if __name__ == '__main__':
     modid_prot_c = [select_modid_from_unimoddb(unimod_id, "C-term", "protein", unimod_db_file) for unimod_id in modid_prot_c]
     
     # rerun settings
-    PEPTIDES_RERUN = True # rerun `peptides` table population
-    PSMS_RERUN = False # rerun PSM-related tables population
+    PEPTIDES_RERUN = False # rerun `peptides` table population
+    PSMS_RERUN = True # rerun PSM-related tables population
+    RESTART_PSM_SN = "HS" # species_sn for which start PSM-related tables population from last experiment
     PROTMOD_RERUN = False # rerun `protein_modification_summary` table
     COMSEARCHS_RERUN = False # rerun
+    logger.info(
+        f"Scedualed runs: search={SEARCH_MODE}, "
+        f"`peptides` table={PEPTIDES_RERUN}, "
+        f"PSM-related tables={PSMS_RERUN}, "
+        f"Launch PSM-related tables from last experiment={RESTART_PSM_SN}"
+        f"`protein_modification_summary_DMO` table={PROTMOD_RERUN}, "
+        f"`compare_searches_psms` table={COMSEARCHS_RERUN}"
+    )    
 
     # task filters for test runs
     # set all to None or empty if no filter wanted
-    species_sn_filter = None #"HS" #"SC"
-    chunk_name_filter = None #"HS-s-BioPlex_1-1500" #"HS-1-TCGA_BRCA" #"SC-g-a"
+    species_sn_filter = "HS" #"SC"
+    chunk_name_filter = "HS-s-BioPlex_1-1500" #"HS-1-TCGA_BRCA" #"SC-g-a"
     experiment_filter = None #"b6879" #"TCGA_AO-A0JE_A2-A0T2_AN-A0AJ_117C_P_BI_20130901_H-PM_fA" #"20171013_OR15_Ag2_Leijt008_SA_Yeast_10_reinjected"
-    enzyme_filter = None #"T" #"TnP"
+    enzyme_filter = "T" #"TnP"
     logger.info(
         f"Filters: species={species_sn_filter}, "
         f"chunk={chunk_name_filter}, "
@@ -1309,33 +1581,48 @@ if __name__ == '__main__':
         f"enzyme={enzyme_filter}"
     )
 
+    # Note, peptides are populated without I->L conversion, but protein ids are assigned concidering I->L.
+
     # populate `peptides` table for each species and enzyme if not exist from kiwi results
     # during experiment itteration (below) uppend identified semi-tryptic peptides
     if PEPTIDES_RERUN: 
         logger.info("Starting peptides table population")
-        
+        species_sn_done = 0
         for species_sn  in species_sn_list:
+
             # test run
             if species_sn_filter and species_sn!=species_sn_filter: continue
             logger.info(f"Processing species: {species_sn}")
 
-            # select one work chunk of species
-            work_chunk = [work_chunk for work_chunk in StudiesWorkChunk.all_work_chunks() if work_chunk.species_sn == species_sn][0]
-            # collect all enzymes in species
-            enzyme_species = work_chunk.enzymes_combos_in_chunk()
+            # collect all enzymes in species, makesure to always follow same order of enzymes (important for continuity of peptide_id) - sort
+            enzyme_species = [work_chunk.enzymes_combos_in_chunk() for work_chunk in StudiesWorkChunk.all_work_chunks() if work_chunk.species_sn == species_sn]
+            enzyme_species = sorted(set( [s for l in enzyme_species for s in l]))
             logger.info(f"Found {len(enzyme_species)} enzyme(s)")
+
+            ms_results_db = get_ms_results_db_path(species_sn)
+            os.makedirs(os.path.dirname(ms_results_db), exist_ok=True)
+
+            # check if the peptides table is complete for this species -> skipp
+            is_compelete = check_default_peptides_table_completeness(ms_results_db, enzyme_species, species_sn)
+            if is_compelete:
+                logger.info(f"Skipp {species_sn}. The default `peptides` table is compelte.")
+                continue
+            else:
+                logger.warning(f"Delete `peptides` table for {species_sn}, as it is incomplete. To gain semi-enzymatic peptides, rerun PSM population for this species.")
+                with SqliteHelper(ms_results_db) as db:
+                    regen_tables(["peptides"], db)
+                
 
             #peptide_id should be contnious through enzymes
             peptide_id_gen = incremental_id()
+            enzyme_species_done=0
             for enzyme in enzyme_species:
+                
                 # test run
                 if enzyme_filter and enzyme != enzyme_filter: continue
 
                 # construct path to kiwi output file
-                kiwi = os.path.join("/project/def-xroucou/openprot-v3", "ms", "entrap", "output", f"entrap-{species_sn}-{enzyme}", "digested_db.txt")
-
-                ms_results_db = get_ms_results_db_path(search_mode_task, species_sn)
-                os.makedirs(os.path.dirname(ms_results_db), exist_ok=True)
+                kiwi = get_kiwi_results_path(species_sn, enzyme)
 
                 enzyme_code = enzyme_codes[enzyme]
 
@@ -1344,85 +1631,63 @@ if __name__ == '__main__':
                 peptides_path = os.path.join( os.path.dirname(ms_results_db), f"peptides_{species_sn}_enzc{enzyme_code}.tsv")
                 quickly_populate_default_peptides_table(kiwi, peptides_path, enzyme_code, ms_results_db)
                 os.remove(peptides_path) # free memory
-                logger.info("Finished peptides table")
-
-            logger.info("Finished peptides table population")
+                enzyme_species_done +=1
+                logger.info(f"Finished peptides table for {enzyme}. Done {enzyme_species_done}/{len(enzyme_species)}")
+            species_sn_done += 1
+            logger.info(f"Finished peptides table population for {species_sn}. Done {species_sn_done}/{len(species_sn_list)}")
     else: 
         logger.info("Skipp peptides table population")
 
     # populate `detection_per_prot` , `peptide_spectrum_matches`, `psm_modifications` for either closed search or DMO tables
     if PSMS_RERUN: 
         logger.info("Starting psm-related tables population")
-
+        species_sn_done = 0
         for species_sn  in species_sn_list:
+            
             # test run
             if species_sn_filter and species_sn!=species_sn_filter: continue
-            logger.info(f"Species: {species_sn}")
+            logger.info(f"Species: {species_sn}")            
 
-            ms_results_db = get_ms_results_db_path(search_mode_task, species_sn)
+            # pass all required work_chunks and experiments to population function (to ensure continuity of psm_id )
+            good_psms_dict = select_psm_data(species_sn, chunk_name_filter, experiment_filter)
+            n_experiments = sum([len(exps) for _, exps in good_psms_dict.items() ])
+            logger.info(
+                f"Check {len(good_psms_dict)} work chunks and {n_experiments} experiments: "+", ".join([f"{wch} (n={len(exps)})" for wch, exps in good_psms_dict.items()])
+            )
+            # a work-around disrupted population
+            start_from = {"psm_id_gen":0, "prot_psm_id_gen":0, "psm_mod_id":0, "restart_experiment_id":None, "restart_study_id":None}
+            # restart switch
+            if RESTART_PSM_SN == species_sn:
+                start_from = get_restart_from_point(species_sn, SEARCH_MODE, start_from)
+                print(start_from)
 
-            # load non-canonical proteins accessions
-            prots_fasta = Path(pg_pipeline_instance_dir, f"output/pg_gen-prot-fasta-for-species.{species_sn}", f"proteome-{species_sn}.fasta")
-            canonicals_seq_pkl = os.path.join("/project/def-xroucou/openprot-v3", "ms", "entrap", "output", f"can-seq.{species_sn}", "canonicals_seq.pkl")
-            canonicals_seq = pkl.load(open(canonicals_seq_pkl, 'rb'))
-            prots_nc = {record.id: str(record.seq) for record in SeqIO.parse(prots_fasta, "fasta") if record.id not in canonicals_seq}
-
-
-            for work_chunk in StudiesWorkChunk.all_work_chunks():
-        
-                if work_chunk.species_sn != species_sn: continue
-
-                work_chunk_name = work_chunk.name
-
-                # test run
-                #if species_sn_filter and work_chunk.species_sn != species_sn_filter: continue
-                if chunk_name_filter and work_chunk_name != chunk_name_filter: continue
-
-                logger.info(f"Work chunk: {work_chunk_name}")
-                pipeline_instance_dir = Path(os.path.join("/openprot-pipelines-ssd/v3.0", search_mode_task, work_chunk_name))
-
-                experiments = work_chunk.experiments_as_list()
-                logger.info(f"Found {len(experiments)} experiment(s)")
-
-                for experiment in experiments:
-                    # test run
-                    if experiment_filter and experiment.experiment_name != experiment_filter: continue
-                    logger.info(f"Processing experiment: {experiment.experiment_name}")
-
-                    good_psms_tsv  = [get_good_psms_tsv_dir(work_chunk_name, search_mode_task, species_sn, experiment)]
-
-                    # load table with potential protein-term-mod rescue peptides info
-                    enzyme_experiment = experiment.normalized_enzyme_list
-                    term_nt_map_ct_tsv = os.path.join("/project/def-xroucou/openprot-v3", "ms", "entrap", "output", f"entrap-{species_sn}-{enzyme_experiment}", "term_nt_map_ct.tsv")
-                    term_df = pd.read_csv(term_nt_map_ct_tsv, sep="\t")
-                    term_nt_map_ct = (term_df.set_index("peptide")[["term", "prot_seq_id_nc", "prot_seq_id_can", "org_header"]].T.to_dict("list"))
-
-                    create_and_populate_ms_results_db(
-                        pipeline_instance_dir = pipeline_instance_dir,
-                        good_psms_tsv_dir_iterable = good_psms_tsv, # TODO: now does not have to be itterable
-                        ms_results_db = ms_results_db,
-                        experiment = experiment,
-                        unimod_db_file = unimod_db_file,
-                        search_mode=SEARCH_MODE
-                    )
-                    logger.info(f"Finished experiment: {experiment.experiment_name}")
-
-        logger.info("Finished psm-related tables population")
+            #break
+            create_and_populate_ms_results_db(
+                good_psms_dict = good_psms_dict,
+                species_sn = species_sn,
+                unimod_db_file = unimod_db_file,
+                search_mode=SEARCH_MODE,
+                start_from = start_from
+            )            
+            species_sn_done += 1
+            logger.info(f"Finished psm-related tables population for {species_sn}. Done {species_sn_done}/{len(species_sn_list)}")
     else: 
         logger.info("Skipp psm-related tables population")
 
     if COMSEARCHS_RERUN:
         logger.info("Start compare_searches_psms population")
-
+        species_sn_done = 0
         for species_sn  in species_sn_list:
+
             # test run
             if species_sn_filter and species_sn!=species_sn_filter: continue
             logger.info(f"Species: {species_sn}")
 
-            ms_results_db = get_ms_results_db_path(search_mode_task, species_sn)
+            ms_results_db = get_ms_results_db_path(species_sn)
 
             populate_compare_searches_psms(ms_results_db)
-            logger.info(f"Finished species: {species_sn}")
+            species_sn_done += 1
+            logger.info(f"Finished species: {species_sn}. Done {species_sn_done}/{len(species_sn_list)}")
         logger.info("Finished compare_searches_psms population")
 
     if PROTMOD_RERUN:
@@ -1436,7 +1701,7 @@ if __name__ == '__main__':
                 if species_sn_filter and species_sn != species_sn: continue
                 logger.info(f"Processing species: {species_sn}")
 
-                ms_results_db = get_ms_results_db_path(search_mode_task, species_sn)
+                ms_results_db = get_ms_results_db_path(species_sn)
 
                 print("Start populating protein_modification_summary table for PSMs of all studies")
 
