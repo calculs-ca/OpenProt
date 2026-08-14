@@ -51,7 +51,7 @@ create table if not exists peptide_spectrum_matches (
 
 create table if not exists peptide_spectrum_matches_DMO (
     psm_id integer primary key,
-    peptide_id integer,
+    peptide_id integer, -- NULL default
     experiment_id integer,
     study_id integer,
     scan_number text,
