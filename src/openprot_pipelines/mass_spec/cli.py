@@ -660,6 +660,7 @@ export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx8G -XX:+ExitOnOutOfMemoryError"
                 i.write(
 f"""
 rsync -ra --stats -m \\
+  --chown=$USER:def-xroucou \\
   --include='*/' \\
   --include='ms2out.psms.tsv' \\
   --include='*_Extended_PSM_Annotation_Report.txt' \\
