@@ -16,10 +16,21 @@ def dag(dsl):
 
     def gen_completed_work_chunks():
         for completed_flag_file in glob.glob(Path(work_root, "ms", "*", "completed").__str__()):
-            yield "ms", Path(completed_flag_file).parent
+
+            chunk_dir = Path(completed_flag_file).parent
+
+            if chunk_dir.name.endswith("-filter"):
+                continue
+
+            yield "ms", chunk_dir
 
         for completed_flag_file in glob.glob(Path(work_root, "msdmo", "*", "completed").__str__()):
-            yield "msdmo", Path(completed_flag_file).parent            
+            chunk_dir = Path(completed_flag_file).parent
+
+            if chunk_dir.name.endswith("-filter"):
+                continue
+
+            yield "msdmo", chunk_dir
 
     completed_work_chunks = list(gen_completed_work_chunks())
 
@@ -115,10 +126,11 @@ def dag(dsl):
 def purge_files(chunk_root):
 
 
-    drypipe_work_dir = Path(chunk_root, ".drypipe")
-
-    if drypipe_work_dir.exists():
-        shutil.rmtree(drypipe_work_dir)
+    # purging will be done after export to ip40
+    
+    #drypipe_work_dir = Path(chunk_root, ".drypipe")
+    #if drypipe_work_dir.exists():
+    #    shutil.rmtree(drypipe_work_dir)
 
     def purge(f):
 

@@ -10,81 +10,11 @@ from dry_pipe import DryPipe
 from dry_pipe.cli import enforce_primary_group
 from openprot_pipelines.mass_spec.dag_dmo import DmoParams
 from openprot_pipelines.mass_spec.dmo_src.dmo_search_utils import get_dmo_params
-from openprot_pipelines.mass_spec.dmo_src.mgf import check_first_title_is_dependable_indicator, first_bad_title_if_incorrect
+from openprot_pipelines.mass_spec.dmo_src.mgf import check_first_title_is_dependable_indicator, peek_first_title
 from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk, has_too_many_mods
 from openprot_pipelines.mass_spec.searchgui import gen_searchgui_args_from_samplesheet_row
 from openprot_pipelines.utils import BashScript, SqliteHelper
 
-
-
-def experiment_set_for_perf_test():
-    exp_list = """
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f23	6862
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f24	6524
-    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_W_BI_20130412_H-PM_f13	6193
-    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_W_BI_20130412_H-PM_f06	5747
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f15	5483
-    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_P_BI_20130426_H-JQ_f12	5091
-    TCGA_AR-A1AP_AN-A0FK_AO-A0J6_117C_W_BI_20130517_H-PM_f23	4840
-    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_W_BI_20130412_H-PM_f07	4645
-    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_P_BI_20130426_H-JQ_f05	4429
-    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_W_BI_20130412_H-PM_f14	4344
-    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_P_BI_20130426_H-JQ_f06	4266
-    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_W_BI_20130412_H-PM_f20	3703
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_P_BI_20130702_H-PM_f04	3658
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f22	3304
-    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_W_BI_20130412_H-PM_f21	3131
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f09	2838
-    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_W_BI_20130412_H-PM_f19	2647
-    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_P_BI_20130426_H-JQ_f04	2456
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_P_BI_20130702_H-PM_f05	2413
-    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_W_BI_20130412_H-PM_f05	1951
-    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_P_BI_20130426_H-JQ_f11	1923
-    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_W_BI_20130412_H-PM_f12	1888
-    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_P_BI_20130426_H-JQ_f03	1765
-    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_P_BI_20130426_H-JQ_f07	1457
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_fA	1302
-    TCGA_AR-A1AP_AN-A0FK_AO-A0J6_117C_W_BI_20130517_H-PM_f24	1176
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f14	1050
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f16	887
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f10	871
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f21	857
-    TCGA_AR-A1AP_AN-A0FK_AO-A0J6_117C_W_BI_20130517_H-PM_f22	803
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f08	748
-    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_P_BI_20130426_H-JQ_f10	700
-    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_W_BI_20130412_H-PM_f08	658
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_P_BI_20130702_H-PM_f09	560
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f07	546
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_P_BI_20130702_H-PM_f06	516
-    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_W_BI_20130412_H-PM_f15	505
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_P_BI_20130702_H-PM_f03	417
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f02	408
-    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_W_BI_20130412_H-PM_f18	402
-    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_W_BI_20130412_H-PM_f04	395
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f03	385
-    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_W_BI_20130412_H-PM_f11	351
-    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_W_BI_20130412_H-PM_f22	325
-    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_P_BI_20130426_H-JQ_fA	285
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f11	272
-    TCGA_BH-A0EE_AO-A0J9_BH-A0E0_117C_W_BI_20130412_H-PM_f01	245
-    TCGA_AR-A1AP_AN-A0FK_AO-A0J6_117C_W_BI_20130517_H-PM_fA	220
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f17	202
-    TCGA_AR-A1AP_AN-A0FK_AO-A0J6_117C_W_BI_20130517_H-PM_f21	193
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_P_BI_20130702_H-PM_f10	189
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f01	157
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_P_BI_20130702_H-PM_f11	106
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f05	104
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_P_BI_20130702_H-PM_f12	103
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_P_BI_20130702_H-PM_f02	102
-    TCGA_AR-A1AW_AR-A1AV_C8-A135_117C_W_BI_20130628_H-PM_f13	97
-    """.strip()
-
-    def g():
-        for e in exp_list.split("\n"):
-            name, cnt = e.split("\t")
-            yield name.strip()
-
-    return set(g())
 
 
 class Cli:
@@ -132,7 +62,10 @@ class Cli:
 
         self.add_subparser("site-status", base_dir, chose_generator)
 
+        self.add_subparser("site-summary", base_dir)
+
         self.add_subparser("report-all")        
+        self.add_subparser("report-summary")        
 
         self.add_subparser("validate-chunks-mgfs-for-dmo")
 
@@ -146,8 +79,6 @@ class Cli:
             )
 
         self.add_subparser("gen-dmo-args-combos", dir)
-
-        #self.add_subparser("prepare-dmo-args")
 
         self.logger = logging.getLogger(__name__)
         self.logger.handlers.clear()
@@ -172,12 +103,11 @@ class Cli:
 
     def invoke(self):
 
-
-
-        enforce_primary_group()
-
         try:
             self.parsed_args = self.parser.parse_args(self.args)
+
+            if self.parsed_args.command not in ["site-summary", "site-status"]:
+                enforce_primary_group()
 
             if self.parsed_args.v:
                 self.logger.setLevel(logging.DEBUG)
@@ -259,7 +189,55 @@ class Cli:
             z.write(f"{generator}\t{chunk_name}\t{cluster_name}\t{sn}\t{completed_count}\t{tasks_total}\n")
         
         shutil.copy(final_count, final_count_copy)
-        
+
+    def site_summary(self):
+
+        cluster_name = os.environ['CLUSTER_NAME']                
+        base_dir = self.get_base_dir()
+
+
+
+        def get_states(d, is_dmo):
+            def get_state(state_name):
+                if d.joinpath(state_name).exists():
+                    if is_dmo:
+                        return 2
+                    else:
+                        return 1
+                return ""
+
+            def g0():
+                yield get_state("active")
+                yield get_state("completed")
+                yield get_state("archived")
+                yield get_state("purged")
+                yield get_state("exported")
+            return list(g0())
+            
+
+        def g():
+            for chunk in StudiesWorkChunk.all_work_chunks():
+                cs = Path(base_dir, "ms", chunk.name)
+                cs_filter = Path(base_dir, "ms", f"{chunk.name}-filter")
+
+                cs_states = get_states(cs, False)
+
+                if cs_states[0] == "":
+                    continue
+
+                yield [cluster_name, f"{chunk.name}-cs"] + cs_states + get_states(cs_filter, False)
+
+                dmo = Path(base_dir, "msdmo", chunk.name)
+                dmo_filter = Path(base_dir, "msdmo", f"{chunk.name}-filter")
+
+                yield [cluster_name, f"{chunk.name}-dmo"] + get_states(dmo, True) + get_states(dmo_filter, True)
+            
+        with open(base_dir.joinpath("reports").joinpath(f"site-summary-{cluster_name}.tsv"), "w") as f:
+            for row in g():
+                line = "\t".join(map(str, row))
+                f.write(f"{line}\n")
+
+
 
     def site_status(self):        
 
@@ -329,6 +307,41 @@ class Cli:
                 print(f"last report, will save in {last_copy}")
                 shutil.copy(prog_tsv, last_copy)
                 
+
+    def report_summary(self):
+        repo_root = Path(__file__).parent.parent.parent.parent.absolute()
+        report_dir = repo_root.joinpath("report-all")
+        report_dir.mkdir(exist_ok=True)
+
+        clusters = [
+            "rorqual", 
+            "fir",  "nibi", "narval"
+        ]
+
+        all_summary_report = report_dir.joinpath(f"summary.tsv")
+
+        def fetch():
+                
+            for host in clusters:
+
+                summary_report = report_dir.joinpath(f"site-summary-{host}.tsv")
+                if summary_report.exists():
+                    summary_report.unlink()
+
+
+                cmd = f'ssh {host} "/scratch/maxl/openprot-v3/summary.sh"'
+                print(cmd)
+                subprocess.run(cmd, shell=True)
+                cmd = f"scp {host}:/scratch/maxl/openprot-v3/reports/{summary_report.name} {report_dir}/"
+                print(cmd)
+                subprocess.run(cmd, shell=True)
+
+        fetch()
+
+        print(f"fetching done")
+        cmd = f"cat {report_dir}/site-summary-*.tsv > {all_summary_report}"
+        subprocess.run(cmd, shell=True)
+
 
     def report_all(self):
 
@@ -545,17 +558,19 @@ class Cli:
                 variable_mods_list,
                 ms_type,
                 enzyme_msfr
-            )
-
-            print(f"wrote {msfrg_dmo_params_file}")
+            )            
 
 
+        c = 0
         for exp in experiments:
             try:
+                c += 1
                 process_experiment(exp)
             except Exception as ex:
                 print(f"!!!!!!!! {exp}\n{ex}")
                 raise ex
+
+        print(f"wrote {c} dmo param files")
 
 
     def create_filter_pipeline_ms_or_dmo(self, chunk, slurm_account):
@@ -582,7 +597,7 @@ class Cli:
         with BashScript.writer(work_chunk_options) as wcf:
             wcf.write(
                 textwrap.dedent(
-                f"""export SBATCH_OPTIONS="--account={slurm_account} --mem=18G --cpus-per-task=2 --time=20:00"
+                f"""export SBATCH_OPTIONS="--account={slurm_account} --mem=18G --cpus-per-task=2 --time=30:00"
 export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx8G -XX:+ExitOnOutOfMemoryError"
 """)
             )
@@ -620,24 +635,36 @@ export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx8G -XX:+ExitOnOutOfMemoryError"
             dst = f"{dst}/output/pg_gen-prot-fasta-for-species.HS/"
 
             i.write(f"rsync -avP ip40:/project/def-xroucou/openprot-v3/pg/output/pg_gen-prot-fasta-for-species.{sn}/proteome-{sn}.fasta {dst}\n")
-        
+
+            i.write(f"touch {pid.absolute()}/active")
+
+        self.export_script(chunk, pid, is_filter=True)
+
+
+    def export_script(self, chunk, pid, is_filter):
+
         with BashScript.writer(pid.joinpath("export.sh")) as i:
             i.write("set -ex\n\n")
 
-            dst_folder = f"/project/def-xroucou/openprot-v3/{self.ms_or_dmo()}/{chunk.name}-filter/"
+            filter_suffix = "-filter" if is_filter else ""
+
+            dst_folder = f"/project/def-xroucou/openprot-v3/{self.ms_or_dmo()}/{chunk.name}{filter_suffix}/"
             dst = f"ip40:{dst_folder}"
 
-            src = f"{pid.absolute()}/output"
-            i.write(f'rsync -ra --stats {src} {dst}\n\n')
+            output_dir = f"{pid.absolute()}/output"
+            i.write(f'rsync -ra --stats {output_dir} {dst}\n\n')
 
-            src = f"{pid.absolute()}/.drypipe"
-            i.write(f'rsync -ra --stats {src} {dst}\n\n')
+            drypipe_dir = f"{pid.absolute()}/.drypipe"
+            i.write(f'rsync -ra --stats {drypipe_dir} {dst}\n\n')
+
+            i.write(f'rm -Rf {drypipe_dir}\n\n')
+
+            if is_filter:
+                i.write(f'rm -Rf {output_dir}\n\n')
 
             i.write(f'ssh ip40 "touch {dst_folder}done"\n\n')            
 
             i. write(f'touch {pid.joinpath("exported")}\n')
-            
-
 
 
     def create_sub_pipeline_ms_or_dmo(self, chunk, experiments, slurm_account):
@@ -653,7 +680,8 @@ export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx8G -XX:+ExitOnOutOfMemoryError"
                 sync_list_file.write('\n')
                 
 
-        with BashScript.writer(pid.joinpath(f"env-{chunk.name}.sh")) as env_file:
+        env_script = pid.joinpath(f"env-{chunk.name}.sh")
+        with BashScript.writer(env_script) as env_file:
             env_file.write(f"export DRYPIPE_PIPELINE_INSTANCE_DIR={pid}\n")
             env_file.write(f"export DRYPIPE_PIPELINE_GENERATOR={self.generator_module_func()}\n")
             env_file.write(f"export MS_MGF_DIR={pid}/mgfs\n")
@@ -674,12 +702,6 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
 """)
             )
 
-
-        if chunk.name == "HS-1-TCGA_BRCA":
-            s1 = experiment_set_for_perf_test()
-            with open(pid.joinpath("perf-set.tsv"), "w") as f:
-                f.write("\n".join(s1))
-
         sn = chunk.species_sn
         print(f"{chunk.name}, {len(experiments)}")
 
@@ -694,11 +716,17 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
 
         rsync_import = pid.joinpath("rsync-import.sh")
         with BashScript.writer(rsync_import) as f:
+            f.write(f"set -xe\n\n")
+
+            f.write(f". ./{env_script.name}\n\n")
 
             def write_download_cmd(files_from, src, dst):
                 f.write(
-                    f'rsync -avz --files-from={files_from} ip40:{src} {dst}\n\n'
+                    f'rsync -a --stats --files-from={files_from} ip40:{src} {dst}\n\n'
                 )
+
+            if self.ms_or_dmo() == "msdmo":
+                f.write(f"ln -sf {self.get_base_dir()}/ms/{chunk.name}/mgfs .\n\n")
 
             write_download_cmd(
                 "./mgf-list.txt",
@@ -712,7 +740,21 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
                 "../../prot-dbs/"
             )
 
-            f.write(f"ln -s {self.get_base_dir()}/prot-dbs .\n")
+            f.write(f"ln -sf {self.get_base_dir()}/prot-dbs .\n")
+
+
+            f.write(f"mscli gen-pipelines -g=msdmo --chunk={chunk.name}\n\n")
+
+            f.write(f"drypipe prepare\n\n")
+
+            f.write(f"touch {pid.absolute()}/active\n")
+
+            if self.ms_or_dmo() == "msdmo":
+                f.write(f'echo "launch DMO batch with : "\n')
+                f.write(f'echo drypipe array-submit -k msdmo-array --stop-after-step=0 --tasks-per-job=7 --sbatch-options="--mem=90G --cpus-per-task=25 --time=1:20:00"\n')
+
+
+        self.export_script(chunk, pid, is_filter=False)
 
         if self.is_dmo() and self.parsed_args.chunk is not None:
 
@@ -764,7 +806,7 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
                 if not mgf.exists():
                     missing += 1
                 else:
-                    bad_title = first_bad_title_if_incorrect(mgf)
+                    bad_title = peek_first_title(mgf)
                     if bad_title is not None:
                         bad += 1
                         if sample_bad_title is None:

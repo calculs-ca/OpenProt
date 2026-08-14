@@ -54,12 +54,16 @@ function copyFastaAndSpectra {
 
     export tmp_dir=$__scratch_dir/tmp
     mkdir -p $tmp_dir
-    export local_spectra=$tmp_dir/local_spectra.mgf
     export local_search_db=$tmp_dir/db.fasta
+    
+    local_spectra=$(python3 $__pipeline_code_dir/dmo_src/mgf.py check_fix_or_copy \
+        "$__scratch_dir" "$spectra_file" "$dataset_name" "${IS_DMO:-False}")
+    export local_spectra
 
-    if [ ! -f "$local_spectra" ]; then
-        cp $spectra_file $local_spectra
-    fi
+    if [[ ${NO_FASTA_COPY:-} == "True" ]]; then
+        return 0
+    fi 
+
     if [ ! -f "$local_search_db" ]; then
         cp $search_db $local_search_db
     fi

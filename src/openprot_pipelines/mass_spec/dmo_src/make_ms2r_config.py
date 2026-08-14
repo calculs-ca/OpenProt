@@ -2,6 +2,7 @@ import json
 import os
 from openprot_pipelines.mass_spec.dmo_src.dmo_utils import normalized_enzyme_list
 from dry_pipe import DryPipe
+from openprot_pipelines.mass_spec.dmo_src.mgf import check_and_fix_or_copy_spectra_file
 
 #config_schema_default = snakemake.input.config_schema_default
 #config_default = snakemake.input.config_default
@@ -29,12 +30,19 @@ def make_ms2r_config(config_schema_default,
                     config_default, 
                     m2r_config, 
                     m2r_config_schema, 
-                    __task_output_dir,
-                    spectra_file, 
-                    search_db, 
+                    __task_output_dir,                     
+                    search_db,                     
+                    spectra_file,
+                    __scratch_dir,
+                    IS_DMO,
+                    dataset_name,
                     enzyme_list,
                     msgf_protocol, 
                     msgf_fragmentation):
+
+
+    local_spectra_file = check_and_fix_or_copy_spectra_file(__scratch_dir, spectra_file, dataset_name, IS_DMO)
+    
     
     # remap mod to Felix notation and pull to needed enzym
     enzyme_list = normalized_enzyme_list(enzyme_list)
@@ -95,7 +103,7 @@ def make_ms2r_config(config_schema_default,
     config["$schema"] = m2r_config_schema
     config["ms2rescore"]["feature_generators"]["ms2pip"]["model"] = ms2pip_model
     config["ms2rescore"]["rescoring_engine"]["percolator"]["protein-enzyme"] = enzyme
-    config["ms2rescore"]["spectrum_path"] = spectra_file
+    config["ms2rescore"]["spectrum_path"] = str(local_spectra_file)
     config["ms2rescore"]["output_path"] = __task_output_dir
 
     config["ms2rescore"]["fasta_file"] = search_db

@@ -5,21 +5,16 @@ import re
 import ast
 import pickle as pkl
 from dry_pipe import DryPipe, TaskConf
-from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk
+from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk, has_too_many_mods
 from openprot_pipelines.utils import TimeLogger
 import math
 
 
 
-def ms_filtration(dsl, ms_pipeline_instance_dir, experiment, task_conf_func):
+def ms_filtration(dsl, ms_pipeline_instance_dir, experiment, ms_or_msdmo, task_conf_func):
 
     enzyme = experiment.normalized_enzyme_list
     sn = experiment.species_sn            
-
-    ms_or_msdmo = os.environ.get("MS_OR_MSDMO")
-    if ms_or_msdmo is None:
-        raise Exception("env var MS_OR_MSDMO must be defined, and set to 'ms' or 'msdmo'")
-
 
     eid = os.environ.get("ENTRAP_INSTANCE_DIR")
 
@@ -102,6 +97,10 @@ def ms_filtration(dsl, ms_pipeline_instance_dir, experiment, task_conf_func):
 def dag(dsl):
 
 
+    ms_or_msdmo = os.environ.get("MS_OR_MSDMO")
+    if ms_or_msdmo is None:
+        raise Exception("env var MS_OR_MSDMO must be defined, and set to 'ms' or 'msdmo'")
+    
     task_env = {"PYTHONPATH": os.environ['PYTHONPATH']}
 
     task_env = {
@@ -142,16 +141,21 @@ def dag(dsl):
 
     studies_chunk.load_extra_filter_from_env_if_exists()
 
-    experiments = studies_chunk.experiments_as_list()    
+    experiments = studies_chunk.experiments_as_list()        
 
     dsl.logger.info("%s experiments in %s", len(experiments), pipeline_instance_dir.name)    
 
-    def gen_all_tasks():
+    def gen_all_tasks():        
         for experiment in experiments:
+
+            if ms_or_msdmo == "msdmo" and has_too_many_mods(experiment):
+                dsl.logger.debug(f'Skip {experiment.dataset_identifier} due to many modifications.')                
+                continue
+
             dsl.logger.debug("experiment %s", experiment.experiment_name)
 
             yield ms_filtration(
-                dsl, ms_pipeline_instance_dir, experiment, task_conf_func
+                dsl, ms_pipeline_instance_dir, experiment, ms_or_msdmo, task_conf_func
             )
 
     all_tasks = list(gen_all_tasks())

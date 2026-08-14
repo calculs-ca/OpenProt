@@ -178,7 +178,8 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         msgf_fragmentation=experiment.msgf_fragmentation,
         modFactory='$__pipeline_code_dir/dmo_params/mods/modificationFactory-5.0.42.json',
         compomics_dir_name=compomics_dir_name,
-        LOCAL_UNIMOD_TABLE=os.environ['LOCAL_UNIMOD_TABLE']
+        LOCAL_UNIMOD_TABLE=os.environ['LOCAL_UNIMOD_TABLE'],
+        IS_DMO="True"
     ).outputs(
         unimod_table=dsl.file('unimod_table.tsv'),
         msfrg_dmo_params_file=dsl.file('msfragger_dmo.params'),
@@ -202,10 +203,9 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         echo "Init DMO search variables"
         date
 
-        echo "$USER"
-        ls -al $__pipeline_code_dir/ms-bash-helpers.sh
+        echo "$USER"        
         id 
-        source $__pipeline_code_dir/ms-bash-helpers.sh                             
+        source $__pipeline_code_dir/ms-bash-helpers.sh
 
         copyFastaAndSpectra
         prepareMsfraggerTools
@@ -216,20 +216,16 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         echo "# MSFragger-4.2" > $local_frag_params_file
         echo "database_name = $local_search_db" >> $local_frag_params_file
         cat $frag_params_file >> $local_frag_params_file
-        
+
+        echo "========      $frag_params_file      ================"
+        echo "======== BEGIN params file"
+        cat $local_frag_params_file
+        echo "======== END params file"
 
         echo "Analyzing $local_spectra with $local_search_db"
         date
 
-
         java -Xmx${MSFRAGGER_MEM}G -jar $msfragger_jar_path "$local_frag_params_file" "$local_spectra"
-
-        # src/openprot_pipelines/mass_spec/msfragger_split is copied from FragPipe-23.0/tools
-        # I am not sure if msfragger params will work. fragpipe params may be needed
-        
-
-        #python $__pipeline_code_dir/msfragger_split/msfragger_pep_split.py $split_n "java -jar -Dfile.encoding=UTF-8 -Xmx${MSFRAGGER_MEM}G" $MSFRAGGER_JAR $msfrg_dmo_params_file $local_spectra
-        #python $msfragger_py_path $split_n "java -jar -Dfile.encoding=UTF-8 -Xmx${MSFRAGGER_MEM}G" $msfragger_jar_path $local_frag_params_file $local_spectra
 
         local_pepxml=$__scratch_dir/tmp/local_spectra.pepXML
 
@@ -424,13 +420,15 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         set -xe                        
 
         source $MS2_VENV/bin/activate
+        source $__pipeline_code_dir/ms-bash-helpers.sh
             
         tmp_dir=$__scratch_dir/tmp
         mkdir -p $tmp_dir        
-        local_spectra=$tmp_dir/local_spectra.mgf            
+        
         
         if [ ! -f "$local_spectra" ]; then
-            cp $spectra_file $local_spectra
+            export NO_FASTA_COPY=True
+            copyFastaAndSpectra
         fi     
         
         export HOME=/ms2-data

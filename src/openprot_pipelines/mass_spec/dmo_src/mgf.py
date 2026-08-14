@@ -1,5 +1,9 @@
+import argparse
+import os
 import re
 from pathlib import Path
+import shutil
+import sys
 
 from openprot_pipelines.utils import TimeLogger
 
@@ -214,7 +218,7 @@ def first_title(mgf_file, search_limit=1024 * 1024, chunk_size=64 * 1024):
             buffer += chunk
 
 
-def first_bad_title_if_incorrect(mgf_file, no_title_found="<no TITLE= line>"):
+def peek_first_title(mgf_file, no_title_found="<no TITLE= line>"):
     """
     Return None if MSFragger can parse the first title of mgf_file, otherwise return that
     title, ie the one to work out the reconstruction rule from.
@@ -239,12 +243,31 @@ def first_bad_title_if_incorrect(mgf_file, no_title_found="<no TITLE= line>"):
 
 
 def check_first_title_is_dependable_indicator(mgf_files):
+    
+    mgf_files = list(mgf_files)
+    n = len(mgf_files)
+    
+    def g():
+        with TimeLogger(f"peek all {n} mgfs") as t:
+            for mgf_file in mgf_files:
+                t.log_once_every("peek", 1000)
+                if peek_first_title(mgf_file) is not None:
+                    yield mgf_file            
+
+    needs_fixing = set(g())
+
+    print(f"done peeking")
+    
+
+    fully_checked = 0
+    false_negatives = 0
+
     """
     Check the assumption first_bad_title_if_incorrect rests on: that the first TITLE= of an
     mgf tells you whether the whole file needs fixing.
     """
 
-    def bad_title_anywhere(mgf_file):
+    def has_bad_title_anywhere(mgf_file):
         spectrum_number = 0
         title = None
 
@@ -261,29 +284,13 @@ def check_first_title_is_dependable_indicator(mgf_files):
                     return spectrum_number, ""
 
         return None
-    
-    mgf_files = list(mgf_files)
-    n = len(mgf_files)
-    
-    def g():
-        with TimeLogger(f"peek all {n} mgfs") as t:
-            for mgf_file in mgf_files:
-                t.log_once_every("peek", 1000)
-                if first_bad_title_if_incorrect(mgf_file) is not None:
-                    yield mgf_file
-
-    needs_fixing = set(g())
-    
-
-    fully_checked = 0
-    false_negatives = 0
 
     for mgf_file in mgf_files:
         if mgf_file in needs_fixing:
             continue
 
         fully_checked += 1
-        bad = bad_title_anywhere(mgf_file)
+        bad = has_bad_title_anywhere(mgf_file)
 
         if bad is not None:
             false_negatives += 1
@@ -296,3 +303,112 @@ def check_first_title_is_dependable_indicator(mgf_files):
     )
 
     return fully_checked, false_negatives
+
+
+def check_and_fix_or_copy_spectra_file(__scratch_dir, spectra_file, dataset_name, IS_DMO):
+    """
+    Ensure <__scratch_dir>/tmp/local_spectra.mgf is a copy of spectra_file that MSFragger
+    can read, and return its path.
+
+    Titles are only inspected when IS_DMO is "True": the closed searches run on spectra
+    MSFragger never sees, and copy them verbatim.
+
+    Diagnostics go to stderr, the returned path is the only thing this writes to stdout
+    when driven from the cli, so callers can capture it with $(...).
+    """
+
+    def log(message):
+        print(message, file=sys.stderr)
+
+    tmp_dir = Path(__scratch_dir, "tmp")
+    tmp_dir.mkdir(parents=True, exist_ok=True)
+
+    local_spectra_file = tmp_dir.joinpath("local_spectra.mgf")
+
+    if local_spectra_file.exists():
+        log(f"local_spectra_file exists {local_spectra_file}")
+    else:
+        log(f"local_spectra_file {local_spectra_file} not found, will fix {spectra_file}")
+
+        # write through a .tmp, a task that dies mid write must not leave a truncated
+        # local_spectra.mgf behind, the test above would take it for a finished copy
+        tmp_local_spectra_file = tmp_dir.joinpath("local_spectra.mgf.tmp")
+
+        if IS_DMO != "True" or peek_first_title(spectra_file) is None:
+            log(f"no fixing needed, will copy")
+            shutil.copy(spectra_file, tmp_local_spectra_file)
+        else:
+            log(f"will fix")
+            rewrite_titles_for_ms_fragger(spectra_file, tmp_local_spectra_file, dataset_name)
+
+        os.rename(tmp_local_spectra_file, local_spectra_file)
+
+    return str(local_spectra_file)
+
+
+def cli(args):
+
+    def parse_args():
+
+        parser = argparse.ArgumentParser(
+            description="inspect and fix MGF titles MSFragger would reject"
+        )
+
+        subparsers = parser.add_subparsers(required=True, dest="cmd")
+
+        peek = subparsers.add_parser(
+            "peek", help="print 'needs-fix' if the first title of <mgf> is unparsable"
+        )
+        peek.add_argument("mgf", type=Path)
+
+        fix = subparsers.add_parser(
+            "fix", help="copy <mgf> to <fixed-mgf>, rewriting the titles that need it"
+        )
+        fix.add_argument("mgf", type=Path)
+        fix.add_argument("fixed_mgf", type=Path, metavar="fixed-mgf")
+        fix.add_argument(
+            "experiment_name", metavar="experiment-name", nargs="?", default=None,
+            help="run name put in the rewritten titles, defaults to the source file name"
+        )
+
+        check_fix_or_copy = subparsers.add_parser(
+            "check_fix_or_copy",
+            help="put a readable copy of <mgf> in <scratch-dir>/tmp/local_spectra.mgf, "
+                 "fixing its titles if needed, and print that path"
+        )
+        check_fix_or_copy.add_argument("scratch_dir", type=Path, metavar="scratch-dir")
+        check_fix_or_copy.add_argument("mgf", type=Path)
+        check_fix_or_copy.add_argument(
+            "experiment_name", metavar="experiment-name",
+            help="run name put in the rewritten titles"
+        )
+        check_fix_or_copy.add_argument(
+            "is_dmo", metavar="is-dmo",
+            help="'True' to check the titles and fix them if needed, anything else to copy verbatim"
+        )
+
+        return parser.parse_args(args)
+
+    parsed_args = parse_args()
+
+    if parsed_args.cmd == "peek":
+        res = peek_first_title(parsed_args.mgf)
+        if res == None:
+            pass
+        else:
+            print("needs-fix")
+
+    elif parsed_args.cmd == "fix":
+        rewrite_titles_for_ms_fragger(parsed_args.mgf, parsed_args.fixed_mgf, parsed_args.experiment_name)
+
+    elif parsed_args.cmd == "check_fix_or_copy":
+        print(check_and_fix_or_copy_spectra_file(
+            parsed_args.scratch_dir, parsed_args.mgf, parsed_args.experiment_name, parsed_args.is_dmo
+        ))
+
+    else:
+        raise Exception(f"unknown command {parsed_args.cmd}")
+
+
+if __name__ == '__main__':
+    cli(sys.argv[1:])
