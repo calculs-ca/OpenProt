@@ -529,9 +529,9 @@ def get_proteins_ids_il(peptide, kiwi_dict_il, rescue_ct_term_nt, ct_term_nt_ter
             # -sequence_matching_x      The maximal share of Xs in a sequence, 0.25 means 25% of Xs, default is 0.25.
             sequence_matching_x = 0.25
             sequence_x_max = round(len(peptide_il)*sequence_matching_x)
-            peptide_il_xs_pattern = mismatch_pattern(peptide_il, sequence_x_max)
+            #peptide_il_xs_pattern = mismatch_pattern(peptide_il, sequence_x_max)
             # select from kiwi only peptides with X
-            kiwi_dict_il_x = {k:v for k,v in kiwi_dict_il.items() if "X" in k and k.count("X")<=peptide_il_xs_pattern}
+            kiwi_dict_il_x = {k:v for k,v in kiwi_dict_il.items() if "X" in k and k.count("X")<=sequence_x_max}
             # select the matches with smallest number of Xs #bool(pattern.fullmatch("PEPTIDE"))
             # assume that the peptide is fully-enzimatic
             xs_matches = [(pep, bool(mismatch_pattern(peptide_il, n_xs).fullmatch(pep))) for n_xs in range(1,sequence_x_max+1) for pep in kiwi_dict_il_x if pep.count("X")==n_xs]
@@ -964,6 +964,7 @@ def create_and_populate_ms_results_db(good_psms_dict, species_sn, unimod_db_file
     with SqliteHelper(ms_results_db) as db:
         # rerun, unless restart was passed
         if all(num==0 or num is None for _, num in start_from.items()):
+            #return 1
             tables_to_rerun = ["peptide_spectrum_matches", "psm_modifications", "detection_per_prot"]
             regen_tables(tables_to_rerun, db)
         else:
@@ -974,7 +975,7 @@ def create_and_populate_ms_results_db(good_psms_dict, species_sn, unimod_db_file
                 if found: break
                 experiments = good_psms_dict[work_chunk_name]
                 for i, exp in enumerate(experiments):
-                    if (exp.experiment_name == start_from["experiment_id"] and exp.dataset_identifier == start_from["study_id"] ):
+                    if (exp.experiment_name == start_from["restart_experiment_id"] and exp.dataset_identifier == start_from["restart_study_id"] ):
                         # Remove experiments preceding start_from
                         good_psms_dict[work_chunk_name] = experiments[i:]
                         found = True
