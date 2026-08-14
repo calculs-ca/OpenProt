@@ -35,7 +35,7 @@ CREATE INDEX IF NOT EXISTS idx_detection_per_prot_DMO_protein_seq_id ON detectio
 
 create table if not exists peptide_spectrum_matches (
     psm_id integer primary key,
-    peptide_id integer,
+    -- peptide_id integer,
     experiment_id integer,
     study_id integer,
     scan_number text,
@@ -51,7 +51,7 @@ create table if not exists peptide_spectrum_matches (
 
 create table if not exists peptide_spectrum_matches_DMO (
     psm_id integer primary key,
-    peptide_id integer, -- NULL default
+    -- peptide_id integer, -- NULL default
     experiment_id integer,
     study_id integer,
     scan_number text,
