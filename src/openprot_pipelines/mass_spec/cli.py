@@ -10,7 +10,7 @@ from dry_pipe import DryPipe
 from dry_pipe.cli import enforce_primary_group
 from openprot_pipelines.mass_spec.dag_dmo import DmoParams
 from openprot_pipelines.mass_spec.dmo_src.dmo_search_utils import get_dmo_params
-from openprot_pipelines.mass_spec.dmo_src.mgf import check_first_title_is_dependable_indicator, peek_first_title
+from openprot_pipelines.mass_spec.dmo_src.mgf import validate_needs_title_fixing, peek_first_title
 from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk, has_too_many_mods
 from openprot_pipelines.mass_spec.searchgui import gen_searchgui_args_from_samplesheet_row
 from openprot_pipelines.utils import BashScript, SqliteHelper
@@ -800,7 +800,7 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
                     else:
                         print(f"missing {p}")
 
-        check_first_title_is_dependable_indicator(all_mgfs())
+        validate_needs_title_fixing(all_mgfs())
 
     def validate_chunks_mgfs_for_dmo(self):        
 

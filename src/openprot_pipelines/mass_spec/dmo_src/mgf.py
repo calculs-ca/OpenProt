@@ -900,7 +900,7 @@ def has_bad_title_anywhere(mgf_file, chunk_size=8 * 1024 * 1024):
     return None
 
 
-def check_first_title_is_dependable_indicator(mgf_files, workers=None):
+def validate_needs_title_fixing(mgf_files, workers=None):
     """
     Check the assumption peek_first_title rests on: that the first TITLE= of an mgf tells you
     whether the whole file needs fixing.
