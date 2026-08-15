@@ -916,11 +916,11 @@ def check_first_title_is_dependable_indicator(mgf_files, workers=None):
     needs_fixing = set()
 
     with TimeLogger(f"peek all {n} mgfs") as t, ProcessPoolExecutor(max_workers=workers) as pool:
-        for mgf_file, first_bad_title in zip(
-            mgf_files, pool.map(peek_first_title, mgf_files, chunksize=16)
+        for mgf_file, is_bad in zip(
+            mgf_files, pool.map(needs_title_fixing, mgf_files, chunksize=16)
         ):
             t.log_once_every("peek", 1000)
-            if first_bad_title is not None:
+            if is_bad:
                 needs_fixing.add(mgf_file)
 
     print(f"done peeking")
