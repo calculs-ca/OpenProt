@@ -220,10 +220,14 @@ class Cli:
                 cs = Path(base_dir, "ms", chunk.name)
                 cs_filter = Path(base_dir, "ms", f"{chunk.name}-filter")
 
-                cs_states = get_states(cs, False)
+                cs_states = get_states(cs, False)                
 
                 if cs_states[0] != "":                    
+                    #cs_site = True
                     yield [cluster_name, f"{chunk.name}-cs"] + cs_states + get_states(cs_filter, False)
+                else:
+                    #cs_site = False
+                    continue
 
                 dmo = Path(base_dir, "msdmo", chunk.name)
                 dmo_filter = Path(base_dir, "msdmo", f"{chunk.name}-filter")
