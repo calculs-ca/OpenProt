@@ -208,7 +208,8 @@ const RibocryptCoveragePlot = ({coverage, transcriptSegments, protSegments, stra
             .range([xAxisY, margin.top]);
 
         const xAxis = axisBottom(xScale);
-        const yAxis = axisLeft(yScale);
+        const yAxis = axisLeft(yScale)
+            .tickFormat(d => d >= 10000 ? `${d / 1000}k` : d);
         svg.select(".x-axis")
             .style("transform", `translateY(${xAxisY}px)`)
             .call(xAxis);
@@ -273,6 +274,17 @@ const RibocryptCoveragePlot = ({coverage, transcriptSegments, protSegments, stra
             .attr("fill", "#334155")
             .style("font-size", "12px")
             .attr("x", margin.left + width / 2)
+            .attr("y", xAxisY + 36)
+            .text(d => d);
+
+        svg.selectAll(".zoom-pan-hint")
+            .data(["scroll to zoom, drag to pan"])
+            .join("text")
+            .attr("class", "zoom-pan-hint")
+            .attr("text-anchor", "start")
+            .attr("fill", "#94a3b8")
+            .style("font-size", "11px")
+            .attr("x", margin.left)
             .attr("y", xAxisY + 36)
             .text(d => d);
 
