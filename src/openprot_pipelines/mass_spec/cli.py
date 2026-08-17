@@ -222,15 +222,16 @@ class Cli:
 
                 cs_states = get_states(cs, False)
 
-                if cs_states[0] == "":
-                    continue
-
-                yield [cluster_name, f"{chunk.name}-cs"] + cs_states + get_states(cs_filter, False)
+                if cs_states[0] != "":                    
+                    yield [cluster_name, f"{chunk.name}-cs"] + cs_states + get_states(cs_filter, False)
 
                 dmo = Path(base_dir, "msdmo", chunk.name)
                 dmo_filter = Path(base_dir, "msdmo", f"{chunk.name}-filter")
 
-                yield [cluster_name, f"{chunk.name}-dmo"] + get_states(dmo, True) + get_states(dmo_filter, True)
+                dmo_states = get_states(dmo, True)
+
+                if dmo_states[0] == "":
+                    yield [cluster_name, f"{chunk.name}-dmo"] + dmo_states + get_states(dmo_filter, True)
             
         with open(base_dir.joinpath("reports").joinpath(f"site-summary-{cluster_name}.tsv"), "w") as f:
             for row in g():
@@ -315,7 +316,9 @@ class Cli:
 
         clusters = [
             "rorqual", 
-            "fir",  "nibi", "narval"
+            #"fir",  
+            #"nibi", 
+            #"narval"
         ]
 
         all_summary_report = report_dir.joinpath(f"summary.tsv")
