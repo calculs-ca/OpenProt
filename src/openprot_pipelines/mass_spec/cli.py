@@ -661,7 +661,7 @@ export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx8G -XX:+ExitOnOutOfMemoryError"
 
 
             if is_filter:
-                i.write(f'rsync -ra --stats {output_dir} {dst}\n\n')
+                i.write(f'rsync -ra --stats --chown=$USER:def-xroucou {output_dir} {dst}\n\n')
             else:
                 i.write(
 f"""
