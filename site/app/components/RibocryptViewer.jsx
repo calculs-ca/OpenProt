@@ -476,9 +476,12 @@ const RibocryptCoveragePlot = ({coverage, transcriptSegments, protSegments, stra
 
     return (
         <>
+            <p className="text-xs text-slate-400 mt-2">
+                Ribo-seq coverage data from <a href="https://ribocrypt.org/" target="_blank" rel="noopener noreferrer" className="underline hover:text-slate-600">RiboCrypt</a>.
+            </p>
             <svg
                 ref={svgRef}
-                className="mt-4 w-full"
+                className="mt-1 w-full"
                 viewBox={`0 0 ${width + margin.left + margin.right} ${totalHeight}`}
             >
                 <defs>
@@ -727,8 +730,8 @@ const RibocryptViewer = ({species_sn, protein_seq_id}) => {
     return (
         <div className="shadow-[0px_0px_6px_0px_rgba(0,0,0,0.2)] rounded p-3 mt-3 mr-3">
             <div className="border-b width-full border-slate-200">
-                <HeaderWithModal title="Ribocrypt">
-                    <p>Ribocrypt quality scores and translation efficiency metrics for each ORF on this protein's transcripts.</p>
+                <HeaderWithModal title="Riboseq">
+                    <p>Riboseq quality scores and translation efficiency metrics for each ORF on this protein's transcripts.</p>
                 </HeaderWithModal>
             </div>
 
@@ -736,7 +739,7 @@ const RibocryptViewer = ({species_sn, protein_seq_id}) => {
                 <div className="mt-4 text-sm text-slate-500">Loading…</div>
             ) : rows.length === 0 ? (
                 <div className="mt-4 flex h-64 items-center justify-center rounded border border-dashed border-slate-300 bg-slate-50 text-slate-500">
-                    <div className="text-sm">No Ribocrypt data available for this protein.</div>
+                    <div className="text-sm">No Riboseq data available for this protein.</div>
                 </div>
             ) : (
                 <>

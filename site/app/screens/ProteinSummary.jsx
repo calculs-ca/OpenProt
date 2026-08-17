@@ -22,7 +22,7 @@ const panelNames = [
     "Mass Spectrometry",
     "Structure Prediction",
     "Transcripts",
-    "Ribocrypt",
+    "Riboseq",
     "Post-Translational Modifications",
     "Protein Info",
     "Transcripts",
@@ -157,7 +157,7 @@ export default ({}) => {
                 return <SpectrumViewer species_sn={species_sn} protein_seq_id={protein_seq_id} protein_sequence={displayProtDetails.sequence}/>
             case selectedPanelName.includes("Conservation"):
                 return <ConservationTile species_sn={species_sn} protein_seq_id={protein_seq_id}/>
-            case selectedPanelName.includes("Ribocrypt"):
+            case selectedPanelName.includes("Riboseq"):
                 return <RibocryptViewer species_sn={species_sn} protein_seq_id={protein_seq_id}/>
             case selectedPanelName.includes("Post-Translational Modifications"):
                 return <PtmViewer species_sn={species_sn} protein_seq_id={protein_seq_id} protein_sequence={displayProtDetails.sequence}/>
@@ -196,7 +196,7 @@ export default ({}) => {
             <PanelItem label={`Mass Spectrometry (${evidence.ms_score})`} />
             <PanelItem label={`Domains (${evidence.domains_detected_count})`}/>
             <PanelItem label={"Conservation"}/>
-            <PanelItem label={"Ribocrypt"}/>
+            <PanelItem label={"Riboseq"}/>
             <PanelItem label={"Post-Translational Modifications"}/>
             <PanelItem label={"Disordered Regions"}/>
             <PanelItem label={"Structure"}/>
