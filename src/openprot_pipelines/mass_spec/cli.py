@@ -229,9 +229,8 @@ class Cli:
                 dmo_filter = Path(base_dir, "msdmo", f"{chunk.name}-filter")
 
                 dmo_states = get_states(dmo, True)
-
-                if dmo_states[0] != "":
-                    yield [cluster_name, f"{chunk.name}-dmo"] + dmo_states + get_states(dmo_filter, True)
+                
+                yield [cluster_name, f"{chunk.name}-dmo"] + dmo_states + get_states(dmo_filter, True)
             
         with open(base_dir.joinpath("reports").joinpath(f"site-summary-{cluster_name}.tsv"), "w") as f:
             for row in g():
