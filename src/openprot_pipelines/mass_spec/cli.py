@@ -230,7 +230,7 @@ class Cli:
 
                 dmo_states = get_states(dmo, True)
 
-                if dmo_states[0] == "":
+                if dmo_states[0] != "":
                     yield [cluster_name, f"{chunk.name}-dmo"] + dmo_states + get_states(dmo_filter, True)
             
         with open(base_dir.joinpath("reports").joinpath(f"site-summary-{cluster_name}.tsv"), "w") as f:
