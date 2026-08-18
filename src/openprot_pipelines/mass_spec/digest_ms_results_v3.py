@@ -929,6 +929,10 @@ def populate_unimod_db(unimod_db_file):
             if_exists="replace",
             index=False,
         )
+        for path in [unimod_db_file]:
+            os.chown(path, uid, gid) # assign group
+            mode = os.stat(path).st_mode # let write
+            os.chmod(path, mode | stat.S_IWGRP)
 
 def insert_semienz_peptide(psm, ms_results_db):
     #pep_type = 1
@@ -1648,7 +1652,7 @@ if __name__ == '__main__':
 
     # before iterating on experiments, populate unimod.db
     # TODO: put a final path
-    unimod_db_file = "/project/def-xroucou/openprot-v3/valeria-openprot/mytests/test_unimod.db"
+    unimod_db_file = "/openprot-pipelines-ssd/v3.0/ms/output/unimod.db"
     if UNIMOD_RERUN:
         logger.info(f"Populating Unimod database: {unimod_db_file}")
         populate_unimod_db(unimod_db_file)
