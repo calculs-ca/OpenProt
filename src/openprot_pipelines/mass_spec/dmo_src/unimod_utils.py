@@ -134,7 +134,7 @@ def update_ptmfactory_pipeline(ptmfactory_old_path, ptmfactory_new_path):
 
 def remove_forbidden(s, repl="_"):
     # snakemake forbidden symbols in shell
-    forbidden = ["(", ")", "'", '"', "$", "`", "*", "&", ",", "<", ">"]
+    forbidden = ["(", ")", "'", '"', "$", "`", "*", "&", ",", "<", ">", "®"]
     for c in forbidden:
         s = s.replace(c, repl)
     return s

@@ -929,6 +929,10 @@ def populate_unimod_db(unimod_db_file):
             if_exists="replace",
             index=False,
         )
+        for path in [unimod_db_file]:
+            os.chown(path, uid, gid) # assign group
+            mode = os.stat(path).st_mode # let write
+            os.chmod(path, mode | stat.S_IWGRP)
 
 def insert_semienz_peptide(psm, ms_results_db):
     #pep_type = 1
@@ -1122,7 +1126,7 @@ def select_good_psms(good_psms_dict, species_sn, unimod_db_file, search_mode): #
                 #     insert_prot_psm(prot_psm, db, search_mode)
                 # new: populate psm_modification table - all psm mods at once
                 # ['psm_id', 'psm_mod_id', ('mod_pep_pos', 'modification_id', 'mod_bestpos_score')]
-                psm_mods = [[psm['psm_id'], next(psm_mod_id_gen), _3, _4, _5] for _3, _4, _5 in psm['modifications_info_tuple']]
+                psm_mods = [[psm['psm_id'], next(psm_mod_id_gen), _3, _4, _5] for _3, _4, _5 in psm['modifications_info_tuple'] if any((_3, _4, _5))]
                 #print(psm_mods)
                 #insert_mods(psm_mods, db, search_mode)
                 insert_mods_tsv(psm_mods, psm_mod_writer)
@@ -1130,8 +1134,8 @@ def select_good_psms(good_psms_dict, species_sn, unimod_db_file, search_mode): #
             #previous_enzyme = enzyme
             experiment_done +=1
             logger.info(f"Finished experiment. Done {experiment_done}/{len(experiments)}")
-        psm_id_last = psm["psm_id"]+1
-        psm_mod_id_last = psm_mods[-1][1]+1
+        psm_id_last = 0 #psm["psm_id"]+1
+        psm_mod_id_last = 0 #psm_mods[-1][1]+1
         work_chunk_done += 1
         logger.info(f"Finished work chunk. Done {work_chunk_done}/{len(good_psms_dict)}")
         psm_f.close()
@@ -1648,7 +1652,7 @@ if __name__ == '__main__':
 
     # before iterating on experiments, populate unimod.db
     # TODO: put a final path
-    unimod_db_file = "/project/def-xroucou/openprot-v3/valeria-openprot/mytests/test_unimod.db"
+    unimod_db_file = "/openprot-pipelines-ssd/v3.0/ms/output/unimod.db"
     if UNIMOD_RERUN:
         logger.info(f"Populating Unimod database: {unimod_db_file}")
         populate_unimod_db(unimod_db_file)
