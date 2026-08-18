@@ -1134,8 +1134,8 @@ def select_good_psms(good_psms_dict, species_sn, unimod_db_file, search_mode): #
             #previous_enzyme = enzyme
             experiment_done +=1
             logger.info(f"Finished experiment. Done {experiment_done}/{len(experiments)}")
-        psm_id_last = psm["psm_id"]+1
-        psm_mod_id_last = psm_mods[-1][1]+1
+        psm_id_last = 0 #psm["psm_id"]+1
+        psm_mod_id_last = 0 #psm_mods[-1][1]+1
         work_chunk_done += 1
         logger.info(f"Finished work chunk. Done {work_chunk_done}/{len(good_psms_dict)}")
         psm_f.close()
