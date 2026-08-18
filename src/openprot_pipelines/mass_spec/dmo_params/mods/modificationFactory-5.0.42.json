@@ -141644,8 +141644,8 @@
         "value": "120.0245"
       }
     },
-    "Sixplex Tandem Mass Tag\u00ae of K": {
-      "name": "Sixplex Tandem Mass Tag\u00ae of K",
+    "Sixplex Tandem Mass Tag_ of K": {
+      "name": "Sixplex Tandem Mass Tag_ of K",
       "modificationType": "modaa",
       "shortName": "U:737",
       "mass": 229.162932,
@@ -141827,8 +141827,8 @@
         "value": "229.162932"
       }
     },
-    "Sixplex Tandem Mass Tag\u00ae of peptide N-term": {
-      "name": "Sixplex Tandem Mass Tag\u00ae of peptide N-term",
+    "Sixplex Tandem Mass Tag_ of peptide N-term": {
+      "name": "Sixplex Tandem Mass Tag_ of peptide N-term",
       "modificationType": "modn_peptide",
       "shortName": "U:737",
       "mass": 229.162932,
@@ -142005,8 +142005,8 @@
         "value": "229.162932"
       }
     },
-    "Sixplex Tandem Mass Tag\u00ae of protein N-term": {
-      "name": "Sixplex Tandem Mass Tag\u00ae of protein N-term",
+    "Sixplex Tandem Mass Tag_ of protein N-term": {
+      "name": "Sixplex Tandem Mass Tag_ of protein N-term",
       "modificationType": "modn_protein",
       "shortName": "U:737",
       "mass": 229.162932,
@@ -142183,8 +142183,8 @@
         "value": "229.162932"
       }
     },
-    "Sixplex Tandem Mass Tag\u00ae of H": {
-      "name": "Sixplex Tandem Mass Tag\u00ae of H",
+    "Sixplex Tandem Mass Tag_ of H": {
+      "name": "Sixplex Tandem Mass Tag_ of H",
       "modificationType": "modaa",
       "shortName": "U:737",
       "mass": 229.162932,
@@ -142366,8 +142366,8 @@
         "value": "229.162932"
       }
     },
-    "Sixplex Tandem Mass Tag\u00ae of S": {
-      "name": "Sixplex Tandem Mass Tag\u00ae of S",
+    "Sixplex Tandem Mass Tag_ of S": {
+      "name": "Sixplex Tandem Mass Tag_ of S",
       "modificationType": "modaa",
       "shortName": "U:737",
       "mass": 229.162932,
@@ -142549,8 +142549,8 @@
         "value": "229.162932"
       }
     },
-    "Sixplex Tandem Mass Tag\u00ae of T": {
-      "name": "Sixplex Tandem Mass Tag\u00ae of T",
+    "Sixplex Tandem Mass Tag_ of T": {
+      "name": "Sixplex Tandem Mass Tag_ of T",
       "modificationType": "modaa",
       "shortName": "U:737",
       "mass": 229.162932,
@@ -142732,8 +142732,8 @@
         "value": "229.162932"
       }
     },
-    "Sixplex Tandem Mass Tag\u00ae of Y": {
-      "name": "Sixplex Tandem Mass Tag\u00ae of Y",
+    "Sixplex Tandem Mass Tag_ of Y": {
+      "name": "Sixplex Tandem Mass Tag_ of Y",
       "modificationType": "modaa",
       "shortName": "U:737",
       "mass": 229.162932,
@@ -142915,8 +142915,8 @@
         "value": "229.162932"
       }
     },
-    "Duplex Tandem Mass Tag\u00ae of K": {
-      "name": "Duplex Tandem Mass Tag\u00ae of K",
+    "Duplex Tandem Mass Tag_ of K": {
+      "name": "Duplex Tandem Mass Tag_ of K",
       "modificationType": "modaa",
       "shortName": "U:738",
       "mass": 225.155833,
@@ -143098,8 +143098,8 @@
         "value": "225.155833"
       }
     },
-    "Duplex Tandem Mass Tag\u00ae of peptide N-term": {
-      "name": "Duplex Tandem Mass Tag\u00ae of peptide N-term",
+    "Duplex Tandem Mass Tag_ of peptide N-term": {
+      "name": "Duplex Tandem Mass Tag_ of peptide N-term",
       "modificationType": "modn_peptide",
       "shortName": "U:738",
       "mass": 225.155833,
@@ -143276,8 +143276,8 @@
         "value": "225.155833"
       }
     },
-    "Duplex Tandem Mass Tag\u00ae of protein N-term": {
-      "name": "Duplex Tandem Mass Tag\u00ae of protein N-term",
+    "Duplex Tandem Mass Tag_ of protein N-term": {
+      "name": "Duplex Tandem Mass Tag_ of protein N-term",
       "modificationType": "modn_protein",
       "shortName": "U:738",
       "mass": 225.155833,
@@ -143454,8 +143454,8 @@
         "value": "225.155833"
       }
     },
-    "Duplex Tandem Mass Tag\u00ae of H": {
-      "name": "Duplex Tandem Mass Tag\u00ae of H",
+    "Duplex Tandem Mass Tag_ of H": {
+      "name": "Duplex Tandem Mass Tag_ of H",
       "modificationType": "modaa",
       "shortName": "U:738",
       "mass": 225.155833,
@@ -143637,8 +143637,8 @@
         "value": "225.155833"
       }
     },
-    "Duplex Tandem Mass Tag\u00ae of S": {
-      "name": "Duplex Tandem Mass Tag\u00ae of S",
+    "Duplex Tandem Mass Tag_ of S": {
+      "name": "Duplex Tandem Mass Tag_ of S",
       "modificationType": "modaa",
       "shortName": "U:738",
       "mass": 225.155833,
@@ -143820,8 +143820,8 @@
         "value": "225.155833"
       }
     },
-    "Duplex Tandem Mass Tag\u00ae of T": {
-      "name": "Duplex Tandem Mass Tag\u00ae of T",
+    "Duplex Tandem Mass Tag_ of T": {
+      "name": "Duplex Tandem Mass Tag_ of T",
       "modificationType": "modaa",
       "shortName": "U:738",
       "mass": 225.155833,
@@ -144003,8 +144003,8 @@
         "value": "225.155833"
       }
     },
-    "Duplex Tandem Mass Tag\u00ae of Y": {
-      "name": "Duplex Tandem Mass Tag\u00ae of Y",
+    "Duplex Tandem Mass Tag_ of Y": {
+      "name": "Duplex Tandem Mass Tag_ of Y",
       "modificationType": "modaa",
       "shortName": "U:738",
       "mass": 225.155833,
@@ -144186,8 +144186,8 @@
         "value": "225.155833"
       }
     },
-    "Native Tandem Mass Tag\u00ae of K": {
-      "name": "Native Tandem Mass Tag\u00ae of K",
+    "Native Tandem Mass Tag_ of K": {
+      "name": "Native Tandem Mass Tag_ of K",
       "modificationType": "modaa",
       "shortName": "U:739",
       "mass": 224.152478,
@@ -144369,8 +144369,8 @@
         "value": "224.152478"
       }
     },
-    "Native Tandem Mass Tag\u00ae of peptide N-term": {
-      "name": "Native Tandem Mass Tag\u00ae of peptide N-term",
+    "Native Tandem Mass Tag_ of peptide N-term": {
+      "name": "Native Tandem Mass Tag_ of peptide N-term",
       "modificationType": "modn_peptide",
       "shortName": "U:739",
       "mass": 224.152478,
@@ -144547,8 +144547,8 @@
         "value": "224.152478"
       }
     },
-    "Native Tandem Mass Tag\u00ae of protein N-term": {
-      "name": "Native Tandem Mass Tag\u00ae of protein N-term",
+    "Native Tandem Mass Tag_ of protein N-term": {
+      "name": "Native Tandem Mass Tag_ of protein N-term",
       "modificationType": "modn_protein",
       "shortName": "U:739",
       "mass": 224.152478,
@@ -144725,8 +144725,8 @@
         "value": "224.152478"
       }
     },
-    "Native Tandem Mass Tag\u00ae of H": {
-      "name": "Native Tandem Mass Tag\u00ae of H",
+    "Native Tandem Mass Tag_ of H": {
+      "name": "Native Tandem Mass Tag_ of H",
       "modificationType": "modaa",
       "shortName": "U:739",
       "mass": 224.152478,
@@ -144908,8 +144908,8 @@
         "value": "224.152478"
       }
     },
-    "Native Tandem Mass Tag\u00ae of S": {
-      "name": "Native Tandem Mass Tag\u00ae of S",
+    "Native Tandem Mass Tag_ of S": {
+      "name": "Native Tandem Mass Tag_ of S",
       "modificationType": "modaa",
       "shortName": "U:739",
       "mass": 224.152478,
@@ -145091,8 +145091,8 @@
         "value": "224.152478"
       }
     },
-    "Native Tandem Mass Tag\u00ae of T": {
-      "name": "Native Tandem Mass Tag\u00ae of T",
+    "Native Tandem Mass Tag_ of T": {
+      "name": "Native Tandem Mass Tag_ of T",
       "modificationType": "modaa",
       "shortName": "U:739",
       "mass": 224.152478,
@@ -145274,8 +145274,8 @@
         "value": "224.152478"
       }
     },
-    "Native Tandem Mass Tag\u00ae of Y": {
-      "name": "Native Tandem Mass Tag\u00ae of Y",
+    "Native Tandem Mass Tag_ of Y": {
+      "name": "Native Tandem Mass Tag_ of Y",
       "modificationType": "modaa",
       "shortName": "U:739",
       "mass": 224.152478,
@@ -179228,8 +179228,8 @@
         "value": "160.037173"
       }
     },
-    "Native cysteine-reactive Tandem Mass Tag\u00ae of C": {
-      "name": "Native cysteine-reactive Tandem Mass Tag\u00ae of C",
+    "Native cysteine-reactive Tandem Mass Tag_ of C": {
+      "name": "Native cysteine-reactive Tandem Mass Tag_ of C",
       "modificationType": "modaa",
       "shortName": "U:984",
       "mass": 299.166748,
@@ -179447,8 +179447,8 @@
         "value": "299.166748"
       }
     },
-    "cysteine-reactive Sixplex Tandem Mass Tag\u00ae of C": {
-      "name": "cysteine-reactive Sixplex Tandem Mass Tag\u00ae of C",
+    "cysteine-reactive Sixplex Tandem Mass Tag_ of C": {
+      "name": "cysteine-reactive Sixplex Tandem Mass Tag_ of C",
       "modificationType": "modaa",
       "shortName": "U:985",
       "mass": 304.177202,
@@ -223805,8 +223805,8 @@
         "value": "921.461652"
       }
     },
-    "Native iodoacetyl Tandem Mass Tag\u00ae of C": {
-      "name": "Native iodoacetyl Tandem Mass Tag\u00ae of C",
+    "Native iodoacetyl Tandem Mass Tag_ of C": {
+      "name": "Native iodoacetyl Tandem Mass Tag_ of C",
       "modificationType": "modaa",
       "shortName": "U:1341",
       "mass": 324.216141,
@@ -224048,8 +224048,8 @@
         "value": "324.216141"
       }
     },
-    "Native iodoacetyl Tandem Mass Tag\u00ae of D": {
-      "name": "Native iodoacetyl Tandem Mass Tag\u00ae of D",
+    "Native iodoacetyl Tandem Mass Tag_ of D": {
+      "name": "Native iodoacetyl Tandem Mass Tag_ of D",
       "modificationType": "modaa",
       "shortName": "U:1341",
       "mass": 324.216141,
@@ -224291,8 +224291,8 @@
         "value": "324.216141"
       }
     },
-    "Native iodoacetyl Tandem Mass Tag\u00ae of E": {
-      "name": "Native iodoacetyl Tandem Mass Tag\u00ae of E",
+    "Native iodoacetyl Tandem Mass Tag_ of E": {
+      "name": "Native iodoacetyl Tandem Mass Tag_ of E",
       "modificationType": "modaa",
       "shortName": "U:1341",
       "mass": 324.216141,
@@ -224534,8 +224534,8 @@
         "value": "324.216141"
       }
     },
-    "Native iodoacetyl Tandem Mass Tag\u00ae of H": {
-      "name": "Native iodoacetyl Tandem Mass Tag\u00ae of H",
+    "Native iodoacetyl Tandem Mass Tag_ of H": {
+      "name": "Native iodoacetyl Tandem Mass Tag_ of H",
       "modificationType": "modaa",
       "shortName": "U:1341",
       "mass": 324.216141,
@@ -224777,8 +224777,8 @@
         "value": "324.216141"
       }
     },
-    "Native iodoacetyl Tandem Mass Tag\u00ae of K": {
-      "name": "Native iodoacetyl Tandem Mass Tag\u00ae of K",
+    "Native iodoacetyl Tandem Mass Tag_ of K": {
+      "name": "Native iodoacetyl Tandem Mass Tag_ of K",
       "modificationType": "modaa",
       "shortName": "U:1341",
       "mass": 324.216141,
@@ -225020,8 +225020,8 @@
         "value": "324.216141"
       }
     },
-    "Sixplex iodoacetyl Tandem Mass Tag\u00ae of C": {
-      "name": "Sixplex iodoacetyl Tandem Mass Tag\u00ae of C",
+    "Sixplex iodoacetyl Tandem Mass Tag_ of C": {
+      "name": "Sixplex iodoacetyl Tandem Mass Tag_ of C",
       "modificationType": "modaa",
       "shortName": "U:1342",
       "mass": 329.226595,
@@ -225263,8 +225263,8 @@
         "value": "329.226595"
       }
     },
-    "Sixplex iodoacetyl Tandem Mass Tag\u00ae of D": {
-      "name": "Sixplex iodoacetyl Tandem Mass Tag\u00ae of D",
+    "Sixplex iodoacetyl Tandem Mass Tag_ of D": {
+      "name": "Sixplex iodoacetyl Tandem Mass Tag_ of D",
       "modificationType": "modaa",
       "shortName": "U:1342",
       "mass": 329.226595,
@@ -225506,8 +225506,8 @@
         "value": "329.226595"
       }
     },
-    "Sixplex iodoacetyl Tandem Mass Tag\u00ae of E": {
-      "name": "Sixplex iodoacetyl Tandem Mass Tag\u00ae of E",
+    "Sixplex iodoacetyl Tandem Mass Tag_ of E": {
+      "name": "Sixplex iodoacetyl Tandem Mass Tag_ of E",
       "modificationType": "modaa",
       "shortName": "U:1342",
       "mass": 329.226595,
@@ -225749,8 +225749,8 @@
         "value": "329.226595"
       }
     },
-    "Sixplex iodoacetyl Tandem Mass Tag\u00ae of H": {
-      "name": "Sixplex iodoacetyl Tandem Mass Tag\u00ae of H",
+    "Sixplex iodoacetyl Tandem Mass Tag_ of H": {
+      "name": "Sixplex iodoacetyl Tandem Mass Tag_ of H",
       "modificationType": "modaa",
       "shortName": "U:1342",
       "mass": 329.226595,
@@ -225992,8 +225992,8 @@
         "value": "329.226595"
       }
     },
-    "Sixplex iodoacetyl Tandem Mass Tag\u00ae of K": {
-      "name": "Sixplex iodoacetyl Tandem Mass Tag\u00ae of K",
+    "Sixplex iodoacetyl Tandem Mass Tag_ of K": {
+      "name": "Sixplex iodoacetyl Tandem Mass Tag_ of K",
       "modificationType": "modaa",
       "shortName": "U:1342",
       "mass": 329.226595,
@@ -799115,27 +799115,27 @@
     "Beta elimination of modified S or T followed by Michael addition of DTT of S",
     "Beta elimination of modified S or T followed by Michael addition of DTT of T",
     "Beta elimination of alkylated Cys followed by Michael addition of DTT of C",
-    "Sixplex Tandem Mass Tag\u00ae of K",
-    "Sixplex Tandem Mass Tag\u00ae of peptide N-term",
-    "Sixplex Tandem Mass Tag\u00ae of protein N-term",
-    "Sixplex Tandem Mass Tag\u00ae of H",
-    "Sixplex Tandem Mass Tag\u00ae of S",
-    "Sixplex Tandem Mass Tag\u00ae of T",
-    "Sixplex Tandem Mass Tag\u00ae of Y",
-    "Duplex Tandem Mass Tag\u00ae of K",
-    "Duplex Tandem Mass Tag\u00ae of peptide N-term",
-    "Duplex Tandem Mass Tag\u00ae of protein N-term",
-    "Duplex Tandem Mass Tag\u00ae of H",
-    "Duplex Tandem Mass Tag\u00ae of S",
-    "Duplex Tandem Mass Tag\u00ae of T",
-    "Duplex Tandem Mass Tag\u00ae of Y",
-    "Native Tandem Mass Tag\u00ae of K",
-    "Native Tandem Mass Tag\u00ae of peptide N-term",
-    "Native Tandem Mass Tag\u00ae of protein N-term",
-    "Native Tandem Mass Tag\u00ae of H",
-    "Native Tandem Mass Tag\u00ae of S",
-    "Native Tandem Mass Tag\u00ae of T",
-    "Native Tandem Mass Tag\u00ae of Y",
+    "Sixplex Tandem Mass Tag_ of K",
+    "Sixplex Tandem Mass Tag_ of peptide N-term",
+    "Sixplex Tandem Mass Tag_ of protein N-term",
+    "Sixplex Tandem Mass Tag_ of H",
+    "Sixplex Tandem Mass Tag_ of S",
+    "Sixplex Tandem Mass Tag_ of T",
+    "Sixplex Tandem Mass Tag_ of Y",
+    "Duplex Tandem Mass Tag_ of K",
+    "Duplex Tandem Mass Tag_ of peptide N-term",
+    "Duplex Tandem Mass Tag_ of protein N-term",
+    "Duplex Tandem Mass Tag_ of H",
+    "Duplex Tandem Mass Tag_ of S",
+    "Duplex Tandem Mass Tag_ of T",
+    "Duplex Tandem Mass Tag_ of Y",
+    "Native Tandem Mass Tag_ of K",
+    "Native Tandem Mass Tag_ of peptide N-term",
+    "Native Tandem Mass Tag_ of protein N-term",
+    "Native Tandem Mass Tag_ of H",
+    "Native Tandem Mass Tag_ of S",
+    "Native Tandem Mass Tag_ of T",
+    "Native Tandem Mass Tag_ of Y",
     "ExacTag Thiol label mass for 2-4-7-10 plex of C",
     "ExacTag Amine label mass for 2-4-7-10 plex of K",
     "Dehydrated 4-Oxononenal Michael adduct of C",
@@ -799329,8 +799329,8 @@
     "Phenethyl isothiocyanate of K",
     "Phenethyl isothiocyanate of peptide N-term",
     "Condensation product of glucosone of R",
-    "Native cysteine-reactive Tandem Mass Tag\u00ae of C",
-    "cysteine-reactive Sixplex Tandem Mass Tag\u00ae of C",
+    "Native cysteine-reactive Tandem Mass Tag_ of C",
+    "cysteine-reactive Sixplex Tandem Mass Tag_ of C",
     "Dimethyl 13C_6_ Silac label of K",
     "Dimethyl 13C_6_15N_2_ Silac label of K",
     "replacement of proton with ammonium ion of peptide C-term",
@@ -799752,16 +799752,16 @@
     "Chemical reaction with 2_4-dinitro-1-chloro benzene _DNCB_ of K",
     "Chemical reaction with 2_4-dinitro-1-chloro benzene _DNCB_ of Y",
     "Biotin-PEG11-maleimide of C",
-    "Native iodoacetyl Tandem Mass Tag\u00ae of C",
-    "Native iodoacetyl Tandem Mass Tag\u00ae of D",
-    "Native iodoacetyl Tandem Mass Tag\u00ae of E",
-    "Native iodoacetyl Tandem Mass Tag\u00ae of H",
-    "Native iodoacetyl Tandem Mass Tag\u00ae of K",
-    "Sixplex iodoacetyl Tandem Mass Tag\u00ae of C",
-    "Sixplex iodoacetyl Tandem Mass Tag\u00ae of D",
-    "Sixplex iodoacetyl Tandem Mass Tag\u00ae of E",
-    "Sixplex iodoacetyl Tandem Mass Tag\u00ae of H",
-    "Sixplex iodoacetyl Tandem Mass Tag\u00ae of K",
+    "Native iodoacetyl Tandem Mass Tag_ of C",
+    "Native iodoacetyl Tandem Mass Tag_ of D",
+    "Native iodoacetyl Tandem Mass Tag_ of E",
+    "Native iodoacetyl Tandem Mass Tag_ of H",
+    "Native iodoacetyl Tandem Mass Tag_ of K",
+    "Sixplex iodoacetyl Tandem Mass Tag_ of C",
+    "Sixplex iodoacetyl Tandem Mass Tag_ of D",
+    "Sixplex iodoacetyl Tandem Mass Tag_ of E",
+    "Sixplex iodoacetyl Tandem Mass Tag_ of H",
+    "Sixplex iodoacetyl Tandem Mass Tag_ of K",
     "Phosphogluconoylation of K",
     "Phosphogluconoylation of peptide N-term",
     "reaction with phenyl salicylate _PS_ of C",
