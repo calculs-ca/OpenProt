@@ -7,6 +7,62 @@ import Select from "../widgets/Select.jsx";
 import { downloadFile, decoratedlist, horizontalList, HeaderWithModal } from "../utils.jsx"
 
 
+// Standard genetic code (DNA codons -> one-letter amino acids; '*' = stop).
+const CODON_TABLE = {
+    TTT: "F", TTC: "F", TTA: "L", TTG: "L", CTT: "L", CTC: "L", CTA: "L", CTG: "L",
+    ATT: "I", ATC: "I", ATA: "I", ATG: "M", GTT: "V", GTC: "V", GTA: "V", GTG: "V",
+    TCT: "S", TCC: "S", TCA: "S", TCG: "S", CCT: "P", CCC: "P", CCA: "P", CCG: "P",
+    ACT: "T", ACC: "T", ACA: "T", ACG: "T", GCT: "A", GCC: "A", GCA: "A", GCG: "A",
+    TAT: "Y", TAC: "Y", TAA: "*", TAG: "*", CAT: "H", CAC: "H", CAA: "Q", CAG: "Q",
+    AAT: "N", AAC: "N", AAA: "K", AAG: "K", GAT: "D", GAC: "D", GAA: "E", GAG: "E",
+    TGT: "C", TGC: "C", TGA: "*", TGG: "W", CGT: "R", CGC: "R", CGA: "R", CGG: "R",
+    AGT: "S", AGC: "S", AGA: "R", AGG: "R", GGT: "G", GGC: "G", GGA: "G", GGG: "G"
+};
+
+// Normalize an RNA/DNA sequence for translation (uppercase, U->T). Character
+// count is preserved, so indices map 1:1 back to the original sequence.
+const normalizeSeq = s => (typeof s === "string" ? s.toUpperCase().replace(/U/g, "T") : null);
+
+// Translate a nucleotide sequence starting at `frame` (0/1/2).
+const translateFrame = (seq, frame) => {
+    let aa = "";
+    for (let i = frame; i + 3 <= seq.length; i += 3) {
+        aa += CODON_TABLE[seq.slice(i, i + 3)] || "X";
+    }
+    return aa;
+};
+
+// Locate the exact protein within a translated frame, also allowing the
+// protein without its leading residue (non-AUG starts often differ there).
+const findProtein = (peptide, protein) => {
+    if (!peptide || !protein) return null;
+    let idx = peptide.indexOf(protein);
+    if (idx >= 0) return {aaOffset: idx};
+    if (protein.length > 1) {
+        idx = peptide.indexOf(protein.slice(1));
+        if (idx >= 0) return {aaOffset: idx - 1};
+    }
+    return null;
+};
+
+// Find the coding subsequence for `protein` in the forward transcript by
+// translating all three frames. Returns [start, end) nt coordinates of the
+// codons that encode the protein (stop codon excluded), or null.
+const findCodingRange = (rnaSeq, proteinSeq) => {
+    const seq = normalizeSeq(rnaSeq);
+    const protein = normalizeSeq(proteinSeq);
+    if (!seq || !protein) return null;
+    for (let f = 0; f < 3; f++) {
+        const hit = findProtein(translateFrame(seq, f), protein);
+        if (hit) {
+            const start = f + hit.aaOffset * 3;
+            return [start, start + protein.length * 3];
+        }
+    }
+    return null;
+};
+
+
 const GeneModelDrawer = ({transcriptList, highlightedProtein}) => {
     
     const [expanded, setExpanded] = useState(new Set());
@@ -212,7 +268,7 @@ const GeneModelDrawer = ({transcriptList, highlightedProtein}) => {
                             .text("[RNA]")
                             .on("click", (event) => {
                                 event.stopPropagation();
-                                setRnaModalData(rna_seq);
+                                setRnaModalData({rna_seq, proteinSeq: protDetails?.[0]?.sequence});
                             });
                     }
                 }
@@ -224,17 +280,17 @@ const GeneModelDrawer = ({transcriptList, highlightedProtein}) => {
         <>
             <svg ref={svgRef} width={width + margin.left + margin.right} height={totalHeight + margin.top + margin.bottom}></svg>
             {rnaModalData && (
-                <div className="fixed z-50 p-4 max-h-full flex items-center justify-center" style={{top: 0, left: 0, right: 0, bottom: 0}}
+                <div className="fixed z-50 p-4 flex items-center justify-center" style={{top: 0, left: 0, right: 0, bottom: 0}}
                      onClick={() => { setRnaModalData(null); setCopied(false); }}>
-                    <div className="relative w-full max-w-3xl">
-                        <div className="relative bg-white rounded-lg shadow max-w-screen">
-                            <div className="flex items-center justify-between p-5 border-b rounded-t">
+                    <div className="relative w-full max-w-3xl flex flex-col" style={{maxHeight: '96vh'}}
+                         onClick={e => e.stopPropagation()}>
+                        <div className="relative bg-white rounded-lg shadow flex flex-col" style={{maxHeight: '96vh'}}>
+                            <div className="flex items-center justify-between p-5 border-b rounded-t shrink-0">
                                 <h3 className="text-xl font-medium text-gray-900">
                                     RNA Sequence
                                 </h3>
                                 <button onClick={() => { setRnaModalData(null); setCopied(false); }}
-                                        className="text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm p-1.5 ml-auto inline-flex items-center"
-                                        data-modal-hide="extralarge-modal">
+                                        className="text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm p-1.5 ml-auto inline-flex items-center">
                                     <svg aria-hidden="true" className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"
                                          xmlns="http://www.w3.org/2000/svg">
                                         <path fill-rule="evenodd"
@@ -244,12 +300,24 @@ const GeneModelDrawer = ({transcriptList, highlightedProtein}) => {
                                     <span className="sr-only">Close modal</span>
                                 </button>
                             </div>
-                            <div className="p-6 space-y-6 overflow-y-scroll" style={{maxHeight: 700}}>
-                                <p className="prose md:prose-md break-words">{rnaModalData}</p>
+                            <div className="p-6 overflow-y-auto" style={{height: '70vh', maxHeight: '70vh'}}>
+                                <p className="text-sm font-mono break-words leading-relaxed">
+                                    {(() => {
+                                        const {rna_seq, proteinSeq} = rnaModalData;
+                                        const range = findCodingRange(rna_seq, proteinSeq);
+                                        if (!range) return rna_seq;
+                                        const [start, end] = range;
+                                        return <>
+                                            {rna_seq.slice(0, start)}
+                                            <b>{rna_seq.slice(start, end)}</b>
+                                            {rna_seq.slice(end)}
+                                        </>;
+                                    })()}
+                                </p>
                             </div>
-                            <div className="flex items-center p-6 space-x-2 border-t border-gray-200 rounded-b">
+                            <div className="flex items-center p-6 space-x-2 border-t border-gray-200 rounded-b shrink-0">
                                 <button
-                                    onClick={() => copyToClipboard(rnaModalData)}
+                                    onClick={() => copyToClipboard(rnaModalData.rna_seq)}
                                     className="text-gray-500 bg-white hover:bg-gray-100 focus:ring-4 focus:outline-none focus:ring-blue-300 rounded-lg border border-gray-200 text-sm font-medium px-5 py-2.5 hover:text-gray-900 focus:z-10"
                                 >
                                     {copied ? 'Copied!' : 'Copy'}
