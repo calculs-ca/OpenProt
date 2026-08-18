@@ -8,7 +8,9 @@ from typing import ChainMap
 
 
 def has_too_many_mods(experiment):
-    return (len(experiment.fixmods_list.split(", "))>1 and len(experiment.variable_mods_list.split(", "))>2)
+    n_fixed = len(experiment.fixmods_list.split(", "))
+    n_var = len(experiment.variable_mods_list.split(", "))
+    return (n_fixed>1 and n_var>2) or ((n_fixed+n_var)>=6)
 
 
 def normalized_enzyme_list(enzyme):
