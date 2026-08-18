@@ -2,7 +2,11 @@
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
+export OPENPROT_WORK_ROOT=$SCRIPT_DIR
+
 export PYTHONPATH=$SCRIPT_DIR/OpenProt/src:$SCRIPT_DIR/DryPipe
+
+export borg=/scratch/maxl/openprot-v3/borg-dir/borg.exe
 
 
 # MS2PIP_MODELS_DIR is the model folder,
@@ -12,18 +16,22 @@ export PYTHONPATH=$SCRIPT_DIR/OpenProt/src:$SCRIPT_DIR/DryPipe
 # apptainer exec mspipe4.sif bash -c "cat \$APPTAINER_ENVIRONMENT" 
 
 # SET ME :
-# export MS_CONTAINER=$SCRIPT_DIR/mspipe6.sif
-# export CLUSTER_NAME=
+
+export MS_CONTAINER=$SCRIPT_DIR/mspipe9.sif
+export LOAD_APPTAINER_MODULE=True
+
+export CLUSTER_NAME=rorqual
+
+export SLURM_ACCOUNT=rrg-xroucou
 
 
 : "${MS_CONTAINER:?Error: MS_CONTAINER must be set}"
-: "${CLUSTER_NAME:?Error: CLUSTER_NAME must be set}"
 
 if [ ! -f "$MS_CONTAINER" ]; then
     echo "container file doesn't exist: $MS_CONTAINER"
 fi                     
 
-
+export DRYPIPE_PRIMARY_GROUP=def-xroucou
 
 export APPTAINER_BIND="/scratch/maxl/openprot-v3,/cvmfs"
 
@@ -35,9 +43,9 @@ export MPLCONFIGDIR="/ms2-data/.mplconf"
 export MSFRAGGER_HOME="/ms2-data/msfragger"
 
 function drypipe {
-  python3 -m dry_pipe.cli "$@"
+  $SCRIPT_DIR/venv/bin/python3 -m dry_pipe.cli "$@"
 }
 
-function opcli {
-  python3 -m  openprot_pipelines.mass_spec.cli "$@"
+function mscli {
+  $SCRIPT_DIR/venv/bin/python3 -m openprot_pipelines.mass_spec.cli "$@"
 }

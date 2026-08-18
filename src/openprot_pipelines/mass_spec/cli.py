@@ -1,4 +1,5 @@
 import argparse
+from itertools import groupby
 import logging
 import os
 import shutil
@@ -64,8 +65,10 @@ class Cli:
 
         self.add_subparser("site-summary", base_dir)
 
-        self.add_subparser("report-all")        
+        self.add_subparser("report-all")
         self.add_subparser("report-summary")        
+
+        self.add_subparser("too-many-check")
 
         self.add_subparser("validate-chunks-mgfs-for-dmo")
 
@@ -319,9 +322,9 @@ class Cli:
 
         clusters = [
             "rorqual", 
-            #"fir",  
-            #"nibi", 
-            #"narval"
+            "fir",  
+            "nibi", 
+            "narval"
         ]
 
         all_summary_report = report_dir.joinpath(f"summary.tsv")
@@ -895,6 +898,33 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
         
 
         self.prepare_dmo_args(g(), self.parsed_args.dir)
+
+    def too_many_check(self):
+
+        def g():
+            for chunk in StudiesWorkChunk.all_work_chunks():
+                
+                for experiment in chunk.experiments():                    
+                    if has_too_many_mods(experiment):
+                        tmm = 1
+                    else:
+                        tmm = 0
+
+                    yield (chunk.name, experiment.species_sn, experiment.dataset_identifier), tmm, 1
+        def k(t):
+            return t[0]
+
+        print(f"chunk\tspecies\tstudy\ttoo many mods\texp in study")
+        
+        for chunk_study_sn, exps in  groupby(sorted(g(), key=k), key=k):
+            exps = list(exps)
+            tmm = sum([tmm[1] for tmm in exps])
+            tot = sum([tmm[2] for tmm in exps])
+            l = "\t".join([
+                str(o) for o in list(chunk_study_sn) + [tmm, tot]
+            ])
+            
+            print(f"{l}")
 
 
 def run(args):
