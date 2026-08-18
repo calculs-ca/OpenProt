@@ -10,7 +10,7 @@ from dry_pipe import DryPipe
 from dry_pipe.cli import enforce_primary_group
 from openprot_pipelines.mass_spec.dag_dmo import DmoParams
 from openprot_pipelines.mass_spec.dmo_src.dmo_search_utils import get_dmo_params
-from openprot_pipelines.mass_spec.dmo_src.mgf import check_first_title_is_dependable_indicator, peek_first_title
+from openprot_pipelines.mass_spec.dmo_src.mgf import validate_needs_title_fixing, peek_first_title
 from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk, has_too_many_mods
 from openprot_pipelines.mass_spec.searchgui import gen_searchgui_args_from_samplesheet_row
 from openprot_pipelines.utils import BashScript, SqliteHelper
@@ -220,17 +220,21 @@ class Cli:
                 cs = Path(base_dir, "ms", chunk.name)
                 cs_filter = Path(base_dir, "ms", f"{chunk.name}-filter")
 
-                cs_states = get_states(cs, False)
+                cs_states = get_states(cs, False)                
 
-                if cs_states[0] == "":
+                if cs_states[0] != "":                    
+                    #cs_site = True
+                    yield [cluster_name, f"{chunk.name}-cs"] + cs_states + get_states(cs_filter, False)
+                else:
+                    #cs_site = False
                     continue
-
-                yield [cluster_name, f"{chunk.name}-cs"] + cs_states + get_states(cs_filter, False)
 
                 dmo = Path(base_dir, "msdmo", chunk.name)
                 dmo_filter = Path(base_dir, "msdmo", f"{chunk.name}-filter")
 
-                yield [cluster_name, f"{chunk.name}-dmo"] + get_states(dmo, True) + get_states(dmo_filter, True)
+                dmo_states = get_states(dmo, True)
+                
+                yield [cluster_name, f"{chunk.name}-dmo"] + dmo_states + get_states(dmo_filter, True)
             
         with open(base_dir.joinpath("reports").joinpath(f"site-summary-{cluster_name}.tsv"), "w") as f:
             for row in g():
@@ -315,7 +319,9 @@ class Cli:
 
         clusters = [
             "rorqual", 
-            "fir",  "nibi", "narval"
+            #"fir",  
+            #"nibi", 
+            #"narval"
         ]
 
         all_summary_report = report_dir.joinpath(f"summary.tsv")
@@ -655,7 +661,7 @@ export OP_JAVA_TOOL_OPTIONS="-Xms128M -Xmx8G -XX:+ExitOnOutOfMemoryError"
 
 
             if is_filter:
-                i.write(f'rsync -ra --stats {output_dir} {dst}\n\n')
+                i.write(f'rsync -ra --stats --chown=$USER:def-xroucou {output_dir} {dst}\n\n')
             else:
                 i.write(
 f"""
@@ -800,7 +806,7 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
                     else:
                         print(f"missing {p}")
 
-        check_first_title_is_dependable_indicator(all_mgfs())
+        validate_needs_title_fixing(all_mgfs())
 
     def validate_chunks_mgfs_for_dmo(self):        
 

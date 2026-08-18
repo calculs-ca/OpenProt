@@ -1030,6 +1030,9 @@ def select_good_psms(good_psms_dict, species_sn, unimod_db_file, search_mode): #
     work_chunk_done = 0
     for work_chunk_name, experiments in good_psms_dict.items():
         import csv
+        import sys
+        csv.field_size_limit(sys.maxsize) # for long rows
+
         # write tsvs per chunk
         work_chunk_psm_tsv = os.path.join(os.path.dirname(ms_results_db), f"{work_chunk_name}_{search_mode}.psm.tsv")
         if os.path.exists(work_chunk_psm_tsv): os.remove(work_chunk_psm_tsv)
@@ -1120,7 +1123,7 @@ def select_good_psms(good_psms_dict, species_sn, unimod_db_file, search_mode): #
                 #     insert_prot_psm(prot_psm, db, search_mode)
                 # new: populate psm_modification table - all psm mods at once
                 # ['psm_id', 'psm_mod_id', ('mod_pep_pos', 'modification_id', 'mod_bestpos_score')]
-                psm_mods = [[psm['psm_id'], next(psm_mod_id_gen), _3, _4, _5] for _3, _4, _5 in psm['modifications_info_tuple']]
+                psm_mods = [[psm['psm_id'], next(psm_mod_id_gen), _3, _4, _5] for _3, _4, _5 in psm['modifications_info_tuple'] if any((_3, _4, _5))]
                 #print(psm_mods)
                 #insert_mods(psm_mods, db, search_mode)
                 insert_mods_tsv(psm_mods, psm_mod_writer)
@@ -1129,7 +1132,7 @@ def select_good_psms(good_psms_dict, species_sn, unimod_db_file, search_mode): #
             experiment_done +=1
             logger.info(f"Finished experiment. Done {experiment_done}/{len(experiments)}")
         psm_id_last = psm["psm_id"]+1
-        psm_mod_id_last = psm["psm_mod_id"]+1
+        psm_mod_id_last = psm_mods[-1][1]+1
         work_chunk_done += 1
         logger.info(f"Finished work chunk. Done {work_chunk_done}/{len(good_psms_dict)}")
         psm_f.close()
@@ -1588,6 +1591,7 @@ if __name__ == '__main__':
 
     parser.add_argument("--search-mode", choices=["cs", "dmo"], default="cs")
 
+    parser.add_argument("--unimod-rerun", action="store_true")
     parser.add_argument("--peptides-rerun", action="store_true")
     parser.add_argument("--psms-rerun", action="store_true")
     parser.add_argument("--insertpsms-rerun", action="store_true")
@@ -1608,6 +1612,7 @@ if __name__ == '__main__':
     search_mode_task = "ms" if SEARCH_MODE=="cs" else "msdmo" if SEARCH_MODE=="dmo" else "na"
 
     # rerun settings
+    UNIMOD_RERUN = args.unimod_rerun # rerun unimod database population
     PEPTIDES_RERUN = args.peptides_rerun # rerun `peptides` table population
     PSMS_RERUN = args.psms_rerun # rerun PSM-related tsv generation
     INSERTPSMS_RERUN = args.insertpsms_rerun # rerun PSM-related tables population
@@ -1618,6 +1623,7 @@ if __name__ == '__main__':
     
     logger.info(
         f"Scedualed runs: search={SEARCH_MODE}, "
+        f"unimod db={UNIMOD_RERUN}, "
         f"`peptides` table={PEPTIDES_RERUN}, "
         f"PSM-related tsv={PSMS_RERUN}, "
         f"PSM-related tables={INSERTPSMS_RERUN}, "
@@ -1644,9 +1650,10 @@ if __name__ == '__main__':
     # before iterating on experiments, populate unimod.db
     # TODO: put a final path
     unimod_db_file = "/project/def-xroucou/openprot-v3/valeria-openprot/mytests/test_unimod.db"
-    logger.info(f"Populating Unimod database: {unimod_db_file}")
-    populate_unimod_db(unimod_db_file)
-    logger.info("Finished populating Unimod database")
+    if UNIMOD_RERUN:
+        logger.info(f"Populating Unimod database: {unimod_db_file}")
+        populate_unimod_db(unimod_db_file)
+        logger.info("Finished populating Unimod database")
 
     species_sn_list = sorted(set(work_chunk.species_sn for work_chunk in StudiesWorkChunk.all_work_chunks()))
     logger.info(f"Found {len(species_sn_list)} species: {sorted(species_sn_list)}")
