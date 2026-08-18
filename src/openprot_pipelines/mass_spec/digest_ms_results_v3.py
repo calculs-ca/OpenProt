@@ -6,7 +6,8 @@ import shutil
 import sqlite3
 import traceback
 from os.path import join as opj
-from openprot_pipelines.utils import TimeLogger, SqliteHelper, LocalizedFile
+from openprot_pipelines.databases import Databases
+from openprot_pipelines.utils import TimeLogger, SqliteHelper, LocalizedFile, get_file_block
 from openprot_pipelines.mass_spec.query_specificity import query_specificity
 from concurrent.futures import ProcessPoolExecutor
 
@@ -1779,6 +1780,90 @@ if __name__ == '__main__':
 
     if DETECTPROT_RERUN:
         logger.info("Starting detection_per_prot table population")
+        for species_sn  in species_sn_list:
+            # test run
+            if species_sn_filter and species_sn!=species_sn_filter: continue
+            for work_chunk in StudiesWorkChunk.all_work_chunks():
+                if work_chunk.species_sn != species_sn: continue
+                work_chunk_name = work_chunk.name
+                search_mode=SEARCH_MODE
+                work_chunk_psm_tsv = os.path.join(os.path.dirname(ms_results_db), f"{work_chunk_name}_{search_mode}.psm.tsv")
+                
+                
+                with open(work_chunk_psm_tsv) as f:
+                    for l in f:
+                        block_start = l.strip().split('\t')[8]
+                        block_end = l.strip().split('\t')[9]
+                        exp_id = l.strip().split('\t')[1]
+                        spec_ann = get_file_block(
+                            get_psm(exp_id),
+                            block_start,
+                            block_end
+                        )
+
+                        psm = parse_report_block(spec_ann)
+
+        def get_psm_infos(psm):
+
+            prot_nterm_mod = ['[UNI:1000]'] # To define
+            prot_cterm_mod = ['[UNI:2000]'] # To define
+
+
+            def get_prot_list(infos, set_name, json):
+                prot_set = set()
+                for pep_id in infos['pep_list']:
+                    prot_set = prot_set | json[pep_id][set_name]
+                return prot_set
+
+            psm_prots = {}
+
+            if any(psm['mod_seq'].startswith(prot_term_mod) for prot_term_mod in prot_nterm_mod) and any(psm['mod_seq'].endswith(prot_term_mod) for prot_term_mod in prot_cterm_mod):
+                print('WARNING BOTH prot term modifications') # Any warning or output we want to flag this
+                set_name = 'all'
+            elif any(psm['mod_seq'].startswith(prot_term_mod) for prot_term_mod in prot_nterm_mod):
+                set_name = 'n_term'
+            elif any(psm['mod_seq'].endswith(prot_term_mod) for prot_term_mod in prot_cterm_mod):
+                set_name = 'c_term'
+            else:
+                set_name = 'all'
+
+            prot_set = get_prot_list(psm, set_name, prots_json)
+            if len(prot_set) == 0 and set_name != 'all':
+                print('WARNING prot term modifications detected but peptide not terminal') # Any warning or output we want to flag this
+                set_name = 'all'
+                prot_set = get_prot_list(psm, set_name, prots_json)
+
+            if len(prot_set) == 0:
+                print('WARNING NO PROTEIN FOUND')
+
+
+            psm_prots[psm] = prot_set
+
+        def get_psm(exp_id):
+            # FROM EXP_ID TO EXPERIMENT
+            seed="s0"
+            search_mode_task = "ms" if search_mode=="cs" else "msdmo" if search_mode=="dmo" else "na"
+            task_key = f"{search_mode_task}-{experiment.species_sn}-{experiment.dataset_identifier}-{experiment.experiment_name}.{experiment.normalized_enzyme_list}-{seed}"
+            report_suffix = "_Extended_PSM_Annotation_Report.txt"
+            report_path = os.path.join("/project/def-xroucou/openprot-v3", search_mode_task, work_chunk_name, "output", task_key , experiment.experiment_name + report_suffix)
+            return report_path    
+
+
+
+        def parse_report_block(report_block):
+            report_block = report_block.decode("utf-8").split('\n')
+            report_block = [x.split('\t') for x in report_block if x]
+            psm = set_dtypes(dict(zip(psm_attr_dtypes, report_block[0][1:])), psm_attr_dtypes)
+            peak_anns = []
+            for line in report_block[2:]:
+                line = line[1:-1]
+                peak_anns.append(
+                    set_dtypes(dict(zip(peak_ann_dtypes, line)), peak_ann_dtypes)
+                )
+            psm.update({'peak_anns': peak_anns})
+            psm['Spectrum Title'] = sanitize_spectrum_title(psm['Spectrum Title'])
+            return psm
+        
         # @felix
         ...
     else:
