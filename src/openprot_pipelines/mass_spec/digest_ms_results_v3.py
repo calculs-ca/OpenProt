@@ -1122,7 +1122,7 @@ def select_good_psms(good_psms_dict, species_sn, unimod_db_file, search_mode): #
                 #     insert_prot_psm(prot_psm, db, search_mode)
                 # new: populate psm_modification table - all psm mods at once
                 # ['psm_id', 'psm_mod_id', ('mod_pep_pos', 'modification_id', 'mod_bestpos_score')]
-                psm_mods = [[psm['psm_id'], next(psm_mod_id_gen), _3, _4, _5] for _3, _4, _5 in psm['modifications_info_tuple']]
+                psm_mods = [[psm['psm_id'], next(psm_mod_id_gen), _3, _4, _5] for _3, _4, _5 in psm['modifications_info_tuple'] if any((_3, _4, _5))]
                 #print(psm_mods)
                 #insert_mods(psm_mods, db, search_mode)
                 insert_mods_tsv(psm_mods, psm_mod_writer)
