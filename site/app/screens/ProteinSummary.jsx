@@ -136,10 +136,9 @@ export default ({}) => {
                     sequence:firstRow.sequence
                 })}}
         if(isReady_ExtS) {
-            console.log(Extsource)
-                if (Extsource){
-                    setDisplayExtSources(ExternalSourcesTable(Extsource))
-                    }
+            if (Extsource && Object.values(Extsource).some(v => v != null)) {
+                setDisplayExtSources(ExternalSourcesTable(Extsource))
+                }
             }
     }, [isReady, isReady_ExtS])
 
@@ -247,7 +246,7 @@ export default ({}) => {
                         {decoratedlist('Organism', specieFullName[species_sn])}
                         {decoratedlist('Genomic Coordinates', ucscLink(displayProtDetails.coord))}
                         {decoratedlist('Amino Acids', displayProtDetails.sequence_length_weight, sequenceButton(displayProtDetails))}
-                        {decoratedlist('External Sources', displayExtSources)}
+                        {displayExtSources && decoratedlist('External Sources', displayExtSources)}
                 </div>
             </div>
             
