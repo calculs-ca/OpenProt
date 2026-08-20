@@ -712,7 +712,7 @@ rsync -ra --stats -m \\
             env_file.write(f"export DRYPIPE_PIPELINE_GENERATOR={self.generator_module_func()}\n")
             env_file.write(f"export MS_MGF_DIR={pid}/mgfs\n")
             env_file.write(f"export MS_PROT_DBS={pid}/prot-dbs\n")
-            env_file.write(f"export DRYPIPE_TASK_KEY={self.ms_or_dmo()}-array")
+            env_file.write(f"export DRYPIPE_TASK_KEY={self.ms_or_dmo()}-array\n")
 
             env_file.write(f". ../../env.sh\n")
             env_file.write(". ./work-chunk-options.sh\n")
