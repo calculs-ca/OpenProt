@@ -921,6 +921,10 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
         for chunk_study_sn, exps in  groupby(sorted(g(), key=k), key=k):
             exps = list(exps)
             tmm = sum([tmm[1] for tmm in exps])
+
+            if tmm == 0:
+                continue
+
             tot = sum([tmm[2] for tmm in exps])
             l = "\t".join([
                 str(o) for o in list(chunk_study_sn) + [tmm, tot]

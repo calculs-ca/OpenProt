@@ -8,6 +8,12 @@ from typing import ChainMap
 
 
 def has_too_many_mods(experiment):
+
+    #The species were selected by an arbitrary threshold of 310M weight of -s0.fasta files /project/def-xroucou/openprot-v3/ms/entrap/output/entrap-/prots-*-*-s0.fasta
+    big_fasta_species_sn = set(["HS", "MM", "OA", "RN", "BT"])
+    if not experiment.species_sn in big_fasta_species_sn:
+        return False
+    
     n_fixed = len(experiment.fixmods_list.split(", "))
     n_var = len(experiment.variable_mods_list.split(", "))
     return (n_fixed>1 and n_var>2) or ((n_fixed+n_var)>=6)
