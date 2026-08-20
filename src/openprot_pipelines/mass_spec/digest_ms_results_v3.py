@@ -982,6 +982,7 @@ def select_good_psms(good_psms_dict, species_sn, unimod_db_file, search_mode): #
             os.chown(path, uid, gid) # assign group
             mode = os.stat(path).st_mode # let write
             os.chmod(path, mode | stat.S_IWGRP)
+            tracer = path+".done"; f = open(tracer, "w"); f.close(); os.chown(tracer, uid, gid); os.chmod(tracer, mode | stat.S_IWGRP)
 
 def assign_modcat(pm, species_modcat_criteria, modenrich_experiments):
     #studies = pm["studies"]
@@ -1362,6 +1363,35 @@ def select_psm_data(species_sn, chunk_name_filter, experiment_filter):
             good_psms_dict[work_chunk_name].append(experiment)
     return good_psms_dict
 
+def select_chunk_names(species_sn, chunk_name_filter):
+    for work_chunk in StudiesWorkChunk.all_work_chunks():
+        if work_chunk.species_sn != species_sn: continue
+        work_chunk_name = work_chunk.name
+        # test run
+        if chunk_name_filter and work_chunk_name != chunk_name_filter: continue
+        yield work_chunk_name
+
+def check_tabels_tsvs_ready(ms_results_db, search_mode_task, chunk_names, fextentions):
+    filtered_chunk_names = chunk_names.copy()
+    for chunk_name in chunk_names:
+        tsv_abcent = False
+        for fextention in fextentions:
+            fpath = os.path.join(os.path.dirname(ms_results_db), f"{chunk_name}_{search_mode_task}{fextention}.done")
+            if not os.path.exists(fpath):
+                tsv_abcent = True
+                logger.info(f"Table is not ready: {fpath}")
+        if tsv_abcent: filtered_chunk_names.remove(chunk_name)
+    return filtered_chunk_names
+
+def check_insert_done(ms_results_db, search_mode_task, chunk_names):
+    filtered_chunk_names = chunk_names.copy()
+    for chunk_name in chunk_names:
+        fpath = os.path.join(os.path.dirname(ms_results_db), f"{chunk_name}_{search_mode_task}.inserted")
+        if os.path.exists(fpath):
+            filtered_chunk_names.remove(chunk_name)
+            logger.info(f"Tables have been already inserted: {fpath}")
+    return filtered_chunk_names
+
 def get_restart_from_point(species_sn, search_mode, start_from):
     ms_results_db = get_ms_results_db_path(species_sn)
     with SqliteHelper(ms_results_db) as db:
@@ -1397,6 +1427,42 @@ def get_restart_from_point(species_sn, search_mode, start_from):
         start_from["psm_mod_id"] = restart_psm_mod_id
     return start_from
 
+def check_psm_data(good_psms_dict, search_mode, species_sn):
+
+    good_present_psms_dict = good_psms_dict.copy()
+    search_mode_task = "ms" if search_mode=="cs" else "msdmo" if search_mode=="dmo" else "na"
+
+    for work_chunk_name, experiments in good_psms_dict.items():
+        for experiment in experiments:
+            study_out_tsv_dir  = get_good_psms_tsv_dir(work_chunk_name, search_mode_task, species_sn, experiment)
+            seed="s0"
+            task_key = f"{search_mode_task}-{experiment.species_sn}-{experiment.dataset_identifier}-{experiment.experiment_name}.{experiment.normalized_enzyme_list}-{seed}"
+
+            report_suffix = "_Extended_PSM_Annotation_Report.txt"
+            report_path = os.path.join("/project/def-xroucou/openprot-v3", search_mode_task, work_chunk_name, "output", task_key , experiment.experiment_name + report_suffix)
+
+            ms2r_psm_basename = "ms2out.psms.tsv"
+            ms2r_psm_path = os.path.join("/project/def-xroucou/openprot-v3", search_mode_task, work_chunk_name, "output", task_key, ms2r_psm_basename)
+
+            ms2r_pep_c = os.path.join(study_out_tsv_dir, "final-c-detection.tsv")
+            ms2r_pep_nc = os.path.join(study_out_tsv_dir, "final-nc-detection.tsv")
+
+            check_files = [("PeptideShaker report", report_path), 
+                            ("MS2Rescore output", ms2r_psm_path), 
+                            ("Filtered peptides canonical", ms2r_pep_c),
+                            ("Filtered peptides non-canonical", ms2r_pep_nc)]
+            abcent_ftype = []
+            for ftype, file in check_files:
+                if not os.path.exists(file):
+                    abcent_ftype.append(ftype)
+            if len(abcent_ftype)>0:
+                logger.warning(f"Skipp experiment {work_chunk_name}: {experiment.experiment_name}, as {', '.join(abcent_ftype)} file(s) are not found.")
+                good_present_psms_dict[work_chunk_name].remove(experiment)
+        if len(good_present_psms_dict[work_chunk_name])==0:
+            logger.warning(f"None of the experiments in {work_chunk_name} had all required outputs found. Skipp.")
+            del good_present_psms_dict[work_chunk_name]
+    return good_present_psms_dict
+
 if __name__ == '__main__':
 
     from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk
@@ -1406,6 +1472,11 @@ if __name__ == '__main__':
     from Bio import SeqIO
     import pickle as pkl
     import subprocess
+
+    import warnings
+
+    warnings.filterwarnings("ignore", category=FutureWarning)
+
     import os
     import grp
     import pwd
@@ -1455,6 +1526,7 @@ if __name__ == '__main__':
     PEPTIDES_RERUN = args.peptides_rerun # rerun `peptides` table population
     PSMS_RERUN = args.psms_rerun # rerun PSM-related tsv generation
     INSERTPSMS_RERUN = args.insertpsms_rerun # rerun PSM-related tables population
+    INSERT_PSMS_DETECTPROT_RERUN = args.insertpsms_rerun # TODO: create new argument
     RESTART_PSM_SN = args.restart_psm_sn #"HS" # species_sn for which start PSM-related tables population from last experiment
     DETECTPROT_RERUN = args.detectprot_rerun # rerun protein_ids mapping per PSM and detection_per_prot population
     PROTMOD_RERUN = args.protmod_rerun # rerun `protein_modification_summary` table
@@ -1582,6 +1654,9 @@ if __name__ == '__main__':
 
     # populate `peptide_spectrum_matches`, `psm_modifications` for either closed search or DMO tables
     if PSMS_RERUN: 
+        logger.warning("DO NOT GENERATE PSM-RELATED TSVS OF SAME SEARCH_MODE IN PARALELE.")
+        logger.warning("OTHERWISE THE psm_id WILL START OVERLAPPING BETWEEN CHUNKS.")
+        logger.warning("GENERATE PSM-RELATED TSVS OF SAMES SEARCH_MODE ONLY ONE-BY-ONE.")
         logger.info("Starting psm-related tsv generation")
         species_sn_done = 0
         for species_sn  in species_sn_list:
@@ -1596,33 +1671,23 @@ if __name__ == '__main__':
             logger.info(
                 f"Check {len(good_psms_dict)} work chunks and {n_experiments} experiments: "+", ".join([f"{wch} (n={len(exps)})" for wch, exps in good_psms_dict.items()])
             )
-            # a work-around disrupted population
-            # start_from = {"psm_id_gen":0, "prot_psm_id_gen":0, "psm_mod_id":0, "restart_experiment_id":None, "restart_study_id":None}
-            # restart switch
-            # if RESTART_PSM_SN == species_sn:
-            #     start_from = get_restart_from_point(species_sn, SEARCH_MODE, start_from)
-            #     print(start_from)
+            # check if some experiments were failed on search or filtering stages
+            good_present_psms_dict = check_psm_data(good_psms_dict, SEARCH_MODE, species_sn)
+            n_experiments = sum([len(exps) for _, exps in good_present_psms_dict.items() ])
+            logger.info(
+                f"Continue with {len(good_present_psms_dict)} work chunks and {n_experiments} experiments: "+", ".join([f"{wch} (n={len(exps)})" for wch, exps in good_present_psms_dict.items()])
+            )
 
-            # TODO: drop `peptide_id` column from peptide_spectrum_matches - DONE
-            # TODO: correct psm_id for both tables (it is per work chunk now, not by species)
             select_good_psms(
                 good_psms_dict = good_psms_dict,
                 species_sn = species_sn,
                 unimod_db_file = unimod_db_file,
                 search_mode=SEARCH_MODE,
-                # start_from = start_from
             )            
             species_sn_done += 1
-            logger.info(f"Finished psm-related tables population for {species_sn}. Done {species_sn_done}/{len(species_sn_list)}")
+            logger.info(f"Finished psm-related tables generation for {species_sn}. Done {species_sn_done}/{len(species_sn_list)}")
     else: 
         logger.info("Skipp psm-related tsv generation")
-
-    if INSERTPSMS_RERUN:
-        logger.info("Starting psm-related tables population")
-        # TODO: drop 'peptidoform' column (last one) from `peptide_spectrum_matches` table
-        ...
-    else:
-        logger.info("Skipp detection_per_prot table population")
 
     if DETECTPROT_RERUN:
         logger.info("Starting detection_per_prot table population")
@@ -1630,6 +1695,68 @@ if __name__ == '__main__':
         ...
     else:
         logger.info("Skipp detection_per_prot table population")
+
+
+    if INSERT_PSMS_DETECTPROT_RERUN:
+        logger.info("Starting psm-related & detection_per_prot tables population")
+        
+        species_sn_done = 0
+        for species_sn  in species_sn_list:
+            
+            # test run
+            if species_sn_filter and species_sn!=species_sn_filter: continue
+            logger.info(f"Species: {species_sn}")            
+
+            chunk_names = select_chunk_names(species_sn, chunk_name_filter)
+            logger.info(
+                f"Check {len(good_psms_dict)} work chunks: "+", ".join([f"{wch} (n={len(exps)})" for wch, exps in good_psms_dict.items()])
+            )
+            ms_results_db = get_ms_results_db_path(species_sn)
+
+            # check if tsvs exist for all chunks
+            # do not insert a work chunk if at least one of the tables tsvs does not exist
+            table_ext_map = {
+                "peptide_spectrum_matches": ".psm.tsv", 
+                "psm_modifications": ".psm.mod.tsv", 
+                "detection_per_prot": ".detectprot.tsv" # TODO: may change
+            }
+            fextentions = list(table_ext_map.values())
+            filtered_chunk_names = check_tabels_tsvs_ready(ms_results_db, SEARCH_MODE, chunk_names, fextentions)
+            if len(filtered_chunk_names)==0:
+                logger.warning(f"None of the selected chunks are ready. Skipp {species_sn}")
+                continue
+            elif len(filtered_chunk_names)<len(chunk_names):
+                logger.warning(f"Not all selected chunks are ready. Continue with {', '.join(filtered_chunk_names)}")
+            else:
+                logger.info("All chunks are ready to be inserted.")
+
+            # check if selected chunks have been already inserted
+            toinsert_chunk_names = check_insert_done(ms_results_db, SEARCH_MODE, filtered_chunk_names)
+            if len(toinsert_chunk_names)==0:
+                logger.warning(f"All chunks have been already inserted. Skipp {species_sn}")
+                continue
+            elif len(toinsert_chunk_names)<len(filtered_chunk_names):
+                logger.warning(f"Some chunks have been already inserted - skipp them. Continue with {', '.join(toinsert_chunk_names)}")
+            else:
+                logger.info("None of the selected chunks have been already inserted. Continue...")
+
+            # for chunk_name in toinsert_chunk_names:
+            #     for table_basename , fextention in table_ext_map.items():
+            #         table = table_basename if SEARCH_MODE=="cs" else f"{table_basename}_DMO" if SEARCH_MODE=="dmo" else "na"
+
+            #         def insert_table(ms_results_db, chunk_name, SEARCH_MODE, fextention, table):
+            #             if "peptide_spectrum_matches" in table:
+            #                 # TODO: drop 'peptidoform' column (last one) from `peptide_spectrum_matches` table
+            #                 ...
+
+            #         path = os.path.join(os.path.dirname(ms_results_db), f"{chunk_name}_{SEARCH_MODE}.inserted")
+            #         tracer = path+".done"; f = open(tracer, "w"); f.close(); os.chown(tracer, uid, gid); os.chmod(tracer, os.stat(tracer).st_mode | stat.S_IWGRP)
+                        
+
+            species_sn_done += 1
+            logger.info(f"Finished psm-related & detection_per_prot tables population for {species_sn}. Done {species_sn_done}/{len(species_sn_list)}")
+    else:
+        logger.info("Skipp psm-related & detection_per_prot tables population")
 
 
     if COMSEARCHS_RERUN:
