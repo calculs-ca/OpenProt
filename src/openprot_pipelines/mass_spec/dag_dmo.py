@@ -565,10 +565,11 @@ def remove_metal_mods_ids(converted_peptideshaker_report, modFactory):
     df["ptm_unsupported_deeplc"] = df["peptidoform"].apply(
         lambda x: any(f'[{s}]' in x for s in unsupported_mods.values())
     )
-    # WHRE CAN I SAVE THIS INFO
-    stats = round(((df["ptm_unsupported_deeplc"].value_counts()[True] / len(df)) * 100), 2)
-    print(f'{stats} % PSMs filtered out due to unsupported atoms by DeepLC in modifications from {converted_peptideshaker_report}.')
-    # Count psms per each ptm?
+    if df["ptm_unsupported_deeplc"].any():
+        stats = round(((df["ptm_unsupported_deeplc"].value_counts()[True] / len(df)) * 100), 2)
+        print(f'{stats} % PSMs filtered out due to unsupported atoms by DeepLC in modifications from {converted_peptideshaker_report}.')
+    else:
+        print("No metal-containing modifications were found.")
 
     df[~df["ptm_unsupported_deeplc"]].to_csv(converted_peptideshaker_report, sep="\t", index=False)
 
