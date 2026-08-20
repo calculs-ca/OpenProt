@@ -591,7 +591,7 @@ class Cli:
         with BashScript.writer(pid.joinpath(f"env.sh")) as env_file:
             env_file.write(f"export DRYPIPE_PIPELINE_INSTANCE_DIR={pid}\n")
             env_file.write(f"export DRYPIPE_PIPELINE_GENERATOR=openprot_pipelines.mass_spec.entrapment_filtration:dag\n")
-            env_file.write(f"export DRYPIPE_TASK_KEY=filter-array")
+            env_file.write(f"export DRYPIPE_TASK_KEY=filter-array\n")
 
             ms_pid = Path(self.get_base_dir(), self.ms_or_dmo(), f"{chunk.name}")
 
