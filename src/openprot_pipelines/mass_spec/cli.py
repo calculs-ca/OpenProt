@@ -1018,7 +1018,7 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
             # the experiments that have no report (they would otherwise be created empty on {dst})
             #
             f.code_block(
-                f"""rsync -ar --stats -m {options} \\
+                f"""rsync -ar --stats {options} \\
                 --chown=$USER:def-xroucou \\
                 --files-from={final_rsynch_txt} \\
                 --include='/*/*/output/' \\
