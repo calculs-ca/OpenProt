@@ -1014,13 +1014,22 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
             # '+ */' would make it walk the -s1, -s2, -s3 task dirs, and the dirs below them (ex:
             # investigate_val, on which opendir fails with 'Permission denied', exit code 23) only
             # to reject their content. the '/*/*/output/' rule keeps the dirs listed in --files-from,
-            # which are filtered like any other. '- *' rejects the rest, and -m drops the -s0 dirs of
-            # the experiments that have no report (they would otherwise be created empty on {dst})
+            # which are filtered like any other, and '- *' rejects the rest
+            #
+            # the '/*/' and '/*/*/' rules are required for the <ms|msdmo> and <chunk> dirs: the
+            # receiver checks every name of the incoming file list against the filter rules, the
+            # parent dirs implied by --relative included, and aborts on the first excluded one:
+            # 'ERROR: rejecting excluded file-list name: ms', exit code 4
+            #
+            # without -m, the -s0 dirs of the experiments that have no report are created empty
+            # on {dst}, as are the output dirs of the chunks that have no report at all
             #
             f.code_block(
                 f"""rsync -ar --stats {options} \\
                 --chown=$USER:def-xroucou \\
                 --files-from={final_rsynch_txt} \\
+                --include='/*/' \\
+                --include='/*/*/' \\
                 --include='/*/*/output/' \\
                 --include='/*/*/output/*-s0/' \\
                 --include='/*/*/output/*-s0/*_Extended_PSM_Annotation_Report.txt' \\
