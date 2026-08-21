@@ -1008,7 +1008,7 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
             # '+ */' is required for rsync to descend (and to keep the dirs listed in --files-from),
             # '- *' rejects everything else, and -m drops the dirs that end up empty
             #
-            f.dedent(
+            f.code_block(
                 f"""rsync -ar --stats -m {options} \\
                 --chown=$USER:def-xroucou \\
                 --files-from={final_rsynch_txt} \\
