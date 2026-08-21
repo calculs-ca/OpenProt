@@ -1005,14 +1005,18 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
             #
             # a rule containing a '/' is matched against the whole path, the '**' prefix lets it match
             # at any depth, so the reports of the entrapment seeds (-s1, -s2, -s3) are left behind.
-            # '+ */' is required for rsync to descend (and to keep the dirs listed in --files-from),
-            # '- *' rejects everything else, and -m drops the dirs that end up empty
+            # the dir rules control what rsync descends into, and must be as narrow as possible:
+            # '+ */' would make it walk the -s1, -s2, -s3 task dirs, and the dirs below them (ex:
+            # investigate_val, on which opendir fails with 'Permission denied', exit code 23) only
+            # to reject their content. '+ output/' keeps the dirs listed in --files-from, which are
+            # filtered like any other. '- *' rejects the rest, -m drops the dirs that end up empty
             #
             f.code_block(
                 f"""rsync -ar --stats -m {options} \\
                 --chown=$USER:def-xroucou \\
                 --files-from={final_rsynch_txt} \\
-                --include='*/' \\
+                --include='output/' \\
+                --include='*-s0/' \\
                 --include='**-s0/*_Extended_PSM_Annotation_Report.txt' \\
                 --exclude='*' \\
                 {src}/ {dst}/"""
