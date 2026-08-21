@@ -999,31 +999,8 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
 
         with BashScript.writer(final_rsynch) as f:
 
-            #
-            # --files-from lists the output dir of every ready chunk (ex: ms/PT-g-a/output), relative
-            # to {src}/, -r recurses into them (-a does not imply -r when --files-from is given), and
-            # the filter rules keep only, ex:
-            #
-            #  {src}/ms/PT-g-a/output/ms-PT-PXD018933-OFCCF191106_29_SP02_CCF01635_T6pep_TR2_Pan.TnP-s0/OFCCF191106_29_SP02_CCF01635_T6pep_TR2_Pan_Extended_PSM_Annotation_Report.txt
-            #
-            # a rule containing a '/' is matched against the whole path, and a leading '/' anchors it
-            # on {src}/. since '*' never crosses a '/', the rules below match at one exact depth:
-            # <ms|msdmo>/<chunk>/output/<task_key>-s0/, no more, no less
-            #
-            # the dir rules control what rsync descends into, and must be as narrow as possible:
-            # '+ */' would make it walk the -s1, -s2, -s3 task dirs, and the dirs below them (ex:
-            # investigate_val, on which opendir fails with 'Permission denied', exit code 23) only
-            # to reject their content. the '/*/*/output/' rule keeps the dirs listed in --files-from,
-            # which are filtered like any other, and '- *' rejects the rest
-            #
-            # the '/*/' and '/*/*/' rules are required for the <ms|msdmo> and <chunk> dirs: the
-            # receiver checks every name of the incoming file list against the filter rules, the
-            # parent dirs implied by --relative included, and aborts on the first excluded one:
-            # 'ERROR: rejecting excluded file-list name: ms', exit code 4
-            #
-            # without -m, the -s0 dirs of the experiments that have no report are created empty
-            # on {dst}, as are the output dirs of the chunks that have no report at all
-            #
+            f.line("set -ex")
+
             f.code_block(
                 f"""rsync -ar --stats {options} \\
                 --chown=$USER:def-xroucou \\
