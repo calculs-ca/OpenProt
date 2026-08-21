@@ -989,6 +989,9 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
 
         with open(final_rsynch_txt, "w") as f:
             for chunk in sorted(chunks_ready()):
+                if not Path(src, chunk, "output").exists():
+                    raise Exception(f"chunk {chunk} is done, but has no output dir")                    
+
                 chunk_count += 1
                 f.write(f"{chunk}/output\n")
 
@@ -1003,21 +1006,24 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
             #
             #  {src}/ms/PT-g-a/output/ms-PT-PXD018933-OFCCF191106_29_SP02_CCF01635_T6pep_TR2_Pan.TnP-s0/OFCCF191106_29_SP02_CCF01635_T6pep_TR2_Pan_Extended_PSM_Annotation_Report.txt
             #
-            # a rule containing a '/' is matched against the whole path, the '**' prefix lets it match
-            # at any depth, so the reports of the entrapment seeds (-s1, -s2, -s3) are left behind.
+            # a rule containing a '/' is matched against the whole path, and a leading '/' anchors it
+            # on {src}/. since '*' never crosses a '/', the rules below match at one exact depth:
+            # <ms|msdmo>/<chunk>/output/<task_key>-s0/, no more, no less
+            #
             # the dir rules control what rsync descends into, and must be as narrow as possible:
             # '+ */' would make it walk the -s1, -s2, -s3 task dirs, and the dirs below them (ex:
             # investigate_val, on which opendir fails with 'Permission denied', exit code 23) only
-            # to reject their content. '+ output/' keeps the dirs listed in --files-from, which are
-            # filtered like any other. '- *' rejects the rest, -m drops the dirs that end up empty
+            # to reject their content. the '/*/*/output/' rule keeps the dirs listed in --files-from,
+            # which are filtered like any other. '- *' rejects the rest, and -m drops the -s0 dirs of
+            # the experiments that have no report (they would otherwise be created empty on {dst})
             #
             f.code_block(
                 f"""rsync -ar --stats -m {options} \\
                 --chown=$USER:def-xroucou \\
                 --files-from={final_rsynch_txt} \\
-                --include='output/' \\
-                --include='*-s0/' \\
-                --include='**-s0/*_Extended_PSM_Annotation_Report.txt' \\
+                --include='/*/*/output/' \\
+                --include='/*/*/output/*-s0/' \\
+                --include='/*/*/output/*-s0/*_Extended_PSM_Annotation_Report.txt' \\
                 --exclude='*' \\
                 {src}/ {dst}/"""
             )
