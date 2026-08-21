@@ -594,7 +594,7 @@ def transform_filtered_ms2r(study_out_tsv_dir, work_chunk_name, experiment, unim
     # read and concatinate nc and can filtered files from s0
     # select retained peptides
     basenames = ["final-c-detection.tsv", "final-nc-detection.tsv"]
-    ms2r_pep_df = pd.concat([pd.read_csv(os.path.join(study_out_tsv_dir, f), sep="\t") for f in basenames], ignore_index=True)
+    ms2r_pep_df = pd.concat([pd.read_csv(os.path.join(study_out_tsv_dir, f), sep="\t", low_memory=False) for f in basenames], ignore_index=True)
     ms2r_retained_peptides = set(ms2r_pep_df["peptide"].unique())
     
     fdr = 0.01
@@ -929,13 +929,16 @@ def select_good_psms(good_psms_dict, species_sn, unimod_db_file, search_mode): #
 
         # write tsvs per chunk
         work_chunk_psm_tsv = os.path.join(os.path.dirname(ms_results_db), f"{work_chunk_name}_{search_mode}.psm.tsv")
-        if os.path.exists(work_chunk_psm_tsv): os.remove(work_chunk_psm_tsv)
+        work_chunk_psm_mod_tsv = os.path.join(os.path.dirname(ms_results_db), f"{work_chunk_name}_{search_mode}.psm.mod.tsv")
+
+        for _ in [work_chunk_psm_tsv, work_chunk_psm_tsv+".done", work_chunk_psm_mod_tsv, work_chunk_psm_mod_tsv+".done" ]:
+            if os.path.exists(_): 
+                os.remove(_)
+
         logger.info(f"Start writing peptide_spectrum_matches into {work_chunk_psm_tsv}")
         psm_f = open(work_chunk_psm_tsv, "w", newline="")
         psm_writer = csv.writer(psm_f, delimiter="\t")
 
-        work_chunk_psm_mod_tsv = os.path.join(os.path.dirname(ms_results_db), f"{work_chunk_name}_{search_mode}.psm.mod.tsv")
-        if os.path.exists(work_chunk_psm_mod_tsv): os.remove(work_chunk_psm_mod_tsv)
         logger.info(f"Start writing psm_modifications into {work_chunk_psm_mod_tsv}")
         psm_mod_f = open(work_chunk_psm_mod_tsv, "w", newline="")
         psm_mod_writer = csv.writer(psm_mod_f, delimiter="\t")
@@ -1354,12 +1357,12 @@ def select_psm_data(species_sn, chunk_name_filter, experiment_filter):
         if work_chunk.species_sn != species_sn: continue
         work_chunk_name = work_chunk.name
         # test run
-        if chunk_name_filter and work_chunk_name != chunk_name_filter: continue
+        if chunk_name_filter and work_chunk_name not in chunk_name_filter: continue
         good_psms_dict[work_chunk_name] = []
         experiments = work_chunk.experiments_as_list()
         for experiment in experiments:            
             # test run
-            if experiment_filter and experiment.experiment_name != experiment_filter: continue
+            if experiment_filter and experiment.experiment_name not in experiment_filter: continue
             good_psms_dict[work_chunk_name].append(experiment)
     return good_psms_dict
 
@@ -1368,7 +1371,7 @@ def select_chunk_names(species_sn, chunk_name_filter):
         if work_chunk.species_sn != species_sn: continue
         work_chunk_name = work_chunk.name
         # test run
-        if chunk_name_filter and work_chunk_name != chunk_name_filter: continue
+        if chunk_name_filter and work_chunk_name not in chunk_name_filter: continue
         yield work_chunk_name
 
 def check_tabels_tsvs_ready(ms_results_db, search_mode_task, chunk_names, fextentions):
@@ -1429,17 +1432,18 @@ def get_restart_from_point(species_sn, search_mode, start_from):
 
 def check_psm_data(good_psms_dict, search_mode, species_sn):
 
-    good_present_psms_dict = good_psms_dict.copy()
-    search_mode_task = "ms" if search_mode=="cs" else "msdmo" if search_mode=="dmo" else "na"
+    good_present_psms_dict = {}
+    search_mode_task = "ms" if search_mode == "cs" else "msdmo" if search_mode == "dmo" else "na"
 
     for work_chunk_name, experiments in good_psms_dict.items():
-        for experiment in experiments:
-            study_out_tsv_dir  = get_good_psms_tsv_dir(work_chunk_name, search_mode_task, species_sn, experiment)
-            seed="s0"
+        kept_experiments = []
+        for experiment in experiments:          # iterate original list, untouched
+            study_out_tsv_dir = get_good_psms_tsv_dir(work_chunk_name, search_mode_task, species_sn, experiment)
+            seed = "s0"
             task_key = f"{search_mode_task}-{experiment.species_sn}-{experiment.dataset_identifier}-{experiment.experiment_name}.{experiment.normalized_enzyme_list}-{seed}"
 
             report_suffix = "_Extended_PSM_Annotation_Report.txt"
-            report_path = os.path.join("/project/def-xroucou/openprot-v3", search_mode_task, work_chunk_name, "output", task_key , experiment.experiment_name + report_suffix)
+            report_path = os.path.join("/project/def-xroucou/openprot-v3", search_mode_task, work_chunk_name, "output", task_key, experiment.experiment_name + report_suffix)
 
             ms2r_psm_basename = "ms2out.psms.tsv"
             ms2r_psm_path = os.path.join("/project/def-xroucou/openprot-v3", search_mode_task, work_chunk_name, "output", task_key, ms2r_psm_basename)
@@ -1447,20 +1451,23 @@ def check_psm_data(good_psms_dict, search_mode, species_sn):
             ms2r_pep_c = os.path.join(study_out_tsv_dir, "final-c-detection.tsv")
             ms2r_pep_nc = os.path.join(study_out_tsv_dir, "final-nc-detection.tsv")
 
-            check_files = [("PeptideShaker report", report_path), 
-                            ("MS2Rescore output", ms2r_psm_path), 
-                            ("Filtered peptides canonical", ms2r_pep_c),
-                            ("Filtered peptides non-canonical", ms2r_pep_nc)]
-            abcent_ftype = []
-            for ftype, file in check_files:
-                if not os.path.exists(file):
-                    abcent_ftype.append(ftype)
-            if len(abcent_ftype)>0:
-                logger.warning(f"Skipp experiment {work_chunk_name}: {experiment.experiment_name}, as {', '.join(abcent_ftype)} file(s) are not found.")
-                good_present_psms_dict[work_chunk_name].remove(experiment)
-        if len(good_present_psms_dict[work_chunk_name])==0:
+            check_files = [("PeptideShaker report", report_path),
+                           ("MS2Rescore output", ms2r_psm_path),
+                           ("Filtered peptides canonical", ms2r_pep_c),
+                           ("Filtered peptides non-canonical", ms2r_pep_nc)]
+
+            absent_ftype = [ftype for ftype, file in check_files if not os.path.exists(file)]
+
+            if absent_ftype:
+                logger.warning(f"Skipp experiment {work_chunk_name}: {experiment.experiment_name}, as {', '.join(absent_ftype)} file(s) are not found.")
+            else:
+                kept_experiments.append(experiment)
+
+        if kept_experiments:
+            good_present_psms_dict[work_chunk_name] = kept_experiments
+        else:
             logger.warning(f"None of the experiments in {work_chunk_name} had all required outputs found. Skipp.")
-            del good_present_psms_dict[work_chunk_name]
+
     return good_present_psms_dict
 
 if __name__ == '__main__':
@@ -1547,8 +1554,10 @@ if __name__ == '__main__':
     # task filters for test runs
     # set all to None or empty if no filter wanted
     species_sn_filter = args.species_sn_filter # HS
-    chunk_name_filter = args.chunk_name_filter # HS-s-BioPlex_1-1500
+    chunk_name_filter = args.chunk_name_filter # HS-s-BioPlex_1-1500 or a list
+    chunk_name_filter = chunk_name_filter.split(",") if chunk_name_filter else chunk_name_filter #list
     experiment_filter = args.experiment_filter
+    experiment_filter = experiment_filter.split(",") if experiment_filter else experiment_filter #list
     enzyme_filter = args.enzyme_filter
 
     logger.info(
@@ -1557,7 +1566,7 @@ if __name__ == '__main__':
         f"experiment={experiment_filter}, "
         f"enzyme={enzyme_filter}"
     )
-
+    
     # before iterating on experiments, populate unimod.db
     # TODO: put a final path
     unimod_db_file = "/openprot-pipelines-ssd/v3.0/ms/output/unimod.db"
@@ -1677,9 +1686,10 @@ if __name__ == '__main__':
             logger.info(
                 f"Continue with {len(good_present_psms_dict)} work chunks and {n_experiments} experiments: "+", ".join([f"{wch} (n={len(exps)})" for wch, exps in good_present_psms_dict.items()])
             )
+            #continue
 
             select_good_psms(
-                good_psms_dict = good_psms_dict,
+                good_psms_dict = good_present_psms_dict,
                 species_sn = species_sn,
                 unimod_db_file = unimod_db_file,
                 search_mode=SEARCH_MODE,
@@ -1690,6 +1700,7 @@ if __name__ == '__main__':
         logger.info("Skipp psm-related tsv generation")
 
     if DETECTPROT_RERUN:
+        # TODO: check if psm-related tsvs were generated later than coresponding detect-per-prot - regenerate it
         logger.info("Starting detection_per_prot table population")
         # @felix
         ...
@@ -1822,4 +1833,5 @@ if __name__ == '__main__':
         logger.info("Finished protein_modification_summary population")
     else: 
         logger.info("Skipp protein_modification_summary population")
+    print(chunk_name_filter)
 
