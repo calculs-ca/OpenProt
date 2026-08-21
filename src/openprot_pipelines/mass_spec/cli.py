@@ -89,7 +89,14 @@ class Cli:
                 default=Path("/project/def-xroucou/openprot-v3")
             )            
 
-        self.add_subparser("gen-final-rsync", final_rsync_src, final_rsync_dst)
+        def final_rsync_options(parser):
+            parser.add_argument(
+                '--options',
+                type=str,
+                default=""
+            )            
+
+        self.add_subparser("gen-final-rsync", final_rsync_src, final_rsync_dst, final_rsync_options)
 
         def dir(parser):
             parser.add_argument(
