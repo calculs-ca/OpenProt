@@ -138,6 +138,9 @@ def init_routes(prefix, app):
 
     static_root = Path(__file__).parent.parent.parent.parent.joinpath("site").joinpath("_site")
 
+    with open("/openprot-pipelines-ssd/v3.0/ms/report_paths.json", "r") as f:
+        report_paths = json.load(f)
+
     try:
 
         p1 = os.path.join(pipelines_base_dir, 'alphaomega.pkl')
@@ -486,7 +489,8 @@ def init_routes(prefix, app):
 
             spec_ann = get_file_block(
                 os.path.join(
-                    databases.ms_output_dir,
+                    #databases.ms_output_dir,
+                    report_paths[row['experiment_id']],
                     f"ms_analysis-{row['study_id']}-{row['experiment_id']}.{species_sn}",
                     f"{row['experiment_name']}_Extended_PSM_Annotation_Report.txt"
                 ),
