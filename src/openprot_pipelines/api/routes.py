@@ -488,12 +488,7 @@ def init_routes(prefix, app):
             )
 
             spec_ann = get_file_block(
-                os.path.join(
-                    #databases.ms_output_dir,
-                    report_paths[row['experiment_id']],
-                    f"ms_analysis-{row['study_id']}-{row['experiment_id']}.{species_sn}",
-                    f"{row['experiment_name']}_Extended_PSM_Annotation_Report.txt"
-                ),
+                report_paths[row['experiment_id']],
                 row["spec_annotation_block_start"],
                 row["spec_annotation_block_end"]
             )
