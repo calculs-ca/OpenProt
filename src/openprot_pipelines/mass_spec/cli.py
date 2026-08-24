@@ -1,4 +1,5 @@
 import argparse
+import glob
 from itertools import groupby
 import logging
 import os
@@ -73,6 +74,29 @@ class Cli:
         self.add_subparser("validate-chunks-mgfs-for-dmo")
 
         self.add_subparser("validate-title-check-dmo")
+
+        def final_rsync_dst(parser):
+            parser.add_argument(
+                '--dst',
+                type=Path,
+                default=Path("/openprot-pipelines-ssd/v3.0")
+            )
+
+        def final_rsync_src(parser):
+            parser.add_argument(
+                '--src',
+                type=Path,
+                default=Path("/project/def-xroucou/openprot-v3")
+            )            
+
+        def final_rsync_options(parser):
+            parser.add_argument(
+                '--options',
+                type=str,
+                default=""
+            )            
+
+        self.add_subparser("gen-final-rsync", final_rsync_src, final_rsync_dst, final_rsync_options)
 
         def dir(parser):
             parser.add_argument(
@@ -931,6 +955,65 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
             ])
             
             print(f"{l}")
+
+
+    def gen_final_rsync(self):
+
+        pwd = os.environ.get("PWD")
+
+        if not pwd:
+            raise Exception(f"PWD is empty or none: {pwd}")
+        pwd = Path(pwd)
+
+        final_rsynch = pwd.joinpath("final-rsync.sh")
+
+        src = self.parsed_args.src
+        dst = self.parsed_args.dst
+        if self.parsed_args.options:
+            options = self.parsed_args.options
+        else:
+            options = ""
+
+        def chunks_ready():
+            for done_file in glob.glob(f"{src}/ms*/*/done"):
+                chunk_path = Path(done_file).parent
+
+                if chunk_path.name.endswith("-filter"):
+                    continue
+
+                yield str(chunk_path.relative_to(src))
+
+        final_rsynch_txt = pwd.joinpath("final-rsync.txt")
+
+        chunk_count = 0
+
+        with open(final_rsynch_txt, "w") as f:
+            for chunk in sorted(chunks_ready()):
+                if not Path(src, chunk, "output").exists():
+                    raise Exception(f"chunk {chunk} is done, but has no output dir")                    
+
+                chunk_count += 1
+                f.write(f"{chunk}/output\n")
+
+        self.logger.info(f"{chunk_count} ready chunks listed in {final_rsynch_txt}")
+
+        with BashScript.writer(final_rsynch) as f:
+
+            f.line("set -ex")
+
+            f.code_block(
+                f"""rsync -ar --stats {options} \\
+                --chown=$USER:def-xroucou \\
+                --files-from={final_rsynch_txt} \\
+                --include='/*/' \\
+                --include='/*/*/' \\
+                --include='/*/*/output/' \\
+                --include='/*/*/output/*-s0/' \\
+                --include='/*/*/output/*-s0/*_Extended_PSM_Annotation_Report.txt' \\
+                --exclude='*' \\
+                {src}/ {dst}/"""
+            )
+
 
 
 def run(args):

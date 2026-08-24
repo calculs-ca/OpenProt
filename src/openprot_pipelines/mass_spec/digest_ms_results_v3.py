@@ -6,9 +6,13 @@ import shutil
 import sqlite3
 import traceback
 from os.path import join as opj
-from openprot_pipelines.utils import TimeLogger, SqliteHelper, LocalizedFile
+from openprot_pipelines.databases import Databases
+from openprot_pipelines.utils import TimeLogger, SqliteHelper, LocalizedFile, get_file_block
 from openprot_pipelines.mass_spec.query_specificity import query_specificity
 from concurrent.futures import ProcessPoolExecutor
+import re
+import itertools as itt
+from tqdm import tqdm
 
 COPY_ON_NODE = False
 IS_DEBUG = False
@@ -1506,6 +1510,7 @@ if __name__ == '__main__':
     import grp
     import pwd
     import stat
+    import multiprocessing as mp
 
     uid = pwd.getpwnam("vvshazia").pw_uid
     gid = grp.getgrnam("def-xroucou").gr_gid
@@ -1615,11 +1620,11 @@ if __name__ == '__main__':
     # '$__pipeline_code_dir/dmo_params/mods/modificationFactory-5.0.42.json'
     modFactory = '/project/def-xroucou/openprot-v3/valeria-openprot/src/openprot_pipelines/mass_spec/dmo_params/mods/modificationFactory-5.0.42.json'
     modf = json.load(open(modFactory, 'r'))
-    modid_prot_n=set([int(mod_d['shortName'].replace("U:","")) for mod_name, mod_d in modf['modificationMap'].items() if "protein N-term" in mod_name ])
-    modid_prot_c=set([int(mod_d['shortName'].replace("U:","")) for mod_name, mod_d in modf['modificationMap'].items() if "protein C-term" in mod_name ])
+    uniid_prot_n=set([int(mod_d['shortName'].replace("U:","")) for mod_name, mod_d in modf['modificationMap'].items() if "protein N-term" in mod_name ])
+    uniid_prot_c=set([int(mod_d['shortName'].replace("U:","")) for mod_name, mod_d in modf['modificationMap'].items() if "protein C-term" in mod_name ])
     # match unimod_id to modification_id
-    modid_prot_n = [select_modid_from_unimoddb(unimod_id, "N-term", "protein", unimod_db_file) for unimod_id in modid_prot_n]
-    modid_prot_c = [select_modid_from_unimoddb(unimod_id, "C-term", "protein", unimod_db_file) for unimod_id in modid_prot_c]   
+    modid_prot_n = [select_modid_from_unimoddb(unimod_id, "N-term", "protein", unimod_db_file) for unimod_id in uniid_prot_n]
+    modid_prot_c = [select_modid_from_unimoddb(unimod_id, "C-term", "protein", unimod_db_file) for unimod_id in uniid_prot_c]   
 
     # Note, peptides are populated without I->L conversion, but protein ids are assigned concidering I->L.
 
@@ -1720,6 +1725,304 @@ if __name__ == '__main__':
     if DETECTPROT_RERUN:
         # TODO: check if psm-related tsvs were generated later than coresponding detect-per-prot - regenerate it
         logger.info("Starting detection_per_prot table population")
+
+        def I_to_L(pep):
+            return pep.replace('I', 'L')
+
+        def get_prot_list(results):
+            # Prioritize Canonical Fully over Non canonical Fully
+            can_prots = []
+            can_semis = []
+            non_enz = []
+            nc_prots = []
+            nc_semis = []
+            for line in results:
+                pep_seq, prot_id, fully, semi, n_term, c_term, canonical, pep_prot_id = line
+
+                fully = fully == "True"
+                semi = semi == "True"
+                canonical = canonical == "True"
+                
+                if canonical and fully:             # Canonical Full enz
+                    can_prots.append(int(prot_id))
+                elif canonical and semi:            # Canonical semi enz
+                    can_semis.append(int(prot_id))
+                elif canonical and not fully and not semi:            # Canonical non enz will return None
+                    non_enz.append(int(prot_id))
+                elif fully:                         # Non-canonical Full enz
+                    nc_prots.append(int(prot_id))
+                elif semi:                          # Non-canonical semi enz
+                    nc_semis.append(int(prot_id))
+                else:
+                    print(line)
+
+            if len(can_prots)>0:
+                return can_prots
+            elif len(can_semis)>0:
+                return can_semis
+            elif len(non_enz)>0:
+                return None
+            elif len(nc_prots)>0:
+                return nc_prots
+            else:
+                return nc_semis
+
+        def get_semi_prot_list(results):
+            # Prioritize Canonical Fully over Non canonical Fully
+            can_semis = []
+            non_enz = []
+            nc_semis = []
+            for line in results:
+                pep_seq, prot_id, fully, semi, n_term, c_term, canonical, pep_prot_id = line
+
+                fully = fully == "True"
+                semi = semi == "True"
+                canonical = canonical == "True"
+
+                if canonical and (semi or fully):            # Canonical semi enz
+                    can_semis.append(int(prot_id))
+                elif canonical and not fully and not semi:   # Canonical non enz will return None
+                    non_enz.append(int(prot_id))
+                elif semi or fully:                          # Non-canonical semi enz
+                    nc_semis.append(int(prot_id))
+                else:
+                    print(line)
+
+            if len(can_semis)>0:
+                return can_semis
+            elif len(non_enz)>0:
+                return None
+            else:
+                return nc_semis
+
+        def get_pep_matchs(pep_seq):
+            match_pep = []
+            matches = re.finditer(pep_seq, huge_str)
+            for i in matches:
+                start, end = i.start(), i.end()
+                n_term = huge_str[start - 1] == '|'
+                c_term = end < len(huge_str) and huge_str[end] == '|'
+                if not n_term and not c_term:
+                    continue
+                start = huge_str.rfind('|', 0, start) + 1
+                end = huge_str.find('|', start)
+                match_pep.append(huge_str[start:end])
+            return match_pep if match_pep else None
+
+        def assign_peptide(l):
+            row = l.strip().split('\t')
+            psm_id = row[0]
+            flag = 0 # 1: Both terminus mod
+            mod_seq = row[-1][:-2]
+            if any(mod_seq.startswith(f"[UNIMOD:{prot_term_mod}]") for prot_term_mod in uniid_prot_n) and any(mod_seq.endswith(f"[UNIMOD:{prot_term_mod}]") for prot_term_mod in uniid_prot_c):
+                flag += 1
+                pep_type = 'all'
+                print('WARNING', mod_seq)
+            elif any(mod_seq.startswith(f"[UNIMOD:{prot_term_mod}]") for prot_term_mod in uniid_prot_n):
+                pep_type = 'n_term'
+            elif any(mod_seq.endswith(f"[UNIMOD:{prot_term_mod}]") for prot_term_mod in uniid_prot_c):
+                pep_type = 'c_term'
+            else:
+                pep_type = 'all'
+
+            pep_seq = I_to_L(get_pep(mod_seq))
+
+            with sqlite3.connect("/project/def-xroucou/openprot-v3/ms/entrap/output/entrap-HS-T/pep-to-prot.db") as db:
+                cursor = db.cursor()
+
+                if pep_type == 'all':
+                    query = """ SELECT *
+                                FROM prot_pep 
+                                WHERE pep_seq = ?;
+                            """
+                    cursor.execute(query, (pep_seq,))
+                    results = cursor.fetchall()
+                    if len(results) != 0:
+                        return psm_id, get_prot_list(results) # Here we ask for fully enzymatic
+                    else:
+                        pep_math_list = get_pep_matchs(pep_seq)
+                        if pep_math_list == None:
+                            return psm_id, None
+
+                        placeholders = ",".join("?" for _ in pep_math_list)
+                        query = f"""
+                            SELECT *
+                            FROM prot_pep
+                            WHERE pep_seq IN ({placeholders})
+                        """
+                        cursor.execute(query, pep_math_list)
+                        results = cursor.fetchall()
+                        if len(results) != 0:
+                            prot_list = get_semi_prot_list(results)
+                            return psm_id, prot_list
+                        else:
+                            return psm_id, None
+                        
+                    
+                elif pep_type == 'n_term':
+                    if pep_seq in rescued_nterm:
+                        print(psm_id, mod_seq)
+
+                    query = """ SELECT *
+                                FROM prot_pep 
+                                WHERE pep_seq = ? AND n_term = TRUE;
+                            """
+                    cursor.execute(query, (pep_seq,))
+                    results = cursor.fetchall()
+                    if len(results) != 0:
+                        return psm_id, get_prot_list(results) # Here we ask for fully enzymatic
+                    else:
+                        query = """
+                                    SELECT *
+                                    FROM prot_pep
+                                    WHERE pep_seq LIKE ?
+                                    AND n_term = 1;
+                                """
+                        cursor.execute(query,(f"{pep_seq}%",)) # Here there is a mod at the beginning so only startswith is valid
+                        results = cursor.fetchall()
+                        if len(results) != 0:
+                            return psm_id, get_semi_prot_list(results)
+                        else:
+                            return psm_id, None
+
+                elif pep_type == 'c_term':
+                    print('C_term', psm_id)
+                    query = """ SELECT *
+                                FROM prot_pep 
+                                WHERE pep_seq = ? AND c_term = TRUE;
+                            """
+                    cursor.execute(query, (pep_seq,))
+                    results = cursor.fetchall()
+                    if len(results) != 0:
+                        return psm_id, get_prot_list(results) # Here we ask for fully enzymatic
+                    else:
+                        query = """
+                                    SELECT *
+                                    FROM prot_pep
+                                    WHERE pep_seq LIKE ?
+                                    AND c_term = 1;
+                                """
+                        cursor.execute(query,(f"%{pep_seq}",)) # Here there is a mod at the en so only endswith is valid
+                        results = cursor.fetchall()
+                        if len(results) != 0:
+                            return psm_id, get_semi_prot_list(results)
+                        else:
+                            return psm_id, None
+                    
+                else:
+                    return psm_id, None
+
+
+        for species_sn  in species_sn_list:
+            # test run
+            if species_sn_filter and species_sn!=species_sn_filter: continue
+            for work_chunk in StudiesWorkChunk.all_work_chunks():
+                if work_chunk.species_sn != species_sn: continue
+                work_chunk_name = work_chunk.name
+                if chunk_name_filter and work_chunk_name != chunk_name_filter: continue
+                search_mode=SEARCH_MODE
+                ms_results_db = get_ms_results_db_path(species_sn)
+                work_chunk_psm_tsv = os.path.join(os.path.dirname(ms_results_db), f"{work_chunk_name}_{search_mode}.psm.tsv")
+                
+                print('Load start')
+
+                enzyme_species = [work_chunk.enzymes_combos_in_chunk() for work_chunk in StudiesWorkChunk.all_work_chunks() if work_chunk.species_sn == species_sn]
+                i = 0 
+                with sqlite3.connect("/project/def-xroucou/openprot-v3/ms/entrap/output/entrap-HS-T/pep-to-prot.db") as db:
+                    cursor = db.cursor()
+                    query = """ SELECT pep_seq, prot_id
+                                FROM prot_pep ;
+                            """
+                    cursor.execute(query) # Here there is a mod at the en so only endswith is valid
+                    results = cursor.fetchall()
+
+                print('tostring')
+                match_dict = {x[0]:set([i[1] for i in x[1]]) for x in itt.groupby(sorted(results), lambda x: x[0])}
+                huge_str = "|" + '|'.join(match_dict.keys()) + "|"
+                print('done')
+
+                rescued_nterm = pkl.load(open('/project/def-xroucou/openprot-v3/ms/entrap/output/entrap-HS-T/rescued_n.pkl', 'rb'))
+
+                pbar = tqdm(total=sum(1 for _ in open(work_chunk_psm_tsv)))
+
+                def update(_):
+                    pbar.update()
+
+                with open(work_chunk_psm_tsv) as f:
+                    with mp.get_context("fork").Pool(processes=40) as pool:
+                        results_chunks = []
+                        for res in pool.imap_unordered(assign_peptide, f, chunksize=1000):
+                            results_chunks.append(res)
+                            pbar.update(1)
+
+
+                not_assigned = [psm_id for psm_id, prot_list in results_chunks if prot_list == None]
+                print('lenght not_assigned', len(not_assigned))
+                tsv_lines = [[psm_id, prot_id] for psm_id, prot_list in results_chunks if prot_list != None for prot_id in prot_list]
+
+
+                with open(f"/openprot-pipelines-ssd/v3.0/ms/output/ms_results-db.{species_sn}/{work_chunk_name}-psm_prot.tsv", "w", newline="", encoding="utf-8") as f:
+                    writer = csv.writer(f, delimiter="\t")
+                    writer.writerows([['psm_id', 'prot_id']])
+                    writer.writerows(tsv_lines)
+
+                        
+
+                    # Look to have the sequence + term_mod  in the tsv So we don't have to read the report again or do it in the same time
+
+                    # A) Sans terminal modification
+                        # 1- Request to get all prot_id exactly right peptide + canonical + Fully
+                        # 2- Request to get all prot_id for pep in peptide sequence + canonical
+                            # Here we can have a line where we have non-enzymatique peptide (keep it unassigned)
+                        # 3- Request to get all prot_id exactly rigth peptide + fully
+                        # 4- Request to get all prot_id for pep in peptide sequence
+
+                    # B) Avec terminal modification
+                        # 1- Request to get all prot_id exactly right peptide + canonical + Fully + term_mod
+                        # 2- Request to get all prot_id for pep startswith/endswith peptide sequence + canonical + term_mod
+                            # Here we can have a line where we have non-enzymatique peptide (keep it unassigned)
+                        # 3- Request to get all prot_id exactly right peptide + Fully + term_mod
+                        # 4- Request to get all prot_id for pep startswith/endswith peptide sequence + term_mod
+                        
+                        
+
+        #def get_psm_infos(psm):
+
+        #    prot_nterm_mod = ['[UNI:1000]'] # To define
+        #    prot_cterm_mod = ['[UNI:2000]'] # To define
+
+
+        #    def get_prot_list(infos, set_name, json):
+        #        prot_set = set()
+        #        for pep_id in infos['pep_list']:
+        #            prot_set = prot_set | json[pep_id][set_name]
+        #        return prot_set
+
+        #    psm_prots = {}
+
+        #    if any(psm['mod_seq'].startswith(prot_term_mod) for prot_term_mod in prot_nterm_mod) and any(psm['mod_seq'].endswith(prot_term_mod) for prot_term_mod in prot_cterm_mod):
+        #        print('WARNING BOTH prot term modifications') # Any warning or output we want to flag this
+        #        set_name = 'all'
+        #    elif any(psm['mod_seq'].startswith(prot_term_mod) for prot_term_mod in prot_nterm_mod):
+        #        set_name = 'n_term'
+        #    elif any(psm['mod_seq'].endswith(prot_term_mod) for prot_term_mod in prot_cterm_mod):
+        #        set_name = 'c_term'
+        #    else:
+        #        set_name = 'all'
+
+        #    prot_set = get_prot_list(psm, set_name, prots_json)
+        #    if len(prot_set) == 0 and set_name != 'all':
+        #        print('WARNING prot term modifications detected but peptide not terminal') # Any warning or output we want to flag this
+        #        set_name = 'all'
+        #        prot_set = get_prot_list(psm, set_name, prots_json)
+
+        #    if len(prot_set) == 0:
+        #        print('WARNING NO PROTEIN FOUND')
+
+
+        #    psm_prots[psm] = prot_set
+
+        
         # @felix
         ...
     else:
