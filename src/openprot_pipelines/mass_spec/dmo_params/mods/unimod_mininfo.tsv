@@ -1008,27 +1008,27 @@ Carboxyl modification with ethanolamine	C		43.042199	modaa	Carboxyl modification
 Beta elimination of modified S or T followed by Michael addition of DTT	S		136.001656	modaa	Beta elimination of modified S or T followed by Michael addition of DTT of S	735	U:735
 Beta elimination of modified S or T followed by Michael addition of DTT	T		136.001656	modaa	Beta elimination of modified S or T followed by Michael addition of DTT of T	735	U:735
 Beta elimination of alkylated Cys followed by Michael addition of DTT	C		120.0245	modaa	Beta elimination of alkylated Cys followed by Michael addition of DTT of C	736	U:736
-Sixplex Tandem Mass Tag®	K		229.162932	modaa	Sixplex Tandem Mass Tag® of K	737	U:737
-Sixplex Tandem Mass Tag®	N-term	peptide	229.162932	modn_peptide	Sixplex Tandem Mass Tag® of peptide N-term	737	U:737
-Sixplex Tandem Mass Tag®	N-term	protein	229.162932	modn_protein	Sixplex Tandem Mass Tag® of protein N-term	737	U:737
-Sixplex Tandem Mass Tag®	H		229.162932	modaa	Sixplex Tandem Mass Tag® of H	737	U:737
-Sixplex Tandem Mass Tag®	S		229.162932	modaa	Sixplex Tandem Mass Tag® of S	737	U:737
-Sixplex Tandem Mass Tag®	T		229.162932	modaa	Sixplex Tandem Mass Tag® of T	737	U:737
-Sixplex Tandem Mass Tag®	Y		229.162932	modaa	Sixplex Tandem Mass Tag® of Y	737	U:737
-Duplex Tandem Mass Tag®	K		225.155833	modaa	Duplex Tandem Mass Tag® of K	738	U:738
-Duplex Tandem Mass Tag®	N-term	peptide	225.155833	modn_peptide	Duplex Tandem Mass Tag® of peptide N-term	738	U:738
-Duplex Tandem Mass Tag®	N-term	protein	225.155833	modn_protein	Duplex Tandem Mass Tag® of protein N-term	738	U:738
-Duplex Tandem Mass Tag®	H		225.155833	modaa	Duplex Tandem Mass Tag® of H	738	U:738
-Duplex Tandem Mass Tag®	S		225.155833	modaa	Duplex Tandem Mass Tag® of S	738	U:738
-Duplex Tandem Mass Tag®	T		225.155833	modaa	Duplex Tandem Mass Tag® of T	738	U:738
-Duplex Tandem Mass Tag®	Y		225.155833	modaa	Duplex Tandem Mass Tag® of Y	738	U:738
-Native Tandem Mass Tag®	K		224.152478	modaa	Native Tandem Mass Tag® of K	739	U:739
-Native Tandem Mass Tag®	N-term	peptide	224.152478	modn_peptide	Native Tandem Mass Tag® of peptide N-term	739	U:739
-Native Tandem Mass Tag®	N-term	protein	224.152478	modn_protein	Native Tandem Mass Tag® of protein N-term	739	U:739
-Native Tandem Mass Tag®	H		224.152478	modaa	Native Tandem Mass Tag® of H	739	U:739
-Native Tandem Mass Tag®	S		224.152478	modaa	Native Tandem Mass Tag® of S	739	U:739
-Native Tandem Mass Tag®	T		224.152478	modaa	Native Tandem Mass Tag® of T	739	U:739
-Native Tandem Mass Tag®	Y		224.152478	modaa	Native Tandem Mass Tag® of Y	739	U:739
+Sixplex Tandem Mass Tag®	K		229.162932	modaa	Sixplex Tandem Mass Tag_ of K	737	U:737
+Sixplex Tandem Mass Tag®	N-term	peptide	229.162932	modn_peptide	Sixplex Tandem Mass Tag_ of peptide N-term	737	U:737
+Sixplex Tandem Mass Tag®	N-term	protein	229.162932	modn_protein	Sixplex Tandem Mass Tag_ of protein N-term	737	U:737
+Sixplex Tandem Mass Tag®	H		229.162932	modaa	Sixplex Tandem Mass Tag_ of H	737	U:737
+Sixplex Tandem Mass Tag®	S		229.162932	modaa	Sixplex Tandem Mass Tag_ of S	737	U:737
+Sixplex Tandem Mass Tag®	T		229.162932	modaa	Sixplex Tandem Mass Tag_ of T	737	U:737
+Sixplex Tandem Mass Tag®	Y		229.162932	modaa	Sixplex Tandem Mass Tag_ of Y	737	U:737
+Duplex Tandem Mass Tag®	K		225.155833	modaa	Duplex Tandem Mass Tag_ of K	738	U:738
+Duplex Tandem Mass Tag®	N-term	peptide	225.155833	modn_peptide	Duplex Tandem Mass Tag_ of peptide N-term	738	U:738
+Duplex Tandem Mass Tag®	N-term	protein	225.155833	modn_protein	Duplex Tandem Mass Tag_ of protein N-term	738	U:738
+Duplex Tandem Mass Tag®	H		225.155833	modaa	Duplex Tandem Mass Tag_ of H	738	U:738
+Duplex Tandem Mass Tag®	S		225.155833	modaa	Duplex Tandem Mass Tag_ of S	738	U:738
+Duplex Tandem Mass Tag®	T		225.155833	modaa	Duplex Tandem Mass Tag_ of T	738	U:738
+Duplex Tandem Mass Tag®	Y		225.155833	modaa	Duplex Tandem Mass Tag_ of Y	738	U:738
+Native Tandem Mass Tag®	K		224.152478	modaa	Native Tandem Mass Tag_ of K	739	U:739
+Native Tandem Mass Tag®	N-term	peptide	224.152478	modn_peptide	Native Tandem Mass Tag_ of peptide N-term	739	U:739
+Native Tandem Mass Tag®	N-term	protein	224.152478	modn_protein	Native Tandem Mass Tag_ of protein N-term	739	U:739
+Native Tandem Mass Tag®	H		224.152478	modaa	Native Tandem Mass Tag_ of H	739	U:739
+Native Tandem Mass Tag®	S		224.152478	modaa	Native Tandem Mass Tag_ of S	739	U:739
+Native Tandem Mass Tag®	T		224.152478	modaa	Native Tandem Mass Tag_ of T	739	U:739
+Native Tandem Mass Tag®	Y		224.152478	modaa	Native Tandem Mass Tag_ of Y	739	U:739
 ExacTag Thiol label mass for 2-4-7-10 plex	C		972.365219	modaa	ExacTag Thiol label mass for 2-4-7-10 plex of C	740	U:740
 ExacTag Amine label mass for 2-4-7-10 plex	K		1046.347854	modaa	ExacTag Amine label mass for 2-4-7-10 plex of K	741	U:741
 Dehydrated 4-Oxononenal Michael adduct	C		136.088815	modaa	Dehydrated 4-Oxononenal Michael adduct of C	743	U:743
@@ -1222,8 +1222,8 @@ Phenethyl isothiocyanate	C		163.04557	modaa	Phenethyl isothiocyanate of C	979	U:
 Phenethyl isothiocyanate	K		163.04557	modaa	Phenethyl isothiocyanate of K	979	U:979
 Phenethyl isothiocyanate	N-term	peptide	163.04557	modn_peptide	Phenethyl isothiocyanate of peptide N-term	979	U:979
 Condensation product of glucosone	R		160.037173	modaa	Condensation product of glucosone of R	981	U:981
-Native cysteine-reactive Tandem Mass Tag®	C		299.166748	modaa	Native cysteine-reactive Tandem Mass Tag® of C	984	U:984
-cysteine-reactive Sixplex Tandem Mass Tag®	C		304.177202	modaa	cysteine-reactive Sixplex Tandem Mass Tag® of C	985	U:985
+Native cysteine-reactive Tandem Mass Tag®	C		299.166748	modaa	Native cysteine-reactive Tandem Mass Tag_ of C	984	U:984
+cysteine-reactive Sixplex Tandem Mass Tag®	C		304.177202	modaa	cysteine-reactive Sixplex Tandem Mass Tag_ of C	985	U:985
 Dimethyl 13C(6) Silac label	K		34.051429	modaa	Dimethyl 13C_6_ Silac label of K	986	U:986
 Dimethyl 13C(6)15N(2) Silac label	K		36.045499	modaa	Dimethyl 13C_6_15N_2_ Silac label of K	987	U:987
 replacement of proton with ammonium ion	C-term	peptide	17.026549	modc_peptide	replacement of proton with ammonium ion of peptide C-term	989	U:989
@@ -1645,16 +1645,16 @@ Chemical reaction with 2,4-dinitro-1-chloro benzene (DNCB)	H		166.001457	modaa	C
 Chemical reaction with 2,4-dinitro-1-chloro benzene (DNCB)	K		166.001457	modaa	Chemical reaction with 2_4-dinitro-1-chloro benzene _DNCB_ of K	1331	U:1331
 Chemical reaction with 2,4-dinitro-1-chloro benzene (DNCB)	Y		166.001457	modaa	Chemical reaction with 2_4-dinitro-1-chloro benzene _DNCB_ of Y	1331	U:1331
 Biotin-PEG11-maleimide	C		921.461652	modaa	Biotin-PEG11-maleimide of C	1340	U:1340
-Native iodoacetyl Tandem Mass Tag®	C		324.216141	modaa	Native iodoacetyl Tandem Mass Tag® of C	1341	U:1341
-Native iodoacetyl Tandem Mass Tag®	D		324.216141	modaa	Native iodoacetyl Tandem Mass Tag® of D	1341	U:1341
-Native iodoacetyl Tandem Mass Tag®	E		324.216141	modaa	Native iodoacetyl Tandem Mass Tag® of E	1341	U:1341
-Native iodoacetyl Tandem Mass Tag®	H		324.216141	modaa	Native iodoacetyl Tandem Mass Tag® of H	1341	U:1341
-Native iodoacetyl Tandem Mass Tag®	K		324.216141	modaa	Native iodoacetyl Tandem Mass Tag® of K	1341	U:1341
-Sixplex iodoacetyl Tandem Mass Tag®	C		329.226595	modaa	Sixplex iodoacetyl Tandem Mass Tag® of C	1342	U:1342
-Sixplex iodoacetyl Tandem Mass Tag®	D		329.226595	modaa	Sixplex iodoacetyl Tandem Mass Tag® of D	1342	U:1342
-Sixplex iodoacetyl Tandem Mass Tag®	E		329.226595	modaa	Sixplex iodoacetyl Tandem Mass Tag® of E	1342	U:1342
-Sixplex iodoacetyl Tandem Mass Tag®	H		329.226595	modaa	Sixplex iodoacetyl Tandem Mass Tag® of H	1342	U:1342
-Sixplex iodoacetyl Tandem Mass Tag®	K		329.226595	modaa	Sixplex iodoacetyl Tandem Mass Tag® of K	1342	U:1342
+Native iodoacetyl Tandem Mass Tag®	C		324.216141	modaa	Native iodoacetyl Tandem Mass Tag_ of C	1341	U:1341
+Native iodoacetyl Tandem Mass Tag®	D		324.216141	modaa	Native iodoacetyl Tandem Mass Tag_ of D	1341	U:1341
+Native iodoacetyl Tandem Mass Tag®	E		324.216141	modaa	Native iodoacetyl Tandem Mass Tag_ of E	1341	U:1341
+Native iodoacetyl Tandem Mass Tag®	H		324.216141	modaa	Native iodoacetyl Tandem Mass Tag_ of H	1341	U:1341
+Native iodoacetyl Tandem Mass Tag®	K		324.216141	modaa	Native iodoacetyl Tandem Mass Tag_ of K	1341	U:1341
+Sixplex iodoacetyl Tandem Mass Tag®	C		329.226595	modaa	Sixplex iodoacetyl Tandem Mass Tag_ of C	1342	U:1342
+Sixplex iodoacetyl Tandem Mass Tag®	D		329.226595	modaa	Sixplex iodoacetyl Tandem Mass Tag_ of D	1342	U:1342
+Sixplex iodoacetyl Tandem Mass Tag®	E		329.226595	modaa	Sixplex iodoacetyl Tandem Mass Tag_ of E	1342	U:1342
+Sixplex iodoacetyl Tandem Mass Tag®	H		329.226595	modaa	Sixplex iodoacetyl Tandem Mass Tag_ of H	1342	U:1342
+Sixplex iodoacetyl Tandem Mass Tag®	K		329.226595	modaa	Sixplex iodoacetyl Tandem Mass Tag_ of K	1342	U:1342
 Phosphogluconoylation	K		258.014069	modaa	Phosphogluconoylation of K	1344	U:1344
 Phosphogluconoylation	N-term	peptide	258.014069	modn_peptide	Phosphogluconoylation of peptide N-term	1344	U:1344
 reaction with phenyl salicylate (PS)	C		120.021129	modaa	reaction with phenyl salicylate _PS_ of C	1345	U:1345

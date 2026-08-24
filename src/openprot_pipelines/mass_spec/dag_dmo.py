@@ -507,7 +507,8 @@ def dag_v3(dsl):
         skipped_count = 0
 
         for experiment in experiments:            
-            if has_too_many_mods(experiment):
+            big_fasta_species_sn = set(["HS", "MM", "OA", "RN", "BT"]) #The species were selected by an arbitrary threshold of 310M weight of -s0.fasta files /project/def-xroucou/openprot-v3/ms/entrap/output/entrap-/prots-*-*-s0.fasta
+            if has_too_many_mods(experiment) and experiment.species_sn in big_fasta_species_sn: 
                 dsl.logger.debug(f'Skip {experiment.dataset_identifier} due to many modifications.')
                 skipped_count += 1
                 continue
@@ -565,10 +566,11 @@ def remove_metal_mods_ids(converted_peptideshaker_report, modFactory):
     df["ptm_unsupported_deeplc"] = df["peptidoform"].apply(
         lambda x: any(f'[{s}]' in x for s in unsupported_mods.values())
     )
-    # WHRE CAN I SAVE THIS INFO
-    stats = round(((df["ptm_unsupported_deeplc"].value_counts()[True] / len(df)) * 100), 2)
-    print(f'{stats} % PSMs filtered out due to unsupported atoms by DeepLC in modifications from {converted_peptideshaker_report}.')
-    # Count psms per each ptm?
+    if df["ptm_unsupported_deeplc"].any():
+        stats = round(((df["ptm_unsupported_deeplc"].value_counts()[True] / len(df)) * 100), 2)
+        print(f'{stats} % PSMs filtered out due to unsupported atoms by DeepLC in modifications from {converted_peptideshaker_report}.')
+    else:
+        print("No metal-containing modifications were found.")
 
     df[~df["ptm_unsupported_deeplc"]].to_csv(converted_peptideshaker_report, sep="\t", index=False)
 

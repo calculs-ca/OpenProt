@@ -261,17 +261,36 @@ def sqlite_in_list(l):
 
 class BashScript:
 
+    class Writer:
+        """
+        Delegates everything to the underlying file writer, and adds code_block, line, etc
+        """
+
+        def __init__(self, writer):
+            self._writer = writer
+
+        def __getattr__(self, name):
+            return getattr(self._writer, name)
+
+        def code_block(self, s):
+            self._writer.write(textwrap.dedent(s))
+            self._writer.write("\n")
+
+        def line(self, line):
+            self._writer.write(f"{line}\n")
+            
+
     @staticmethod
     @contextmanager
     def writer(script_file_path):
         """
         Writes an executable bash script: opens script_file_path, writes the shebang,
-        yields the file handle for the script body, then chmods it 0o764.
+        yields a BashScript.Writer for the script body, then chmods it 0o764.
         """
         script_file_path = Path(script_file_path)
         with open(script_file_path, "w") as f:
             f.write("#!/bin/bash\n\n")
-            yield f
+            yield BashScript.Writer(f)
 
         os.chmod(script_file_path, 0o764)
 
