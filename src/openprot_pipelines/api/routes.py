@@ -457,6 +457,7 @@ def init_routes(prefix, app):
                    SELECT psm.psm_id, pep.sequence, psm.experiment_id, psm.study_id, psm.scan_number, psm.psm_score 
                    FROM peptide_spectrum_matches psm 
                    JOIN detection_per_prot dp ON dp.psm_id = psm.psm_id
+                   JOIN peptides pep ON psm.peptide_id = pep.peptide_id
                    WHERE dp.protein_seq_id = ? limit 1000
                    """, (protein_seq_id,))
             if rows is None:
