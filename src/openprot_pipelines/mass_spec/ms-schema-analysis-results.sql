@@ -1,10 +1,7 @@
 create table if not exists peptides (
   peptide_id integer primary key,
-  enzyme_code integer,
   sequence text ,
-  is_unique integer,
-  pep_type integer, -- 0 fully-enz | 1 semi-enz
-  unique(enzyme_code, sequence)
+  unique(sequence)
 );
 CREATE INDEX IF NOT EXISTS idx_peptides_id ON peptides (peptide_id);
 
@@ -35,7 +32,7 @@ CREATE INDEX IF NOT EXISTS idx_detection_per_prot_DMO_protein_seq_id ON detectio
 
 create table if not exists peptide_spectrum_matches (
     psm_id integer primary key,
-    -- peptide_id integer,
+    peptide_id integer,
     experiment_id integer,
     study_id integer,
     scan_number text,
@@ -51,7 +48,7 @@ create table if not exists peptide_spectrum_matches (
 
 create table if not exists peptide_spectrum_matches_DMO (
     psm_id integer primary key,
-    -- peptide_id integer, -- NULL default
+    peptide_id integer, -- NULL default
     experiment_id integer,
     study_id integer,
     scan_number text,
@@ -77,8 +74,8 @@ create table if not exists protein_modification_summary_DMO (
 CREATE INDEX IF NOT EXISTS idx_protein_mod_sum_protein_seq_id ON protein_modification_summary_DMO(protein_seq_id);
 
 create table if not exists psm_modifications (
-  psm_id integer references peptide_spectrum_matches(psm_id),
   psm_mod_id integer primary key,
+  psm_id integer references peptide_spectrum_matches(psm_id),
   mod_pep_pos integer,
   modification_id integer references unimod(modification_id),
   mod_bestpos_score float
