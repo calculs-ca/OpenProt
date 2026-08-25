@@ -74,8 +74,8 @@ create table if not exists protein_modification_summary_DMO (
 CREATE INDEX IF NOT EXISTS idx_protein_mod_sum_protein_seq_id ON protein_modification_summary_DMO(protein_seq_id);
 
 create table if not exists psm_modifications (
-  psm_mod_id integer primary key,
   psm_id integer references peptide_spectrum_matches(psm_id),
+  psm_mod_id integer primary key,
   mod_pep_pos integer,
   modification_id integer references unimod(modification_id),
   mod_bestpos_score float
