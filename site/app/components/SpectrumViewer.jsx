@@ -609,7 +609,12 @@ const parseModificationList = value => {
         .split(/;(?![^()]*\))/)
         .map(item => item.trim())
         .filter(Boolean)
-        .map(label => ({label}));
+        .map(label => {
+            const positionMatch = label.match(/\s*\((\d+)\)\s*$/);
+            const position = positionMatch ? positionMatch[1] : null;
+            const cleanLabel = label.replace(/\s*\(\d+\)\s*$/, '');
+            return {label: cleanLabel, position};
+        });
 }
 
 // ---- Unimod resolution -----------------------------------------------------
@@ -623,8 +628,8 @@ const UNIMOD = {
     7:   { name: 'Deamidated',             aliases: ['deamidation'] },
     21:  { name: 'Phospho',                aliases: ['phosphorylation', 'phosphos', 'phosphot', 'phosphoy'] },
     26:  { name: 'Pyro-carbamidomethyl',   aliases: [] },
-    27:  { name: 'Glu->pyro-Glu',          aliases: ['glupyroglu'] },
-    28:  { name: 'Gln->pyro-Glu',          aliases: ['glnpyroglu'] },
+    27:  { name: 'Glu->pyro-Glu',          aliases: ['glupyroglu', 'pyrolidonefrome', 'pyrolidone from e'] },
+    28:  { name: 'Gln->pyro-Glu',          aliases: ['glnpyroglu', 'pyrolidonefromq', 'pyrolidone from q', 'pyrolidone'] },
     34:  { name: 'Methyl',                 aliases: ['methylation'] },
     35:  { name: 'Oxidation',              aliases: [] },
     36:  { name: 'Dimethyl',               aliases: ['dimethylation'] },
@@ -647,10 +652,10 @@ const NAME_TO_UNIMOD = (() => {
     return m;
 })();
 
-// Strip trailing " of X" / " on X" / " (X)" site info from a modification label.
+// Strip trailing " of X" / " on X" / " at X" / " from X" / " (X)" site info from a modification label.
 const _stripSite = label => label
     .replace(/\s*\(.*?\)\s*$/, '')
-    .replace(/\s+(of|on|at)\s+.*$/i, '')
+    .replace(/\s+(of|on|at|from)\s+.*$/i, '')
     .trim();
 
 // Best-effort mapping of a human-readable modification label to a Unimod accession.
@@ -769,9 +774,24 @@ const PsmModificationSummary = ({spectrumAnnotation, protein_sequence}) => {
     // Any Fixed/Variable label whose Unimod ID never appeared in the sequence
     // still needs to be shown (e.g. the pipeline didn't inline <U:N> tokens).
     const consumedIds = new Set(siteEntries.map(s => s.unimodId));
+
+    // Try to infer AA from label text for unmatched rows (e.g. "Pyrolidone from Q" -> Q)
+    const inferAaFromLabel = (label, position) => {
+        if (!label) return null;
+        // Position 0 or "N-term" suggests N-terminal
+        if (position === 0 || position === "0" || position === "N-term") return "N-term";
+        // Patterns: "X from Y", "X on Y", "X at Y", "X of Y" -> Y is the AA
+        const match = label.match(/\b(from|on|at|of)\s+([A-Z])\b/i);
+        if (match) return match[2].toUpperCase();
+        // Pattern: "X (Y)" where Y is single AA -> Y
+        const parenMatch = label.match(/\(([A-Z])\)$/);
+        if (parenMatch) return parenMatch[1].toUpperCase();
+        return null;
+    };
+
     const unmatchedLabelRows = labelRows
         .filter(r => r.unimodId == null || !consumedIds.has(r.unimodId))
-        .map(r => ({type: r.type, label: r.label, unimodId: r.unimodId, aa: null, position: null}));
+        .map(r => ({type: r.type, label: r.label, unimodId: r.unimodId, aa: inferAaFromLabel(r.label, r.position), position: r.position}));
 
     const modifications = [...siteRows, ...unmatchedLabelRows];
 
