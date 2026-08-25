@@ -584,7 +584,7 @@ def transform_filtered_ms2r(study_out_tsv_dir, work_chunk_name, experiment, unim
     # the search_mode+chunk should not overlap with other tsks run in parallel, as search_mode+chunk are run consecutavely
     #mgf_fix_py = os.path.join(os.path.dirname(__file__), "dmo_src/mgf.py")
     #cmd = f"{mgf_fix_py} fix {mgf_path} {tmp_mgf_dir} {experiment.experiment_name}"
-    if needs_title_fixing(mgf_path):
+    if needs_title_fixing(mgf_path) and search_mode=="dmo":
         mgf_tmp_dir = os.path.join("/openprot-pipelines-ssd/v3.0", "ms", "output", f"ms_results-db.{experiment.species_sn}","fixed_mgf_tmp", search_mode, work_chunk_name)
         os.makedirs(mgf_tmp_dir, exist_ok=True)
         os.chown(mgf_tmp_dir, uid, gid); os.chmod(mgf_tmp_dir, os.stat(mgf_tmp_dir).st_mode | stat.S_IWGRP)
