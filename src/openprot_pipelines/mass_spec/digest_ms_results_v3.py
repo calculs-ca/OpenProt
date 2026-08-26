@@ -574,11 +574,29 @@ def transform_filtered_ms2r(study_out_tsv_dir, work_chunk_name, experiment, unim
     # reworked process_expriment_psms()
     # this function has to filter PSMs at 1% level and select those retained on peptide level after entrapment_filtration
     import pandas as pd
+    from openprot_pipelines.mass_spec.dmo_src.mgf import needs_title_fixing, rewrite_titles_for_ms_fragger
+    search_mode_task = "ms" if search_mode=="cs" else "msdmo" if search_mode=="dmo" else "na"
+
+    
     mgf_path = os.path.join(MS_MGF_DIR, experiment.dataset_path)
-    mgf_blocks = get_mgf_blocks(mgf_path)
+    # check if mgf titles are not compatible with MSFragger. If yes - write fixed mgf in tmp dir and parse it. This was done during ms analysis and needed now to fing the spectra
+    # the tmp_mgf_file will always be called tmp/local_spectra.mgf
+    # the search_mode+chunk should not overlap with other tsks run in parallel, as search_mode+chunk are run consecutavely
+    #mgf_fix_py = os.path.join(os.path.dirname(__file__), "dmo_src/mgf.py")
+    #cmd = f"{mgf_fix_py} fix {mgf_path} {tmp_mgf_dir} {experiment.experiment_name}"
+    if needs_title_fixing(mgf_path) and search_mode=="dmo":
+        mgf_tmp_dir = os.path.join("/openprot-pipelines-ssd/v3.0", "ms", "output", f"ms_results-db.{experiment.species_sn}","fixed_mgf_tmp", search_mode, work_chunk_name)
+        os.makedirs(mgf_tmp_dir, exist_ok=True)
+        os.chown(mgf_tmp_dir, uid, gid); os.chmod(mgf_tmp_dir, os.stat(mgf_tmp_dir).st_mode | stat.S_IWGRP)
+        mgf_tmp_path =  os.path.join(mgf_tmp_dir, f"{experiment.experiment_name}.mgf")
+        logger.info(f"Spectra file had bad titles. Reference spectra from fixed mgf : {mgf_tmp_path}")
+        rewrite_titles_for_ms_fragger(mgf_path, mgf_tmp_path, experiment.experiment_name)
+        mgf_blocks = get_mgf_blocks(mgf_tmp_path)
+        if os.path.exists(mgf_tmp_path): os.remove(mgf_tmp_path)
+    else:
+        mgf_blocks = get_mgf_blocks(mgf_path)
 
     seed="s0"
-    search_mode_task = "ms" if search_mode=="cs" else "msdmo" if search_mode=="dmo" else "na"
     task_key = f"{search_mode_task}-{experiment.species_sn}-{experiment.dataset_identifier}-{experiment.experiment_name}.{experiment.normalized_enzyme_list}-{seed}"
     report_suffix = "_Extended_PSM_Annotation_Report.txt"
     #report_path = os.path.join(study_out_tsv_dir, experiment.experiment_name + report_suffix)
