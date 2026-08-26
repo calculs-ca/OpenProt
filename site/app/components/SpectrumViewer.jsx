@@ -809,7 +809,7 @@ const PsmModificationSummary = ({spectrumAnnotation, protein_sequence}) => {
                 )}
             </div>
             <div className="font-mono text-base text-slate-900 break-all">
-                {modifiedSequence || "None reported"}
+                {modifiedSequence ? modifiedSequence.replace(/<U:(\d+)>/g, '[$1]') : "None reported"}
             </div>
             <table className="mt-3 w-full text-sm">
                 <thead>
