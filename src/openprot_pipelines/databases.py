@@ -33,9 +33,8 @@ class Databases:
         )
 
     def _sqlite_helper(self, file, **attach):
-        db = SqliteHelper(file, row_factory=sqlite3.Row)
+        db = SqliteHelper(file, row_factory=sqlite3.Row, mode="bigread")
         db.__enter__()
-        db.execute("pragma query_only = on")
         if len(attach) > 0:
             db.attach(**attach)
         return db
@@ -49,9 +48,8 @@ class Databases:
 
     def search_db(self, sn):
         def open_search_db():
-            db = SqliteHelper(":memory:", row_factory=sqlite3.Row)
+            db = SqliteHelper(":memory:", row_factory=sqlite3.Row, mode="bigread")
             db.__enter__()
-            db.execute("pragma query_only = on")
             db.attach(search=self.ui_db(sn))
             return db
 
