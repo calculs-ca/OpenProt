@@ -158,7 +158,7 @@ enz_cut = {
     "try-p+chymo": "(?:(?<=[YWF])|(?<=[RK])(?!P))",  # Cleaves after tyrosine, tryptophane, phenylalanine
 }
 
-DUOS = ['HS-TnP']
+#DUOS = ['HS-TnP']
 
 if __name__ == "__main__":
     for sn_enz in DUOS:
@@ -186,21 +186,20 @@ if __name__ == "__main__":
         def update(_):
             pbar.update()
 
-        #with mp.get_context("fork").Pool(processes=40) as pool:
-        #    async_results = [
-        #        pool.apply_async(create_dict, args=(k, v), callback=lambda _: pbar.update())
-        #        for k, v in seq_id.items()
-        #    ]
-        #    results_chunks = [r.get() for r in async_results]
+        with mp.get_context("fork").Pool(processes=40) as pool:
+            async_results = [
+                pool.apply_async(create_dict, args=(k, v), callback=lambda _: pbar.update())
+                for k, v in seq_id.items()
+            ]
+            results_chunks = [r.get() for r in async_results]
 
-        #pbar.close()
+        pbar.close()
+        results = [row for chunk in results_chunks for row in chunk]
 
-        #results = [row for chunk in results_chunks for row in chunk]
-
-        #df = pd.DataFrame(results, columns=['peptide', 'prot', 'Fully', 'Semi', 'n_term', 'c_term', 'canonical'])
-        #df['prot_pep_id'] = df.index
-        #df = df.rename(columns={'peptide': 'pep_seq', 'prot': 'prot_id'})
-        #df.to_csv(f"/project/def-xroucou/openprot-v3/ms/entrap/output/entrap-{sn_enz}/pep-to-prot.tsv", sep="\t", index=False)
+        df = pd.DataFrame(results, columns=['peptide', 'prot', 'Fully', 'Semi', 'n_term', 'c_term', 'canonical'])
+        df['prot_pep_id'] = df.index
+        df = df.rename(columns={'peptide': 'pep_seq', 'prot': 'prot_id'})
+        df.to_csv(f"/project/def-xroucou/openprot-v3/ms/entrap/output/entrap-{sn_enz}/pep-to-prot.tsv", sep="\t", index=False)
 
         print(sn_enz, 'Indexing done')
 
