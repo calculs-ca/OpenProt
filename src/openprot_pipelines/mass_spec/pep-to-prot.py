@@ -158,7 +158,7 @@ enz_cut = {
     "try-p+chymo": "(?:(?<=[YWF])|(?<=[RK])(?!P))",  # Cleaves after tyrosine, tryptophane, phenylalanine
 }
 
-DUOS = ['HS-T']
+DUOS = ['HS-TnP']
 
 if __name__ == "__main__":
     for sn_enz in DUOS:
@@ -186,26 +186,57 @@ if __name__ == "__main__":
         def update(_):
             pbar.update()
 
-        with mp.get_context("fork").Pool(processes=40) as pool:
-            async_results = [
-                pool.apply_async(create_dict, args=(k, v), callback=lambda _: pbar.update())
-                for k, v in seq_id.items()
-            ]
-            results_chunks = [r.get() for r in async_results]
+        #with mp.get_context("fork").Pool(processes=40) as pool:
+        #    async_results = [
+        #        pool.apply_async(create_dict, args=(k, v), callback=lambda _: pbar.update())
+        #        for k, v in seq_id.items()
+        #    ]
+        #    results_chunks = [r.get() for r in async_results]
 
-        pbar.close()
+        #pbar.close()
 
-        results = [row for chunk in results_chunks for row in chunk]
+        #results = [row for chunk in results_chunks for row in chunk]
 
-        df = pd.DataFrame(results, columns=['peptide', 'prot', 'Fully', 'Semi', 'n_term', 'c_term', 'canonical'])
-        df['prot_pep_id'] = df.index
-        df = df.rename(columns={'peptide': 'pep_seq', 'prot': 'prot_id'})
-        df.to_csv(f"/project/def-xroucou/openprot-v3/ms/entrap/output/entrap-{sn_enz}/pep-to-prot.tsv", sep="\t", index=False)
+        #df = pd.DataFrame(results, columns=['peptide', 'prot', 'Fully', 'Semi', 'n_term', 'c_term', 'canonical'])
+        #df['prot_pep_id'] = df.index
+        #df = df.rename(columns={'peptide': 'pep_seq', 'prot': 'prot_id'})
+        #df.to_csv(f"/project/def-xroucou/openprot-v3/ms/entrap/output/entrap-{sn_enz}/pep-to-prot.tsv", sep="\t", index=False)
 
         print(sn_enz, 'Indexing done')
 
-        with SqliteHelper(f"/project/def-xroucou/openprot-v3/ms/entrap/output/entrap-{sn_enz}/pep-to-prot.db", delete_if_exists=True) as db:
-            db.invoke_script("/home/felix6/Repos/OpenProt/src/openprot_pipelines/mass_spec/pep_to_prot.sql", verbose=True)
-            db.swallow_tsv_files("prot_pep", [f"/project/def-xroucou/openprot-v3/ms/entrap/output/entrap-{sn_enz}/pep-to-prot.tsv"])
+        df = pd.read_csv(f"/project/def-xroucou/openprot-v3/ms/entrap/output/entrap-{sn_enz}/pep-to-prot.tsv", sep="\t")
+        conn = sqlite3.connect(f"/project/def-xroucou/openprot-v3/ms/entrap/output/entrap-{sn_enz}/pep-to-prot.db")
+        cur = conn.cursor()
+        with open("/home/felix6/Repos/OpenProt/src/openprot_pipelines/mass_spec/pep_to_prot.sql") as f:
+            cur.executescript(f.read())
+
+            print('Populating prot_pep table')
+            cols = [
+                "pep_seq",
+                "prot_id" ,
+                "Fully",
+                "Semi",
+                "n_term",
+                "c_term",
+                "canonical",
+                "prot_pep_id"
+            ]
+
+            cur.executemany("""
+            INSERT OR REPLACE INTO prot_pep (
+                "pep_seq",
+                "prot_id" ,
+                "Fully",
+                "Semi",
+                "n_term", 
+                "c_term",
+                "canonical",
+                "prot_pep_id"
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """, df[cols].itertuples(index=False, name=None))
+
+            conn.commit()
+            conn.close()
 
         print(sn_enz, 'to_db')

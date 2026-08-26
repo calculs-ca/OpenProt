@@ -1602,11 +1602,11 @@ if __name__ == '__main__':
     # '$__pipeline_code_dir/dmo_params/mods/modificationFactory-5.0.42.json'
     modFactory = '/project/def-xroucou/openprot-v3/valeria-openprot/src/openprot_pipelines/mass_spec/dmo_params/mods/modificationFactory-5.0.42.json'
     modf = json.load(open(modFactory, 'r'))
-    uniid_prot_n=set([int(mod_d['shortName'].replace("U:","")) for mod_name, mod_d in modf['modificationMap'].items() if "protein N-term" in mod_name ])
-    uniid_prot_c=set([int(mod_d['shortName'].replace("U:","")) for mod_name, mod_d in modf['modificationMap'].items() if "protein C-term" in mod_name ])
+    prot_n=set([int(mod_d['shortName'].replace("U:","")) for mod_name, mod_d in modf['modificationMap'].items() if "protein N-term" in mod_name ])
+    prot_c=set([int(mod_d['shortName'].replace("U:","")) for mod_name, mod_d in modf['modificationMap'].items() if "protein C-term" in mod_name ])
     # match unimod_id to modification_id
-    modid_prot_n = [select_modid_from_unimoddb(unimod_id, "N-term", "protein", unimod_db_file) for unimod_id in uniid_prot_n]
-    modid_prot_c = [select_modid_from_unimoddb(unimod_id, "C-term", "protein", unimod_db_file) for unimod_id in uniid_prot_c]   
+    modid_prot_n = [select_modid_from_unimoddb(unimod_id, "N-term", "protein", unimod_db_file) for unimod_id in prot_n]
+    modid_prot_c = [select_modid_from_unimoddb(unimod_id, "C-term", "protein", unimod_db_file) for unimod_id in prot_c]   
 
     # Note, peptides are populated without I->L conversion, but protein ids are assigned concidering I->L.
 
@@ -1721,9 +1721,9 @@ if __name__ == '__main__':
             for line in results:
                 pep_seq, prot_id, fully, semi, n_term, c_term, canonical, pep_prot_id = line
 
-                fully = fully == "True"
-                semi = semi == "True"
-                canonical = canonical == "True"
+                fully = fully == 1
+                semi = semi == 1
+                canonical = canonical == 1
                 
                 if canonical and fully:             # Canonical Full enz
                     can_prots.append(int(prot_id))
@@ -1736,7 +1736,7 @@ if __name__ == '__main__':
                 elif semi:                          # Non-canonical semi enz
                     nc_semis.append(int(prot_id))
                 else:
-                    print(line)
+                    print('No list', line)
 
             if len(can_prots)>0:
                 return can_prots
@@ -1757,9 +1757,9 @@ if __name__ == '__main__':
             for line in results:
                 pep_seq, prot_id, fully, semi, n_term, c_term, canonical, pep_prot_id = line
 
-                fully = fully == "True"
-                semi = semi == "True"
-                canonical = canonical == "True"
+                fully = fully == 1
+                semi = semi == 1
+                canonical = canonical == 1
 
                 if canonical and (semi or fully):            # Canonical semi enz
                     can_semis.append(int(prot_id))
@@ -1768,7 +1768,7 @@ if __name__ == '__main__':
                 elif semi or fully:                          # Non-canonical semi enz
                     nc_semis.append(int(prot_id))
                 else:
-                    print(line)
+                    print('No assign', line)
 
             if len(can_semis)>0:
                 return can_semis
@@ -1808,100 +1808,103 @@ if __name__ == '__main__':
                 pep_type = 'all'
 
             pep_seq = I_to_L(get_pep(mod_seq))
+            #with sqlite3.connect("/project/def-xroucou/openprot-v3/ms/entrap/output/entrap-HS-TnP/pep-to-prot.db") as db:
+            cursor = db.cursor()
 
-            with sqlite3.connect("/project/def-xroucou/openprot-v3/ms/entrap/output/entrap-HS-T/pep-to-prot.db") as db:
-                cursor = db.cursor()
-
-                if pep_type == 'all':
-                    query = """ SELECT *
-                                FROM prot_pep 
-                                WHERE pep_seq = ?;
-                            """
-                    cursor.execute(query, (pep_seq,))
-                    results = cursor.fetchall()
-                    if len(results) != 0:
-                        return psm_id, get_prot_list(results) # Here we ask for fully enzymatic
-                    else:
-                        pep_math_list = get_pep_matchs(pep_seq)
-                        if pep_math_list == None:
-                            return psm_id, None
-
-                        placeholders = ",".join("?" for _ in pep_math_list)
-                        query = f"""
-                            SELECT *
-                            FROM prot_pep
-                            WHERE pep_seq IN ({placeholders})
+            if pep_type == 'all':
+                query = """ SELECT *
+                            FROM prot_pep 
+                            WHERE pep_seq = ?;
                         """
-                        cursor.execute(query, pep_math_list)
-                        results = cursor.fetchall()
-                        if len(results) != 0:
-                            prot_list = get_semi_prot_list(results)
-                            return psm_id, prot_list
-                        else:
-                            return psm_id, None
-                        
-                    
-                elif pep_type == 'n_term':
-                    if pep_seq in rescued_nterm:
-                        print(psm_id, mod_seq)
-
-                    query = """ SELECT *
-                                FROM prot_pep 
-                                WHERE pep_seq = ? AND n_term = TRUE;
-                            """
-                    cursor.execute(query, (pep_seq,))
-                    results = cursor.fetchall()
-                    if len(results) != 0:
-                        return psm_id, get_prot_list(results) # Here we ask for fully enzymatic
-                    else:
-                        query = """
-                                    SELECT *
-                                    FROM prot_pep
-                                    WHERE pep_seq LIKE ?
-                                    AND n_term = 1;
-                                """
-                        cursor.execute(query,(f"{pep_seq}%",)) # Here there is a mod at the beginning so only startswith is valid
-                        results = cursor.fetchall()
-                        if len(results) != 0:
-                            return psm_id, get_semi_prot_list(results)
-                        else:
-                            return psm_id, None
-
-                elif pep_type == 'c_term':
-                    print('C_term', psm_id)
-                    query = """ SELECT *
-                                FROM prot_pep 
-                                WHERE pep_seq = ? AND c_term = TRUE;
-                            """
-                    cursor.execute(query, (pep_seq,))
-                    results = cursor.fetchall()
-                    if len(results) != 0:
-                        return psm_id, get_prot_list(results) # Here we ask for fully enzymatic
-                    else:
-                        query = """
-                                    SELECT *
-                                    FROM prot_pep
-                                    WHERE pep_seq LIKE ?
-                                    AND c_term = 1;
-                                """
-                        cursor.execute(query,(f"%{pep_seq}",)) # Here there is a mod at the en so only endswith is valid
-                        results = cursor.fetchall()
-                        if len(results) != 0:
-                            return psm_id, get_semi_prot_list(results)
-                        else:
-                            return psm_id, None
-                    
+                cursor.execute(query, (pep_seq,))
+                results = cursor.fetchall()
+                if len(results) != 0:
+                    return psm_id, get_prot_list(results) # Here we ask for fully enzymatic
                 else:
-                    return psm_id, None
+                    pep_math_list = get_pep_matchs(pep_seq)
+                    if pep_math_list == None:
+                        return psm_id, None
 
+                    placeholders = ",".join("?" for _ in pep_math_list)
+                    query = f"""
+                        SELECT *
+                        FROM prot_pep
+                        WHERE pep_seq IN ({placeholders})
+                    """
+                    cursor.execute(query, pep_math_list)
+                    results = cursor.fetchall()
+                    if len(results) != 0:
+                        prot_list = get_semi_prot_list(results)
+                        return psm_id, prot_list
+                    else:
+                        return psm_id, None
+                    
+                
+            elif pep_type == 'n_term':
+                #if pep_seq in rescued_nterm:
+                #    print(psm_id, mod_seq)
+
+                query = """ SELECT *
+                            FROM prot_pep 
+                            WHERE pep_seq = ? AND n_term = TRUE;
+                        """
+                cursor.execute(query, (pep_seq,))
+                results = cursor.fetchall()
+                if len(results) != 0:
+                    return psm_id, get_prot_list(results) # Here we ask for fully enzymatic
+                else:
+                    query = """
+                                SELECT *
+                                FROM prot_pep
+                                WHERE pep_seq LIKE ?
+                                AND n_term = 1;
+                            """
+                    cursor.execute(query,(f"{pep_seq}%",)) # Here there is a mod at the beginning so only startswith is valid
+                    results = cursor.fetchall()
+                    if len(results) != 0:
+                        return psm_id, get_semi_prot_list(results)
+                    else:
+                        return psm_id, None
+
+            elif pep_type == 'c_term':
+                print('C_term', psm_id)
+                query = """ SELECT *
+                            FROM prot_pep 
+                            WHERE pep_seq = ? AND c_term = TRUE;
+                        """
+                cursor.execute(query, (pep_seq,))
+                results = cursor.fetchall()
+                if len(results) != 0:
+                    return psm_id, get_prot_list(results) # Here we ask for fully enzymatic
+                else:
+                    query = """
+                                SELECT *
+                                FROM prot_pep
+                                WHERE pep_seq LIKE ?
+                                AND c_term = 1;
+                            """
+                    cursor.execute(query,(f"%{pep_seq}",)) # Here there is a mod at the en so only endswith is valid
+                    results = cursor.fetchall()
+                    if len(results) != 0:
+                        return psm_id, get_semi_prot_list(results)
+                    else:
+                        return psm_id, None
+                
+            else:
+                return psm_id, None
+
+        def init_worker(db_path):
+            global db
+            db = sqlite3.connect(db_path)
 
         for species_sn  in species_sn_list:
             # test run
             if species_sn_filter and species_sn!=species_sn_filter: continue
+            
             for work_chunk in StudiesWorkChunk.all_work_chunks():
                 if work_chunk.species_sn != species_sn: continue
                 work_chunk_name = work_chunk.name
-                if chunk_name_filter and work_chunk_name != chunk_name_filter: continue
+                if chunk_name_filter and work_chunk_name not in chunk_name_filter:continue
                 search_mode=SEARCH_MODE
                 ms_results_db = get_ms_results_db_path(species_sn)
                 work_chunk_psm_tsv = os.path.join(os.path.dirname(ms_results_db), f"{work_chunk_name}_{search_mode}.psm.tsv")
@@ -1910,7 +1913,7 @@ if __name__ == '__main__':
 
                 enzyme_species = [work_chunk.enzymes_combos_in_chunk() for work_chunk in StudiesWorkChunk.all_work_chunks() if work_chunk.species_sn == species_sn]
                 i = 0 
-                with sqlite3.connect("/project/def-xroucou/openprot-v3/ms/entrap/output/entrap-HS-T/pep-to-prot.db") as db:
+                with sqlite3.connect("/project/def-xroucou/openprot-v3/ms/entrap/output/entrap-HS-TnP/pep-to-prot.db") as db:
                     cursor = db.cursor()
                     query = """ SELECT pep_seq, prot_id
                                 FROM prot_pep ;
@@ -1923,15 +1926,25 @@ if __name__ == '__main__':
                 huge_str = "|" + '|'.join(match_dict.keys()) + "|"
                 print('done')
 
-                rescued_nterm = pkl.load(open('/project/def-xroucou/openprot-v3/ms/entrap/output/entrap-HS-T/rescued_n.pkl', 'rb'))
+                not_uniid_prot_n=set([int(mod_d['shortName'].replace("U:","")) for mod_name, mod_d in modf['modificationMap'].items() if "protein N-term" not in mod_name ])
+                not_uniid_prot_c=set([int(mod_d['shortName'].replace("U:","")) for mod_name, mod_d in modf['modificationMap'].items() if "protein C-term" not in mod_name ])
+
+                uniid_prot_n = list(set(prot_n) - set(not_uniid_prot_n))
+                uniid_prot_c = list(set(prot_c) - set(not_uniid_prot_c))
+
+                print(uniid_prot_n)
+                print(uniid_prot_c)
+                #rescued_nterm = pkl.load(open('/project/def-xroucou/openprot-v3/ms/entrap/output/entrap-HS-TnP/rescued_n.pkl', 'rb'))
 
                 pbar = tqdm(total=sum(1 for _ in open(work_chunk_psm_tsv)))
-
-                def update(_):
-                    pbar.update()
+                db = None
 
                 with open(work_chunk_psm_tsv) as f:
-                    with mp.get_context("fork").Pool(processes=40) as pool:
+                    with mp.get_context("fork").Pool(
+                        processes=40,
+                        initializer=init_worker,
+                        initargs=("/project/def-xroucou/openprot-v3/ms/entrap/output/entrap-HS-TnP/pep-to-prot.db",)
+                    ) as pool:
                         results_chunks = []
                         for res in pool.imap_unordered(assign_peptide, f, chunksize=1000):
                             results_chunks.append(res)
