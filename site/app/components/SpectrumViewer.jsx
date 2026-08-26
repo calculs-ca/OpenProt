@@ -671,6 +671,39 @@ export const resolveUnimodId = label => {
     return null;
 };
 
+// Convert an OpenProt modified sequence to ProForma notation.
+// Example: "U:214-GNS<U:21>HC<U:4>VPQAPR-COOH"
+//       -> "[UNIMOD:214]-GNS[UNIMOD:21]HC[UNIMOD:4]VPQAPR"
+// The leading/trailing "N-term-...-C-term" descriptors are split on the outer
+// dashes: a "U:N" terminus becomes a ProForma terminal modification, while free
+// groups (H, COOH, OH, NH2, ...) are dropped. Inline "<U:N>"/"[U:N]" tokens are
+// rewritten as "[UNIMOD:N]" following the residue they decorate.
+// See https://github.com/HUPO-PSI/ProForma for the standard.
+export const toProForma = seq => {
+    if (!seq) return seq;
+
+    const termToTag = t => {
+        const m = /^U:(\d+)$/.exec(t.trim());
+        return m ? `[UNIMOD:${m[1]}]` : null;
+    };
+
+    let nTermTag = null;
+    let cTermTag = null;
+    let core = seq;
+
+    const parts = seq.split('-');
+    if (parts.length >= 3) {
+        nTermTag = termToTag(parts[0]);
+        cTermTag = termToTag(parts[parts.length - 1]);
+        core = parts.slice(1, -1).join('-');
+    }
+
+    // Inline modifications: <U:N> or [U:N] -> [UNIMOD:N]
+    core = core.replace(/[<\[]U:(\d+)[>\]]/g, '[UNIMOD:$1]');
+
+    return `${nTermTag ? nTermTag + '-' : ''}${core}${cTermTag ? '-' + cTermTag : ''}`;
+};
+
 // Extract Unimod IDs from a modified sequence like "K<U:737>PEP[U:35]TIDE".
 export const extractUnimodIdsFromSequence = seq => {
     if (!seq) return [];
@@ -809,7 +842,7 @@ const PsmModificationSummary = ({spectrumAnnotation, protein_sequence}) => {
                 )}
             </div>
             <div className="font-mono text-base text-slate-900 break-all">
-                {modifiedSequence || "None reported"}
+                {modifiedSequence ? toProForma(modifiedSequence) : "None reported"}
             </div>
             <table className="mt-3 w-full text-sm">
                 <thead>
