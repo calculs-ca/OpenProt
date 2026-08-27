@@ -1924,6 +1924,12 @@ if __name__ == '__main__':
                 match_pep.append(huge_str[start:end])
             return match_pep if match_pep else None
 
+        def matching_rows(f):
+            for l in f:
+                row = l.strip().split('\t')
+                if row[1] in experiments_names:
+                    yield l
+
         def assign_peptide(l):
             row = l.strip().split('\t')
             psm_id = row[0]
@@ -2030,70 +2036,126 @@ if __name__ == '__main__':
             global db
             db = sqlite3.connect(db_path)
 
+        
+        not_uniid_prot_n=set([int(mod_d['shortName'].replace("U:","")) for mod_name, mod_d in modf['modificationMap'].items() if "protein N-term" not in mod_name ])
+        not_uniid_prot_c=set([int(mod_d['shortName'].replace("U:","")) for mod_name, mod_d in modf['modificationMap'].items() if "protein C-term" not in mod_name ])
+
+        uniid_prot_n = list(set(prot_n) - set(not_uniid_prot_n))
+        uniid_prot_c = list(set(prot_c) - set(not_uniid_prot_c))
+
+        logger.info(uniid_prot_n)
+        logger.info(uniid_prot_c)
+
         for species_sn  in species_sn_list:
             # test run
             if species_sn_filter and species_sn!=species_sn_filter: continue
-            
+            logger.info(f"Processing species: {species_sn}")
+
+
+            work_chunk_done = 0
             for work_chunk in StudiesWorkChunk.all_work_chunks():
+
                 if work_chunk.species_sn != species_sn: continue
+
                 work_chunk_name = work_chunk.name
                 if chunk_name_filter and work_chunk_name not in chunk_name_filter:continue
+
+                logger.info(f"Processing {work_chunk_name}")
+
                 search_mode=SEARCH_MODE
                 ms_results_db = get_ms_results_db_path(species_sn)
+
+                # TODO: check if chunk was already processed for psm_prot
+
                 work_chunk_psm_tsv = os.path.join(os.path.dirname(ms_results_db), f"{work_chunk_name}_{search_mode}.psm.tsv")
                 
-                print('Load start')
+                logger.info(f'Load start {work_chunk_psm_tsv}')
 
-                enzyme_species = [work_chunk.enzymes_combos_in_chunk() for work_chunk in StudiesWorkChunk.all_work_chunks() if work_chunk.species_sn == species_sn]
-                i = 0 
-                with sqlite3.connect("/project/def-xroucou/openprot-v3/ms/entrap/output/entrap-HS-TnP/pep-to-prot.db") as db:
-                    cursor = db.cursor()
-                    query = """ SELECT pep_seq, prot_id
-                                FROM prot_pep ;
-                            """
-                    cursor.execute(query) # Here there is a mod at the en so only endswith is valid
-                    results = cursor.fetchall()
+                work_chunk_psm_prot_tsv = f"/openprot-pipelines-ssd/v3.0/ms/output/ms_results-db.{species_sn}/{work_chunk_name}_{search_mode}.psm.prot.tsv"
 
-                print('tostring')
-                match_dict = {x[0]:set([i[1] for i in x[1]]) for x in itt.groupby(sorted(results), lambda x: x[0])}
-                huge_str = "|" + '|'.join(match_dict.keys()) + "|"
-                print('done')
+                for _ in [work_chunk_psm_prot_tsv, work_chunk_psm_prot_tsv+".done"]:
+                    if os.path.exists(_): 
+                        os.remove(_)
 
-                not_uniid_prot_n=set([int(mod_d['shortName'].replace("U:","")) for mod_name, mod_d in modf['modificationMap'].items() if "protein N-term" not in mod_name ])
-                not_uniid_prot_c=set([int(mod_d['shortName'].replace("U:","")) for mod_name, mod_d in modf['modificationMap'].items() if "protein C-term" not in mod_name ])
+                logger.info(f"Start writing {work_chunk_psm_prot_tsv}")
 
-                uniid_prot_n = list(set(prot_n) - set(not_uniid_prot_n))
-                uniid_prot_c = list(set(prot_c) - set(not_uniid_prot_c))
+                # check what experiments are present in a work_chunk. It is not same as in samplesheets due to fails or after-runs
+                import subprocess
+                experiments_available = subprocess.check_output(f"cut -f2 {work_chunk_psm_tsv} | sort -u", shell=True, text=True).splitlines()
+                logger.info(f"Available experiments {work_chunk_name} : {len(experiments_available)}")
 
-                print(uniid_prot_n)
-                print(uniid_prot_c)
-                #rescued_nterm = pkl.load(open('/project/def-xroucou/openprot-v3/ms/entrap/output/entrap-HS-TnP/rescued_n.pkl', 'rb'))
+                good_psms_dict = select_psm_data(species_sn, work_chunk_name, experiments_available) # for current work_chunk
+                # check if available experiments have more then 1 enzyme
+                # if yes - devide the work_chunk_psm_tsv into subchunks of same enzyme (group experiments); no - process in full
+                enzymes_experiments = {}
+                for _, experiments in good_psms_dict.items():
+                    for experiment in experiments:
+                        enzyme = experiment.normalized_enzyme_list
+                        if enzyme not in enzymes_experiments:
+                            enzymes_experiments[enzyme]=[experiment]
+                        else:
+                            enzymes_experiments[enzyme].append(experiment)
 
-                pbar = tqdm(total=sum(1 for _ in open(work_chunk_psm_tsv)))
-                db = None
+                logging.info(f"Experiments with Enzyme in {work_chunk_name} : { ', '.join([f'{enzyme} (n={len(exps)})' for enzyme, exps in enzymes_experiments.items()])}")
 
-                with open(work_chunk_psm_tsv) as f:
-                    with mp.get_context("fork").Pool(
-                        processes=40,
-                        initializer=init_worker,
-                        initargs=("/project/def-xroucou/openprot-v3/ms/entrap/output/entrap-HS-TnP/pep-to-prot.db",)
-                    ) as pool:
-                        results_chunks = []
-                        for res in pool.imap_unordered(assign_peptide, f, chunksize=1000):
-                            results_chunks.append(res)
-                            pbar.update(1)
+                
+                enzyme_done = 0
+                pbar = tqdm(total=int(subprocess.check_output(["wc", "-l", work_chunk_psm_tsv])))
+                for enzyme, experiments in enzymes_experiments.items():
+                    logger.info(f"Start assigning proteins for {enzyme} experiments")
+                    experiments_names = [experiment.experiment_name for experiment in experiments]
+                    
+                    #i = 0 
+                    pep_to_prot_db_file = f"/project/def-xroucou/openprot-v3/ms/entrap/output/entrap-{species_sn}-{enzyme}/pep-to-prot.db"
+                    logger.info(f"Select protein-peptides pairs for {enzyme} from {pep_to_prot_db_file}")
+                    with sqlite3.connect(pep_to_prot_db_file) as db:
+                        cursor = db.cursor()
+                        query = """ SELECT pep_seq, prot_id
+                                    FROM prot_pep ;
+                                """
+                        cursor.execute(query) # Here there is a mod at the en so only endswith is valid
+                        results = cursor.fetchall()
+
+                    logger.info('Transform pairs into peptide:proteins set disctionary')
+                    match_dict = {x[0]:set([i[1] for i in x[1]]) for x in itt.groupby(sorted(results), lambda x: x[0])}
+                    huge_str = "|" + '|'.join(match_dict.keys()) + "|"
+
+                    logger.info(f"Start assigning proteins to PSMs from {enzyme} experiments")
+                    #pbar = tqdm(total=sum(1 for _ in open(work_chunk_psm_tsv)))
+                    db = None
+                    with open(work_chunk_psm_tsv) as f:
+                        with mp.get_context("fork").Pool(
+                            processes=40,
+                            initializer=init_worker,
+                            initargs=(pep_to_prot_db_file,)
+                        ) as pool:
+                            results_chunks = []
+                            for res in pool.imap_unordered(assign_peptide, matching_rows(f), chunksize=1000):
+                                results_chunks.append(res)
+                                pbar.update(1)
 
 
-                not_assigned = [psm_id for psm_id, prot_list in results_chunks if prot_list == None]
-                print('lenght not_assigned', len(not_assigned))
-                tsv_lines = [[psm_id, prot_id] for psm_id, prot_list in results_chunks if prot_list != None for prot_id in prot_list]
+                    not_assigned = [psm_id for psm_id, prot_list in results_chunks if prot_list == None]
+                    logger.warning(f'Lenght PSMs with not_assigned protein {len(not_assigned)}')
+                    tsv_lines = [[psm_id, prot_id] for psm_id, prot_list in results_chunks if prot_list != None for prot_id in prot_list]
 
+                    
+                    with open(work_chunk_psm_prot_tsv, "w", newline="", encoding="utf-8") as f:
+                        writer = csv.writer(f, delimiter="\t")
+                        writer.writerows([['psm_id', 'prot_id']])
+                        writer.writerows(tsv_lines)
+                enzyme_done += 1
+                logger.info(f"Finished {enzyme}. Done {enzyme_done}/{len(enzymes_experiments)}")
 
-                with open(f"/openprot-pipelines-ssd/v3.0/ms/output/ms_results-db.{species_sn}/{work_chunk_name}-psm_prot.tsv", "w", newline="", encoding="utf-8") as f:
-                    writer = csv.writer(f, delimiter="\t")
-                    writer.writerows([['psm_id', 'prot_id']])
-                    writer.writerows(tsv_lines)
+                # handle permissions
+                for path in [work_chunk_psm_prot_tsv]:
+                    os.chown(path, uid, gid) # assign group
+                    mode = os.stat(path).st_mode # let write
+                    os.chmod(path, mode | stat.S_IWGRP)
+                    tracer = path+".done"; f = open(tracer, "w"); f.close(); os.chown(tracer, uid, gid); os.chmod(tracer, mode | stat.S_IWGRP)
 
+                work_chunk_done += 1
+                logger.info(f"Finished psm_prot table generation for {work_chunk_name}. Done {work_chunk_done}/{len(chunk_name_filter) if chunk_name_filter else len(StudiesWorkChunk.all_work_chunks())}")
                         
 
                     # Look to have the sequence + term_mod  in the tsv So we don't have to read the report again or do it in the same time
