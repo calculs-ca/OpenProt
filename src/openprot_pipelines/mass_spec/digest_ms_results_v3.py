@@ -263,7 +263,7 @@ def insert_psm(psm, ms_results_db, search_mode):
 def insert_prot_psm(prot_psm, ms_results_db, search_mode):
     values = [prot_psm[c] for c in ['prot_psm_id', 'protein_seq_id', 'psm_id']]
     values = ', '.join([f'"{x}"' if type(x) == str else str(x) for x in values])
-    table = "detection_per_prot" if search_mode=="cs" else "detection_per_prot_DMO" if search_mode=="dmo" else "na"
+    table = "detections_per_prot" if search_mode=="cs" else "detections_per_prot_DMO" if search_mode=="dmo" else "na"
     ms_results_db.execute(f'insert into {table} values ({values});')
 
 
@@ -1054,7 +1054,7 @@ def get_species_experiments(species_sn):
             sp_exp += work_chunk.experiments_as_list()
     return sp_exp
 
-def get_modenrich_experiments(species_sn):
+def get_modenrich_experiments(species_sn, unimod_db_file):
     # map samplesheets modification names to all modification_ids with same mass and specificity
     from openprot_pipelines.mass_spec.dag_dmo import DmoParams
     from openprot_pipelines.mass_spec.searchgui import gen_searchgui_args_from_samplesheet_row
@@ -1087,10 +1087,15 @@ def get_modenrich_experiments(species_sn):
         modsenrich =  set(mod for mod in dmo_args['variable_mods_list'] if mod in mods_to_enrich)
         if len(modsenrich) > 0:
             # consider mods of same mass and specificity
-            sub = unimod_mininfo[unimod_mininfo["unimodFactory_name"].isin(modsenrich)].drop_duplicates(['specificity','position_scope', 'monoisotopic_mass'])
-            modification_ids = sub.merge(unimod_mininfo, on=['specificity','position_scope', 'monoisotopic_mass'])["modification_id_y"].unique().tolist()
-
-            modenrich_experiments[experiment.experiment_name] = modification_ids
+            sub = unimod_mininfo[unimod_mininfo["unimodFactory_name"].isin(modsenrich)]#.drop_duplicates(['specificity','position_scope', 'monoisotopic_mass'])
+            #modification_ids = sub.merge(unimod_mininfo, on=['specificity','position_scope', 'monoisotopic_mass'])["modification_id_y"].unique().tolist()
+            # select mod_mass_spec_id from modification_id_y
+            modification_ids = sub["modification_id"].unique().tolist()
+            with SqliteHelper(unimod_db_file) as unimod_db:
+                mod_mass_spec_ids = unimod_db.execute(f"select mod_mass_spec_id from unimod where modification_id IN ({', '.join('?' for _ in modification_ids)})", modification_ids).fetchall()
+                mod_mass_spec_ids = [t[0] for t in mod_mass_spec_ids]
+                #print(mod_mass_spec_ids)
+            modenrich_experiments[experiment.experiment_name] = mod_mass_spec_ids #modification_ids
     return modenrich_experiments
 
 def get_peptide_start_positions(protein_seq, peptide, cleavage_pattern, max_missed_cleavages=2, semi_enzymatic=False,):
@@ -1130,6 +1135,117 @@ def get_peptide_start_positions(protein_seq, peptide, cleavage_pattern, max_miss
 
     return valid_positions
 
+def populate_protein_modification_summary_sql(species_sn, pg_pipeline_instance_dir, ms_results_db, unimod_db_file):
+
+    all_prots = os.path.join(pg_pipeline_instance_dir, "output","pg_gen-protein-seq-db.all", "protein-sequences.db")
+
+    # select thresholds for assigning a modification on a protein position to either of categories: gold, silver, bronz
+    # categories depend on number of same-species datasets modification was detected in
+    n, m = get_modcategory_criteria(species_sn)
+
+    # get a list of same-species experiments which were enriched on modification
+    # currently such experiments are selected by presence of expected modifications in variable modifications column in sample sheets 
+    # (Phospho, Ubiquitination, ADP-ribosilation etc.) + all modifications of same mass and specificity
+    # Idealy, we would have all experiments marked (in sample sheets?) when they are PTM-enriched
+    modenrich_experiments = get_modenrich_experiments(species_sn, unimod_db_file)
+
+    with SqliteHelper(ms_results_db) as db:
+        # rerun table population (delete table if exists) each time the function is invoked
+        tables_to_rerun = ["protein_modification_summary", "modenrich_map"]
+        regen_tables(tables_to_rerun, db)
+        # create empty table
+        schema_file = os.path.join(os.path.dirname(__file__), "ms-schema-analysis-results.sql")
+        db.invoke_script(schema_file)
+
+        db.execute("""
+            CREATE TEMP TABLE modenrich_map (
+                experiment_id     INTEGER,
+                mod_mass_spec_id  INTEGER
+            )
+        """)
+        # flatten dict -> list of (experiment_id, mod_mass_spec_id) tuples
+        rows = [(experiment_id, mod_id) for experiment_id, mod_ids in modenrich_experiments.items() for mod_id in mod_ids]
+        db.executemany("INSERT INTO modenrich_map (experiment_id, mod_mass_spec_id) VALUES (?, ?)", rows)
+        db.execute(f"ATTACH DATABASE '{unimod_db_file}' AS unimod_db")
+        db.execute(f"ATTACH DATABASE '{all_prots}' AS prots_db")
+
+        # TODO: at the end it all has to be _DMO tables!!!
+        big_query = """
+        INSERT INTO protein_modification_summary_DMO
+            (protein_seq_id, mod_mass_spec_id, mod_prot_pos, psm_count, mod_category)
+        WITH mapped AS (
+            SELECT
+                pm.psm_id,
+                psm.experiment_id,
+                psm.study_id,
+                u.mod_mass_spec_id AS mod_mass_spec_id,
+                dp.protein_seq_id  AS protein_seq_id,
+                LENGTH(pep.sequence) AS pep_len,
+                INSTR(
+                    REPLACE(ps.sequence,  'I', 'L'),
+                    REPLACE(pep.sequence, 'I', 'L')
+                ) AS peptide_start,                         -- 1-based, first match only
+                pm.mod_pep_pos AS mod_pep_pos
+            FROM psm_modifications pm
+            JOIN unimod_db.unimod u
+                ON u.modification_id = pm.modification_id
+            JOIN peptide_spectrum_matches psm
+                ON psm.psm_id = pm.psm_id
+            JOIN detections_per_prot dp
+                ON dp.psm_id = pm.psm_id
+            JOIN peptides pep
+                ON pep.peptide_id = psm.peptide_id
+            JOIN prots_db.protein_seq ps
+                ON ps.protein_seq_id = dp.protein_seq_id
+        ),
+        positioned AS (
+            SELECT
+                psm_id, experiment_id, study_id, mod_mass_spec_id, protein_seq_id,
+                peptide_start
+                + CASE
+                    WHEN mod_pep_pos = 0            THEN 0             -- N-term -> first residue
+                    WHEN mod_pep_pos = pep_len + 1  THEN pep_len - 1   -- C-term -> last residue
+                    ELSE mod_pep_pos - 1                                -- internal, 1-based
+                END AS mod_prot_pos
+            FROM mapped
+            WHERE peptide_start > 0     -- drop peptides that didn't match the protein
+        ),
+        enriched AS (
+            SELECT
+                p.*,
+                CASE WHEN EXISTS (
+                    SELECT 1 FROM modenrich_map me
+                    WHERE me.experiment_id = p.experiment_id
+                    AND me.mod_mass_spec_id = p.mod_mass_spec_id
+                ) THEN 1 ELSE 0 END AS is_modenrich_row
+            FROM positioned p
+        ),
+        grouped AS (
+            SELECT
+                protein_seq_id,
+                mod_mass_spec_id,
+                mod_prot_pos,
+                COUNT(DISTINCT psm_id)      AS psm_count,
+                COUNT(DISTINCT study_id)    AS n_studies,
+                MAX(is_modenrich_row)       AS is_modenrich
+            FROM enriched
+            GROUP BY protein_seq_id, mod_mass_spec_id, mod_prot_pos
+        )
+        SELECT
+            protein_seq_id,
+            mod_mass_spec_id,
+            mod_prot_pos,
+            psm_count,
+            CASE
+                WHEN n_studies >= :n THEN 0   -- gold
+                WHEN (n_studies >= :m AND n_studies < :n) OR is_modenrich = 1 THEN 1  -- silver
+                ELSE 2                        -- bronze
+            END AS mod_category
+        FROM grouped;
+        """
+
+        db.execute(big_query, {"n": n, "m": m})
+
 def populate_protein_modification_summary(species_sn, pg_pipeline_instance_dir, ms_results_db):
     import numpy as np
     # select thresholds for assigning a modification on a protein position to either of categories: gold, silver, bronz
@@ -1161,7 +1277,7 @@ def populate_protein_modification_summary(species_sn, pg_pipeline_instance_dir, 
         protmodsum_dict = {}
 
         # match tables based on psm_id and peptide_id
-        # select proteins IDs of PSMs with `detection_per_prot` table
+        # select proteins IDs of PSMs with `detections_per_prot` table
         # select peptide sequence form `peptide` table
         # select PSM modifications ID and in-peptide position from `psm_modifications` table
         # here expecting all value combinations to appear once (distinct) 
@@ -1170,7 +1286,7 @@ def populate_protein_modification_summary(species_sn, pg_pipeline_instance_dir, 
             from psm_modifications m
             join peptide_spectrum_matches psm on m.psm_id = psm.psm_id
             join peptides pep on pep.peptide_id = psm.peptide_id
-            join detection_per_prot d on d.psm_id = psm.psm_id
+            join detections_per_prot d on d.psm_id = psm.psm_id
         """).fetchall()
 
         # itterate through modification+peptide+protein combinations
@@ -1437,7 +1553,7 @@ def get_restart_from_point(species_sn, search_mode, start_from):
         # get new last psm_id + 1
         restart_psm_id = 1+db.execute(f"select psm_id from {psm_table} order by psm_id desc limit 1;").fetchone()[0]
         # delete rows from other tables with psm_id>= restart_psm_id
-        dp_table = "detection_per_prot" if search_mode=="cs" else "detection_per_prot_DMO" if search_mode=="dmo" else "na"
+        dp_table = "detections_per_prot" if search_mode=="cs" else "detections_per_prot_DMO" if search_mode=="dmo" else "na"
         pm_table = "psm_modifications" if search_mode=="cs" else "psm_modifications_DMO" if search_mode=="dmo" else "na"
         db.execute(f"delete from {dp_table} where psm_id >= {restart_psm_id};")
         logger.info(f"Number of rows deleted from {dp_table}: {db.execute('select changes();').fetchone()[0]}")
@@ -1495,11 +1611,11 @@ def check_psm_data(good_psms_dict, search_mode, species_sn):
 if __name__ == '__main__':
 
     from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk
-    from pathlib import Path
+    #from pathlib import Path
     import json
-    import pandas as pd
-    from Bio import SeqIO
-    import pickle as pkl
+    #import pandas as pd
+    #from Bio import SeqIO
+    #import pickle as pkl
     import subprocess
 
     import warnings
@@ -1558,7 +1674,7 @@ if __name__ == '__main__':
     INSERTPSMS_RERUN = args.insertpsms_rerun # rerun PSM-related tables population
     INSERT_PSMS_DETECTPROT_RERUN = args.insertpsms_rerun # TODO: create new argument
     RESTART_PSM_SN = args.restart_psm_sn #"HS" # species_sn for which start PSM-related tables population from last experiment
-    DETECTPROT_RERUN = args.detectprot_rerun # rerun protein_ids mapping per PSM and detection_per_prot population
+    DETECTPROT_RERUN = args.detectprot_rerun # rerun protein_ids mapping per PSM and detections_per_prot population
     PROTMOD_RERUN = args.protmod_rerun # rerun `protein_modification_summary` table
     COMSEARCHS_RERUN = args.comsearchs_rerun # rerun `compare_searches_psms` population
     
@@ -1568,7 +1684,7 @@ if __name__ == '__main__':
         f"`peptides` table={PEPTIDES_RERUN}, "
         f"PSM-related tsv={PSMS_RERUN}, "
         f"PSM-related tables={INSERTPSMS_RERUN}, "
-        f"`detection_per_prot` tables={INSERTPSMS_RERUN}, "
+        f"`detections_per_prot` tables={INSERTPSMS_RERUN}, "
         f"Launch PSM-related tables from last experiment={RESTART_PSM_SN}"
         f"`protein_modification_summary_DMO` table={PROTMOD_RERUN}, "
         f"`compare_searches_psms` table={COMSEARCHS_RERUN}"
@@ -1591,7 +1707,6 @@ if __name__ == '__main__':
     )
     
     # before iterating on experiments, populate unimod.db
-    # TODO: put a final path
     unimod_db_file = "/openprot-pipelines-ssd/v3.0/ms/output/unimod.db"
     if UNIMOD_RERUN:
         logger.info(f"Populating Unimod database: {unimod_db_file}")
@@ -1724,7 +1839,7 @@ if __name__ == '__main__':
 
     if DETECTPROT_RERUN:
         # TODO: check if psm-related tsvs were generated later than coresponding detect-per-prot - regenerate it
-        logger.info("Starting detection_per_prot table population")
+        logger.info("Starting detections_per_prot table population")
 
         def I_to_L(pep):
             return pep.replace('I', 'L')
@@ -2039,11 +2154,11 @@ if __name__ == '__main__':
         # @felix
         ...
     else:
-        logger.info("Skipp detection_per_prot table population")
+        logger.info("Skipp detections_per_prot table population")
 
 
     if INSERT_PSMS_DETECTPROT_RERUN:
-        logger.info("Starting psm-related & detection_per_prot tables population")
+        logger.info("Starting psm-related & detections_per_prot tables population")
         
         species_sn_done = 0
         for species_sn  in species_sn_list:
@@ -2063,7 +2178,7 @@ if __name__ == '__main__':
             table_ext_map = {
                 "peptide_spectrum_matches": ".psm.tsv", 
                 "psm_modifications": ".psm.mod.tsv", 
-                "detection_per_prot": ".detectprot.tsv" # TODO: may change
+                "detections_per_prot": ".detectprot.tsv" # TODO: may change
             }
             fextentions = list(table_ext_map.values())
             filtered_chunk_names = check_tabels_tsvs_ready(ms_results_db, SEARCH_MODE, chunk_names, fextentions)
@@ -2099,9 +2214,9 @@ if __name__ == '__main__':
                         
 
             species_sn_done += 1
-            logger.info(f"Finished psm-related & detection_per_prot tables population for {species_sn}. Done {species_sn_done}/{len(species_sn_list)}")
+            logger.info(f"Finished psm-related & detections_per_prot tables population for {species_sn}. Done {species_sn_done}/{len(species_sn_list)}")
     else:
-        logger.info("Skipp psm-related & detection_per_prot tables population")
+        logger.info("Skipp psm-related & detections_per_prot tables population")
 
 
     if COMSEARCHS_RERUN:
@@ -2124,45 +2239,47 @@ if __name__ == '__main__':
         logger.info("Starting protein_modification_summary population")
 
         # populate by species
-        ##if SEARCH_MODE == "cs": # for test its ok to use closed, but this table is for DMO only
-        if SEARCH_MODE == "dmo":
+        if SEARCH_MODE == "cs": # for test its ok to use closed, but this table is for DMO only
+        #if SEARCH_MODE == "dmo":
             for species_sn in species_sn_list:
                 # test run
-                if species_sn_filter and species_sn != species_sn: continue
+                if species_sn_filter and species_sn_filter != species_sn: continue
                 logger.info(f"Processing species: {species_sn}")
 
                 ms_results_db = get_ms_results_db_path(species_sn)
 
                 logger.info("Start populating protein_modification_summary table for PSMs of all studies")
 
-                # from entrapment_analysis
-                denormalized_enzyme_table = {
-                    "" : "", # By default to trypsin
-                    "CT" : "chymotrypsin",
-                    "GC" : "gluc",
-                    "LC" : "lysc",
-                    "LCnP" : "lysc-p",
-                    "T" : "trypsin",
-                    "TnP" : "trypsin-p",
-                    "TnPCT" : "try-p+chymo"
-                }
-                # from Kiwi, trancated
-                kiwi_cleavage_site = {
-                    "trypsin-p": "(?<=[RK](?!P))",  # Cleaves after arginine or lysine not followed by proline
-                    "trypsin": "(?<=[RK])",  # Cleaves after arginine or lysine
-                    "lysc-p": "(?<=K(?!P))",  # Cleaves after lysine not followed by proline
-                    "lysc": "(?<=K)",  # Cleaves after lysine
-                    "gluc": "(?<=E)",  # Cleaves after glutamic acid
-                    "chymotrypsin": "(?<=[YWF])",  # Cleaves after tyrosine, tryptophane, phenylalanine
-                    "try-p+chymo": "(?:(?<=[YWF])|(?<=[RK])(?!P))",  # Cleaves after tyrosine, tryptophane, phenylalanine
-                }
+                # # from entrapment_analysis
+                # denormalized_enzyme_table = {
+                #     "" : "", # By default to trypsin
+                #     "CT" : "chymotrypsin",
+                #     "GC" : "gluc",
+                #     "LC" : "lysc",
+                #     "LCnP" : "lysc-p",
+                #     "T" : "trypsin",
+                #     "TnP" : "trypsin-p",
+                #     "TnPCT" : "try-p+chymo"
+                # }
+                # # from Kiwi, trancated
+                # kiwi_cleavage_site = {
+                #     "trypsin-p": "(?<=[RK](?!P))",  # Cleaves after arginine or lysine not followed by proline
+                #     "trypsin": "(?<=[RK])",  # Cleaves after arginine or lysine
+                #     "lysc-p": "(?<=K(?!P))",  # Cleaves after lysine not followed by proline
+                #     "lysc": "(?<=K)",  # Cleaves after lysine
+                #     "gluc": "(?<=E)",  # Cleaves after glutamic acid
+                #     "chymotrypsin": "(?<=[YWF])",  # Cleaves after tyrosine, tryptophane, phenylalanine
+                #     "try-p+chymo": "(?:(?<=[YWF])|(?<=[RK])(?!P))",  # Cleaves after tyrosine, tryptophane, phenylalanine
+                # }
 
-                populate_protein_modification_summary(
-                    species_sn=species_sn,
-                    pg_pipeline_instance_dir=pg_pipeline_instance_dir,
-                    ms_results_db=ms_results_db,
-                    unimod_db_file=unimod_db_file
-                )
+                # populate_protein_modification_summary(
+                #     species_sn=species_sn,
+                #     pg_pipeline_instance_dir=pg_pipeline_instance_dir,
+                #     ms_results_db=ms_results_db,
+                #     unimod_db_file=unimod_db_file
+                # )
+
+                populate_protein_modification_summary_sql(species_sn, pg_pipeline_instance_dir, ms_results_db, unimod_db_file)
                 logger.info(f"Finished species: {species_sn}")
         logger.info("Finished protein_modification_summary population")
     else: 
