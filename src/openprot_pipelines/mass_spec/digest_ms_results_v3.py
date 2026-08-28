@@ -1839,7 +1839,7 @@ if __name__ == '__main__':
 
     if DETECTPROT_RERUN:
         # TODO: check if psm-related tsvs were generated later than coresponding detect-per-prot - regenerate it
-        logger.info("Starting detections_per_prot table population")
+        logger.info("Starting detections_per_prot table generation")
 
         def I_to_L(pep):
             return pep.replace('I', 'L')
@@ -1869,7 +1869,7 @@ if __name__ == '__main__':
                 elif semi:                          # Non-canonical semi enz
                     nc_semis.append(int(prot_id))
                 else:
-                    print('No list', line)
+                    logger.warning(f'No list {line}')
 
             if len(can_prots)>0:
                 return can_prots
@@ -1901,7 +1901,7 @@ if __name__ == '__main__':
                 elif semi or fully:                          # Non-canonical semi enz
                     nc_semis.append(int(prot_id))
                 else:
-                    print('No assign', line)
+                    logger.warning(f'No assign {line}')
 
             if len(can_semis)>0:
                 return can_semis
@@ -1938,7 +1938,7 @@ if __name__ == '__main__':
             if any(mod_seq.startswith(f"[UNIMOD:{prot_term_mod}]") for prot_term_mod in uniid_prot_n) and any(mod_seq.endswith(f"[UNIMOD:{prot_term_mod}]") for prot_term_mod in uniid_prot_c):
                 flag += 1
                 pep_type = 'all'
-                print('WARNING', mod_seq)
+                logger.warning('WARNING', mod_seq)
             elif any(mod_seq.startswith(f"[UNIMOD:{prot_term_mod}]") for prot_term_mod in uniid_prot_n):
                 pep_type = 'n_term'
             elif any(mod_seq.endswith(f"[UNIMOD:{prot_term_mod}]") for prot_term_mod in uniid_prot_c):
@@ -2043,8 +2043,7 @@ if __name__ == '__main__':
         uniid_prot_n = list(set(prot_n) - set(not_uniid_prot_n))
         uniid_prot_c = list(set(prot_c) - set(not_uniid_prot_c))
 
-        logger.info(uniid_prot_n)
-        logger.info(uniid_prot_c)
+        logger.info(f"Unimod IDs characteristic only for protein N-terminus: {uniid_prot_n} and protein C-terminus: {uniid_prot_c}")
 
         for species_sn  in species_sn_list:
             # test run
@@ -2098,9 +2097,9 @@ if __name__ == '__main__':
 
                 logging.info(f"Experiments with Enzyme in {work_chunk_name} : { ', '.join([f'{enzyme} (n={len(exps)})' for enzyme, exps in enzymes_experiments.items()])}")
 
-                
+                #break
                 enzyme_done = 0
-                pbar = tqdm(total=int(subprocess.check_output(["wc", "-l", work_chunk_psm_tsv])))
+                pbar = tqdm(total=int(subprocess.check_output(["wc", "-l", work_chunk_psm_tsv], text=True).split()[0]))
                 for enzyme, experiments in enzymes_experiments.items():
                     logger.info(f"Start assigning proteins for {enzyme} experiments")
                     experiments_names = [experiment.experiment_name for experiment in experiments]

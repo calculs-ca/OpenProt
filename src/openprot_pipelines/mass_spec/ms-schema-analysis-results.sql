@@ -106,3 +106,15 @@ create table if not exists compare_searches_psms (
 ) without rowid;
 
 CREATE INDEX IF NOT EXISTS idx_compsearch ON compare_searches_psms (experiment_id, scan_number);
+
+-- make sure that psm tsv is inserted for each chunk
+create table if not exists peptide_prot (
+  pep_prot_id integer,
+  peptide_id integer, -- how we set a peptide_id for semi-enz? if from data, need to wait for all data? or insert chunks in-full sequentialy
+  protein_seq_id integer, -- same pep - diff prot
+  rescued_ct_term_nt integer, -- bool
+  is_unique integer, --bool | check with Felix how to define it (mod, il)
+  pep_start integer, -- multiple? (unless with protein terminal mod)
+  unique(peptide_id, protein_seq_id, rescued_ct_term_nt, pep_start)
+)
+
