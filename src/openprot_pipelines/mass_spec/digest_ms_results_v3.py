@@ -2269,11 +2269,11 @@ if __name__ == '__main__':
                 logger.info(f"Finished {enzyme}. Done {enzyme_done}/{len(enzymes_experiments)}")
 
                 # handle permissions
-                for path in [work_chunk_psm_prot_tsv]:
-                    os.chown(path, uid, gid) # assign group
-                    mode = os.stat(path).st_mode # let write
-                    os.chmod(path, mode | stat.S_IWGRP)
-                    tracer = path+".done"; f = open(tracer, "w"); f.close(); os.chown(tracer, uid, gid); os.chmod(tracer, mode | stat.S_IWGRP)
+                # for path in [work_chunk_psm_prot_tsv]:
+                #     os.chown(path, uid, gid) # assign group
+                #     mode = os.stat(path).st_mode # let write
+                #     os.chmod(path, mode | stat.S_IWGRP)
+                #     tracer = path+".done"; f = open(tracer, "w"); f.close(); os.chown(tracer, uid, gid); os.chmod(tracer, mode | stat.S_IWGRP)
 
                 work_chunk_done += 1
                 logger.info(f"Finished psm_prot table generation for {work_chunk_name}. Done {work_chunk_done}/{len(chunk_name_filter) if chunk_name_filter else len(StudiesWorkChunk.all_work_chunks())}")
