@@ -43,7 +43,7 @@ create table if not exists peptide_spectrum_matches (
     spec_annotation_block_start integer,
     spec_annotation_block_end integer,
     qvalue float,
-    rescued_ct_term_nt integer
+    rescued_ct_term_nt integer -- ignore this values, check better pep_prot table, column rescued_nc
 ) without rowid;
 
 create table if not exists peptide_spectrum_matches_DMO (
@@ -109,12 +109,18 @@ CREATE INDEX IF NOT EXISTS idx_compsearch ON compare_searches_psms (experiment_i
 
 -- make sure that psm tsv is inserted for each chunk
 create table if not exists peptide_prot (
+  -- done
   pep_prot_id integer,
+  -- done
   peptide_id integer, -- how we set a peptide_id for semi-enz? if from data, need to wait for all data? or insert chunks in-full sequentialy
+  -- done
   protein_seq_id integer, -- same pep - diff prot
-  rescued_ct_term_nt integer, -- bool
-  is_unique integer, --bool | check with Felix how to define it (mod, il)
+  -- done
+  rescued_nc integer, -- bool | pep_type!='all' (detected with one only-protein-term modification (pep_type is n_term or c_term))
+  -- done
+  is_unique integer, --0 - common between caonical; 1- unique canonical; 2 - common between non-canonical; 3 - unique non-canonical
+  -- ..
   pep_start integer, -- multiple? (unless with protein terminal mod)
-  unique(peptide_id, protein_seq_id, rescued_ct_term_nt, pep_start)
+  unique(peptide_id, protein_seq_id, rescued_nc, pep_start)
 )
 

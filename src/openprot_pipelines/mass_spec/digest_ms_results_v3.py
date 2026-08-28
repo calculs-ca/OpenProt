@@ -1844,6 +1844,16 @@ if __name__ == '__main__':
         def I_to_L(pep):
             return pep.replace('I', 'L')
 
+        def is_unique(l, can):
+            pref =  'common between ' if l else 'unique '
+            suf = 'canonical' if can else 'non-canonical'
+            key = pref+suf
+            is_unique_code = {'common between canonical':0,
+                                'unique canonical':1,
+                                'common between non-canonical':2,
+                                'unique non-canonical':3,}
+            return is_unique_code[key]
+            
         def get_prot_list(results):
             # Prioritize Canonical Fully over Non canonical Fully
             can_prots = []
@@ -1870,17 +1880,17 @@ if __name__ == '__main__':
                     nc_semis.append(int(prot_id))
                 else:
                     logger.warning(f'No list {line}')
-
+           
             if len(can_prots)>0:
-                return can_prots
+                return can_prots, is_unique(l=len(can_prots), can=True)
             elif len(can_semis)>0:
-                return can_semis
+                return can_semis, is_unique(l=len(can_semis), can=True)
             elif len(non_enz)>0:
-                return None
+                return None, None
             elif len(nc_prots)>0:
-                return nc_prots
+                return nc_prots, is_unique(l=len(nc_prots), can=False)
             else:
-                return nc_semis
+                return nc_semis, is_unique(l=len(nc_semis), can=False)
 
         def get_semi_prot_list(results):
             # Prioritize Canonical Fully over Non canonical Fully
@@ -1904,11 +1914,11 @@ if __name__ == '__main__':
                     logger.warning(f'No assign {line}')
 
             if len(can_semis)>0:
-                return can_semis
+                return can_semis, is_unique(l=len(can_semis), can=True)
             elif len(non_enz)>0:
-                return None
+                return None, None
             else:
-                return nc_semis
+                return nc_semis, is_unique(l=len(nc_semis), can=False)
 
         def get_pep_matchs(pep_seq):
             match_pep = []
@@ -1930,6 +1940,12 @@ if __name__ == '__main__':
                 if row[1] in experiments_names:
                     yield l
 
+        def get_peptide_id(db, org_pep_seq):
+            query = f"select peptide_id from peptides p where p.sequence = '{org_pep_seq}';"
+            res = db.execute(query).fetchone()
+            res = res[0] if res else None
+            return res
+        
         def assign_peptide(l):
             row = l.strip().split('\t')
             psm_id = row[0]
@@ -1947,6 +1963,11 @@ if __name__ == '__main__':
                 pep_type = 'all'
 
             pep_seq = I_to_L(get_pep(mod_seq))
+            org_pep_seq = get_pep(mod_seq)
+            peptide_id = get_peptide_id(ms_results_db_cursor, org_pep_seq)
+            if peptide_id is None:
+                raise ValueError(f"Peptide not found in a `peptides` table: {org_pep_seq}. Likely, this chunks' psm.tsv was not inserted into ms-results.db")
+
             #with sqlite3.connect("/project/def-xroucou/openprot-v3/ms/entrap/output/entrap-HS-TnP/pep-to-prot.db") as db:
             cursor = db.cursor()
 
@@ -1958,11 +1979,14 @@ if __name__ == '__main__':
                 cursor.execute(query, (pep_seq,))
                 results = cursor.fetchall()
                 if len(results) != 0:
-                    return psm_id, get_prot_list(results) # Here we ask for fully enzymatic
+                    prot_list, is_unique = get_prot_list(results) # Here we ask for fully enzymatic
+                    # select any first occurence of fully or semi enzimatic match
+                    # ...
+                    return psm_id, prot_list, is_unique, pep_type, peptide_id
                 else:
-                    pep_math_list = get_pep_matchs(pep_seq)
-                    if pep_math_list == None:
-                        return psm_id, None
+                    pep_math_list = get_pep_matchs(pep_seq) # Match semi enz to fully enz ?
+                    if pep_math_list == None: # non-reference peptide (e.g. with Xs?)
+                        return psm_id, None, None, None, None
 
                     placeholders = ",".join("?" for _ in pep_math_list)
                     query = f"""
@@ -1973,10 +1997,10 @@ if __name__ == '__main__':
                     cursor.execute(query, pep_math_list)
                     results = cursor.fetchall()
                     if len(results) != 0:
-                        prot_list = get_semi_prot_list(results)
-                        return psm_id, prot_list
+                        prot_list, is_unique = get_semi_prot_list(results)
+                        return psm_id, prot_list, is_unique, pep_type, peptide_id
                     else:
-                        return psm_id, None
+                        return psm_id, None, None, None, None
                     
                 
             elif pep_type == 'n_term':
@@ -1990,7 +2014,9 @@ if __name__ == '__main__':
                 cursor.execute(query, (pep_seq,))
                 results = cursor.fetchall()
                 if len(results) != 0:
-                    return psm_id, get_prot_list(results) # Here we ask for fully enzymatic
+                    prot_list, is_unique = get_prot_list(results) # Here we ask for fully enzymatic
+                    return psm_id, prot_list, is_unique, pep_type, peptide_id
+
                 else:
                     query = """
                                 SELECT *
@@ -2001,9 +2027,10 @@ if __name__ == '__main__':
                     cursor.execute(query,(f"{pep_seq}%",)) # Here there is a mod at the beginning so only startswith is valid
                     results = cursor.fetchall()
                     if len(results) != 0:
-                        return psm_id, get_semi_prot_list(results)
+                        prot_list, is_unique = get_semi_prot_list(results)
+                        return psm_id, prot_list, is_unique, pep_type, peptide_id
                     else:
-                        return psm_id, None
+                        return psm_id, None, None, None, None
 
             elif pep_type == 'c_term':
                 print('C_term', psm_id)
@@ -2014,7 +2041,8 @@ if __name__ == '__main__':
                 cursor.execute(query, (pep_seq,))
                 results = cursor.fetchall()
                 if len(results) != 0:
-                    return psm_id, get_prot_list(results) # Here we ask for fully enzymatic
+                    prot_list, is_unique = get_prot_list(results) # Here we ask for fully enzymatic
+                    return psm_id, prot_list, is_unique, pep_type, peptide_id
                 else:
                     query = """
                                 SELECT *
@@ -2025,16 +2053,49 @@ if __name__ == '__main__':
                     cursor.execute(query,(f"%{pep_seq}",)) # Here there is a mod at the en so only endswith is valid
                     results = cursor.fetchall()
                     if len(results) != 0:
-                        return psm_id, get_semi_prot_list(results)
+                        prot_list, is_unique = get_semi_prot_list(results)
+                        return psm_id, prot_list, is_unique, pep_type, peptide_id
                     else:
-                        return psm_id, None
+                        return psm_id, None, None, None, None
                 
             else:
-                return psm_id, None
+                return psm_id, None, None, None, None
 
         def init_worker(db_path):
             global db
             db = sqlite3.connect(db_path)
+
+        def insert_results(cursor, results):
+            rows_to_insert = [
+                (
+                    next(pep_prot_id_gen),
+                    peptide_id,
+                    prot_id,
+                    pep_type != 'all',
+                    is_unique,
+                    None
+                )
+                for psm_id, prot_list, is_unique, pep_type, peptide_id in results
+                if prot_list is not None
+                for prot_id in prot_list
+            ]
+
+            cursor.executemany(
+                """
+                INSERT INTO your_table (
+                    pep_prot_id,
+                    peptide_id,
+                    protein_seq_id,
+                    rescued_nc,
+                    is_unique,
+                    pep_start
+                )
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                rows_to_insert
+            )
+
+            #conn.commit()
 
         
         not_uniid_prot_n=set([int(mod_d['shortName'].replace("U:","")) for mod_name, mod_d in modf['modificationMap'].items() if "protein N-term" not in mod_name ])
@@ -2050,6 +2111,22 @@ if __name__ == '__main__':
             if species_sn_filter and species_sn!=species_sn_filter: continue
             logger.info(f"Processing species: {species_sn}")
 
+            search_mode=SEARCH_MODE
+            ms_results_db = get_ms_results_db_path(species_sn)
+
+            with SqliteHelper(ms_results_db) as db:
+
+                schema_file = os.path.join(os.path.dirname(__file__), "ms-schema-analysis-results.sql")
+                db.invoke_script(schema_file)
+            db = None
+
+            with sqlite3.connect(ms_results_db) as ms_results_db_conn:
+                ms_results_db_cursor = ms_results_db_conn.cursor()
+
+                #select last pep_prot_id in table
+                pep_prot_id_last = ms_results_db_conn.execute("select MAX(pep_prot_id) from peptide_prot").fetchone()[0]
+                pep_prot_id_start = 0 if pep_prot_id_last is None else  pep_prot_id_last + 1
+                pep_prot_id_gen = incremental_id(num=pep_prot_id_start)
 
             work_chunk_done = 0
             for work_chunk in StudiesWorkChunk.all_work_chunks():
@@ -2060,9 +2137,6 @@ if __name__ == '__main__':
                 if chunk_name_filter and work_chunk_name not in chunk_name_filter:continue
 
                 logger.info(f"Processing {work_chunk_name}")
-
-                search_mode=SEARCH_MODE
-                ms_results_db = get_ms_results_db_path(species_sn)
 
                 # TODO: check if chunk was already processed for psm_prot
 
@@ -2100,49 +2174,81 @@ if __name__ == '__main__':
                 #break
                 enzyme_done = 0
                 pbar = tqdm(total=int(subprocess.check_output(["wc", "-l", work_chunk_psm_tsv], text=True).split()[0]))
-                for enzyme, experiments in enzymes_experiments.items():
-                    logger.info(f"Start assigning proteins for {enzyme} experiments")
-                    experiments_names = [experiment.experiment_name for experiment in experiments]
-                    
-                    #i = 0 
-                    pep_to_prot_db_file = f"/project/def-xroucou/openprot-v3/ms/entrap/output/entrap-{species_sn}-{enzyme}/pep-to-prot.db"
-                    logger.info(f"Select protein-peptides pairs for {enzyme} from {pep_to_prot_db_file}")
-                    with sqlite3.connect(pep_to_prot_db_file) as db:
-                        cursor = db.cursor()
-                        query = """ SELECT pep_seq, prot_id
-                                    FROM prot_pep ;
-                                """
-                        cursor.execute(query) # Here there is a mod at the en so only endswith is valid
-                        results = cursor.fetchall()
+                BATCH_SIZE = 100_000
 
-                    logger.info('Transform pairs into peptide:proteins set disctionary')
-                    match_dict = {x[0]:set([i[1] for i in x[1]]) for x in itt.groupby(sorted(results), lambda x: x[0])}
-                    huge_str = "|" + '|'.join(match_dict.keys()) + "|"
+                with sqlite3.connect(ms_results_db) as ms_results_db_conn:
+                    ms_results_db_cursor = ms_results_db_conn.cursor()
 
-                    logger.info(f"Start assigning proteins to PSMs from {enzyme} experiments")
-                    #pbar = tqdm(total=sum(1 for _ in open(work_chunk_psm_tsv)))
-                    db = None
-                    with open(work_chunk_psm_tsv) as f:
-                        with mp.get_context("fork").Pool(
-                            processes=40,
-                            initializer=init_worker,
-                            initargs=(pep_to_prot_db_file,)
-                        ) as pool:
-                            results_chunks = []
-                            for res in pool.imap_unordered(assign_peptide, matching_rows(f), chunksize=1000):
-                                results_chunks.append(res)
-                                pbar.update(1)
+                    for enzyme, experiments in enzymes_experiments.items():
+                        logger.info(f"Start assigning proteins for {enzyme} experiments")
+                        experiments_names = [experiment.experiment_name for experiment in experiments]
+                        
+                        #i = 0 
+                        pep_to_prot_db_file = f"/project/def-xroucou/openprot-v3/ms/entrap/output/entrap-{species_sn}-{enzyme}/pep-to-prot.db"
+                        logger.info(f"Select protein-peptides pairs for {enzyme} from {pep_to_prot_db_file}")
+                        with sqlite3.connect(pep_to_prot_db_file) as db:
+                            cursor = db.cursor()
+                            query = """ SELECT pep_seq, prot_id
+                                        FROM prot_pep ;
+                                    """
+                            cursor.execute(query) # Here there is a mod at the en so only endswith is valid
+                            results = cursor.fetchall()
 
+                            logger.info('Transform pairs into peptide:proteins set disctionary')
+                            match_dict = {x[0]:set([i[1] for i in x[1]]) for x in itt.groupby(sorted(results), lambda x: x[0])}
+                            huge_str = "|" + '|'.join(match_dict.keys()) + "|"
 
-                    not_assigned = [psm_id for psm_id, prot_list in results_chunks if prot_list == None]
-                    logger.warning(f'Lenght PSMs with not_assigned protein {len(not_assigned)}')
-                    tsv_lines = [[psm_id, prot_id] for psm_id, prot_list in results_chunks if prot_list != None for prot_id in prot_list]
+                            logger.info(f"Start assigning proteins to PSMs from {enzyme} experiments")
+                            #pbar = tqdm(total=sum(1 for _ in open(work_chunk_psm_tsv)))
+                            #db = None
+                            with open(work_chunk_psm_tsv) as f:
+                                with mp.get_context("fork").Pool(
+                                    processes=40,
+                                    initializer=init_worker,
+                                    initargs=(pep_to_prot_db_file,)
+                                ) as pool:
+                                    #results_chunks = []
 
-                    
-                    with open(work_chunk_psm_prot_tsv, "w", newline="", encoding="utf-8") as f:
-                        writer = csv.writer(f, delimiter="\t")
-                        writer.writerows([['psm_id', 'prot_id']])
-                        writer.writerows(tsv_lines)
+                                    results_buffer = []
+                                    not_assigned = []
+
+                                    for res in pool.imap_unordered(assign_peptide, matching_rows(f), chunksize=1000):
+                                        #results_chunks.append(res)
+
+                                        results_buffer.append(res)
+                                        pbar.update(1)
+
+                                        # Insert every 1000 results
+                                        if len(results_buffer) >= BATCH_SIZE:
+                                            not_assigned.extend(
+                                                        psm_id
+                                                        for psm_id, prot_list, is_unique, pep_type, peptide_id
+                                                        in results_buffer
+                                                        if prot_list is None
+                                                    )
+                                            insert_results(ms_results_db_cursor, results_buffer)
+                                            results_buffer.clear()
+
+                                    # final partial batch
+                                    if results_buffer:
+                                        not_assigned.extend(
+                                            psm_id
+                                            for psm_id, prot_list, is_unique, pep_type, peptide_id
+                                            in results_buffer
+                                            if prot_list is None
+                                        )
+
+                                        insert_results(ms_results_db_cursor, results_buffer)
+
+                            #not_assigned = [psm_id for psm_id, prot_list, is_unique, pep_type, peptide_id in results_chunks if prot_list == None]
+                            logger.warning(f'Lenght PSMs with not_assigned protein {len(not_assigned)}')
+                            #tsv_lines = [[next(pep_prot_id_gen), peptide_id, prot_id, pep_type!='all', is_unique, None] for psm_id, prot_list, is_unique, pep_type, peptide_id in results_chunks if prot_list != None for prot_id in prot_list]
+
+                            
+                            # with open(work_chunk_psm_prot_tsv, "w", newline="", encoding="utf-8") as f:
+                            #     writer = csv.writer(f, delimiter="\t")
+                            #     writer.writerows([['psm_id', 'prot_id']])
+                            #     writer.writerows(tsv_lines)
                 enzyme_done += 1
                 logger.info(f"Finished {enzyme}. Done {enzyme_done}/{len(enzymes_experiments)}")
 
