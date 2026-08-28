@@ -2150,21 +2150,21 @@ if __name__ == '__main__':
                 work_chunk_name = work_chunk.name
                 if chunk_name_filter and work_chunk_name not in chunk_name_filter:continue
 
-                logger.info(f"Processing {work_chunk_name}")
+                logger.info(f"Processing inserting {work_chunk_name}")
 
                 # TODO: check if chunk was already processed for psm_prot
 
                 work_chunk_psm_tsv = os.path.join(os.path.dirname(ms_results_db), f"{work_chunk_name}_{search_mode}.psm.tsv.back")
                 
-                logger.info(f'Load start {work_chunk_psm_tsv}')
+                #logger.info(f'Load start {work_chunk_psm_tsv}')
 
                 work_chunk_psm_prot_tsv = f"/openprot-pipelines-ssd/v3.0/ms/output/ms_results-db.{species_sn}/{work_chunk_name}_{search_mode}.psm.prot.tsv"
 
-                for _ in [work_chunk_psm_prot_tsv, work_chunk_psm_prot_tsv+".done"]:
+                for _ in [work_chunk_psm_prot_tsv+".inserted"]:
                     if os.path.exists(_): 
                         os.remove(_)
 
-                logger.info(f"Start writing {work_chunk_psm_prot_tsv}")
+                #logger.info(f"Start writing {work_chunk_psm_prot_tsv}")
 
                 # check what experiments are present in a work_chunk. It is not same as in samplesheets due to fails or after-runs
                 import subprocess
@@ -2215,7 +2215,12 @@ if __name__ == '__main__':
                             logger.info(f"Start assigning proteins to PSMs from {enzyme} experiments")
                             #pbar = tqdm(total=sum(1 for _ in open(work_chunk_psm_tsv)))
                             #db = None
-                            with open(work_chunk_psm_tsv) as f:
+                            # TODO: deduplicate file by peptidoform (no charge) and experimet_id (second column)
+                            work_chunk_psm_tsv_tmp = work_chunk_psm_tsv+".dedup.tmp"
+                            command = f"awk -F'\\t' '{{split($NF, a, \"/\"); if (!seen[a[1]]++) print}}' '{work_chunk_psm_tsv}' > {work_chunk_psm_tsv_tmp}"
+                            subprocess.run(command, shell=True, check=True)
+
+                            with open(work_chunk_psm_tsv_tmp) as f:
                                 with mp.get_context("fork").Pool(
                                     processes=40,
                                     initializer=init_worker,
@@ -2269,12 +2274,8 @@ if __name__ == '__main__':
                 logger.info(f"Finished {enzyme}. Done {enzyme_done}/{len(enzymes_experiments)}")
 
                 # handle permissions
-                # for path in [work_chunk_psm_prot_tsv]:
-                #     os.chown(path, uid, gid) # assign group
-                #     mode = os.stat(path).st_mode # let write
-                #     os.chmod(path, mode | stat.S_IWGRP)
-                #     tracer = path+".done"; f = open(tracer, "w"); f.close(); os.chown(tracer, uid, gid); os.chmod(tracer, mode | stat.S_IWGRP)
-
+                tracer = work_chunk_psm_prot_tsv+".inserted"; f = open(tracer, "w"); f.close(); os.chown(tracer, uid, gid); os.chmod(tracer, mode | stat.S_IWGRP)
+                os.remove(work_chunk_psm_tsv_tmp)
                 work_chunk_done += 1
                 logger.info(f"Finished psm_prot table generation for {work_chunk_name}. Done {work_chunk_done}/{len(chunk_name_filter) if chunk_name_filter else len(StudiesWorkChunk.all_work_chunks())}")
                         
