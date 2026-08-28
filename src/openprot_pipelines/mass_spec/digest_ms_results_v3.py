@@ -1940,9 +1940,9 @@ if __name__ == '__main__':
                 if row[1] in experiments_names:
                     yield l
 
-        def get_peptide_id(db, org_pep_seq):
+        def get_peptide_id(ms_results_db_worker, org_pep_seq):
             query = f"select peptide_id from peptides p where p.sequence = '{org_pep_seq}';"
-            res = db.execute(query).fetchone()
+            res = ms_results_db_worker.execute(query).fetchone()
             res = res[0] if res else None
             return res
         
@@ -1964,7 +1964,7 @@ if __name__ == '__main__':
 
             pep_seq = I_to_L(get_pep(mod_seq))
             org_pep_seq = get_pep(mod_seq)
-            peptide_id = get_peptide_id(ms_results_db_cursor, org_pep_seq)
+            peptide_id = get_peptide_id(ms_results_db_worker, org_pep_seq)
             if peptide_id is None:
                 raise ValueError(f"Peptide not found in a `peptides` table: {org_pep_seq}. Likely, this chunks' psm.tsv was not inserted into ms-results.db")
 
@@ -2061,9 +2061,20 @@ if __name__ == '__main__':
             else:
                 return psm_id, None, None, None, None
 
-        def init_worker(db_path):
+        # def init_worker(db_path):
+        #     global db
+        #     db = sqlite3.connect(db_path)
+
+        def init_worker(pep_to_prot_db_file, ms_results_db):
             global db
-            db = sqlite3.connect(db_path)
+            global ms_results_db_worker
+
+            db = sqlite3.connect(pep_to_prot_db_file)
+            ms_results_db_worker = sqlite3.connect(
+                f"file:{ms_results_db}?mode=ro",
+                uri=True
+            )
+            ms_results_db_worker.execute("PRAGMA busy_timeout=60000;")
 
         def insert_results(cursor, results):
             rows_to_insert = [
@@ -2082,7 +2093,7 @@ if __name__ == '__main__':
 
             cursor.executemany(
                 """
-                INSERT INTO your_table (
+                INSERT INTO peptide_prot (
                     pep_prot_id,
                     peptide_id,
                     protein_seq_id,
@@ -2121,6 +2132,9 @@ if __name__ == '__main__':
             db = None
 
             with sqlite3.connect(ms_results_db) as ms_results_db_conn:
+                ms_results_db_conn.execute("PRAGMA journal_mode=WAL;")
+                ms_results_db_conn.execute("PRAGMA synchronous=NORMAL;")
+                ms_results_db_conn.execute("PRAGMA busy_timeout=60000;")
                 ms_results_db_cursor = ms_results_db_conn.cursor()
 
                 #select last pep_prot_id in table
@@ -2140,7 +2154,7 @@ if __name__ == '__main__':
 
                 # TODO: check if chunk was already processed for psm_prot
 
-                work_chunk_psm_tsv = os.path.join(os.path.dirname(ms_results_db), f"{work_chunk_name}_{search_mode}.psm.tsv")
+                work_chunk_psm_tsv = os.path.join(os.path.dirname(ms_results_db), f"{work_chunk_name}_{search_mode}.psm.tsv.back")
                 
                 logger.info(f'Load start {work_chunk_psm_tsv}')
 
@@ -2205,7 +2219,7 @@ if __name__ == '__main__':
                                 with mp.get_context("fork").Pool(
                                     processes=40,
                                     initializer=init_worker,
-                                    initargs=(pep_to_prot_db_file,)
+                                    initargs=(pep_to_prot_db_file, ms_results_db)
                                 ) as pool:
                                     #results_chunks = []
 
@@ -2227,6 +2241,7 @@ if __name__ == '__main__':
                                                         if prot_list is None
                                                     )
                                             insert_results(ms_results_db_cursor, results_buffer)
+                                            ms_results_db_conn.commit()
                                             results_buffer.clear()
 
                                     # final partial batch
@@ -2239,6 +2254,7 @@ if __name__ == '__main__':
                                         )
 
                                         insert_results(ms_results_db_cursor, results_buffer)
+                                        ms_results_db_conn.commit()
 
                             #not_assigned = [psm_id for psm_id, prot_list, is_unique, pep_type, peptide_id in results_chunks if prot_list == None]
                             logger.warning(f'Lenght PSMs with not_assigned protein {len(not_assigned)}')
