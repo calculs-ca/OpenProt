@@ -116,10 +116,10 @@ create table if not exists peptide_prot (
   -- done
   protein_seq_id integer, -- same pep - diff prot
   -- done
-  rescued_nc integer, -- bool | pep_type!='all' (detected with one only-protein-term modification (pep_type is n_term or c_term))
+  rescued_nc integer, -- 0 - 'all', 1 - 'n_term', 2 - 'c_term'
   -- done
   is_unique integer, --0 - common between caonical; 1- unique canonical; 2 - common between non-canonical; 3 - unique non-canonical
-  -- ..
+  -- done
   pep_start integer, -- multiple? (unless with protein terminal mod)
   unique(peptide_id, protein_seq_id, rescued_nc, pep_start)
 )

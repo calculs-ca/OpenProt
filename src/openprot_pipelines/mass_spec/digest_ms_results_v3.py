@@ -1730,6 +1730,27 @@ if __name__ == '__main__':
         "LC" : 5,
         "LCnP" : 6,
     }
+    # from entrapment_analysis
+    denormalized_enzyme_table = {
+        "" : "", # By default to trypsin
+        "CT" : "chymotrypsin",
+        "GC" : "gluc",
+        "LC" : "lysc",
+        "LCnP" : "lysc-p",
+        "T" : "trypsin",
+        "TnP" : "trypsin-p",
+        "TnPCT" : "try-p+chymo"
+    }
+    # from Kiwi, trancated
+    kiwi_cleavage_site = {
+        "trypsin-p": "(?<=[RK](?!P))",  # Cleaves after arginine or lysine not followed by proline
+        "trypsin": "(?<=[RK])",  # Cleaves after arginine or lysine
+        "lysc-p": "(?<=K(?!P))",  # Cleaves after lysine not followed by proline
+        "lysc": "(?<=K)",  # Cleaves after lysine
+        "gluc": "(?<=E)",  # Cleaves after glutamic acid
+        "chymotrypsin": "(?<=[YWF])",  # Cleaves after tyrosine, tryptophane, phenylalanine
+        "try-p+chymo": "(?:(?<=[YWF])|(?<=[RK])(?!P))",  # Cleaves after tyrosine, tryptophane, phenylalanine
+    }
 
     # select all N/C protein terminal modifications
     # '$__pipeline_code_dir/dmo_params/mods/modificationFactory-5.0.42.json'
@@ -1945,6 +1966,21 @@ if __name__ == '__main__':
             res = ms_results_db_worker.execute(query).fetchone()
             res = res[0] if res else None
             return res
+
+        def get_peptide_start_wmod(prot_list, pg_db_worker, pep_type, peptide_il, enzyme, is_semi):
+            allprot_positions = []
+            for prot_seq_id in prot_list:
+                protein_seq_il = pg_db_worker.execute(f"select ps.sequence_il from protein_seq ps where ps.protein_seq_id = {prot_seq_id}").fetchone()[0]
+                if pep_type=="n_term":
+                    inprot_positions = [0]
+                elif pep_type=="c_term" and inprot_positions[-1]+len(peptide_il)==len(protein_seq_il):
+                    inprot_positions = [len(protein_seq_il)-len(peptide_il)]
+                elif pep_type == "all":
+                    cleavage_pattern = kiwi_cleavage_site[denormalized_enzyme_table[enzyme]]
+                    inprot_positions = get_peptide_start_positions(protein_seq_il, peptide_il, cleavage_pattern, max_missed_cleavages=2, semi_enzymatic=is_semi,)
+                allprot_positions.append(inprot_positions)
+                
+            return allprot_positions
         
         def assign_peptide(l):
             row = l.strip().split('\t')
@@ -1980,13 +2016,12 @@ if __name__ == '__main__':
                 results = cursor.fetchall()
                 if len(results) != 0:
                     prot_list, is_unique = get_prot_list(results) # Here we ask for fully enzymatic
-                    # select any first occurence of fully or semi enzimatic match
-                    # ...
-                    return psm_id, prot_list, is_unique, pep_type, peptide_id
+                    pep_prot_positions = get_peptide_start_wmod(prot_list, pg_db_worker, pep_type, pep_seq, enzyme, is_semi=False) if prot_list else None
+                    return psm_id, prot_list, is_unique, pep_type, peptide_id, pep_prot_positions
                 else:
                     pep_math_list = get_pep_matchs(pep_seq) # Match semi enz to fully enz ?
                     if pep_math_list == None: # non-reference peptide (e.g. with Xs?)
-                        return psm_id, None, None, None, None
+                        return psm_id, None, None, None, None, None
 
                     placeholders = ",".join("?" for _ in pep_math_list)
                     query = f"""
@@ -1998,9 +2033,10 @@ if __name__ == '__main__':
                     results = cursor.fetchall()
                     if len(results) != 0:
                         prot_list, is_unique = get_semi_prot_list(results)
-                        return psm_id, prot_list, is_unique, pep_type, peptide_id
+                        pep_prot_positions = get_peptide_start_wmod(prot_list, pg_db_worker, pep_type, pep_seq, enzyme, is_semi=True) if prot_list else None
+                        return psm_id, prot_list, is_unique, pep_type, peptide_id, pep_prot_positions
                     else:
-                        return psm_id, None, None, None, None
+                        return psm_id, None, None, None, None, None
                     
                 
             elif pep_type == 'n_term':
@@ -2015,7 +2051,8 @@ if __name__ == '__main__':
                 results = cursor.fetchall()
                 if len(results) != 0:
                     prot_list, is_unique = get_prot_list(results) # Here we ask for fully enzymatic
-                    return psm_id, prot_list, is_unique, pep_type, peptide_id
+                    pep_prot_positions = get_peptide_start_wmod(prot_list, pg_db_worker, pep_type, pep_seq, enzyme, is_semi=False) if prot_list else None
+                    return psm_id, prot_list, is_unique, pep_type, peptide_id, pep_prot_positions
 
                 else:
                     query = """
@@ -2028,9 +2065,10 @@ if __name__ == '__main__':
                     results = cursor.fetchall()
                     if len(results) != 0:
                         prot_list, is_unique = get_semi_prot_list(results)
-                        return psm_id, prot_list, is_unique, pep_type, peptide_id
+                        pep_prot_positions = get_peptide_start_wmod(prot_list, pg_db_worker, pep_type, pep_seq, enzyme, is_semi=True) if prot_list else None
+                        return psm_id, prot_list, is_unique, pep_type, peptide_id, pep_prot_positions
                     else:
-                        return psm_id, None, None, None, None
+                        return psm_id, None, None, None, None, None
 
             elif pep_type == 'c_term':
                 print('C_term', psm_id)
@@ -2042,7 +2080,8 @@ if __name__ == '__main__':
                 results = cursor.fetchall()
                 if len(results) != 0:
                     prot_list, is_unique = get_prot_list(results) # Here we ask for fully enzymatic
-                    return psm_id, prot_list, is_unique, pep_type, peptide_id
+                    pep_prot_positions = get_peptide_start_wmod(prot_list, pg_db_worker, pep_type, pep_seq, enzyme, is_semi=False)
+                    return psm_id, prot_list, is_unique, pep_type, peptide_id, pep_prot_positions
                 else:
                     query = """
                                 SELECT *
@@ -2054,20 +2093,22 @@ if __name__ == '__main__':
                     results = cursor.fetchall()
                     if len(results) != 0:
                         prot_list, is_unique = get_semi_prot_list(results)
-                        return psm_id, prot_list, is_unique, pep_type, peptide_id
+                        pep_prot_positions = get_peptide_start_wmod(prot_list, pg_db_worker, pep_type, pep_seq, enzyme, is_semi=True)
+                        return psm_id, prot_list, is_unique, pep_type, peptide_id, pep_prot_positions
                     else:
-                        return psm_id, None, None, None, None
+                        return psm_id, None, None, None, None, None
                 
             else:
-                return psm_id, None, None, None, None
+                return psm_id, None, None, None, None, None
 
         # def init_worker(db_path):
         #     global db
         #     db = sqlite3.connect(db_path)
 
-        def init_worker(pep_to_prot_db_file, ms_results_db):
+        def init_worker(pep_to_prot_db_file, ms_results_db, pg_db_file):
             global db
             global ms_results_db_worker
+            global pg_db_worker
 
             db = sqlite3.connect(pep_to_prot_db_file)
             ms_results_db_worker = sqlite3.connect(
@@ -2075,25 +2116,28 @@ if __name__ == '__main__':
                 uri=True
             )
             ms_results_db_worker.execute("PRAGMA busy_timeout=60000;")
+            pg_db_worker = sqlite3.connect(pg_db_file)
 
         def insert_results(cursor, results):
+            pep_type_code = {'all':0,'n_term':1,'c_term':2}
             rows_to_insert = [
                 (
                     next(pep_prot_id_gen),
                     peptide_id,
                     prot_id,
-                    pep_type != 'all',
+                    pep_type_code[pep_type],
                     is_unique,
-                    None
+                    pep_start
                 )
-                for psm_id, prot_list, is_unique, pep_type, peptide_id in results
+                for psm_id, prot_list, is_unique, pep_type, peptide_id, pep_prot_positions in results
                 if prot_list is not None
-                for prot_id in prot_list
+                for prot_id, pep_poss in zip(prot_list, pep_prot_positions)
+                for  pep_start in pep_poss
             ]
 
             cursor.executemany(
                 """
-                INSERT INTO peptide_prot (
+                INSERT OR IGNORE INTO peptide_prot (
                     pep_prot_id,
                     peptide_id,
                     protein_seq_id,
@@ -2121,6 +2165,8 @@ if __name__ == '__main__':
             # test run
             if species_sn_filter and species_sn!=species_sn_filter: continue
             logger.info(f"Processing species: {species_sn}")
+
+            pg_db_file = os.path.join(pg_pipeline_instance_dir, "output","pg_gen-protein-seq-db.all", "protein-sequences.db")
 
             search_mode=SEARCH_MODE
             ms_results_db = get_ms_results_db_path(species_sn)
@@ -2152,7 +2198,7 @@ if __name__ == '__main__':
 
                 logger.info(f"Processing inserting {work_chunk_name}")
 
-                # TODO: check if chunk was already processed for psm_prot
+                # TODO: check if chunk was already processed for psm_prot!!!!
 
                 work_chunk_psm_tsv = os.path.join(os.path.dirname(ms_results_db), f"{work_chunk_name}_{search_mode}.psm.tsv.back")
                 
@@ -2185,9 +2231,15 @@ if __name__ == '__main__':
 
                 logging.info(f"Experiments with Enzyme in {work_chunk_name} : { ', '.join([f'{enzyme} (n={len(exps)})' for enzyme, exps in enzymes_experiments.items()])}")
 
+                # TODO: deduplicate file by peptidoform (no charge) and experimet_id (second column)
+                work_chunk_psm_tsv_tmp = work_chunk_psm_tsv+".dedup.tmp"
+                if os.path.exists(work_chunk_psm_tsv_tmp): os.remove(work_chunk_psm_tsv_tmp)
+                command = f"awk -F'\\t' '{{split($NF, a, \"/\"); if (!seen[a[1]]++) print}}' '{work_chunk_psm_tsv}' > {work_chunk_psm_tsv_tmp}"
+                subprocess.run(command, shell=True, check=True)
+                
                 #break
                 enzyme_done = 0
-                pbar = tqdm(total=int(subprocess.check_output(["wc", "-l", work_chunk_psm_tsv], text=True).split()[0]))
+                pbar = tqdm(total=int(subprocess.check_output(["wc", "-l", work_chunk_psm_tsv_tmp], text=True).split()[0]))
                 BATCH_SIZE = 100_000
 
                 with sqlite3.connect(ms_results_db) as ms_results_db_conn:
@@ -2215,16 +2267,13 @@ if __name__ == '__main__':
                             logger.info(f"Start assigning proteins to PSMs from {enzyme} experiments")
                             #pbar = tqdm(total=sum(1 for _ in open(work_chunk_psm_tsv)))
                             #db = None
-                            # TODO: deduplicate file by peptidoform (no charge) and experimet_id (second column)
-                            work_chunk_psm_tsv_tmp = work_chunk_psm_tsv+".dedup.tmp"
-                            command = f"awk -F'\\t' '{{split($NF, a, \"/\"); if (!seen[a[1]]++) print}}' '{work_chunk_psm_tsv}' > {work_chunk_psm_tsv_tmp}"
-                            subprocess.run(command, shell=True, check=True)
+
 
                             with open(work_chunk_psm_tsv_tmp) as f:
                                 with mp.get_context("fork").Pool(
                                     processes=40,
                                     initializer=init_worker,
-                                    initargs=(pep_to_prot_db_file, ms_results_db)
+                                    initargs=(pep_to_prot_db_file, ms_results_db, pg_db_file)
                                 ) as pool:
                                     #results_chunks = []
 
@@ -2240,9 +2289,8 @@ if __name__ == '__main__':
                                         # Insert every 1000 results
                                         if len(results_buffer) >= BATCH_SIZE:
                                             not_assigned.extend(
-                                                        psm_id
-                                                        for psm_id, prot_list, is_unique, pep_type, peptide_id
-                                                        in results_buffer
+                                                        1
+                                                        for _, prot_list, is_unique, pep_type, peptide_id, pep_prot_positions in results_buffer
                                                         if prot_list is None
                                                     )
                                             insert_results(ms_results_db_cursor, results_buffer)
@@ -2252,9 +2300,8 @@ if __name__ == '__main__':
                                     # final partial batch
                                     if results_buffer:
                                         not_assigned.extend(
-                                            psm_id
-                                            for psm_id, prot_list, is_unique, pep_type, peptide_id
-                                            in results_buffer
+                                            1
+                                            for _, prot_list, is_unique, pep_type, peptide_id, pep_prot_positions in results_buffer
                                             if prot_list is None
                                         )
 
@@ -2274,7 +2321,7 @@ if __name__ == '__main__':
                 logger.info(f"Finished {enzyme}. Done {enzyme_done}/{len(enzymes_experiments)}")
 
                 # handle permissions
-                tracer = work_chunk_psm_prot_tsv+".inserted"; f = open(tracer, "w"); f.close(); os.chown(tracer, uid, gid); os.chmod(tracer, mode | stat.S_IWGRP)
+                tracer = work_chunk_psm_prot_tsv+".inserted"; f = open(tracer, "w"); f.close(); os.chown(tracer, uid, gid); os.chmod(tracer, os.stat(tracer).st_mode | stat.S_IWGRP)
                 os.remove(work_chunk_psm_tsv_tmp)
                 work_chunk_done += 1
                 logger.info(f"Finished psm_prot table generation for {work_chunk_name}. Done {work_chunk_done}/{len(chunk_name_filter) if chunk_name_filter else len(StudiesWorkChunk.all_work_chunks())}")
@@ -2434,27 +2481,7 @@ if __name__ == '__main__':
 
                 logger.info("Start populating protein_modification_summary table for PSMs of all studies")
 
-                # # from entrapment_analysis
-                # denormalized_enzyme_table = {
-                #     "" : "", # By default to trypsin
-                #     "CT" : "chymotrypsin",
-                #     "GC" : "gluc",
-                #     "LC" : "lysc",
-                #     "LCnP" : "lysc-p",
-                #     "T" : "trypsin",
-                #     "TnP" : "trypsin-p",
-                #     "TnPCT" : "try-p+chymo"
-                # }
-                # # from Kiwi, trancated
-                # kiwi_cleavage_site = {
-                #     "trypsin-p": "(?<=[RK](?!P))",  # Cleaves after arginine or lysine not followed by proline
-                #     "trypsin": "(?<=[RK])",  # Cleaves after arginine or lysine
-                #     "lysc-p": "(?<=K(?!P))",  # Cleaves after lysine not followed by proline
-                #     "lysc": "(?<=K)",  # Cleaves after lysine
-                #     "gluc": "(?<=E)",  # Cleaves after glutamic acid
-                #     "chymotrypsin": "(?<=[YWF])",  # Cleaves after tyrosine, tryptophane, phenylalanine
-                #     "try-p+chymo": "(?:(?<=[YWF])|(?<=[RK])(?!P))",  # Cleaves after tyrosine, tryptophane, phenylalanine
-                # }
+
 
                 # populate_protein_modification_summary(
                 #     species_sn=species_sn,
