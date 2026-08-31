@@ -1170,7 +1170,9 @@ def populate_protein_modification_summary_sql(species_sn, pg_pipeline_instance_d
         db.execute(f"ATTACH DATABASE '{all_prots}' AS prots_db")
 
         # TODO: at the end it all has to be _DMO tables!!!
-        big_query = """
+        mod_n_placeholders = ", ".join(f":mod_n_{i}" for i in range(len(modid_prot_n2)))
+        mod_c_placeholders = ", ".join(f":mod_c_{i}" for i in range(len(modid_prot_c2)))
+        big_query = f"""
         INSERT INTO protein_modification_summary_DMO
             (protein_seq_id, mod_mass_spec_id, mod_prot_pos, psm_count, mod_category)
         WITH mapped AS (
@@ -1178,25 +1180,24 @@ def populate_protein_modification_summary_sql(species_sn, pg_pipeline_instance_d
                 pm.psm_id,
                 psm.experiment_id,
                 psm.study_id,
-                u.mod_mass_spec_id AS mod_mass_spec_id,
-                dp.protein_seq_id  AS protein_seq_id,
+                u.mod_mass_spec_id  AS mod_mass_spec_id,
+                pp.protein_seq_id   AS protein_seq_id,
                 LENGTH(pep.sequence) AS pep_len,
-                INSTR(
-                    REPLACE(ps.sequence,  'I', 'L'),
-                    REPLACE(pep.sequence, 'I', 'L')
-                ) AS peptide_start,                         -- 1-based, first match only
-                pm.mod_pep_pos AS mod_pep_pos
+                pp.pep_start     AS peptide_start,   
+                pm.mod_pep_pos       AS mod_pep_pos
             FROM psm_modifications pm
             JOIN unimod_db.unimod u
                 ON u.modification_id = pm.modification_id
             JOIN peptide_spectrum_matches psm
                 ON psm.psm_id = pm.psm_id
-            JOIN detections_per_prot dp
-                ON dp.psm_id = pm.psm_id
             JOIN peptides pep
                 ON pep.peptide_id = psm.peptide_id
-            JOIN prots_db.protein_seq ps
-                ON ps.protein_seq_id = dp.protein_seq_id
+            JOIN peptide_prot pp
+                ON pp.peptide_id      = psm.peptide_id
+            WHERE
+                pp.rescued_nc = 0                                                    -- 'all': always valid
+                OR (pp.rescued_nc = 1 AND pm.modification_id IN ({mod_n_placeholders}))  -- n_term rescue
+                OR (pp.rescued_nc = 2 AND pm.modification_id IN ({mod_c_placeholders}))  -- c_term rescue
         ),
         positioned AS (
             SELECT
@@ -1205,10 +1206,10 @@ def populate_protein_modification_summary_sql(species_sn, pg_pipeline_instance_d
                 + CASE
                     WHEN mod_pep_pos = 0            THEN 0             -- N-term -> first residue
                     WHEN mod_pep_pos = pep_len + 1  THEN pep_len - 1   -- C-term -> last residue
-                    ELSE mod_pep_pos - 1                                -- internal, 1-based
+                    ELSE mod_pep_pos - 1                                -- internal, move to 0-based
                 END AS mod_prot_pos
             FROM mapped
-            WHERE peptide_start > 0     -- drop peptides that didn't match the protein
+            WHERE peptide_start > 0     -- safety guard
         ),
         enriched AS (
             SELECT
@@ -1244,7 +1245,11 @@ def populate_protein_modification_summary_sql(species_sn, pg_pipeline_instance_d
         FROM grouped;
         """
 
-        db.execute(big_query, {"n": n, "m": m})
+        params = {"n": n, "m": m}
+        params.update({f"mod_n_{i}": v for i, v in enumerate(modid_prot_n2)})
+        params.update({f"mod_c_{i}": v for i, v in enumerate(modid_prot_c2)})
+
+        db.execute(big_query, params)
 
 def populate_protein_modification_summary(species_sn, pg_pipeline_instance_dir, ms_results_db):
     import numpy as np
@@ -1762,6 +1767,15 @@ if __name__ == '__main__':
     modid_prot_n = [select_modid_from_unimoddb(unimod_id, "N-term", "protein", unimod_db_file) for unimod_id in prot_n]
     modid_prot_c = [select_modid_from_unimoddb(unimod_id, "C-term", "protein", unimod_db_file) for unimod_id in prot_c]   
 
+    not_uniid_prot_n=set([int(mod_d['shortName'].replace("U:","")) for mod_name, mod_d in modf['modificationMap'].items() if "protein N-term" not in mod_name ])
+    not_uniid_prot_c=set([int(mod_d['shortName'].replace("U:","")) for mod_name, mod_d in modf['modificationMap'].items() if "protein C-term" not in mod_name ])
+
+    uniid_prot_n = list(set(prot_n) - set(not_uniid_prot_n))
+    uniid_prot_c = list(set(prot_c) - set(not_uniid_prot_c))
+
+    modid_prot_n2 = set([select_modid_from_unimoddb(unimod_id, "N-term", "protein", unimod_db_file) for unimod_id in uniid_prot_n])
+    modid_prot_c2 = set([select_modid_from_unimoddb(unimod_id, "C-term", "protein", unimod_db_file) for unimod_id in uniid_prot_c])
+
     # Note, peptides are populated without I->L conversion, but protein ids are assigned concidering I->L.
 
     # TODO: we donts need peptides table anymore?
@@ -2152,12 +2166,6 @@ if __name__ == '__main__':
 
             #conn.commit()
 
-        
-        not_uniid_prot_n=set([int(mod_d['shortName'].replace("U:","")) for mod_name, mod_d in modf['modificationMap'].items() if "protein N-term" not in mod_name ])
-        not_uniid_prot_c=set([int(mod_d['shortName'].replace("U:","")) for mod_name, mod_d in modf['modificationMap'].items() if "protein C-term" not in mod_name ])
-
-        uniid_prot_n = list(set(prot_n) - set(not_uniid_prot_n))
-        uniid_prot_c = list(set(prot_c) - set(not_uniid_prot_c))
 
         logger.info(f"Unimod IDs characteristic only for protein N-terminus: {uniid_prot_n} and protein C-terminus: {uniid_prot_c}")
 

@@ -69,7 +69,7 @@ create table if not exists protein_modification_summary_DMO (
     mod_prot_pos integer,
     psm_count integer,
     mod_category integer
-) without rowid;
+);
 
 CREATE INDEX IF NOT EXISTS idx_protein_mod_sum_protein_seq_id ON protein_modification_summary_DMO(protein_seq_id);
 
@@ -109,17 +109,11 @@ CREATE INDEX IF NOT EXISTS idx_compsearch ON compare_searches_psms (experiment_i
 
 -- make sure that psm tsv is inserted for each chunk
 create table if not exists peptide_prot (
-  -- done
-  pep_prot_id integer,
-  -- done
+  pep_prot_id integer primary key,
   peptide_id integer, -- how we set a peptide_id for semi-enz? if from data, need to wait for all data? or insert chunks in-full sequentialy
-  -- done
   protein_seq_id integer, -- same pep - diff prot
-  -- done
   rescued_nc integer, -- 0 - 'all', 1 - 'n_term', 2 - 'c_term'
-  -- done
   is_unique integer, --0 - common between caonical; 1- unique canonical; 2 - common between non-canonical; 3 - unique non-canonical
-  -- done
   pep_start integer, -- multiple? (unless with protein terminal mod)
   unique(peptide_id, protein_seq_id, rescued_nc, pep_start)
 )
