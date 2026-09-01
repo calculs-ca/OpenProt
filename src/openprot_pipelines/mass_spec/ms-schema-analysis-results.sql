@@ -68,6 +68,7 @@ create table if not exists protein_modification_summary_DMO (
     mod_mass_spec_id integer,
     mod_prot_pos integer,
     psm_count integer,
+    study_count integer,
     mod_category integer
 );
 
@@ -113,7 +114,7 @@ create table if not exists peptide_prot (
   peptide_id integer, -- how we set a peptide_id for semi-enz? if from data, need to wait for all data? or insert chunks in-full sequentialy
   protein_seq_id integer, -- same pep - diff prot
   rescued_nc integer, -- 0 - 'all', 1 - 'n_term', 2 - 'c_term'
-  is_unique integer, --0 - common between caonical; 1- unique canonical; 2 - common between non-canonical; 3 - unique non-canonical
+  is_unique integer, --0 - common between caonical; 1- unique canonical; 2 - common between non-canonical; 3 - unique non-canonical | but real uniqness is also dependent on full/semi notion
   pep_start integer, -- multiple? (unless with protein terminal mod)
   unique(peptide_id, protein_seq_id, rescued_nc, pep_start)
 )

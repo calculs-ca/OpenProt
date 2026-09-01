@@ -365,8 +365,20 @@ def select_modid_from_unimoddb(unimod_id, specificity, position_scope, unimod_db
             query, (specificity, position_scope, unimod_id)
         ).fetchone()
         modification_id = modification_id[0] if modification_id else None
+        if modification_id is None:
+            logger.warning(f"Unidentified modification with unimod_id={unimod_id}, specificity={specificity}, position_scope={position_scope}. None is writen.")
     return modification_id
 
+def select_modid_from_unimoddb2(unimod_id, unimod_db_file):
+    query = "select u.modification_id from unimod u where u.unimod_id = ?"
+    with SqliteHelper(unimod_db_file) as unimod_db:
+        modification_id = unimod_db.execute(
+            query, (unimod_id,)
+        ).fetchone()
+        modification_id = modification_id[0] if modification_id else None
+        if modification_id is None:
+            logger.warning(f"Unidentified modification with unimod_id={unimod_id}. None is writen.")
+    return modification_id
 
 def select_modid_from_modinfo(position, unimod_id, peptide, unimod_db_file):
     term = None
@@ -1106,6 +1118,15 @@ def get_peptide_start_positions(protein_seq, peptide, cleavage_pattern, max_miss
         cleavage_sites.add(match.end())
     cleavage_sites = sorted(cleavage_sites)
 
+    # Met-excision exception: if the protein starts with an initiator Met, the
+    # mature N-terminus (position 1, i.e. right after the excised Met) is also
+    # a valid enzymatic N-terminal boundary. This is NOT a protease cleavage
+    # event, so it's tracked separately and excluded from missed_cleavages
+    # counting and from c_term validity.
+    nterm_valid_sites = set(cleavage_sites)
+    if protein_seq.startswith('M'):
+        nterm_valid_sites.add(1)
+
     valid_positions = []
     # Find every occurrence
     for match in re.finditer(f"(?={re.escape(peptide)})", protein_seq):
@@ -1121,7 +1142,7 @@ def get_peptide_start_positions(protein_seq, peptide, cleavage_pattern, max_miss
             continue
 
         # Are terminus enzymatic?
-        n_term_enzymatic = start in cleavage_sites
+        n_term_enzymatic = start in nterm_valid_sites
         c_term_enzymatic = end in cleavage_sites
 
         if semi_enzymatic:
@@ -1250,6 +1271,22 @@ def populate_protein_modification_summary_sql(species_sn, pg_pipeline_instance_d
         params.update({f"mod_c_{i}": v for i, v in enumerate(modid_prot_c2)})
 
         db.execute(big_query, params)
+
+# def get_mod_prot_pos(l):
+#     # parse psm.mod.tsv
+#     ## grep first (and only) line in respective psm.tsv # grep -m 1 -E "^psm_id\t" file.tsv
+#     # select peptide_id from psm table and check rescue_nc flag
+#     # select pep_start for each protein and add them to all modifications of a psm
+#     # save into psm_prot_mod tsv psm_id, protein_seq_id, modification_id/mod_mass_spec_id, mod_prot_pos
+
+# def get_count_mod_prot(l):
+#     # count psm_id per prot+mod+pos of all chunks
+#     # count study_id for psm_id through psm table (drop experiment_id for enrichment criteria)
+#     # save prot_mod tsv
+
+# def insert_prot_mod_summary(l):
+
+#     # put category
 
 def populate_protein_modification_summary(species_sn, pg_pipeline_instance_dir, ms_results_db):
     import numpy as np
@@ -1492,7 +1529,7 @@ def get_good_psms_tsv_dir(work_chunk_name, search_mode_task, species_sn, experim
     return os.path.join("/project/def-xroucou/openprot-v3", search_mode_task, f"{work_chunk_name}-filter", "output", f"ms-filter-{species_sn}-{experiment.dataset_identifier}-{experiment.experiment_name}")
 
 def get_ms_results_db_path(species_sn):
-    return os.path.join("/openprot-pipelines-ssd/v3.0", "ms", "output", f"ms_results-db.{species_sn}", f"ms-results-{species_sn}.db")
+    return os.path.join("/openprot-pipelines-ssd/v3.0", "ms", "output", f"ms_results-db.{species_sn}", f"ms_results-{species_sn}.db")
 
 def select_psm_data(species_sn, chunk_name_filter, experiment_filter):
     good_psms_dict = {}
@@ -1612,6 +1649,27 @@ def check_psm_data(good_psms_dict, search_mode, species_sn):
             logger.warning(f"None of the experiments in {work_chunk_name} had all required outputs found. Skipp.")
 
     return good_present_psms_dict
+def select_maspecid_from_unimoddb(unimod_id, specificity, position_scope, unimod_db_file):
+    query = "select u.mod_mass_spec_id from unimod u where u.specificity = ? and u.position_scope = ? and u.unimod_id = ?"
+    with SqliteHelper(unimod_db_file) as unimod_db:
+        mod_mass_spec_id = unimod_db.execute(
+            query, (specificity, position_scope, unimod_id)
+        ).fetchone()
+        mod_mass_spec_id = mod_mass_spec_id[0] if mod_mass_spec_id else None
+        if mod_mass_spec_id is None:
+            logger.warning(f"Unidentified modification with unimod_id={unimod_id}, specificity={specificity}, position_scope={position_scope}. None is writen.")
+    return mod_mass_spec_id
+
+def select_maspecid_from_unimoddb2(unimod_id, unimod_db_file):
+    query = "select u.mod_mass_spec_id from unimod u where u.unimod_id = ?"
+    with SqliteHelper(unimod_db_file) as unimod_db:
+        mod_mass_spec_id = unimod_db.execute(
+            query, (unimod_id,)
+        ).fetchone()
+        mod_mass_spec_id = mod_mass_spec_id[0] if mod_mass_spec_id else None
+        if mod_mass_spec_id is None:
+            logger.warning(f"Unidentified modification with unimod_id={unimod_id}. None is writen.")
+    return mod_mass_spec_id
 
 if __name__ == '__main__':
 
@@ -1773,8 +1831,12 @@ if __name__ == '__main__':
     uniid_prot_n = list(set(prot_n) - set(not_uniid_prot_n))
     uniid_prot_c = list(set(prot_c) - set(not_uniid_prot_c))
 
-    modid_prot_n2 = set([select_modid_from_unimoddb(unimod_id, "N-term", "protein", unimod_db_file) for unimod_id in uniid_prot_n])
-    modid_prot_c2 = set([select_modid_from_unimoddb(unimod_id, "C-term", "protein", unimod_db_file) for unimod_id in uniid_prot_c])
+    modid_prot_n2 = set([select_modid_from_unimoddb2(unimod_id,  unimod_db_file) for unimod_id in uniid_prot_n])
+    modid_prot_c2 = set([select_modid_from_unimoddb2(unimod_id, unimod_db_file) for unimod_id in uniid_prot_c])
+
+    #select_maspecid_from_unimoddb
+    maspecid_prot_n = set([select_maspecid_from_unimoddb2(unimod_id,unimod_db_file) for unimod_id in uniid_prot_n])
+    maspecid_prot_c = set([select_maspecid_from_unimoddb2(unimod_id, unimod_db_file) for unimod_id in uniid_prot_c])
 
     # Note, peptides are populated without I->L conversion, but protein ids are assigned concidering I->L.
 
@@ -1983,15 +2045,20 @@ if __name__ == '__main__':
 
         def get_peptide_start_wmod(prot_list, pg_db_worker, pep_type, peptide_il, enzyme, is_semi):
             allprot_positions = []
-            for prot_seq_id in prot_list:
+            for i, prot_seq_id in enumerate(prot_list):
                 protein_seq_il = pg_db_worker.execute(f"select ps.sequence_il from protein_seq ps where ps.protein_seq_id = {prot_seq_id}").fetchone()[0]
+                protein_seq_il = protein_seq_il.replace('1','L')
                 if pep_type=="n_term":
                     inprot_positions = [0]
-                elif pep_type=="c_term" and inprot_positions[-1]+len(peptide_il)==len(protein_seq_il):
+                elif pep_type=="c_term":
                     inprot_positions = [len(protein_seq_il)-len(peptide_il)]
                 elif pep_type == "all":
                     cleavage_pattern = kiwi_cleavage_site[denormalized_enzyme_table[enzyme]]
-                    inprot_positions = get_peptide_start_positions(protein_seq_il, peptide_il, cleavage_pattern, max_missed_cleavages=2, semi_enzymatic=is_semi,)
+                    if isinstance(is_semi, list):
+                        semi_enzymatic = bool(is_semi[i])
+                    else: 
+                        semi_enzymatic = is_semi
+                    inprot_positions = get_peptide_start_positions(protein_seq_il, peptide_il, cleavage_pattern, max_missed_cleavages=2, semi_enzymatic=semi_enzymatic,)
                 allprot_positions.append(inprot_positions)
                 
             return allprot_positions
@@ -2030,7 +2097,10 @@ if __name__ == '__main__':
                 results = cursor.fetchall()
                 if len(results) != 0:
                     prot_list, is_unique = get_prot_list(results) # Here we ask for fully enzymatic
-                    pep_prot_positions = get_peptide_start_wmod(prot_list, pg_db_worker, pep_type, pep_seq, enzyme, is_semi=False) if prot_list else None
+                    is_semi_list = [line[3] for line in results] # select semienz flag
+                    pep_prot_positions = get_peptide_start_wmod(prot_list, pg_db_worker, pep_type, pep_seq, enzyme, is_semi=is_semi_list) if prot_list else None
+                    if pep_prot_positions is not None:
+                        if not any(pep_prot_positions): logger.warning(f"No peptide positions found for pep_seq {pep_seq} , pep_type {pep_type}, prot_list {prot_list}")
                     return psm_id, prot_list, is_unique, pep_type, peptide_id, pep_prot_positions
                 else:
                     pep_math_list = get_pep_matchs(pep_seq) # Match semi enz to fully enz ?
@@ -2047,7 +2117,12 @@ if __name__ == '__main__':
                     results = cursor.fetchall()
                     if len(results) != 0:
                         prot_list, is_unique = get_semi_prot_list(results)
+                        # here I should match fully-enz matches from pep_math_list... no, treat it better in position match function
                         pep_prot_positions = get_peptide_start_wmod(prot_list, pg_db_worker, pep_type, pep_seq, enzyme, is_semi=True) if prot_list else None
+                        if pep_prot_positions is not None:
+                            if not any(pep_prot_positions): 
+                                logger.warning(f"No peptide positions found for pep_seq {pep_seq} (matched to {pep_math_list}), pep_type {pep_type}, prot_list {prot_list}. Probably original peptide is non-enzimatic -> filter out.")
+                                return psm_id, None, None, None, None, None
                         return psm_id, prot_list, is_unique, pep_type, peptide_id, pep_prot_positions
                     else:
                         return psm_id, None, None, None, None, None
@@ -2065,7 +2140,10 @@ if __name__ == '__main__':
                 results = cursor.fetchall()
                 if len(results) != 0:
                     prot_list, is_unique = get_prot_list(results) # Here we ask for fully enzymatic
-                    pep_prot_positions = get_peptide_start_wmod(prot_list, pg_db_worker, pep_type, pep_seq, enzyme, is_semi=False) if prot_list else None
+                    is_semi_list = [line[3] for line in results] # select semienz flag
+                    pep_prot_positions = get_peptide_start_wmod(prot_list, pg_db_worker, pep_type, pep_seq, enzyme, is_semi=is_semi_list) if prot_list else None
+                    if pep_prot_positions is not None:
+                        if not any(pep_prot_positions): logger.warning(f"No peptide positions found for pep_seq {pep_seq} , pep_type {pep_type}, prot_list {prot_list}")
                     return psm_id, prot_list, is_unique, pep_type, peptide_id, pep_prot_positions
 
                 else:
@@ -2080,6 +2158,8 @@ if __name__ == '__main__':
                     if len(results) != 0:
                         prot_list, is_unique = get_semi_prot_list(results)
                         pep_prot_positions = get_peptide_start_wmod(prot_list, pg_db_worker, pep_type, pep_seq, enzyme, is_semi=True) if prot_list else None
+                        if pep_prot_positions is not None:
+                            if not any(pep_prot_positions): logger.warning(f"No peptide positions found for pep_seq {pep_seq} , pep_type {pep_type}, prot_list {prot_list}")
                         return psm_id, prot_list, is_unique, pep_type, peptide_id, pep_prot_positions
                     else:
                         return psm_id, None, None, None, None, None
@@ -2094,7 +2174,10 @@ if __name__ == '__main__':
                 results = cursor.fetchall()
                 if len(results) != 0:
                     prot_list, is_unique = get_prot_list(results) # Here we ask for fully enzymatic
-                    pep_prot_positions = get_peptide_start_wmod(prot_list, pg_db_worker, pep_type, pep_seq, enzyme, is_semi=False)
+                    is_semi_list = [line[3] for line in results] # select semienz flag
+                    pep_prot_positions = get_peptide_start_wmod(prot_list, pg_db_worker, pep_type, pep_seq, enzyme, is_semi=is_semi_list) if prot_list else None
+                    if pep_prot_positions is not None:
+                        if not any(pep_prot_positions): logger.warning(f"No peptide positions found for pep_seq {pep_seq} , pep_type {pep_type}, prot_list {prot_list}")
                     return psm_id, prot_list, is_unique, pep_type, peptide_id, pep_prot_positions
                 else:
                     query = """
@@ -2107,7 +2190,9 @@ if __name__ == '__main__':
                     results = cursor.fetchall()
                     if len(results) != 0:
                         prot_list, is_unique = get_semi_prot_list(results)
-                        pep_prot_positions = get_peptide_start_wmod(prot_list, pg_db_worker, pep_type, pep_seq, enzyme, is_semi=True)
+                        pep_prot_positions = get_peptide_start_wmod(prot_list, pg_db_worker, pep_type, pep_seq, enzyme, is_semi=True) if prot_list else None
+                        if pep_prot_positions is not None:
+                            if not any(pep_prot_positions): logger.warning(f"No peptide positions found for pep_seq {pep_seq} , pep_type {pep_type}, prot_list {prot_list}")
                         return psm_id, prot_list, is_unique, pep_type, peptide_id, pep_prot_positions
                     else:
                         return psm_id, None, None, None, None, None
@@ -2178,6 +2263,8 @@ if __name__ == '__main__':
 
             search_mode=SEARCH_MODE
             ms_results_db = get_ms_results_db_path(species_sn)
+            # tmp
+            #ms_results_db = ms_results_db.replace(".db","2.db")
 
             with SqliteHelper(ms_results_db) as db:
 
@@ -2208,7 +2295,7 @@ if __name__ == '__main__':
 
                 # TODO: check if chunk was already processed for psm_prot!!!!
 
-                work_chunk_psm_tsv = os.path.join(os.path.dirname(ms_results_db), f"{work_chunk_name}_{search_mode}.psm.tsv.back")
+                work_chunk_psm_tsv = os.path.join(os.path.dirname(ms_results_db), f"{work_chunk_name}_{search_mode}.psm.tsv.back") #.back
                 
                 #logger.info(f'Load start {work_chunk_psm_tsv}')
 
@@ -2299,7 +2386,7 @@ if __name__ == '__main__':
                                             not_assigned.extend(
                                                         1
                                                         for _, prot_list, is_unique, pep_type, peptide_id, pep_prot_positions in results_buffer
-                                                        if prot_list is None
+                                                        if prot_list is None or pep_prot_positions == []
                                                     )
                                             insert_results(ms_results_db_cursor, results_buffer)
                                             ms_results_db_conn.commit()
@@ -2310,7 +2397,7 @@ if __name__ == '__main__':
                                         not_assigned.extend(
                                             1
                                             for _, prot_list, is_unique, pep_type, peptide_id, pep_prot_positions in results_buffer
-                                            if prot_list is None
+                                            if prot_list is None or pep_prot_positions == []
                                         )
 
                                         insert_results(ms_results_db_cursor, results_buffer)
@@ -2478,8 +2565,8 @@ if __name__ == '__main__':
         logger.info("Starting protein_modification_summary population")
 
         # populate by species
-        if SEARCH_MODE == "cs": # for test its ok to use closed, but this table is for DMO only
-        #if SEARCH_MODE == "dmo":
+        #if SEARCH_MODE == "cs": # for test its ok to use closed, but this table is for DMO only
+        if SEARCH_MODE == "dmo":
             for species_sn in species_sn_list:
                 # test run
                 if species_sn_filter and species_sn_filter != species_sn: continue
@@ -2498,7 +2585,153 @@ if __name__ == '__main__':
                 #     unimod_db_file=unimod_db_file
                 # )
 
-                populate_protein_modification_summary_sql(species_sn, pg_pipeline_instance_dir, ms_results_db, unimod_db_file)
+                #populate_protein_modification_summary_sql(species_sn, pg_pipeline_instance_dir, ms_results_db, unimod_db_file)
+
+            def populate_protein_modification_summary_sql_instages(species_sn, ms_results_db, unimod_db_file):
+                # select thresholds for assigning a modification on a protein position to either of categories: gold, silver, bronz
+                # categories depend on number of same-species datasets modification was detected in
+                n, m = get_modcategory_criteria(species_sn)
+
+                # use closed search tables only in case of a test!
+                test_final =  "_DMO" if search_mode=="dmo" else "" if search_mode=="cs" else "none"
+
+                with SqliteHelper(ms_results_db) as db:
+                    # rerun table population (delete table if exists) each time the function is invoked
+                    tables_to_rerun = ["protein_modification_summary_DMO", "modenrich_map"]
+                    regen_tables(tables_to_rerun, db)
+                    # create empty table
+                    schema_file = os.path.join(os.path.dirname(__file__), "ms-schema-analysis-results.sql")
+                    db.invoke_script(schema_file)        
+
+                    # sum-up psms and studies per peptide+mod+pos
+                    # map mass+specificity id on modification_id
+                    logger.info("Create peptide_modification_summary_DMO")
+
+                    query = f"""
+                    ATTACH DATABASE '{unimod_db_file}' AS unimod_db;
+
+                    CREATE TABLE peptide_modification_summary_DMO AS
+                    SELECT
+                        psm.peptide_id,
+                        u.mod_mass_spec_id,
+                        pm.mod_pep_pos,
+                        COUNT(DISTINCT psm.psm_id) AS n_psm,
+                        COUNT(DISTINCT psm.study_id) AS n_study
+                    FROM peptide_spectrum_matches_DMO AS psm
+                    JOIN psm_modifications_DMO AS pm
+                        ON pm.psm_id = psm.psm_id
+                    JOIN unimod_db.unimod AS u
+                        ON pm.modification_id = u.modification_id
+                    WHERE psm.peptide_id IS NOT NULL
+                    GROUP BY
+                        psm.peptide_id,
+                        u.mod_mass_spec_id,
+                        pm.mod_pep_pos;
+                    """
+
+                    db.execute(query)
+
+                    mod_n_placeholders = ", ".join(f":mod_n_{i}" for i in range(len(maspecid_prot_n)))
+                    mod_c_placeholders = ", ".join(f":mod_c_{i}" for i in range(len(maspecid_prot_c)))
+
+                    # match peptide+rescue_nc (through modification) with protein id through shared column
+                    logger.info("Create peptide_modification_summary_with_prot_DMO")
+                    query = f"""
+                    CREATE TABLE peptide_modification_summary_with_prot_DMO AS
+                    SELECT
+                        pms.peptide_id,
+                        pms.mod_mass_spec_id,
+                        pms.mod_pep_pos,
+                        pms.n_psm,
+                        pms.n_study,
+                        pp.pep_prot_id,
+                        pp.rescued_nc AS rescue_nc_flag
+                    FROM peptide_modification_summary_DMO AS pms
+                    LEFT JOIN peptide_prot AS pp
+                        ON pp.peptide_id = pms.peptide_id
+                        AND (
+                            pp.rescued_nc = 0                                                        -- 'all': always valid
+                            OR (pp.rescued_nc = 1 AND pms.mod_mass_spec_id IN ({mod_n_placeholders}))  -- n_term rescue
+                            OR (pp.rescued_nc = 2 AND pms.mod_mass_spec_id IN ({mod_c_placeholders}))  -- c_term rescue
+                        );
+
+                    DROP TABLE peptide_modification_summary_DMO;
+                    """
+
+                    params = {}
+                    params.update({f"mod_n_{i}": v for i, v in enumerate(maspecid_prot_n)})
+                    params.update({f"mod_c_{i}": v for i, v in enumerate(maspecid_prot_c)})
+                    #print(maspecid_prot_n)
+                    #print(maspecid_prot_c)
+
+                    db.execute(query, params)
+
+                    # map modificaiton position in peptide to pos in prot
+                    # count terminal modifications on first or last residue
+                    logger.info("Add column mod_prot_pos to peptide_modification_summary_with_prot_DMO")
+                    query = """
+                    -- 1. Add the new column
+                    ALTER TABLE peptide_modification_summary_with_prot_DMO ADD COLUMN mod_prot_pos INTEGER;
+
+                    -- 2. Populate it using the CASE logic
+                    UPDATE peptide_modification_summary_with_prot_DMO
+                    SET mod_prot_pos = (
+                        pp.pep_start
+                        + CASE
+                            WHEN mod_pep_pos = 0 THEN 0                                    -- N-term -> first residue
+                            WHEN mod_pep_pos = LENGTH(pl.sequence) + 1 THEN LENGTH(pl.sequence) - 1  -- C-term -> last residue
+                            ELSE mod_pep_pos - 1                                           -- internal, move to 0-based
+                        END
+                    )
+                    FROM peptide_prot AS pp
+                    JOIN peptides AS pl
+                        ON pl.peptide_id = pp.peptide_id
+                    WHERE peptide_modification_summary_with_prot.pep_prot_id = pp.pep_prot_id;
+                    """
+                    db.execute(query)
+
+                    #  merge overlapping positions
+                    logger.info("Create protein_modification_summary_DMO")
+                    query = """
+                    -- alter table protein_modification_summary_DMO add column study_count integer;
+                    INSERT INTO protein_modification_summary_DMO (
+                        protein_seq_id,
+                        mod_mass_spec_id,
+                        mod_prot_pos,
+                        psm_count,
+                        study_count
+                    )
+                    SELECT
+                        pp.protein_seq_id,
+                        pmsp.mod_mass_spec_id,
+                        pmsp.mod_prot_pos,
+                        SUM(pmsp.n_psm) AS psm_count,
+                        MAX(pmsp.n_study) AS study_count
+                    FROM peptide_modification_summary_with_prot_DMO AS pmsp
+                    JOIN peptide_prot AS pp
+                        ON pp.pep_prot_id = pmsp.pep_prot_id
+                    GROUP BY
+                        pp.protein_seq_id,
+                        pmsp.mod_mass_spec_id,
+                        pmsp.mod_prot_pos;
+                    DROP TABLE peptide_modification_summary_with_prot_DMO;
+                    """
+
+                    db.execute(query)
+                    logger.info("Add column mod_category to protein_modification_summary_DMO")
+                    qury = """
+                    UPDATE protein_modification_summary_DMO
+                    SET mod_category = CASE
+                        WHEN study_count >= :n THEN 0       -- gold
+                        WHEN study_count >= :m THEN 1       -- silver
+                        ELSE 2                              -- bronze
+                    END;
+                    """
+                    params = {"n": n, "m": m}
+                    db.execute(qury, params)
+
+                populate_protein_modification_summary_sql_instages(species_sn, ms_results_db, unimod_db_file)
+
                 logger.info(f"Finished species: {species_sn}")
         logger.info("Finished protein_modification_summary population")
     else: 
