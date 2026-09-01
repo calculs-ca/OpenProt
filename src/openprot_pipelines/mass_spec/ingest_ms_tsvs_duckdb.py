@@ -56,14 +56,18 @@ import duckdb
 #   ^\[UNIMOD:\d+\]-      (N-terminal mod)
 #   \[UNIMOD:\d+\]        (any remaining mod tag)
 #   /\d+$                 (trailing charge)
+#   -+$                   (trailing dashes)
 # Cleaning is idempotent, so it is safe to run against an already-cleaned file.
 _SEQUENCE_CLEAN_SQL = r"""
 regexp_replace(
     regexp_replace(
-        regexp_replace(col12, '^\[UNIMOD:\d+\]-', ''),
-        '\[UNIMOD:\d+\]', '', 'g'
+        regexp_replace(
+            regexp_replace(col12, '^\[UNIMOD:\d+\]-', ''),
+            '\[UNIMOD:\d+\]', '', 'g'
+        ),
+        '/\d+$', ''
     ),
-    '/\d+$', ''
+    '-+$', ''
 )
 """
 
