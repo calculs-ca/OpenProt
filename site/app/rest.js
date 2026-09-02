@@ -194,8 +194,8 @@ export const fetchTranscripts = (species_sn, protein_seq_id) =>
     )
 
 
-export const fetchProtPsms = (species_sn, protein_seq_id) =>
-    speciesQuery(species_sn)(`/proteins/${protein_seq_id}/prot_psms`).then(
+export const fetchProtPsms = (species_sn, protein_seq_id, search = "closed") =>
+    speciesQuery(species_sn)(`/proteins/${protein_seq_id}/prot_psms?search=${search}`).then(
         res => {
             
             if (res.details === "Not Found") {
@@ -207,8 +207,8 @@ export const fetchProtPsms = (species_sn, protein_seq_id) =>
     )
 
 
-export const fetchPsm = (species_sn, psm_id) => 
-    speciesQuery(species_sn)(`/psms/${psm_id}`).then(
+export const fetchPsm = (species_sn, psm_id, search = "closed") => 
+    speciesQuery(species_sn)(`/psms/${psm_id}?search=${search}`).then(
         res => {
             if (res.details === "Not Found") {
                 return []

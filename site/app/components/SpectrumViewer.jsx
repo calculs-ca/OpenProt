@@ -48,7 +48,7 @@ const SpectrumViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
     const [activeSearchTab, setActiveSearchTab] = useState("closed");
     const {isReady: coverageisReady, coverage} = useMsCoverage({species_sn, protein_seq_id})
 
-    const {isReady, prot_psms} = useFetchProtPsms({species_sn, protein_seq_id})
+    const {isReady, prot_psms} = useFetchProtPsms({species_sn, protein_seq_id, search: activeSearchTab})
 
     const pmsStateReducer = (state, action) => {
       const { type, payload } = action;
@@ -70,8 +70,18 @@ const SpectrumViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
           }
         }
         case 'load_psms':{
-          if (payload.length <1) {
-            return {...state}
+          if (!payload || payload.length < 1) {
+            // No PSMs for this protein in the selected search: reset to a clean
+            // state so stale selections from the other tab don't linger.
+            return {
+              selected_psm: { study_id: "", sequence: "", scan_number: "", psm_id: -1 },
+              psms: [],
+              spectrum: {},
+              spectrum_annotation: {},
+              studies: [],
+              filteredPeptides: [],
+              filteredSpectra: [],
+            }
           }
           const best_psm = payload.reduce((prev, current) => (prev.psm_score > current.psm_score) ? prev : current)
           const studyPsms = payload.filter((c) => c.study_id === best_psm.study_id)
@@ -125,14 +135,14 @@ const SpectrumViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
 
     const [psmStateView, dispatchPsmStates] = useReducer(pmsStateReducer, pmsStateReducer(null, {type:'init', payload:null}));
 
-    useEffect(() => {dispatchPsmStates({type: 'load_psms', payload: prot_psms})}, [isReady]);
+    useEffect(() => {dispatchPsmStates({type: 'load_psms', payload: prot_psms})}, [isReady, prot_psms]);
 
     const {isReady:psmIsReady, psm, fetchPsm} = useFetchPsm()
 
     useEffect(() => {
       if (psmStateView.selected_psm.psm_id !== -1) {
         
-        fetchPsm(species_sn, psmStateView.selected_psm.psm_id)
+        fetchPsm(species_sn, psmStateView.selected_psm.psm_id, activeSearchTab)
       }
     }, [psmStateView.selected_psm.psm_id])
 
@@ -140,7 +150,7 @@ const SpectrumViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
     const svgRef = useRef();
 
     useEffect(() => {
-      if (!psmIsReady || activeSearchTab !== "closed" || !svgRef.current){
+      if (!psmIsReady || !svgRef.current){
         return;
       }
       const spectrum = psm.spectrum
@@ -453,9 +463,12 @@ const SpectrumViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
       })
     }
 
-    if (!isReady | !psmIsReady) {
+    if (!isReady) {
       return <SpectrumViewerSkeleton />
     };
+
+    const hasPsms = prot_psms && prot_psms.length > 0
+    const searchLabel = activeSearchTab === "dmo" ? "DMO" : "closed"
 
     return (
       <div className="shadow-[0px_0px_6px_0px_rgba(0,0,0,0.2)] rounded p-3 mt-3 mr-3">
@@ -481,7 +494,11 @@ const SpectrumViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
           </div>
         </div>
 
-        {activeSearchTab === "closed" ? (
+        {!hasPsms ? (
+          <div className="mt-4 rounded border border-dashed border-slate-300 bg-slate-50 p-6 text-slate-500">
+            No {searchLabel} search PSMs are available for this protein.
+          </div>
+        ) : (
           <>
             <div className="flex">
               {horizontalList('studies', coverage.n_studies, null, "number of independent studies" )}
@@ -529,23 +546,23 @@ const SpectrumViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
                 }
               /></div>
               <div className="col-span-2">
-                  {decoratedlist('precursor charge', `${psm.spec_ann["Measured Charge"]}+`, null, "measured precursor ion charge")}
-                  {decoratedlist('PSM score', psmStateView.selected_psm.psm_score, null, "Percolator score output from Ms2Rescore")}
-                  {decoratedlist('PEP', psm.PEP.toExponential(2), null, "posterior error probability")}
-                  <ExpandableExperimentName value={psmStateView.selected_psm.experiment_id} />
+                  {psmIsReady && (
+                    <>
+                      {decoratedlist('precursor charge', `${psm.spec_ann["Measured Charge"]}+`, null, "measured precursor ion charge")}
+                      {decoratedlist('PSM score', psmStateView.selected_psm.psm_score, null, "Percolator score output from Ms2Rescore")}
+                      {decoratedlist('PEP', psm.PEP.toExponential(2), null, "posterior error probability")}
+                      <ExpandableExperimentName value={psmStateView.selected_psm.experiment_id} />
+                    </>
+                  )}
               </div>
             </div>
-              <PsmModificationSummary spectrumAnnotation={psm.spec_ann} protein_sequence={protein_sequence} />
+              {psmIsReady && <PsmModificationSummary spectrumAnnotation={psm.spec_ann} protein_sequence={protein_sequence} />}
               <svg ref={svgRef} width={width} height={height + margin.top + margin.bottom}>
                 <g className="x-axis" />
                 <g className="y-axis" />
               </svg>
-           <button className='font-medium text-blue-600 dark:text-blue-500 hover:underline' type='button' onClick={downloadMgf}>download spectrum (mgf)</button>
+           {psmIsReady && <button className='font-medium text-blue-600 dark:text-blue-500 hover:underline' type='button' onClick={downloadMgf}>download spectrum (mgf)</button>}
           </>
-        ) : (
-          <div className="mt-4 rounded border border-dashed border-slate-300 bg-slate-50 p-6 text-slate-500">
-            DMO search spectrum viewer will be available here.
-          </div>
         )}
       </div>
     );

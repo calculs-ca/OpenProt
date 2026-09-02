@@ -461,17 +461,18 @@ export const useSeachProteins = ({species_sn}) => {
         queryInProgress
     }
 }
-export const useFetchProtPsms = ({species_sn, protein_seq_id}) => {
+export const useFetchProtPsms = ({species_sn, protein_seq_id, search = "closed"}) => {
     
     const [response, setResponse] = useState({isReady: false, prot_psms: []})
     
     useEffect(() => {
-        fetchProtPsms(species_sn, protein_seq_id).then(res => {
+        setResponse({isReady: false, prot_psms: []})
+        fetchProtPsms(species_sn, protein_seq_id, search).then(res => {
             
             setResponse({isReady: true, prot_psms: res})
             
         })
-    }, [])
+    }, [search])
 
     return {
         ...response
@@ -484,8 +485,8 @@ export const useFetchPsm = () => {
 
     return {
         ...response,
-        fetchPsm:(species_sn, psm_id) => {
-            fetchPsm(species_sn, psm_id).then(res => {
+        fetchPsm:(species_sn, psm_id, search = "closed") => {
+            fetchPsm(species_sn, psm_id, search).then(res => {
                 const valid = res && !Array.isArray(res) && res.spectrum
                 setResponse({isReady: valid, psm: valid ? res : {}})
             })

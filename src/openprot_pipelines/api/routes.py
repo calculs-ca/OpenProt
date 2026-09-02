@@ -450,12 +450,15 @@ def init_routes(prefix, app):
 
 
     @router.get("/{species_sn}/proteins/{protein_seq_id}/prot_psms", response_class=json_response_class)
-    def prot_psms(species_sn: str, protein_seq_id: int):
+    def prot_psms(species_sn: str, protein_seq_id: int, search: str = "closed"):
+
+        # Select the closed-search or DMO (open/mass-offset) PSM table.
+        psm_table = "peptide_spectrum_matches_dmo" if search == "dmo" else "peptide_spectrum_matches"
 
         with databases.ms_db(species_sn) as db: # TODO: remove limit of 1000 and optimise selection by psm_score
-            rows = db.execute("""
+            rows = db.execute(f"""
                    SELECT psm.psm_id, pep.sequence, psm.experiment_id, psm.study_id, psm.scan_number, psm.psm_score
-                   FROM peptide_spectrum_matches psm
+                   FROM {psm_table} psm
                    JOIN peptides pep ON psm.peptide_id = pep.peptide_id
                    WHERE psm.peptide_id IN (
                        SELECT peptide_id FROM peptide_prot WHERE protein_seq_id = ?
@@ -468,14 +471,17 @@ def init_routes(prefix, app):
     
 
     @router.get("/{species_sn}/psms/{psm_id}", response_class=json_response_class)
-    def psm(species_sn: str, psm_id: int):
+    def psm(species_sn: str, psm_id: int, search: str = "closed"):
+
+        # Select the closed-search or DMO (open/mass-offset) PSM table.
+        psm_table = "peptide_spectrum_matches_dmo" if search == "dmo" else "peptide_spectrum_matches"
 
         with databases.ms_db(species_sn) as db:
-            row = db.execute("""
+            row = db.execute(f"""
                    SELECT  
                        psm.study_id, psm.experiment_id, psm.psm_pep, psm.spectrum_block_start, psm.spectrum_block_end, 
                        psm.spec_annotation_block_start, psm.spec_annotation_block_end, exp.dataset_path, exp.experiment_name
-                   FROM peptide_spectrum_matches psm
+                   FROM {psm_table} psm
                    JOIN meta_db.experiments exp ON psm.experiment_id = exp.experiment_name
                    WHERE psm_id = ?
                    """, (psm_id,)).fetchone()
