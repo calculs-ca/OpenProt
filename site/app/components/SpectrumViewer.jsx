@@ -454,7 +454,7 @@ const SpectrumViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
     }
 
     if (!isReady | !psmIsReady) {
-      return <span>Loading</span>
+      return <SpectrumViewerSkeleton />
     };
 
     return (
@@ -560,6 +560,73 @@ const SearchTabButton = ({isActive, onClick, children}) => (
         {children}
     </button>
 )
+
+// Animated placeholder shown while PSMs / spectrum data load. Mirrors the real
+// Mass Spectrometry card layout (header, tabs, stats, selectors, plot area) so
+// there is no layout shift once the data arrives.
+const Bar = ({className = ""}) => (
+    <div className={`rounded bg-slate-200 ${className}`} />
+)
+
+const SpectrumViewerSkeleton = () => (
+    <div
+        role="status"
+        aria-busy="true"
+        aria-live="polite"
+        className="animate-pulse shadow-[0px_0px_6px_0px_rgba(0,0,0,0.2)] rounded p-3 mt-3 mr-3"
+    >
+        <span className="sr-only">Loading mass spectrometry data…</span>
+
+        {/* header + tabs */}
+        <div className="border-b width-full border-slate-200 pb-3">
+            <Bar className="h-5 w-52" />
+            <div className="mt-3 flex gap-2">
+                <Bar className="h-9 w-32" />
+                <Bar className="h-9 w-32" />
+            </div>
+        </div>
+
+        {/* summary stats */}
+        <div className="mt-3 flex gap-8">
+            <Bar className="h-10 w-28" />
+            <Bar className="h-10 w-36" />
+            <Bar className="h-10 w-40" />
+        </div>
+
+        {/* selectors row */}
+        <div className="mt-4 grid grid-cols-5 gap-3 w-full">
+            <Bar className="h-9" />
+            <Bar className="h-9" />
+            <Bar className="h-9" />
+            <div className="col-span-2 space-y-2">
+                <Bar className="h-4 w-3/4" />
+                <Bar className="h-4 w-2/3" />
+                <Bar className="h-4 w-1/2" />
+            </div>
+        </div>
+
+        {/* modification summary block */}
+        <div className="mt-4 rounded border border-slate-200 bg-slate-50 p-3 space-y-2">
+            <Bar className="h-4 w-40" />
+            <Bar className="h-5 w-3/4" />
+        </div>
+
+        {/* spectrum plot area (matches svg footprint to avoid layout shift) */}
+        <div
+            className="mt-3 flex items-end gap-1 overflow-hidden"
+            style={{height: height + margin.top + margin.bottom}}
+        >
+            {Array.from({length: 40}).map((_, i) => (
+                <div
+                    key={i}
+                    className="flex-1 rounded-t bg-slate-200"
+                    style={{height: `${15 + ((i * 37) % 80)}%`}}
+                />
+            ))}
+        </div>
+    </div>
+)
+
 
 const shortenExperimentName = value => {
     if (!value || value.length <= experimentNameMaxLength) {
