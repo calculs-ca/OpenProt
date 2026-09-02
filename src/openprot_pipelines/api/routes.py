@@ -141,6 +141,9 @@ def init_routes(prefix, app):
     with open("/openprot-pipelines-ssd/v3.0/ms/report_paths.json", "r") as f:
         report_paths = json.load(f)
 
+    with open("/openprot-pipelines-ssd/v3.0/ms/report_paths_dmo.json", "r") as f:
+        report_paths_dmo = json.load(f)
+
     try:
 
         p1 = os.path.join(pipelines_base_dir, 'alphaomega.pkl')
@@ -494,10 +497,11 @@ def init_routes(prefix, app):
                 row["spectrum_block_end"]
             )
 
-            # DMO extended PSM reports live under /msdmo/ instead of /ms/.
-            report_path = report_paths[row['experiment_id']]
+            # DMO uses a separate report-paths manifest.
             if search == "dmo":
-                report_path = report_path.replace("/ms/", "/msdmo/")
+                report_path = report_paths_dmo[row['experiment_id']]
+            else:
+                report_path = report_paths[row['experiment_id']]
 
             spec_ann = get_file_block(
                 report_path,
