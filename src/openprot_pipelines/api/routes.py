@@ -454,11 +454,12 @@ def init_routes(prefix, app):
 
         with databases.ms_db(species_sn) as db: # TODO: remove limit of 1000 and optimise selection by psm_score
             rows = db.execute("""
-                   SELECT psm.psm_id, pep.sequence, psm.experiment_id, psm.study_id, psm.scan_number, psm.psm_score 
-                   FROM detections_per_prot dp 
-                   JOIN peptide_spectrum_matches psm ON dp.psm_id = psm.psm_id
+                   SELECT psm.psm_id, pep.sequence, psm.experiment_id, psm.study_id, psm.scan_number, psm.psm_score
+                   FROM peptide_spectrum_matches psm
                    JOIN peptides pep ON psm.peptide_id = pep.peptide_id
-                   WHERE dp.protein_seq_id = ? limit 1000
+                   WHERE psm.peptide_id IN (
+                       SELECT peptide_id FROM peptide_prot WHERE protein_seq_id = ?
+                   ) limit 1000
                    """, (protein_seq_id,))
             if rows is None:
                 return []
