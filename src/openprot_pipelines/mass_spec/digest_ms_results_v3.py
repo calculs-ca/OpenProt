@@ -2165,7 +2165,7 @@ if __name__ == '__main__':
                         return psm_id, None, None, None, None, None
 
             elif pep_type == 'c_term':
-                print('C_term', psm_id)
+                #print('C_term', psm_id)
                 query = """ SELECT *
                             FROM prot_pep 
                             WHERE pep_seq = ? AND c_term = TRUE;
@@ -2587,154 +2587,171 @@ if __name__ == '__main__':
 
                 #populate_protein_modification_summary_sql(species_sn, pg_pipeline_instance_dir, ms_results_db, unimod_db_file)
 
-            def populate_protein_modification_summary_sql_instages(species_sn, ms_results_db, unimod_db_file):
-                # select thresholds for assigning a modification on a protein position to either of categories: gold, silver, bronz
-                # categories depend on number of same-species datasets modification was detected in
-                n, m = get_modcategory_criteria(species_sn)
+                def populate_protein_modification_summary_sql_instages(species_sn, ms_results_db, unimod_db_file):
+                    # select thresholds for assigning a modification on a protein position to either of categories: gold, silver, bronz
+                    # categories depend on number of same-species datasets modification was detected in
+                    n, m = get_modcategory_criteria(species_sn)
 
-                # use closed search tables only in case of a test!
-                test_final =  "_DMO" if search_mode=="dmo" else "" if search_mode=="cs" else "none"
+                    # use closed search tables only in case of a test!
+                    #test_final =  "_DMO" if search_mode=="dmo" else "" if search_mode=="cs" else "none"
 
-                with SqliteHelper(ms_results_db) as db:
-                    # rerun table population (delete table if exists) each time the function is invoked
-                    tables_to_rerun = ["protein_modification_summary_DMO", "modenrich_map"]
-                    regen_tables(tables_to_rerun, db)
-                    # create empty table
-                    schema_file = os.path.join(os.path.dirname(__file__), "ms-schema-analysis-results.sql")
-                    db.invoke_script(schema_file)        
+                    with SqliteHelper(ms_results_db) as db:
+                        # rerun table population (delete table if exists) each time the function is invoked
+                        tables_to_rerun = ["protein_modification_summary_DMO","peptide_modification_summary_DMO","peptide_modification_summary_with_prot_DMO"]
+                        regen_tables(tables_to_rerun, db)
+                        # create empty table
+                        schema_file = os.path.join(os.path.dirname(__file__), "ms-schema-analysis-results.sql")
+                        db.invoke_script(schema_file)        
 
-                    # sum-up psms and studies per peptide+mod+pos
-                    # map mass+specificity id on modification_id
-                    logger.info("Create peptide_modification_summary_DMO")
+                        # sum-up psms and studies per peptide+mod+pos
+                        # map mass+specificity id on modification_id
+                        logger.info("Create peptide_modification_summary_DMO")
 
-                    query = f"""
-                    ATTACH DATABASE '{unimod_db_file}' AS unimod_db;
+                        query = f"""
+                        ATTACH DATABASE '{unimod_db_file}' AS unimod_db;
+                        """
+                        db.execute(query)
 
-                    CREATE TABLE peptide_modification_summary_DMO AS
-                    SELECT
-                        psm.peptide_id,
-                        u.mod_mass_spec_id,
-                        pm.mod_pep_pos,
-                        COUNT(DISTINCT psm.psm_id) AS n_psm,
-                        COUNT(DISTINCT psm.study_id) AS n_study
-                    FROM peptide_spectrum_matches_DMO AS psm
-                    JOIN psm_modifications_DMO AS pm
-                        ON pm.psm_id = psm.psm_id
-                    JOIN unimod_db.unimod AS u
-                        ON pm.modification_id = u.modification_id
-                    WHERE psm.peptide_id IS NOT NULL
-                    GROUP BY
-                        psm.peptide_id,
-                        u.mod_mass_spec_id,
-                        pm.mod_pep_pos;
-                    """
+                        query = """
+                        CREATE TABLE peptide_modification_summary_DMO AS
+                        SELECT
+                            psm.peptide_id,
+                            u.mod_mass_spec_id,
+                            pm.mod_pep_pos,
+                            COUNT(DISTINCT psm.psm_id) AS n_psm,
+                            COUNT(DISTINCT psm.study_id) AS n_study
+                        FROM peptide_spectrum_matches_DMO AS psm
+                        JOIN psm_modifications_DMO AS pm
+                            ON pm.psm_id = psm.psm_id
+                        JOIN unimod_db.unimod AS u
+                            ON pm.modification_id = u.modification_id
+                        WHERE psm.peptide_id IS NOT NULL
+                        GROUP BY
+                            psm.peptide_id,
+                            u.mod_mass_spec_id,
+                            pm.mod_pep_pos;
+                        """
 
-                    db.execute(query)
+                        db.execute(query)
 
-                    mod_n_placeholders = ", ".join(f":mod_n_{i}" for i in range(len(maspecid_prot_n)))
-                    mod_c_placeholders = ", ".join(f":mod_c_{i}" for i in range(len(maspecid_prot_c)))
+                        mod_n_placeholders = ", ".join(f":mod_n_{i}" for i in range(len(maspecid_prot_n)))
+                        mod_c_placeholders = ", ".join(f":mod_c_{i}" for i in range(len(maspecid_prot_c)))
 
-                    # match peptide+rescue_nc (through modification) with protein id through shared column
-                    logger.info("Create peptide_modification_summary_with_prot_DMO")
-                    query = f"""
-                    CREATE TABLE peptide_modification_summary_with_prot_DMO AS
-                    SELECT
-                        pms.peptide_id,
-                        pms.mod_mass_spec_id,
-                        pms.mod_pep_pos,
-                        pms.n_psm,
-                        pms.n_study,
-                        pp.pep_prot_id,
-                        pp.rescued_nc AS rescue_nc_flag
-                    FROM peptide_modification_summary_DMO AS pms
-                    LEFT JOIN peptide_prot AS pp
-                        ON pp.peptide_id = pms.peptide_id
-                        AND (
-                            pp.rescued_nc = 0                                                        -- 'all': always valid
-                            OR (pp.rescued_nc = 1 AND pms.mod_mass_spec_id IN ({mod_n_placeholders}))  -- n_term rescue
-                            OR (pp.rescued_nc = 2 AND pms.mod_mass_spec_id IN ({mod_c_placeholders}))  -- c_term rescue
-                        );
+                        # match peptide+rescue_nc (through modification) with protein id through shared column
+                        logger.info("Create peptide_modification_summary_with_prot_DMO")
+                        query = f"""
+                        CREATE TABLE peptide_modification_summary_with_prot_DMO AS
+                        SELECT
+                            pms.peptide_id,
+                            pms.mod_mass_spec_id,
+                            pms.mod_pep_pos,
+                            pms.n_psm,
+                            pms.n_study,
+                            pp.pep_prot_id,
+                            pp.rescued_nc AS rescue_nc_flag
+                        FROM peptide_modification_summary_DMO AS pms
+                        LEFT JOIN peptide_prot AS pp
+                            ON pp.peptide_id = pms.peptide_id
+                            AND (
+                                pp.rescued_nc = 0                                                        -- 'all': always valid
+                                OR (pp.rescued_nc = 1 AND pms.mod_mass_spec_id IN ({mod_n_placeholders}))  -- n_term rescue
+                                OR (pp.rescued_nc = 2 AND pms.mod_mass_spec_id IN ({mod_c_placeholders}))  -- c_term rescue
+                            );
+                        """
 
-                    DROP TABLE peptide_modification_summary_DMO;
-                    """
+                        params = {}
+                        params.update({f"mod_n_{i}": v for i, v in enumerate(maspecid_prot_n)})
+                        params.update({f"mod_c_{i}": v for i, v in enumerate(maspecid_prot_c)})
+                        #print(maspecid_prot_n)
+                        #print(maspecid_prot_c)
 
-                    params = {}
-                    params.update({f"mod_n_{i}": v for i, v in enumerate(maspecid_prot_n)})
-                    params.update({f"mod_c_{i}": v for i, v in enumerate(maspecid_prot_c)})
-                    #print(maspecid_prot_n)
-                    #print(maspecid_prot_c)
+                        db.execute(query, params)
 
-                    db.execute(query, params)
+                        query = """
+                        DROP TABLE peptide_modification_summary_DMO;
+                        """
+                        db.execute(query)
 
-                    # map modificaiton position in peptide to pos in prot
-                    # count terminal modifications on first or last residue
-                    logger.info("Add column mod_prot_pos to peptide_modification_summary_with_prot_DMO")
-                    query = """
-                    -- 1. Add the new column
-                    ALTER TABLE peptide_modification_summary_with_prot_DMO ADD COLUMN mod_prot_pos INTEGER;
+                        # map modificaiton position in peptide to pos in prot
+                        # count terminal modifications on first or last residue
+                        logger.info("Add column mod_prot_pos to peptide_modification_summary_with_prot_DMO")
 
-                    -- 2. Populate it using the CASE logic
-                    UPDATE peptide_modification_summary_with_prot_DMO
-                    SET mod_prot_pos = (
-                        pp.pep_start
-                        + CASE
-                            WHEN mod_pep_pos = 0 THEN 0                                    -- N-term -> first residue
-                            WHEN mod_pep_pos = LENGTH(pl.sequence) + 1 THEN LENGTH(pl.sequence) - 1  -- C-term -> last residue
-                            ELSE mod_pep_pos - 1                                           -- internal, move to 0-based
-                        END
-                    )
-                    FROM peptide_prot AS pp
-                    JOIN peptides AS pl
-                        ON pl.peptide_id = pp.peptide_id
-                    WHERE peptide_modification_summary_with_prot.pep_prot_id = pp.pep_prot_id;
-                    """
-                    db.execute(query)
+                        query = """
+                        ALTER TABLE peptide_modification_summary_with_prot_DMO ADD COLUMN mod_prot_pos INTEGER;
+                        """
+                        db.execute(query)
 
-                    #  merge overlapping positions
-                    logger.info("Create protein_modification_summary_DMO")
-                    query = """
-                    -- alter table protein_modification_summary_DMO add column study_count integer;
-                    INSERT INTO protein_modification_summary_DMO (
-                        protein_seq_id,
-                        mod_mass_spec_id,
-                        mod_prot_pos,
-                        psm_count,
-                        study_count
-                    )
-                    SELECT
-                        pp.protein_seq_id,
-                        pmsp.mod_mass_spec_id,
-                        pmsp.mod_prot_pos,
-                        SUM(pmsp.n_psm) AS psm_count,
-                        MAX(pmsp.n_study) AS study_count
-                    FROM peptide_modification_summary_with_prot_DMO AS pmsp
-                    JOIN peptide_prot AS pp
-                        ON pp.pep_prot_id = pmsp.pep_prot_id
-                    GROUP BY
-                        pp.protein_seq_id,
-                        pmsp.mod_mass_spec_id,
-                        pmsp.mod_prot_pos;
-                    DROP TABLE peptide_modification_summary_with_prot_DMO;
-                    """
+                        query = """
+                        -- 1. Add the new column
+                        -- ALTER TABLE peptide_modification_summary_with_prot_DMO ADD COLUMN mod_prot_pos INTEGER;
 
-                    db.execute(query)
-                    logger.info("Add column mod_category to protein_modification_summary_DMO")
-                    qury = """
-                    UPDATE protein_modification_summary_DMO
-                    SET mod_category = CASE
-                        WHEN study_count >= :n THEN 0       -- gold
-                        WHEN study_count >= :m THEN 1       -- silver
-                        ELSE 2                              -- bronze
-                    END;
-                    """
-                    params = {"n": n, "m": m}
-                    db.execute(qury, params)
+                        -- 2. Populate it using the CASE logic
+                        UPDATE peptide_modification_summary_with_prot_DMO
+                        SET mod_prot_pos = (
+                            pp.pep_start
+                            + CASE
+                                WHEN mod_pep_pos = 0 THEN 0                                    -- N-term -> first residue
+                                WHEN mod_pep_pos = LENGTH(pl.sequence) + 1 THEN LENGTH(pl.sequence) - 1  -- C-term -> last residue
+                                ELSE mod_pep_pos - 1                                           -- internal, move to 0-based
+                            END
+                        )
+                        FROM peptide_prot AS pp
+                        JOIN peptides AS pl
+                            ON pl.peptide_id = pp.peptide_id
+                        WHERE peptide_modification_summary_with_prot_DMO.pep_prot_id = pp.pep_prot_id;
+                        """
+                        db.execute(query)
+
+                        #  merge overlapping positions
+                        logger.info("Create protein_modification_summary_DMO")
+                        query = """
+                        -- alter table protein_modification_summary_DMO add column study_count integer;
+                        INSERT INTO protein_modification_summary_DMO (
+                            protein_seq_id,
+                            mod_mass_spec_id,
+                            mod_prot_pos,
+                            psm_count,
+                            study_count
+                        )
+                        SELECT
+                            pp.protein_seq_id,
+                            pmsp.mod_mass_spec_id,
+                            pmsp.mod_prot_pos,
+                            SUM(pmsp.n_psm) AS psm_count,
+                            MAX(pmsp.n_study) AS study_count
+                        FROM peptide_modification_summary_with_prot_DMO AS pmsp
+                        JOIN peptide_prot AS pp
+                            ON pp.pep_prot_id = pmsp.pep_prot_id
+                        GROUP BY
+                            pp.protein_seq_id,
+                            pmsp.mod_mass_spec_id,
+                            pmsp.mod_prot_pos;
+                        """
+
+                        db.execute(query)
+
+                        query = """
+                        DROP TABLE peptide_modification_summary_with_prot_DMO;
+                        """
+                        db.execute(query)
+
+                        logger.info("Add column mod_category to protein_modification_summary_DMO")
+                        qury = """
+                        UPDATE protein_modification_summary_DMO
+                        SET mod_category = CASE
+                            WHEN study_count >= :n THEN 0       -- gold
+                            WHEN study_count >= :m THEN 1       -- silver
+                            ELSE 2                              -- bronze
+                        END;
+                        """
+                        params = {"n": n, "m": m}
+                        db.execute(qury, params)
 
                 populate_protein_modification_summary_sql_instages(species_sn, ms_results_db, unimod_db_file)
 
                 logger.info(f"Finished species: {species_sn}")
         logger.info("Finished protein_modification_summary population")
     else: 
-        logger.info("Skipp protein_modification_summary population")
+        logger.info("Skipp protein_modification_summary population. Note, it works only for --search-mode dmo")
     print(chunk_name_filter)
 
