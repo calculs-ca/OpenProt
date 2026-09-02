@@ -103,13 +103,13 @@ class Databases:
 
     def ms_db(self, sn):
         return self._sqlite_helper(
-            os.path.join(self.ms_output_dir, f"ms_results-db.{sn}", f"ms-results-{sn}.db"),
+            os.path.join(self.ms_output_dir, f"ms_results-db.{sn}", f"ms_results-{sn}.db"),
             meta_db=os.path.join(self.ms_output_dir, "ms_digest-samplesheets.all", f"ms-studies-meta-data.db")
         )
     
     def ms_db_protseqs(self, sn):
         return self._sqlite_helper(
-            os.path.join(self.ms_output_dir, f"ms_results-db.{sn}", f"ms-results-{sn}.db"),
+            os.path.join(self.ms_output_dir, f"ms_results-db.{sn}", f"ms_results-{sn}.db"),
             meta_db=os.path.join(self.ms_output_dir, "ms_digest-samplesheets.all", f"ms-studies-meta-data.db"),
             seqs=self.all_prots_db()
         )
