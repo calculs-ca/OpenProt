@@ -32,6 +32,12 @@ Tables written (matching what ``ingest_ms_tsvs.py`` + the API expect):
     psm_modifications(psm_id, psm_mod_id PK, mod_pep_pos, modification_id,
         mod_bestpos_score)
 
+The closed search is sourced from ``{chunk}_cs.psm.tsv`` / ``{chunk}_cs.psm.mod.tsv``.
+The DMO (open/mass-offset) search is sourced from ``{chunk}_dmo.psm.tsv`` /
+``{chunk}_dmo.psm.mod.tsv`` and written to ``peptide_spectrum_matches_dmo`` and
+``psm_modifications_dmo``. Both searches feed peptides into the *same* shared
+``peptides`` table.
+
 NOTE (behaviour difference / bug fix): the old script called ``next(reader)`` on
 ``{chunk}_cs.psm.tsv`` and ``{chunk}_cs.psm.mod.tsv`` to "skip the header", but
 those files are headerless -- so the old code silently dropped the first real
@@ -112,6 +118,8 @@ class IngestConfig:
     # Derived file paths (filled in __post_init__)
     psm_tsv: str = field(init=False)
     psm_mod_tsv: str = field(init=False)
+    psm_dmo_tsv: str = field(init=False)
+    psm_mod_dmo_tsv: str = field(init=False)
 
     def __post_init__(self):
         base = os.path.join(self.tsv_dir, self.chunk)
@@ -122,6 +130,8 @@ class IngestConfig:
             psm = psm + ".back"
         self.psm_tsv = psm
         self.psm_mod_tsv = f"{base}_cs.psm.mod.tsv"
+        self.psm_dmo_tsv = f"{base}_dmo.psm.tsv"
+        self.psm_mod_dmo_tsv = f"{base}_dmo.psm.mod.tsv"
 
 
 # --- schema -------------------------------------------------------------------
@@ -161,6 +171,31 @@ CREATE TABLE IF NOT EXISTS psm_modifications (
     modification_id INTEGER,
     mod_bestpos_score FLOAT
 );
+
+CREATE TABLE IF NOT EXISTS peptide_spectrum_matches_dmo (
+    psm_id INTEGER PRIMARY KEY,
+    peptide_id INTEGER,
+    -- experiment_id / study_id hold text names, same as the closed-search table.
+    experiment_id TEXT,
+    study_id TEXT,
+    scan_number TEXT,
+    psm_score FLOAT,
+    psm_pep FLOAT,
+    spectrum_block_start INTEGER,
+    spectrum_block_end INTEGER,
+    spec_annotation_block_start INTEGER,
+    spec_annotation_block_end INTEGER,
+    qvalue FLOAT,
+    rescued_ct_term_nt INTEGER
+);
+
+CREATE TABLE IF NOT EXISTS psm_modifications_dmo (
+    psm_id INTEGER,
+    psm_mod_id INTEGER PRIMARY KEY,
+    mod_pep_pos INTEGER,
+    modification_id INTEGER,
+    mod_bestpos_score FLOAT
+);
 """
 
 # Indexes rebuilt after the bulk load (dropped first so inserts stay cheap).
@@ -168,6 +203,9 @@ _READ_INDEXES = [
     ("idx_psm_mod_psmid",
      "CREATE INDEX IF NOT EXISTS idx_psm_mod_psmid "
      "ON psm_modifications (psm_id)"),
+    ("idx_psm_mod_dmo_psmid",
+     "CREATE INDEX IF NOT EXISTS idx_psm_mod_dmo_psmid "
+     "ON psm_modifications_dmo (psm_id)"),
 ]
 
 
@@ -224,10 +262,91 @@ def _connect_duckdb(cfg: IngestConfig) -> duckdb.DuckDBPyConnection:
     return con
 
 
+def _ingest_search(con, log, *, psm_tsv, mod_tsv, psm_table, mod_table, stage) -> dict:
+    """Ingest one search mode (closed or DMO).
+
+    Stages the PSM TSV, adds any brand-new sequences to the *shared* peptides
+    table, then fills ``psm_table`` and ``mod_table``. Safe to call repeatedly
+    within one transaction; every insert is guarded so re-runs are no-ops.
+    """
+    log(f"[duckdb] scanning {psm_tsv}")
+    con.execute(f"""
+        CREATE TEMP TABLE {stage} AS
+        SELECT
+            col00 AS psm_id,
+            col01 AS experiment_id,
+            col02 AS study_id,
+            col03 AS scan_number,
+            col04 AS psm_score,
+            col05 AS psm_pep,
+            col06 AS spectrum_block_start,
+            col07 AS spectrum_block_end,
+            col08 AS spec_annotation_block_start,
+            col09 AS spec_annotation_block_end,
+            col10 AS qvalue,
+            col11 AS rescued_ct_term_nt,
+            {_SEQUENCE_CLEAN_SQL} AS sequence
+        FROM read_csv(?, delim='\t', header=false, columns={_PSM_COLUMNS!r})
+    """, [psm_tsv])
+    psm_rows = con.execute(f"SELECT count(*) FROM {stage}").fetchone()[0]
+
+    # Add brand-new peptide sequences to the shared peptides table with
+    # deterministic ids (max existing id + dense rank), preserving the
+    # UNIQUE(sequence) semantics of the original INSERT OR IGNORE. next_id is
+    # recomputed each call, so DMO picks up right after the closed search.
+    next_id = con.execute(
+        "SELECT COALESCE(MAX(peptide_id), -1) + 1 FROM sq.peptides"
+    ).fetchone()[0]
+    con.execute(f"""
+        INSERT INTO sq.peptides (peptide_id, sequence)
+        SELECT
+            {next_id} + row_number() OVER (ORDER BY s.sequence) - 1,
+            s.sequence
+        FROM (SELECT DISTINCT sequence FROM {stage} WHERE sequence IS NOT NULL) s
+        LEFT JOIN sq.peptides p ON p.sequence = s.sequence
+        WHERE p.peptide_id IS NULL
+    """)
+
+    log(f"[duckdb] inserting {psm_table}")
+    con.execute(f"""
+        INSERT INTO sq.{psm_table} (
+            psm_id, peptide_id, experiment_id, study_id, scan_number,
+            psm_score, psm_pep, spectrum_block_start, spectrum_block_end,
+            spec_annotation_block_start, spec_annotation_block_end,
+            qvalue, rescued_ct_term_nt
+        )
+        SELECT
+            s.psm_id, p.peptide_id, s.experiment_id, s.study_id, s.scan_number,
+            s.psm_score, s.psm_pep, s.spectrum_block_start, s.spectrum_block_end,
+            s.spec_annotation_block_start, s.spec_annotation_block_end,
+            s.qvalue, s.rescued_ct_term_nt
+        FROM {stage} s
+        JOIN sq.peptides p ON p.sequence = s.sequence
+        WHERE NOT EXISTS (
+            SELECT 1 FROM sq.{psm_table} m WHERE m.psm_id = s.psm_id
+        )
+    """)
+
+    log(f"[duckdb] inserting {mod_table} from {mod_tsv}")
+    con.execute(f"""
+        INSERT INTO sq.{mod_table} (
+            psm_id, psm_mod_id, mod_pep_pos, modification_id, mod_bestpos_score
+        )
+        SELECT col00, col01, col02, col03, col04
+        FROM read_csv(?, delim='\t', header=false, columns={_MOD_COLUMNS!r}) t
+        WHERE NOT EXISTS (
+            SELECT 1 FROM sq.{mod_table} m WHERE m.psm_mod_id = t.col01
+        )
+    """, [mod_tsv])
+
+    return {f"{stage}_psm_rows": psm_rows}
+
+
 def duck_ingest(cfg: IngestConfig, verbose: bool = True) -> dict:
     """Run the full ETL for one chunk. Returns a dict of row counts inserted."""
 
-    for path in (cfg.psm_tsv, cfg.psm_mod_tsv):
+    for path in (cfg.psm_tsv, cfg.psm_mod_tsv,
+                 cfg.psm_dmo_tsv, cfg.psm_mod_dmo_tsv):
         if not os.path.exists(path):
             raise FileNotFoundError(path)
 
@@ -245,85 +364,27 @@ def duck_ingest(cfg: IngestConfig, verbose: bool = True) -> dict:
         con.execute(f"ATTACH '{cfg.db_path}' AS sq (TYPE sqlite)")
         con.execute("BEGIN TRANSACTION")
 
-        # 1) Stage the PSM TSV (parallel scan + vectorized sequence cleaning).
-        log(f"[duckdb] scanning {cfg.psm_tsv}")
-        con.execute(f"""
-            CREATE TEMP TABLE psm_stage AS
-            SELECT
-                col00 AS psm_id,
-                col01 AS experiment_id,
-                col02 AS study_id,
-                col03 AS scan_number,
-                col04 AS psm_score,
-                col05 AS psm_pep,
-                col06 AS spectrum_block_start,
-                col07 AS spectrum_block_end,
-                col08 AS spec_annotation_block_start,
-                col09 AS spec_annotation_block_end,
-                col10 AS qvalue,
-                col11 AS rescued_ct_term_nt,
-                {_SEQUENCE_CLEAN_SQL} AS sequence
-            FROM read_csv(
-                ?, delim='\t', header=false, columns={_PSM_COLUMNS!r}
-            )
-        """, [cfg.psm_tsv])
-        stats["psm_rows"] = con.execute(
-            "SELECT count(*) FROM psm_stage").fetchone()[0]
+        # Closed search -> peptide_spectrum_matches / psm_modifications
+        stats.update(_ingest_search(
+            con, log,
+            psm_tsv=cfg.psm_tsv, mod_tsv=cfg.psm_mod_tsv,
+            psm_table="peptide_spectrum_matches",
+            mod_table="psm_modifications",
+            stage="psm_stage_cs",
+        ))
 
-        # 2) Insert brand-new peptide sequences with deterministic ids
-        #    (max existing id + dense rank), preserving the SQLite UNIQUE(sequence)
-        #    semantics of the original INSERT OR IGNORE.
-        next_id = con.execute(
-            "SELECT COALESCE(MAX(peptide_id), -1) + 1 FROM sq.peptides"
-        ).fetchone()[0]
-        con.execute(f"""
-            INSERT INTO sq.peptides (peptide_id, sequence)
-            SELECT
-                {next_id} + row_number() OVER (ORDER BY s.sequence) - 1,
-                s.sequence
-            FROM (SELECT DISTINCT sequence FROM psm_stage WHERE sequence IS NOT NULL) s
-            LEFT JOIN sq.peptides p ON p.sequence = s.sequence
-            WHERE p.peptide_id IS NULL
-        """)
-        stats["new_peptides"] = con.execute(
+        # DMO search -> peptide_spectrum_matches_dmo / psm_modifications_dmo
+        # (feeds new peptides into the same shared peptides table).
+        stats.update(_ingest_search(
+            con, log,
+            psm_tsv=cfg.psm_dmo_tsv, mod_tsv=cfg.psm_mod_dmo_tsv,
+            psm_table="peptide_spectrum_matches_dmo",
+            mod_table="psm_modifications_dmo",
+            stage="psm_stage_dmo",
+        ))
+
+        stats["peptides_total"] = con.execute(
             "SELECT count(*) FROM sq.peptides"
-        ).fetchone()[0]
-
-        # 3) Insert PSMs, resolving peptide_id via the sequence join.
-        log("[duckdb] inserting peptide_spectrum_matches")
-        con.execute("""
-            INSERT INTO sq.peptide_spectrum_matches (
-                psm_id, peptide_id, experiment_id, study_id, scan_number,
-                psm_score, psm_pep, spectrum_block_start, spectrum_block_end,
-                spec_annotation_block_start, spec_annotation_block_end,
-                qvalue, rescued_ct_term_nt
-            )
-            SELECT
-                s.psm_id, p.peptide_id, s.experiment_id, s.study_id, s.scan_number,
-                s.psm_score, s.psm_pep, s.spectrum_block_start, s.spectrum_block_end,
-                s.spec_annotation_block_start, s.spec_annotation_block_end,
-                s.qvalue, s.rescued_ct_term_nt
-            FROM psm_stage s
-            JOIN sq.peptides p ON p.sequence = s.sequence
-            WHERE NOT EXISTS (
-                SELECT 1 FROM sq.peptide_spectrum_matches m WHERE m.psm_id = s.psm_id
-            )
-        """)
-
-        # 4) psm_modifications (headerless, 5 cols; empty score -> NULL).
-        log(f"[duckdb] inserting psm_modifications from {cfg.psm_mod_tsv}")
-        con.execute(f"""
-            INSERT INTO sq.psm_modifications (
-                psm_id, psm_mod_id, mod_pep_pos, modification_id, mod_bestpos_score
-            )
-            SELECT col00, col01, col02, col03, col04
-            FROM read_csv(?, delim='\t', header=false, columns={_MOD_COLUMNS!r}) t
-            WHERE NOT EXISTS (
-                SELECT 1 FROM sq.psm_modifications m WHERE m.psm_mod_id = t.col01
-            )
-        """, [cfg.psm_mod_tsv])
-        stats["psm_mod_total"] = con.execute(
-            "SELECT count(*) FROM sq.psm_modifications"
         ).fetchone()[0]
 
         con.execute("COMMIT")
