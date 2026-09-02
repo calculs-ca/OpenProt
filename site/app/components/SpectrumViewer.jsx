@@ -557,10 +557,19 @@ const SpectrumViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
               </div>
             </div>
               {psmIsReady && <PsmModificationSummary spectrumAnnotation={psm.spec_ann} protein_sequence={protein_sequence} />}
-              <svg ref={svgRef} width={width} height={height + margin.top + margin.bottom}>
-                <g className="x-axis" />
-                <g className="y-axis" />
-              </svg>
+              {psmIsReady ? (
+                <svg ref={svgRef} width={width} height={height + margin.top + margin.bottom}>
+                  <g className="x-axis" />
+                  <g className="y-axis" />
+                </svg>
+              ) : (
+                <div
+                  className="flex items-center justify-center text-slate-400 text-sm"
+                  style={{width, height: height + margin.top + margin.bottom}}
+                >
+                  Loading spectrum…
+                </div>
+              )}
            {psmIsReady && <button className='font-medium text-blue-600 dark:text-blue-500 hover:underline' type='button' onClick={downloadMgf}>download spectrum (mgf)</button>}
           </>
         )}

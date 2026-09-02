@@ -486,10 +486,18 @@ export const useFetchPsm = () => {
     return {
         ...response,
         fetchPsm:(species_sn, psm_id, search = "closed") => {
+            // Clear previous result so a stale spectrum can't linger while the
+            // new one loads (or if the fetch fails / returns "not found").
+            setResponse({isReady: false, psm: {}})
             fetchPsm(species_sn, psm_id, search).then(res => {
-                const valid = res && !Array.isArray(res) && res.spectrum
+                // A valid spectrum is an object with an m/z peak array. Guard
+                // against the {spectrum: "psm not found"} sentinel, whose
+                // truthy string would otherwise pass as "ready".
+                const valid = res && !Array.isArray(res)
+                    && res.spectrum && typeof res.spectrum === 'object'
+                    && Array.isArray(res.spectrum["m/z"])
                 setResponse({isReady: valid, psm: valid ? res : {}})
-            })
+            }).catch(() => setResponse({isReady: false, psm: {}}))
         }
     }
 }
