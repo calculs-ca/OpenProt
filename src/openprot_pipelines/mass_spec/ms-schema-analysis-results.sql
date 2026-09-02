@@ -46,6 +46,8 @@ create table if not exists peptide_spectrum_matches (
     rescued_ct_term_nt integer -- ignore this values, check better pep_prot table, column rescued_nc
 ) without rowid;
 
+CREATE INDEX IF NOT EXISTS idx_psm_peptide_id ON peptide_spectrum_matches (peptide_id);
+
 create table if not exists peptide_spectrum_matches_DMO (
     psm_id integer primary key,
     peptide_id integer, -- NULL default
@@ -61,6 +63,8 @@ create table if not exists peptide_spectrum_matches_DMO (
     qvalue float,
     rescued_ct_term_nt integer
 ) without rowid;
+
+CREATE INDEX IF NOT EXISTS idx_psm_DMO_peptide_id ON peptide_spectrum_matches_DMO (peptide_id);
 
 create table if not exists protein_modification_summary_DMO (
     protmod_id integer PRIMARY KEY,
