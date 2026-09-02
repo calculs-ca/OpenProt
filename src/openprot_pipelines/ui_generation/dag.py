@@ -19,7 +19,7 @@ def gen_dag(dsl):
             key=f"ui_gen-search-db.{sn}"
         ).inputs(
             g_t_tt_db=dsl.file(f"{pg}/output/pg_gen-g-t-tt-db.{sn}/genes-transcripts-transcript-translations-{sn}.db"),
-            ms_results_db=dsl.file(f"{ms}/output/ms_results-db.{sn}/ms-results-{sn}.db"),
+            ms_results_db=dsl.file(f"{ms}/output/ms_results-db.{sn}/ms_results-{sn}.db"),
             rs_results_db=dsl.file(f"{rs}/output/rs_price_results.{sn}/rs-results.sqlite"),
             all_prots_db=dsl.file(f"{pg}/output/pg_gen-protein-seq-db.all/protein-sequences.db"),
             domains_db=dsl.file(f"{dp}/output/dp_digest.all/domains.db")

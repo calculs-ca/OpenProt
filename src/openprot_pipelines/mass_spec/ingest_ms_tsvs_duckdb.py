@@ -3,7 +3,7 @@ DuckDB-based ingestion of mass-spec result TSVs into the SQLite MS results DB.
 
 This is a drop-in replacement for the sqlite3/csv logic in ``ingest_ms_tsvs.py``.
 It produces the *exact same* SQLite database that the website already reads
-(``databases.ms_db`` -> ``ms-results-{sn}.db``), so nothing on the API/read side
+(``databases.ms_db`` -> ``ms_results-{sn}.db``), so nothing on the API/read side
 has to change. DuckDB is used purely as a fast, parallel ETL engine.
 
 Why this is faster than the old approach
@@ -29,15 +29,13 @@ Tables written (matching what ``ingest_ms_tsvs.py`` + the API expect):
         scan_number, psm_score, psm_pep, spectrum_block_start, spectrum_block_end,
         spec_annotation_block_start, spec_annotation_block_end, qvalue,
         rescued_ct_term_nt)
-    detections_per_prot(psm_id, protein_seq_id)
     psm_modifications(psm_id, psm_mod_id PK, mod_pep_pos, modification_id,
         mod_bestpos_score)
 
 NOTE (behaviour difference / bug fix): the old script called ``next(reader)`` on
 ``{chunk}_cs.psm.tsv`` and ``{chunk}_cs.psm.mod.tsv`` to "skip the header", but
 those files are headerless -- so the old code silently dropped the first real
-PSM row of every chunk. This module reads all rows (``header=False``). Only
-``{chunk}-psm_prot.tsv`` actually has a header.
+PSM row of every chunk. This module reads all rows (``header=False``).
 """
 
 from __future__ import annotations
@@ -113,7 +111,6 @@ class IngestConfig:
 
     # Derived file paths (filled in __post_init__)
     psm_tsv: str = field(init=False)
-    psm_prot_tsv: str = field(init=False)
     psm_mod_tsv: str = field(init=False)
 
     def __post_init__(self):
@@ -124,15 +121,12 @@ class IngestConfig:
         if not os.path.exists(psm) and os.path.exists(psm + ".back"):
             psm = psm + ".back"
         self.psm_tsv = psm
-        self.psm_prot_tsv = f"{base}-psm_prot.tsv"
         self.psm_mod_tsv = f"{base}_cs.psm.mod.tsv"
 
 
 # --- schema -------------------------------------------------------------------
 # Created only if missing. peptides / peptide_spectrum_matches / psm_modifications
-# match ms-schema-analysis-results.sql. detections_per_prot matches what the old
-# ingest script and the API (routes.py:prot_psms) actually use, which differs
-# from the (drifted) "detection_per_prot" in the .sql file.
+# match ms-schema-analysis-results.sql.
 _SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS peptides (
     peptide_id INTEGER PRIMARY KEY,
@@ -160,11 +154,6 @@ CREATE TABLE IF NOT EXISTS peptide_spectrum_matches (
     rescued_ct_term_nt INTEGER
 );
 
-CREATE TABLE IF NOT EXISTS detections_per_prot (
-    psm_id INTEGER,
-    protein_seq_id INTEGER
-);
-
 CREATE TABLE IF NOT EXISTS psm_modifications (
     psm_id INTEGER,
     psm_mod_id INTEGER PRIMARY KEY,
@@ -174,17 +163,8 @@ CREATE TABLE IF NOT EXISTS psm_modifications (
 );
 """
 
-# Idempotency guard for detections_per_prot (no PK in the original design).
-_DEDUP_INDEX_SQL = (
-    "CREATE UNIQUE INDEX IF NOT EXISTS idx_detections_per_prot_unique "
-    "ON detections_per_prot (psm_id, protein_seq_id)"
-)
-
 # Indexes rebuilt after the bulk load (dropped first so inserts stay cheap).
 _READ_INDEXES = [
-    ("idx_detections_per_prot_protein_seq_id",
-     "CREATE INDEX IF NOT EXISTS idx_detections_per_prot_protein_seq_id "
-     "ON detections_per_prot (protein_seq_id)"),
     ("idx_psm_mod_psmid",
      "CREATE INDEX IF NOT EXISTS idx_psm_mod_psmid "
      "ON psm_modifications (psm_id)"),
@@ -196,7 +176,6 @@ def ensure_schema(db_path: str) -> None:
     conn = sqlite3.connect(db_path)
     try:
         conn.executescript(_SCHEMA_SQL)
-        conn.execute(_DEDUP_INDEX_SQL)
         conn.execute("PRAGMA journal_mode = WAL")
         conn.execute("PRAGMA synchronous = NORMAL")
         conn.commit()
@@ -248,7 +227,7 @@ def _connect_duckdb(cfg: IngestConfig) -> duckdb.DuckDBPyConnection:
 def duck_ingest(cfg: IngestConfig, verbose: bool = True) -> dict:
     """Run the full ETL for one chunk. Returns a dict of row counts inserted."""
 
-    for path in (cfg.psm_tsv, cfg.psm_prot_tsv, cfg.psm_mod_tsv):
+    for path in (cfg.psm_tsv, cfg.psm_mod_tsv):
         if not os.path.exists(path):
             raise FileNotFoundError(path)
 
@@ -331,24 +310,7 @@ def duck_ingest(cfg: IngestConfig, verbose: bool = True) -> dict:
             )
         """)
 
-        # 4) detections_per_prot (psm_id, protein_seq_id) from the psm_prot TSV.
-        #    This file DOES have a header.
-        log(f"[duckdb] inserting detections_per_prot from {cfg.psm_prot_tsv}")
-        con.execute("""
-            INSERT INTO sq.detections_per_prot (psm_id, protein_seq_id)
-            SELECT DISTINCT t.psm_id, t.prot_id
-            FROM read_csv(?, delim='\t', header=true,
-                          columns={'psm_id':'BIGINT','prot_id':'BIGINT'}) t
-            WHERE NOT EXISTS (
-                SELECT 1 FROM sq.detections_per_prot d
-                WHERE d.psm_id = t.psm_id AND d.protein_seq_id = t.prot_id
-            )
-        """, [cfg.psm_prot_tsv])
-        stats["detections_total"] = con.execute(
-            "SELECT count(*) FROM sq.detections_per_prot"
-        ).fetchone()[0]
-
-        # 5) psm_modifications (headerless, 5 cols; empty score -> NULL).
+        # 4) psm_modifications (headerless, 5 cols; empty score -> NULL).
         log(f"[duckdb] inserting psm_modifications from {cfg.psm_mod_tsv}")
         con.execute(f"""
             INSERT INTO sq.psm_modifications (
@@ -379,10 +341,10 @@ def duck_ingest(cfg: IngestConfig, verbose: bool = True) -> dict:
 
 
 def _default_db_path(tsv_dir: str, chunk: str) -> str:
-    # ms-results-{sn}.db, where sn is the leading species token of the chunk
+    # ms_results-{sn}.db, where sn is the leading species token of the chunk
     # (e.g. HS-1-TCGA_BRCA -> HS). Overridable via --db.
     sn = chunk.split("-")[0]
-    return os.path.join(tsv_dir, f"ms-results-{sn}.db")
+    return os.path.join(tsv_dir, f"ms_results-{sn}.db")
 
 
 def main(argv=None) -> int:
@@ -392,7 +354,7 @@ def main(argv=None) -> int:
     p.add_argument("--tsv-dir", required=True,
                    help="directory containing the {chunk}_cs.psm.tsv etc.")
     p.add_argument("--db", default=None,
-                   help="output SQLite db path (default: {tsv-dir}/ms-results-{SN}.db)")
+                   help="output SQLite db path (default: {tsv-dir}/ms_results-{SN}.db)")
     p.add_argument("--threads", type=int, default=None)
     p.add_argument("--memory-limit", default=None, help="e.g. 16GB")
     p.add_argument("--temp-dir", default=None,
