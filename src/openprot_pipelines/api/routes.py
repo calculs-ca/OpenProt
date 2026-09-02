@@ -494,8 +494,13 @@ def init_routes(prefix, app):
                 row["spectrum_block_end"]
             )
 
+            # DMO extended PSM reports live under /msdmo/ instead of /ms/.
+            report_path = report_paths[row['experiment_id']]
+            if search == "dmo":
+                report_path = report_path.replace("/ms/", "/msdmo/")
+
             spec_ann = get_file_block(
-                report_paths[row['experiment_id']],
+                report_path,
                 row["spec_annotation_block_start"],
                 row["spec_annotation_block_end"]
             )
