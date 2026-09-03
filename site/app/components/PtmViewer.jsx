@@ -132,8 +132,15 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
 
     return (
         <div className="shadow-[0px_0px_6px_0px_rgba(0,0,0,0.2)] rounded p-3 mt-3 mr-3">
+            <div className="border-b width-full border-slate-200">
+                <HeaderWithModal title="Post-Translational Modifications">
+                    <p>Visualization of post-translational modifications (PTMs) detected on this protein.</p>
+                    <p>Slide the cursor along the protein to magnify a region. Under the sequence, a lollipop marks each PTM site: its height is the number of supporting PSMs and its colour is the confidence category (gold/silver/bronze). The symbol shape identifies the modification type — see the legend for its Unimod accession.</p>
+                </HeaderWithModal>
+            </div>
+
             {isReady && (
-                <div className="mb-3 flex gap-8">
+                <div className="mt-3 flex gap-8">
                     <div>
                         <div className="text-2xl font-semibold text-slate-900">{modifiedResidues}<span className="text-slate-400">/{L}</span></div>
                         <div className="text-xs text-slate-500">modified residues</div>
@@ -144,12 +151,6 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
                     </div>
                 </div>
             )}
-            <div className="border-b width-full border-slate-200">
-                <HeaderWithModal title="Post-Translational Modifications">
-                    <p>Visualization of post-translational modifications (PTMs) detected on this protein.</p>
-                    <p>Slide the cursor along the protein to magnify a region. Under the sequence, a lollipop marks each PTM site: its height is the number of supporting PSMs and its colour is the confidence category (gold/silver/bronze). The symbol shape identifies the modification type — see the legend for its Unimod accession.</p>
-                </HeaderWithModal>
-            </div>
 
             {!isReady ? (
                 <div className="mt-4 h-40 animate-pulse rounded bg-slate-100" />
@@ -160,9 +161,9 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
                     No post-translational modifications reported for this protein.
                 </div>
             ) : (
-                <div className="mt-4 flex flex-col gap-4 lg:flex-row">
+                <div className="mt-4 flex flex-row items-start gap-4">
                     {/* left: overview track + magnified region */}
-                    <div className="flex-1">
+                    <div className="min-w-0 flex-1 overflow-x-auto">
                         {/* full-length overview with draggable cursor */}
                         <svg
                             ref={trackRef}
@@ -257,7 +258,7 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
                     </div>
 
                     {/* right: legend table */}
-                    <div className="lg:w-72">
+                    <div className="min-w-0 w-96 shrink-0">
                         {/* category colour key */}
                         <div className="mb-2 flex items-center gap-3 text-xs text-slate-500">
                             <span className="font-medium">Category:</span>
@@ -268,36 +269,38 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
                                 </span>
                             ))}
                         </div>
-                        <table className="w-full text-sm">
-                            <thead>
-                                <tr className="border-b border-slate-200 text-left text-slate-500">
-                                    <th className="py-1 pr-2 font-medium">Symbol</th>
-                                    <th className="py-1 pr-2 font-medium">Unimod</th>
-                                    <th className="py-1 pr-2 font-medium">Modification</th>
-                                    <th className="py-1 pr-2 font-medium text-right">Mass</th>
-                                    <th className="py-1 pr-2 font-medium text-right">Sites</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {types.map(t => (
-                                    <tr key={t.key} className="border-b border-slate-100 last:border-0">
-                                        <td className="py-1 pr-2 text-lg text-slate-600">{t.shape}</td>
-                                        <td className="py-1 pr-2">
-                                            {t.unimod_id != null ? (
-                                                <a href={t.unimod_link || `https://www.unimod.org/modifications_view.php?editid1=${t.unimod_id}`}
-                                                   target="_blank" rel="noopener noreferrer"
-                                                   className="text-blue-600 hover:underline">
-                                                    U:{t.unimod_id}
-                                                </a>
-                                            ) : <span className="text-slate-400">—</span>}
-                                        </td>
-                                        <td className="py-1 pr-2">{t.full_name || <span className="text-slate-400">—</span>}</td>
-                                        <td className="py-1 pr-2 text-right font-mono">{typeof t.mass === 'number' ? t.mass.toFixed(4) : <span className="text-slate-400">—</span>}</td>
-                                        <td className="py-1 pr-2 text-right font-mono">{t.count}</td>
+                        <div className="max-h-80 overflow-auto rounded border border-slate-100">
+                            <table className="w-full text-sm">
+                                <thead className="sticky top-0 bg-white">
+                                    <tr className="border-b border-slate-200 text-left text-slate-500">
+                                        <th className="py-1 pl-2 pr-2 font-medium">Symbol</th>
+                                        <th className="py-1 pr-2 font-medium">Unimod</th>
+                                        <th className="py-1 pr-2 font-medium">Modification</th>
+                                        <th className="py-1 pr-2 font-medium text-right">Mass</th>
+                                        <th className="py-1 pr-2 font-medium text-right">Sites</th>
                                     </tr>
-                                ))}
-                            </tbody>
-                        </table>
+                                </thead>
+                                <tbody>
+                                    {types.map(t => (
+                                        <tr key={t.key} className="border-b border-slate-100 last:border-0">
+                                            <td className="py-1 pl-2 pr-2 text-lg text-slate-600">{t.shape}</td>
+                                            <td className="py-1 pr-2">
+                                                {t.unimod_id != null ? (
+                                                    <a href={t.unimod_link || `https://www.unimod.org/modifications_view.php?editid1=${t.unimod_id}`}
+                                                       target="_blank" rel="noopener noreferrer"
+                                                       className="text-blue-600 hover:underline">
+                                                        U:{t.unimod_id}
+                                                    </a>
+                                                ) : <span className="text-slate-400">—</span>}
+                                            </td>
+                                            <td className="py-1 pr-2">{t.full_name || <span className="text-slate-400">—</span>}</td>
+                                            <td className="py-1 pr-2 text-right font-mono">{typeof t.mass === 'number' ? t.mass.toFixed(4) : <span className="text-slate-400">—</span>}</td>
+                                            <td className="py-1 pr-2 text-right font-mono">{t.count}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 </div>
             )}
