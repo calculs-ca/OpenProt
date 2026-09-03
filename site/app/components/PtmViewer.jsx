@@ -22,7 +22,7 @@ const TRACK_W = 560; // px width of the full-length overview track
 const modKey = m => (m.unimod_id != null ? `U:${m.unimod_id}` : `mod:${m.mod_mass_spec_id}`);
 
 const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
-    const {isReady, prot_mods} = useFetchProtModsDmo({species_sn, protein_seq_id});
+    const {isReady, prot_mods, detected_peptides, modified_peptides} = useFetchProtModsDmo({species_sn, protein_seq_id});
 
     const seq = protein_sequence || "";
     const L = seq.length;
@@ -128,8 +128,22 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
         return Array.from(new Set(ticks));
     }, [maxPsm]);
 
+    const modifiedResidues = ptmsByPos.size; // distinct modified protein positions
+
     return (
         <div className="shadow-[0px_0px_6px_0px_rgba(0,0,0,0.2)] rounded p-3 mt-3 mr-3">
+            {isReady && (
+                <div className="mb-3 flex gap-8">
+                    <div>
+                        <div className="text-2xl font-semibold text-slate-900">{modifiedResidues}<span className="text-slate-400">/{L}</span></div>
+                        <div className="text-xs text-slate-500">modified residues</div>
+                    </div>
+                    <div>
+                        <div className="text-2xl font-semibold text-slate-900">{modified_peptides}<span className="text-slate-400">/{detected_peptides}</span></div>
+                        <div className="text-xs text-slate-500">modified peptides</div>
+                    </div>
+                </div>
+            )}
             <div className="border-b width-full border-slate-200">
                 <HeaderWithModal title="Post-Translational Modifications">
                     <p>Visualization of post-translational modifications (PTMs) detected on this protein.</p>
@@ -260,6 +274,7 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
                                     <th className="py-1 pr-2 font-medium">Symbol</th>
                                     <th className="py-1 pr-2 font-medium">Unimod</th>
                                     <th className="py-1 pr-2 font-medium">Modification</th>
+                                    <th className="py-1 pr-2 font-medium text-right">Mass</th>
                                     <th className="py-1 pr-2 font-medium text-right">Sites</th>
                                 </tr>
                             </thead>
@@ -277,6 +292,7 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
                                             ) : <span className="text-slate-400">—</span>}
                                         </td>
                                         <td className="py-1 pr-2">{t.full_name || <span className="text-slate-400">—</span>}</td>
+                                        <td className="py-1 pr-2 text-right font-mono">{typeof t.mass === 'number' ? t.mass.toFixed(4) : <span className="text-slate-400">—</span>}</td>
                                         <td className="py-1 pr-2 text-right font-mono">{t.count}</td>
                                     </tr>
                                 ))}

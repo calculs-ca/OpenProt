@@ -211,8 +211,8 @@ export const fetchProtModsDmo = (species_sn, protein_seq_id) =>
     speciesQuery(species_sn)(`/proteins/${protein_seq_id}/prot_mods_dmo`).then(
         res => {
 
-            if (res.details === "Not Found") {
-                return []
+            if (!res || res.details === "Not Found") {
+                return {mods: [], detected_peptides: 0, modified_peptides: 0}
             }
 
             return res

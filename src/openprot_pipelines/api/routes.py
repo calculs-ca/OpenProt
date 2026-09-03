@@ -485,10 +485,31 @@ def init_routes(prefix, app):
                    LEFT JOIN unimod_db.unimod u ON u.mod_mass_spec_id = s.mod_mass_spec_id
                    WHERE s.protein_seq_id = ?
                    """, (protein_seq_id,))
-            if rows is None:
-                return []
+            mods = [] if rows is None else list(rows)
 
-            return list(rows)
+            # Peptide-level counts (DMO): detected vs. modified, for this protein.
+            detected_peptides = db.execute("""
+                   SELECT COUNT(DISTINCT psm.peptide_id)
+                   FROM peptide_spectrum_matches_dmo psm
+                   WHERE psm.peptide_id IN (
+                       SELECT peptide_id FROM peptide_prot WHERE protein_seq_id = ?
+                   )
+                   """, (protein_seq_id,)).fetchone()[0]
+
+            modified_peptides = db.execute("""
+                   SELECT COUNT(DISTINCT psm.peptide_id)
+                   FROM psm_modifications_dmo mm
+                   JOIN peptide_spectrum_matches_dmo psm ON psm.psm_id = mm.psm_id
+                   WHERE psm.peptide_id IN (
+                       SELECT peptide_id FROM peptide_prot WHERE protein_seq_id = ?
+                   )
+                   """, (protein_seq_id,)).fetchone()[0]
+
+            return {
+                "mods": mods,
+                "detected_peptides": detected_peptides,
+                "modified_peptides": modified_peptides,
+            }
     
 
     @router.get("/{species_sn}/psms/{psm_id}", response_class=json_response_class)

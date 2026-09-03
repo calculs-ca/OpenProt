@@ -482,12 +482,17 @@ export const useFetchProtPsms = ({species_sn, protein_seq_id, search = "closed"}
 
 export const useFetchProtModsDmo = ({species_sn, protein_seq_id}) => {
 
-    const [response, setResponse] = useState({isReady: false, prot_mods: []})
+    const [response, setResponse] = useState({isReady: false, prot_mods: [], detected_peptides: 0, modified_peptides: 0})
 
     useEffect(() => {
-        setResponse({isReady: false, prot_mods: []})
+        setResponse({isReady: false, prot_mods: [], detected_peptides: 0, modified_peptides: 0})
         fetchProtModsDmo(species_sn, protein_seq_id).then(res => {
-            setResponse({isReady: true, prot_mods: res})
+            setResponse({
+                isReady: true,
+                prot_mods: res.mods || [],
+                detected_peptides: res.detected_peptides || 0,
+                modified_peptides: res.modified_peptides || 0,
+            })
         })
     }, [protein_seq_id])
 
