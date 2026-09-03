@@ -482,7 +482,7 @@ def init_routes(prefix, app):
                           s.psm_count, s.study_count, s.mod_category,
                           u.unimod_id, u.full_name, u.mass, u.mod_type, u.specificity, u.unimod_link
                    FROM protein_modification_summary_DMO s
-                   LEFT JOIN unimod u ON u.modification_id = s.mod_mass_spec_id
+                   LEFT JOIN unimod_db.unimod u ON u.mod_mass_spec_id = s.mod_mass_spec_id
                    WHERE s.protein_seq_id = ?
                    """, (protein_seq_id,))
             if rows is None:
