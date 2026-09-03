@@ -7,6 +7,14 @@ const PALETTE = ['#2563eb', '#dc2626', '#16a34a', '#9333ea', '#ea580c',
                  '#0891b2', '#ca8a04', '#db2777', '#4f46e5', '#65a30d'];
 const SHAPES  = ['●', '■', '▲', '◆', '★', '✚', '▼', '⬟', '◐', '✦'];
 
+// mod_category quality tiers -> colour used for the lollipop heads / ticks.
+const CATEGORY = {
+    0: {name: 'gold',   color: '#d4af37'},
+    1: {name: 'silver', color: '#9ca3af'},
+    2: {name: 'bronze', color: '#cd7f32'},
+};
+const catInfo = c => CATEGORY[c] || {name: 'n/a', color: '#94a3b8'};
+
 const WINDOW = 40;   // residues shown in the magnified view
 const CELL = 14;     // px per residue in the magnified view
 const TRACK_W = 560; // px width of the full-length overview track
@@ -81,33 +89,51 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
         window.addEventListener('pointerup', onUp);
     };
 
-    const posToTrackX = pos => ((pos - 1) / Math.max(1, L)) * TRACK_W;
+    const posToTrackX = pos => (pos / Math.max(1, L)) * TRACK_W;
 
     const windowEnd = Math.min(L, windowStart + WINDOW); // exclusive residue index
     const visible = seq.slice(windowStart, windowEnd);
 
-    // Height budget for the magnified view: ruler + letters + stacked markers.
-    const maxStack = useMemo(() => {
-        let mx = 1;
-        for (let i = windowStart; i < windowEnd; i++) {
-            const n = (ptmsByPos.get(i + 1) || []).length;
-            if (n > mx) mx = n;
-        }
-        return mx;
-    }, [ptmsByPos, windowStart, windowEnd]);
+    // Global max PSM count so lollipop heights stay comparable while sliding.
+    const maxPsm = useMemo(
+        () => prot_mods.reduce((mx, m) => Math.max(mx, m.psm_count || 0), 0),
+        [prot_mods]
+    );
 
     const rulerY = 12;
-    const letterY = 32;
-    const markerTop = 44;
-    const magW = WINDOW * CELL;
-    const magH = markerTop + maxStack * 16 + 6;
+    const letterY = 30;
+    const plotTop = 40;      // top of the lollipop plot area
+    const plotH = 72;        // vertical space for stems
+    const plotBottom = plotTop + plotH;
+    const PAD_L = 30;        // left margin for the PSM y-axis
+    const magW = PAD_L + WINDOW * CELL;
+    const magH = plotBottom + 10;
+
+    // x of residue i (0-based within the window), accounting for the axis margin.
+    const cellX = i => PAD_L + i * CELL + CELL / 2;
+
+    // Scale a PSM count to a stem height (min 6px so single-PSM sites show).
+    const psmToHeight = n => (maxPsm > 0 ? Math.max(6, (n / maxPsm) * plotH) : 6);
+
+    // "Nice" integer y-axis ticks from 0..maxPsm.
+    const yTicks = useMemo(() => {
+        if (maxPsm <= 0) return [0];
+        const target = 4;
+        const raw = maxPsm / target;
+        const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+        const step = Math.max(1, [1, 2, 5, 10].map(s => s * mag).find(s => s >= raw) || mag * 10);
+        const ticks = [];
+        for (let v = 0; v <= maxPsm + 1e-9; v += step) ticks.push(Math.round(v));
+        if (ticks[ticks.length - 1] !== maxPsm) ticks.push(maxPsm);
+        return Array.from(new Set(ticks));
+    }, [maxPsm]);
 
     return (
         <div className="shadow-[0px_0px_6px_0px_rgba(0,0,0,0.2)] rounded p-3 mt-3 mr-3">
             <div className="border-b width-full border-slate-200">
                 <HeaderWithModal title="Post-Translational Modifications">
                     <p>Visualization of post-translational modifications (PTMs) detected on this protein.</p>
-                    <p>Slide the cursor along the protein to magnify a region; symbols under the sequence mark PTM sites. The legend maps each symbol to its Unimod accession.</p>
+                    <p>Slide the cursor along the protein to magnify a region. Under the sequence, a lollipop marks each PTM site: its height is the number of supporting PSMs and its colour is the confidence category (gold/silver/bronze). The symbol shape identifies the modification type — see the legend for its Unimod accession.</p>
                 </HeaderWithModal>
             </div>
 
@@ -133,16 +159,13 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
                         >
                             {/* protein backbone */}
                             <line x1={0} y1={17} x2={TRACK_W} y2={17} stroke="#cbd5e1" strokeWidth={4} strokeLinecap="round" />
-                            {/* PTM ticks along the whole length */}
-                            {prot_mods.map((m, i) => {
-                                const t = typeByKey.get(modKey(m));
-                                return (
-                                    <line key={i}
-                                        x1={posToTrackX(m.mod_prot_pos)} y1={9}
-                                        x2={posToTrackX(m.mod_prot_pos)} y2={25}
-                                        stroke={t.color} strokeWidth={1.5} />
-                                );
-                            })}
+                            {/* PTM ticks along the whole length (coloured by category) */}
+                            {prot_mods.map((m, i) => (
+                                <line key={i}
+                                    x1={posToTrackX(m.mod_prot_pos)} y1={9}
+                                    x2={posToTrackX(m.mod_prot_pos)} y2={25}
+                                    stroke={catInfo(m.mod_category).color} strokeWidth={1.5} />
+                            ))}
                             {/* window cursor */}
                             <rect
                                 x={(windowStart / Math.max(1, L)) * TRACK_W}
@@ -157,13 +180,13 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
                             residues {windowStart + 1}–{windowEnd} of {L}
                         </div>
 
-                        {/* magnified sequence + PTM symbols */}
+                        {/* magnified sequence + PTM lollipop plot */}
                         <svg width={magW} height={magH} className="mt-2 select-none">
                             {/* position ruler: label every 10 residues */}
                             {visible.split('').map((_, i) => {
                                 const pos = windowStart + i + 1;
                                 if (pos % 10 !== 0) return null;
-                                const x = i * CELL + CELL / 2;
+                                const x = cellX(i);
                                 return (
                                     <g key={`r${i}`}>
                                         <text x={x} y={rulerY} textAnchor="middle" fontSize="8" fill="#94a3b8">{pos}</text>
@@ -174,26 +197,45 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
                             {/* residues */}
                             {visible.split('').map((aa, i) => (
                                 <text key={`a${i}`}
-                                    x={i * CELL + CELL / 2} y={letterY}
+                                    x={cellX(i)} y={letterY}
                                     textAnchor="middle" fontFamily="monospace" fontSize="14"
-                                    fill={ptmsByPos.has(windowStart + i + 1) ? "#0f172a" : "#64748b"}
-                                    fontWeight={ptmsByPos.has(windowStart + i + 1) ? 700 : 400}
+                                    fill={ptmsByPos.has(windowStart + i) ? "#0f172a" : "#64748b"}
+                                    fontWeight={ptmsByPos.has(windowStart + i) ? 700 : 400}
                                 >{aa}</text>
                             ))}
-                            {/* PTM symbols, stacked when several share a position */}
+                            {/* PSM y-axis */}
+                            <line x1={PAD_L} y1={plotTop} x2={PAD_L} y2={plotBottom} stroke="#cbd5e1" />
+                            {yTicks.map((v, k) => {
+                                const y = plotBottom - (maxPsm > 0 ? (v / maxPsm) * plotH : 0);
+                                return (
+                                    <g key={`yt${k}`}>
+                                        <line x1={PAD_L - 3} y1={y} x2={PAD_L} y2={y} stroke="#cbd5e1" />
+                                        <text x={PAD_L - 5} y={y} textAnchor="end" dominantBaseline="central" fontSize="8" fill="#94a3b8">{v}</text>
+                                    </g>
+                                );
+                            })}
+                            <text x={8} y={plotTop - 4} fontSize="8" fill="#94a3b8">PSMs</text>
+                            {/* plot baseline */}
+                            <line x1={PAD_L} y1={plotBottom} x2={magW} y2={plotBottom} stroke="#e2e8f0" />
+                            {/* lollipops: height = psm_count, head colour = mod_category */}
                             {visible.split('').flatMap((_, i) => {
-                                const pos = windowStart + i + 1;
-                                const mods = ptmsByPos.get(pos) || [];
-                                const x = i * CELL + CELL / 2;
+                                const absPos = windowStart + i;          // 0-based protein position
+                                const displayPos = absPos + 1;           // 1-based for display
+                                const mods = ptmsByPos.get(absPos) || [];
+                                const n = mods.length;
+                                const xBase = cellX(i);
                                 return mods.map((m, j) => {
                                     const t = typeByKey.get(modKey(m));
+                                    const cat = catInfo(m.mod_category);
+                                    const x = xBase + (j - (n - 1) / 2) * 8;
+                                    const headY = plotBottom - psmToHeight(m.psm_count);
                                     return (
-                                        <text key={`m${i}-${j}`}
-                                            x={x} y={markerTop + j * 16}
-                                            textAnchor="middle" fontSize="12" fill={t.color}
-                                        >{t.shape}
-                                            <title>{`${t.key}${t.full_name ? ' – ' + t.full_name : ''} @ ${pos}`}</title>
-                                        </text>
+                                        <g key={`m${i}-${j}`}>
+                                            <line x1={x} y1={plotBottom} x2={x} y2={headY} stroke={cat.color} strokeWidth={1.5} />
+                                            <text x={x} y={headY} textAnchor="middle" dominantBaseline="central"
+                                                  fontSize="12" fill={cat.color}>{t.shape}</text>
+                                            <title>{`${t.key}${t.full_name ? ' – ' + t.full_name : ''} @ ${displayPos} • ${m.psm_count} PSMs • ${cat.name}`}</title>
+                                        </g>
                                     );
                                 });
                             })}
@@ -202,6 +244,16 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
 
                     {/* right: legend table */}
                     <div className="lg:w-72">
+                        {/* category colour key */}
+                        <div className="mb-2 flex items-center gap-3 text-xs text-slate-500">
+                            <span className="font-medium">Category:</span>
+                            {[0, 1, 2].map(c => (
+                                <span key={c} className="inline-flex items-center gap-1">
+                                    <span className="inline-block h-3 w-3 rounded-full" style={{background: catInfo(c).color}} />
+                                    {catInfo(c).name}
+                                </span>
+                            ))}
+                        </div>
                         <table className="w-full text-sm">
                             <thead>
                                 <tr className="border-b border-slate-200 text-left text-slate-500">
@@ -214,7 +266,7 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
                             <tbody>
                                 {types.map(t => (
                                     <tr key={t.key} className="border-b border-slate-100 last:border-0">
-                                        <td className="py-1 pr-2 text-lg" style={{color: t.color}}>{t.shape}</td>
+                                        <td className="py-1 pr-2 text-lg text-slate-600">{t.shape}</td>
                                         <td className="py-1 pr-2">
                                             {t.unimod_id != null ? (
                                                 <a href={t.unimod_link || `https://www.unimod.org/modifications_view.php?editid1=${t.unimod_id}`}
