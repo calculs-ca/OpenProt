@@ -207,6 +207,19 @@ export const fetchProtPsms = (species_sn, protein_seq_id, search = "closed") =>
     )
 
 
+export const fetchProtModsDmo = (species_sn, protein_seq_id) =>
+    speciesQuery(species_sn)(`/proteins/${protein_seq_id}/prot_mods_dmo`).then(
+        res => {
+
+            if (res.details === "Not Found") {
+                return []
+            }
+
+            return res
+        }
+    )
+
+
 export const fetchPsm = (species_sn, psm_id, search = "closed") => 
     speciesQuery(species_sn)(`/psms/${psm_id}?search=${search}`).then(
         res => {

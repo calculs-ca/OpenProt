@@ -15,6 +15,7 @@ import {
     fetchTranscripts,
     fetchProteinPDB,
     fetchProtPsms,
+    fetchProtModsDmo,
     fetchPsm,
     fetchGtex,
     fetchProtDetails,
@@ -479,8 +480,23 @@ export const useFetchProtPsms = ({species_sn, protein_seq_id, search = "closed"}
     }
 }
 
-export const useFetchPsm = () => {
+export const useFetchProtModsDmo = ({species_sn, protein_seq_id}) => {
 
+    const [response, setResponse] = useState({isReady: false, prot_mods: []})
+
+    useEffect(() => {
+        setResponse({isReady: false, prot_mods: []})
+        fetchProtModsDmo(species_sn, protein_seq_id).then(res => {
+            setResponse({isReady: true, prot_mods: res})
+        })
+    }, [protein_seq_id])
+
+    return {
+        ...response
+    }
+}
+
+export const useFetchPsm = () => {
     const [response, setResponse] = useState({isReady: false, psm: {}})
 
     return {

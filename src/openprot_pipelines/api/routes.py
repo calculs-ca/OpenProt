@@ -473,6 +473,21 @@ def init_routes(prefix, app):
             return list(rows)
     
 
+    @router.get("/{species_sn}/proteins/{protein_seq_id}/prot_mods_dmo", response_class=json_response_class)
+    def prot_mods_dmo(species_sn: str, protein_seq_id: int):
+
+        with databases.ms_db(species_sn) as db:
+            rows = db.execute("""
+                   SELECT protmod_id, protein_seq_id, mod_mass_spec_id, mod_prot_pos, psm_count, study_count, mod_category
+                   FROM protein_modification_summary_DMO
+                   WHERE protein_seq_id = ?
+                   """, (protein_seq_id,))
+            if rows is None:
+                return []
+
+            return list(rows)
+    
+
     @router.get("/{species_sn}/psms/{psm_id}", response_class=json_response_class)
     def psm(species_sn: str, psm_id: int, search: str = "closed"):
 
