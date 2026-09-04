@@ -30,6 +30,7 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
 
     const [windowStart, setWindowStart] = useState(0);
     const [selectedCategories, setSelectedCategories] = useState(() => new Set([0, 1, 2]));
+    const [deselectedTypes, setDeselectedTypes] = useState(() => new Set());
     const trackRef = useRef(null);
 
     const toggleCategory = cat => {
@@ -40,8 +41,16 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
         });
     };
 
-    // Only PTMs in the selected categories are drawn / counted.
-    const filteredMods = useMemo(
+    const toggleType = key => {
+        setDeselectedTypes(prev => {
+            const next = new Set(prev);
+            if (next.has(key)) next.delete(key); else next.add(key);
+            return next;
+        });
+    };
+
+    // Only PTMs in the selected categories.
+    const categoryMods = useMemo(
         () => prot_mods.filter(m => selectedCategories.has(m.mod_category)),
         [prot_mods, selectedCategories]
     );
@@ -49,7 +58,7 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
     // Assign a symbol/colour to each distinct modification type (stable order).
     const {types, typeByKey} = useMemo(() => {
         const byKey = new Map();
-        for (const m of filteredMods) {
+        for (const m of categoryMods) {
             const k = modKey(m);
             if (!byKey.has(k)) {
                 const i = byKey.size;
@@ -67,18 +76,24 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
             byKey.get(k).count += 1;
         }
         return {types: Array.from(byKey.values()), typeByKey: byKey};
-    }, [filteredMods]);
+    }, [categoryMods]);
+
+    // Further filter by selected types.
+    const drawnMods = useMemo(
+        () => categoryMods.filter(m => !deselectedTypes.has(modKey(m))),
+        [categoryMods, deselectedTypes]
+    );
 
     // Index PTMs by 1-based protein position.
     const ptmsByPos = useMemo(() => {
         const map = new Map();
-        for (const m of filteredMods) {
+        for (const m of drawnMods) {
             const pos = m.mod_prot_pos;
             if (!map.has(pos)) map.set(pos, []);
             map.get(pos).push(m);
         }
         return map;
-    }, [filteredMods]);
+    }, [drawnMods]);
 
     const clampStart = s => Math.max(0, Math.min(maxStart, s));
 
@@ -111,8 +126,8 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
 
     // Global max PSM count so lollipop heights stay comparable while sliding.
     const maxPsm = useMemo(
-        () => filteredMods.reduce((mx, m) => Math.max(mx, m.psm_count || 0), 0),
-        [filteredMods]
+        () => drawnMods.reduce((mx, m) => Math.max(mx, m.psm_count || 0), 0),
+        [drawnMods]
     );
 
     const rulerY = 12;
@@ -190,7 +205,7 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
                             {/* protein backbone */}
                             <line x1={0} y1={17} x2={TRACK_W} y2={17} stroke="#cbd5e1" strokeWidth={4} strokeLinecap="round" />
                             {/* PTM ticks along the whole length (coloured by category) */}
-                            {filteredMods.map((m, i) => (
+                            {drawnMods.map((m, i) => (
                                 <line key={i}
                                     x1={posToTrackX(m.mod_prot_pos)} y1={9}
                                     x2={posToTrackX(m.mod_prot_pos)} y2={25}
@@ -300,7 +315,8 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
                             <table className="w-full text-sm">
                                 <thead className="sticky top-0 bg-white">
                                     <tr className="border-b border-slate-200 text-left text-slate-500">
-                                        <th className="py-1 pl-2 pr-2 font-medium">Symbol</th>
+                                        <th className="py-1 pl-2 pr-2 font-medium w-8"></th>
+                                        <th className="py-1 pr-2 font-medium">Symbol</th>
                                         <th className="py-1 pr-2 font-medium">Unimod</th>
                                         <th className="py-1 pr-2 font-medium">Modification</th>
                                         <th className="py-1 pr-2 font-medium text-right">Mass</th>
@@ -308,23 +324,35 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {types.map(t => (
-                                        <tr key={t.key} className="border-b border-slate-100 last:border-0">
-                                            <td className="py-1 pl-2 pr-2 text-lg text-slate-600">{t.shape}</td>
-                                            <td className="py-1 pr-2">
-                                                {t.unimod_id != null ? (
-                                                    <a href={t.unimod_link || `https://www.unimod.org/modifications_view.php?editid1=${t.unimod_id}`}
-                                                       target="_blank" rel="noopener noreferrer"
-                                                       className="text-blue-600 hover:underline">
-                                                        U:{t.unimod_id}
-                                                    </a>
-                                                ) : <span className="text-slate-400">—</span>}
-                                            </td>
-                                            <td className="py-1 pr-2">{t.full_name || <span className="text-slate-400">—</span>}</td>
-                                            <td className="py-1 pr-2 text-right font-mono">{typeof t.mass === 'number' ? t.mass.toFixed(4) : <span className="text-slate-400">—</span>}</td>
-                                            <td className="py-1 pr-2 text-right font-mono">{t.count}</td>
-                                        </tr>
-                                    ))}
+                                    {types.map(t => {
+                                        const active = !deselectedTypes.has(t.key);
+                                        return (
+                                            <tr key={t.key}
+                                                className={`border-b border-slate-100 last:border-0 cursor-pointer select-none transition
+                                                    ${active ? 'hover:bg-slate-50' : 'bg-slate-50 opacity-50'}`}
+                                                onClick={() => toggleType(t.key)}
+                                            >
+                                                <td className="py-1 pl-2 pr-2">
+                                                    <input type="checkbox" checked={active} readOnly
+                                                           className="pointer-events-none h-3.5 w-3.5 rounded border-slate-300 accent-blue-600" />
+                                                </td>
+                                                <td className="py-1 pr-2 text-lg text-slate-600">{t.shape}</td>
+                                                <td className="py-1 pr-2">
+                                                    {t.unimod_id != null ? (
+                                                        <a href={t.unimod_link || `https://www.unimod.org/modifications_view.php?editid1=${t.unimod_id}`}
+                                                           target="_blank" rel="noopener noreferrer"
+                                                           onClick={e => e.stopPropagation()}
+                                                           className="text-blue-600 hover:underline">
+                                                            U:{t.unimod_id}
+                                                        </a>
+                                                    ) : <span className="text-slate-400">—</span>}
+                                                </td>
+                                                <td className="py-1 pr-2">{t.full_name || <span className="text-slate-400">—</span>}</td>
+                                                <td className="py-1 pr-2 text-right font-mono">{typeof t.mass === 'number' ? t.mass.toFixed(4) : <span className="text-slate-400">—</span>}</td>
+                                                <td className="py-1 pr-2 text-right font-mono">{t.count}</td>
+                                            </tr>
+                                        );
+                                    })}
                                 </tbody>
                             </table>
                         </div>
