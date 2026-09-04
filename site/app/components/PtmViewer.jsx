@@ -29,12 +29,27 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
     const maxStart = Math.max(0, L - WINDOW);
 
     const [windowStart, setWindowStart] = useState(0);
+    const [selectedCategories, setSelectedCategories] = useState(() => new Set([0, 1, 2]));
     const trackRef = useRef(null);
+
+    const toggleCategory = cat => {
+        setSelectedCategories(prev => {
+            const next = new Set(prev);
+            if (next.has(cat)) next.delete(cat); else next.add(cat);
+            return next;
+        });
+    };
+
+    // Only PTMs in the selected categories are drawn / counted.
+    const filteredMods = useMemo(
+        () => prot_mods.filter(m => selectedCategories.has(m.mod_category)),
+        [prot_mods, selectedCategories]
+    );
 
     // Assign a symbol/colour to each distinct modification type (stable order).
     const {types, typeByKey} = useMemo(() => {
         const byKey = new Map();
-        for (const m of prot_mods) {
+        for (const m of filteredMods) {
             const k = modKey(m);
             if (!byKey.has(k)) {
                 const i = byKey.size;
@@ -52,18 +67,18 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
             byKey.get(k).count += 1;
         }
         return {types: Array.from(byKey.values()), typeByKey: byKey};
-    }, [prot_mods]);
+    }, [filteredMods]);
 
     // Index PTMs by 1-based protein position.
     const ptmsByPos = useMemo(() => {
         const map = new Map();
-        for (const m of prot_mods) {
+        for (const m of filteredMods) {
             const pos = m.mod_prot_pos;
             if (!map.has(pos)) map.set(pos, []);
             map.get(pos).push(m);
         }
         return map;
-    }, [prot_mods]);
+    }, [filteredMods]);
 
     const clampStart = s => Math.max(0, Math.min(maxStart, s));
 
@@ -96,8 +111,8 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
 
     // Global max PSM count so lollipop heights stay comparable while sliding.
     const maxPsm = useMemo(
-        () => prot_mods.reduce((mx, m) => Math.max(mx, m.psm_count || 0), 0),
-        [prot_mods]
+        () => filteredMods.reduce((mx, m) => Math.max(mx, m.psm_count || 0), 0),
+        [filteredMods]
     );
 
     const rulerY = 12;
@@ -175,7 +190,7 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
                             {/* protein backbone */}
                             <line x1={0} y1={17} x2={TRACK_W} y2={17} stroke="#cbd5e1" strokeWidth={4} strokeLinecap="round" />
                             {/* PTM ticks along the whole length (coloured by category) */}
-                            {prot_mods.map((m, i) => (
+                            {filteredMods.map((m, i) => (
                                 <line key={i}
                                     x1={posToTrackX(m.mod_prot_pos)} y1={9}
                                     x2={posToTrackX(m.mod_prot_pos)} y2={25}
@@ -259,15 +274,27 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
 
                     {/* right: legend table */}
                     <div className="min-w-0 w-96 shrink-0">
-                        {/* category colour key */}
-                        <div className="mb-2 flex items-center gap-3 text-xs text-slate-500">
+                        {/* category colour key (click to filter) */}
+                        <div className="mb-2 flex items-center gap-2 text-xs text-slate-500">
                             <span className="font-medium">Category:</span>
-                            {[0, 1, 2].map(c => (
-                                <span key={c} className="inline-flex items-center gap-1">
-                                    <span className="inline-block h-3 w-3 rounded-full" style={{background: catInfo(c).color}} />
-                                    {catInfo(c).name}
-                                </span>
-                            ))}
+                            {[0, 1, 2].map(c => {
+                                const active = selectedCategories.has(c);
+                                return (
+                                    <button
+                                        key={c}
+                                        type="button"
+                                        onClick={() => toggleCategory(c)}
+                                        title={`${active ? 'Hide' : 'Show'} ${catInfo(c).name} PTM sites`}
+                                        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 transition
+                                            ${active
+                                                ? 'border-slate-300 bg-white text-slate-800'
+                                                : 'border-slate-200 bg-slate-50 text-slate-400 opacity-60 line-through'}`}
+                                    >
+                                        <span className="inline-block h-3 w-3 rounded-full" style={{background: catInfo(c).color, opacity: active ? 1 : 0.4}} />
+                                        {catInfo(c).name}
+                                    </button>
+                                );
+                            })}
                         </div>
                         <div className="max-h-80 overflow-auto rounded border border-slate-100">
                             <table className="w-full text-sm">
