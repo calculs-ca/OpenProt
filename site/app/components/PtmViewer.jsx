@@ -31,7 +31,6 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
     const [windowStart, setWindowStart] = useState(0);
     const [selectedCategories, setSelectedCategories] = useState(() => new Set([0, 1, 2]));
     const [deselectedTypes, setDeselectedTypes] = useState(() => new Set());
-    const [pieMode, setPieMode] = useState('mass');
     const trackRef = useRef(null);
 
     const toggleCategory = cat => {
@@ -161,30 +160,6 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
 
     const modifiedResidues = ptmsByPos.size; // distinct modified protein positions
 
-    // Pie-chart distribution of drawn PTMs, recomputed per pieMode.
-    const pieData = useMemo(() => {
-        const counts = new Map();
-        for (const m of drawnMods) {
-            let k, label;
-            if (pieMode === 'position') {
-                k = String(m.mod_prot_pos);
-                const aa = seq[m.mod_prot_pos] || '?';
-                label = `${m.mod_prot_pos + 1}${aa}`;
-            } else if (pieMode === 'mass_specificity') {
-                k = String(m.mod_mass_spec_id);
-                const aa = seq[m.mod_prot_pos] || '?';
-                label = m.mass != null ? `${m.mass.toFixed(2)} Da @ ${m.mod_prot_pos + 1}${aa}` : `${m.mod_mass_spec_id}`;
-            } else {
-                // mass
-                k = m.mass != null ? String(m.mass) : modKey(m);
-                label = m.mass != null ? `${m.mass.toFixed(2)} Da` : modKey(m);
-            }
-            if (!counts.has(k)) counts.set(k, {key: k, label, count: 0, mass: m.mass, full_name: m.full_name});
-            counts.get(k).count += 1;
-        }
-        return Array.from(counts.values()).sort((a, b) => b.count - a.count);
-    }, [drawnMods, pieMode, seq]);
-
     return (
         <div className="shadow-[0px_0px_6px_0px_rgba(0,0,0,0.2)] rounded p-3 mt-3 mr-3">
             <div className="border-b width-full border-slate-200">
@@ -310,63 +285,6 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
                                 });
                             })}
                         </svg>
-
-                        {/* mass-distribution pie chart */}
-                        {pieData.length > 0 && (() => {
-                            const total = pieData.reduce((s, d) => s + d.count, 0);
-                            const R = 50, cx = R + 4, cy = R + 4;
-                            let cum = 0;
-                            const slices = pieData.map((d, i) => {
-                                const start = cum / total;
-                                cum += d.count;
-                                const end = cum / total;
-                                const sa = start * 2 * Math.PI - Math.PI / 2;
-                                const ea = end   * 2 * Math.PI - Math.PI / 2;
-                                const large = (end - start) > 0.5 ? 1 : 0;
-                                const path = end - start === 1
-                                    ? `M ${cx} ${cy} m ${-R} 0 a ${R} ${R} 0 1 1 ${R * 2} 0 a ${R} ${R} 0 1 1 ${-R * 2} 0`
-                                    : `M ${cx} ${cy} L ${cx + R * Math.cos(sa)} ${cy + R * Math.sin(sa)} A ${R} ${R} 0 ${large} 1 ${cx + R * Math.cos(ea)} ${cy + R * Math.sin(ea)} Z`;
-                                return {path, color: PALETTE[i % PALETTE.length], d};
-                            });
-                            return (
-                                <div className="mt-3">
-                                    <div className="mb-1.5 flex items-center gap-1.5 text-xs text-slate-500">
-                                        <span className="font-medium">Group by:</span>
-                                        {[
-                                            {value: 'mass', label: 'Mass'},
-                                            {value: 'position', label: 'Position'},
-                                            {value: 'mass_specificity', label: 'Mass & Specificity'},
-                                        ].map(o => (
-                                            <button key={o.value} type="button" onClick={() => setPieMode(o.value)}
-                                                className={`rounded-full border px-2 py-0.5 transition
-                                                    ${pieMode === o.value
-                                                        ? 'border-blue-300 bg-blue-50 text-blue-700'
-                                                        : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'}`}>
-                                                {o.label}
-                                            </button>
-                                        ))}
-                                    </div>
-                                    <div className="flex items-start gap-4">
-                                        <svg width={cx * 2} height={cy * 2} className="shrink-0">
-                                            {slices.map((s, i) => (
-                                                <path key={i} d={s.path} fill={s.color} stroke="white" strokeWidth="1.5">
-                                                    <title>{`${s.d.label} — ${s.d.count} site${s.d.count !== 1 ? 's' : ''} (${Math.round(s.d.count / total * 100)}%)`}</title>
-                                                </path>
-                                            ))}
-                                        </svg>
-                                        <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-600 pt-1">
-                                            {slices.map((s, i) => (
-                                                <span key={i} className="inline-flex items-center gap-1">
-                                                    <span className="inline-block h-2.5 w-2.5 rounded-sm shrink-0" style={{background: s.color}} />
-                                                    {s.d.label}
-                                                    <span className="text-slate-400">({Math.round(s.d.count / total * 100)}%)</span>
-                                                </span>
-                                            ))}
-                                        </div>
-                                    </div>
-                                </div>
-                            );
-                        })()}
                     </div>
 
                     {/* right: legend table */}
