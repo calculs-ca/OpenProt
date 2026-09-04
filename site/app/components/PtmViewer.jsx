@@ -176,7 +176,7 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
                     No post-translational modifications reported for this protein.
                 </div>
             ) : (
-                <div className="mt-4 flex flex-row items-start gap-4">
+                <div className="mt-4 flex flex-row items-start gap-2">
                     {/* left: overview track + magnified region */}
                     <div className="min-w-0 flex-1 overflow-x-auto">
                         {/* full-length overview with draggable cursor */}
@@ -273,7 +273,7 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
                     </div>
 
                     {/* right: legend table */}
-                    <div className="min-w-0 w-96 shrink-0">
+                    <div className="min-w-0 w-[30rem] shrink-0">
                         {/* category colour key (click to filter) */}
                         <div className="mb-2 flex items-center gap-2 text-xs text-slate-500">
                             <span className="font-medium">Category:</span>
