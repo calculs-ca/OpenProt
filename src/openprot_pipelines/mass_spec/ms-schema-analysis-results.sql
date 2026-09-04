@@ -125,3 +125,29 @@ create table if not exists peptide_prot (
 
 CREATE INDEX IF NOT EXISTS idx_peptide_prot_protein_seq_id ON peptide_prot (protein_seq_id);
 
+-- Denormalized protein -> PSM map carrying psm_score, for fast top-N-by-score
+-- lookups in the prot_psms endpoint. Without it, top-N requires joining
+-- peptide_prot -> psm and sorting the full match set per request (slow for
+-- highly-detected proteins) or a full PSM-table scan for sparsely-detected ones.
+-- (Re)built from peptide_prot + peptide_spectrum_matches after both are
+-- populated -- see build_prot_psm_score_maps() in ingest_ms_tsvs_duckdb.py.
+create table if not exists prot_psm_score (
+  protein_seq_id integer,
+  psm_id integer,
+  peptide_id integer,
+  psm_score float,
+  primary key (protein_seq_id, psm_id)
+) without rowid;
+
+CREATE INDEX IF NOT EXISTS idx_prot_psm_score ON prot_psm_score (protein_seq_id, psm_score DESC);
+
+create table if not exists prot_psm_score_dmo (
+  protein_seq_id integer,
+  psm_id integer,
+  peptide_id integer,
+  psm_score float,
+  primary key (protein_seq_id, psm_id)
+) without rowid;
+
+CREATE INDEX IF NOT EXISTS idx_prot_psm_score_dmo ON prot_psm_score_dmo (protein_seq_id, psm_score DESC);
+

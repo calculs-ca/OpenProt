@@ -455,18 +455,46 @@ def init_routes(prefix, app):
     @router.get("/{species_sn}/proteins/{protein_seq_id}/prot_psms", response_class=json_response_class)
     def prot_psms(species_sn: str, protein_seq_id: int, search: str = "closed"):
 
-        # Select the closed-search or DMO (open/mass-offset) PSM table.
-        psm_table = "peptide_spectrum_matches_dmo" if search == "dmo" else "peptide_spectrum_matches"
+        # Select the closed-search or DMO (open/mass-offset) tables.
+        if search == "dmo":
+            map_table, psm_table = "prot_psm_score_dmo", "peptide_spectrum_matches_dmo"
+        else:
+            map_table, psm_table = "prot_psm_score", "peptide_spectrum_matches"
 
-        with databases.ms_db(species_sn) as db: # TODO: remove limit of 1000 and optimise selection by psm_score
-            rows = db.execute(f"""
-                   SELECT psm.psm_id, pep.sequence, psm.experiment_id, psm.study_id, psm.scan_number, psm.psm_score
-                   FROM {psm_table} psm
-                   JOIN peptides pep ON psm.peptide_id = pep.peptide_id
-                   WHERE psm.peptide_id IN (
-                       SELECT peptide_id FROM peptide_prot WHERE protein_seq_id = ?
-                   ) limit 1000
-                   """, (protein_seq_id,))
+        with databases.ms_db(species_sn) as db:
+            # Fast path: denormalized protein->PSM map indexed by
+            # (protein_seq_id, psm_score DESC) gives the top PSMs as an indexed
+            # scan (no full-table scan, no big sort). Falls back to the
+            # peptide_prot join when the map hasn't been built for this DB.
+            has_map = False
+            try:
+                has_map = db.execute(
+                    f"SELECT 1 FROM {map_table} LIMIT 1"
+                ).fetchone() is not None
+            except Exception:
+                has_map = False
+
+            if has_map:
+                rows = db.execute(f"""
+                       SELECT d.psm_id, pep.sequence, psm.experiment_id, psm.study_id, psm.scan_number, d.psm_score
+                       FROM {map_table} d
+                       JOIN {psm_table} psm ON psm.psm_id = d.psm_id
+                       JOIN peptides pep ON pep.peptide_id = d.peptide_id
+                       WHERE d.protein_seq_id = ?
+                       ORDER BY d.psm_score DESC
+                       LIMIT 1000
+                       """, (protein_seq_id,))
+            else:
+                rows = db.execute(f"""
+                       SELECT psm.psm_id, pep.sequence, psm.experiment_id, psm.study_id, psm.scan_number, psm.psm_score
+                       FROM {psm_table} psm
+                       JOIN peptides pep ON psm.peptide_id = pep.peptide_id
+                       WHERE psm.peptide_id IN (
+                           SELECT peptide_id FROM peptide_prot WHERE protein_seq_id = ?
+                       )
+                       ORDER BY psm.psm_score DESC
+                       LIMIT 1000
+                       """, (protein_seq_id,))
             if rows is None:
                 return []
 
