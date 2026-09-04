@@ -160,6 +160,17 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
 
     const modifiedResidues = ptmsByPos.size; // distinct modified protein positions
 
+    // Mass distribution of drawn PTMs for the pie chart.
+    const massData = useMemo(() => {
+        const counts = new Map();
+        for (const m of drawnMods) {
+            const k = modKey(m);
+            if (!counts.has(k)) counts.set(k, {key: k, full_name: m.full_name, mass: m.mass, count: 0});
+            counts.get(k).count += 1;
+        }
+        return Array.from(counts.values()).sort((a, b) => b.count - a.count);
+    }, [drawnMods]);
+
     return (
         <div className="shadow-[0px_0px_6px_0px_rgba(0,0,0,0.2)] rounded p-3 mt-3 mr-3">
             <div className="border-b width-full border-slate-200">
@@ -285,6 +296,45 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
                                 });
                             })}
                         </svg>
+
+                        {/* mass-distribution pie chart */}
+                        {massData.length > 0 && (() => {
+                            const total = massData.reduce((s, d) => s + d.count, 0);
+                            const R = 50, cx = R + 4, cy = R + 4;
+                            let cum = 0;
+                            const slices = massData.map((d, i) => {
+                                const start = cum / total;
+                                cum += d.count;
+                                const end = cum / total;
+                                const sa = start * 2 * Math.PI - Math.PI / 2;
+                                const ea = end   * 2 * Math.PI - Math.PI / 2;
+                                const large = (end - start) > 0.5 ? 1 : 0;
+                                const path = end - start === 1
+                                    ? `M ${cx} ${cy} m ${-R} 0 a ${R} ${R} 0 1 1 ${R * 2} 0 a ${R} ${R} 0 1 1 ${-R * 2} 0`
+                                    : `M ${cx} ${cy} L ${cx + R * Math.cos(sa)} ${cy + R * Math.sin(sa)} A ${R} ${R} 0 ${large} 1 ${cx + R * Math.cos(ea)} ${cy + R * Math.sin(ea)} Z`;
+                                return {path, color: PALETTE[i % PALETTE.length], d};
+                            });
+                            return (
+                                <div className="mt-3 flex items-start gap-4">
+                                    <svg width={cx * 2} height={cy * 2} className="shrink-0">
+                                        {slices.map((s, i) => (
+                                            <path key={i} d={s.path} fill={s.color} stroke="white" strokeWidth="1.5">
+                                                <title>{`${s.d.full_name || s.d.key} — ${s.d.count} site${s.d.count !== 1 ? 's' : ''} (${Math.round(s.d.count / total * 100)}%)`}</title>
+                                            </path>
+                                        ))}
+                                    </svg>
+                                    <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-600 pt-1">
+                                        {slices.map((s, i) => (
+                                            <span key={i} className="inline-flex items-center gap-1">
+                                                <span className="inline-block h-2.5 w-2.5 rounded-sm shrink-0" style={{background: s.color}} />
+                                                {s.d.mass != null ? `${s.d.mass.toFixed(2)} Da` : s.d.key}
+                                                <span className="text-slate-400">({Math.round(s.d.count / total * 100)}%)</span>
+                                            </span>
+                                        ))}
+                                    </div>
+                                </div>
+                            );
+                        })()}
                     </div>
 
                     {/* right: legend table */}
