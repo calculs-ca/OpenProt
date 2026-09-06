@@ -1942,7 +1942,9 @@ if __name__ == '__main__':
             return pep.replace('I', 'L')
 
         def is_unique(l, can):
-            pref =  'common between ' if l else 'unique '
+            if l==0:
+                return None
+            pref =  'common between ' if l>1 else 'unique '
             suf = 'canonical' if can else 'non-canonical'
             key = pref+suf
             is_unique_code = {'common between canonical':0,
@@ -1961,9 +1963,9 @@ if __name__ == '__main__':
             for line in results:
                 pep_seq, prot_id, fully, semi, n_term, c_term, canonical, pep_prot_id = line
 
-                fully = fully == 1
-                semi = semi == 1
-                canonical = canonical == 1
+                fully = fully == 1 if isinstance(fully,int) else bool(fully)
+                semi = semi == 1 if isinstance(semi,int) else bool(semi)
+                canonical = canonical == 1 if isinstance(canonical,int) else bool(canonical)
                 
                 if canonical and fully:             # Canonical Full enz
                     can_prots.append(int(prot_id))
@@ -1997,9 +1999,9 @@ if __name__ == '__main__':
             for line in results:
                 pep_seq, prot_id, fully, semi, n_term, c_term, canonical, pep_prot_id = line
 
-                fully = fully == 1
-                semi = semi == 1
-                canonical = canonical == 1
+                fully = fully == 1 if isinstance(fully,int) else bool(fully)
+                semi = semi == 1 if isinstance(semi,int) else bool(semi)
+                canonical = canonical == 1 if isinstance(canonical,int) else bool(canonical)
 
                 if canonical and (semi or fully):            # Canonical semi enz
                     can_semis.append(int(prot_id))
@@ -2046,7 +2048,12 @@ if __name__ == '__main__':
         def get_peptide_start_wmod(prot_list, pg_db_worker, pep_type, peptide_il, enzyme, is_semi):
             allprot_positions = []
             for i, prot_seq_id in enumerate(prot_list):
-                protein_seq_il = pg_db_worker.execute(f"select ps.sequence_il from protein_seq ps where ps.protein_seq_id = {prot_seq_id}").fetchone()[0]
+                protein_seq_il = pg_db_worker.execute(f"select ps.sequence_il from protein_seq ps where ps.protein_seq_id = {prot_seq_id}").fetchone()
+                if protein_seq_il is None:
+                    logger.warning(f"Protein not found : protein_seq_id {prot_seq_id}. Peptide {peptide_il} is unassigned (e.g. atiually  enzymatic (non-canonical) but non-enzymatique (canonical)) -> discard.")
+                    allprot_positions.append([])
+                    continue
+                protein_seq_il = protein_seq_il[0]
                 protein_seq_il = protein_seq_il.replace('1','L')
                 if pep_type=="n_term":
                     inprot_positions = [0]
@@ -2143,7 +2150,7 @@ if __name__ == '__main__':
                     is_semi_list = [line[3] for line in results] # select semienz flag
                     pep_prot_positions = get_peptide_start_wmod(prot_list, pg_db_worker, pep_type, pep_seq, enzyme, is_semi=is_semi_list) if prot_list else None
                     if pep_prot_positions is not None:
-                        if not any(pep_prot_positions): logger.warning(f"No peptide positions found for pep_seq {pep_seq} , pep_type {pep_type}, prot_list {prot_list}")
+                        if not any(pep_prot_positions): logger.warning(f"No peptide positions found for pep_seq {pep_seq} , pep_type {pep_type}, prot_list {prot_list}. Probably original peptide is non-enzimatic -> filter out.")
                     return psm_id, prot_list, is_unique, pep_type, peptide_id, pep_prot_positions
 
                 else:
@@ -2159,7 +2166,7 @@ if __name__ == '__main__':
                         prot_list, is_unique = get_semi_prot_list(results)
                         pep_prot_positions = get_peptide_start_wmod(prot_list, pg_db_worker, pep_type, pep_seq, enzyme, is_semi=True) if prot_list else None
                         if pep_prot_positions is not None:
-                            if not any(pep_prot_positions): logger.warning(f"No peptide positions found for pep_seq {pep_seq} , pep_type {pep_type}, prot_list {prot_list}")
+                            if not any(pep_prot_positions): logger.warning(f"No peptide positions found for pep_seq {pep_seq} , pep_type {pep_type}, prot_list {prot_list}. Probably original peptide is non-enzimatic -> filter out.")
                         return psm_id, prot_list, is_unique, pep_type, peptide_id, pep_prot_positions
                     else:
                         return psm_id, None, None, None, None, None
@@ -2177,7 +2184,7 @@ if __name__ == '__main__':
                     is_semi_list = [line[3] for line in results] # select semienz flag
                     pep_prot_positions = get_peptide_start_wmod(prot_list, pg_db_worker, pep_type, pep_seq, enzyme, is_semi=is_semi_list) if prot_list else None
                     if pep_prot_positions is not None:
-                        if not any(pep_prot_positions): logger.warning(f"No peptide positions found for pep_seq {pep_seq} , pep_type {pep_type}, prot_list {prot_list}")
+                        if not any(pep_prot_positions): logger.warning(f"No peptide positions found for pep_seq {pep_seq} , pep_type {pep_type}, prot_list {prot_list}. Probably original peptide is non-enzimatic -> filter out.")
                     return psm_id, prot_list, is_unique, pep_type, peptide_id, pep_prot_positions
                 else:
                     query = """
@@ -2192,7 +2199,7 @@ if __name__ == '__main__':
                         prot_list, is_unique = get_semi_prot_list(results)
                         pep_prot_positions = get_peptide_start_wmod(prot_list, pg_db_worker, pep_type, pep_seq, enzyme, is_semi=True) if prot_list else None
                         if pep_prot_positions is not None:
-                            if not any(pep_prot_positions): logger.warning(f"No peptide positions found for pep_seq {pep_seq} , pep_type {pep_type}, prot_list {prot_list}")
+                            if not any(pep_prot_positions): logger.warning(f"No peptide positions found for pep_seq {pep_seq} , pep_type {pep_type}, prot_list {prot_list}. Probably original peptide is non-enzimatic -> filter out.")
                         return psm_id, prot_list, is_unique, pep_type, peptide_id, pep_prot_positions
                     else:
                         return psm_id, None, None, None, None, None
@@ -2295,7 +2302,7 @@ if __name__ == '__main__':
 
                 # TODO: check if chunk was already processed for psm_prot!!!!
 
-                work_chunk_psm_tsv = os.path.join(os.path.dirname(ms_results_db), f"{work_chunk_name}_{search_mode}.psm.tsv.back") #.back
+                work_chunk_psm_tsv = os.path.join(os.path.dirname(ms_results_db), f"{work_chunk_name}_{search_mode}.psm.tsv") #.back
                 
                 #logger.info(f'Load start {work_chunk_psm_tsv}')
 

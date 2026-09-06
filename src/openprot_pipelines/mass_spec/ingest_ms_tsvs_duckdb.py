@@ -69,7 +69,7 @@ regexp_replace(
             regexp_replace(col12, '^\[UNIMOD:\d+\]-', ''),
             '\[UNIMOD:\d+\]', '', 'g'
         ),
-        '/\d+$', ''
+        '/\d*$', ''
     ),
     '-+$', ''
 )
