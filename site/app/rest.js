@@ -231,6 +231,17 @@ export const fetchPsm = (species_sn, psm_id, search = "closed") =>
         }
     )
 
+export const fetchUnimod = (species_sn) =>
+    speciesQuery(species_sn)(`/unimod`).then(
+        res => {
+            if (!res || res.details === "Not Found") {
+                return []
+            }
+
+            return res
+        }
+    )
+
 export const fetchProtDetails = (species_sn, protein_seq_id) => 
     speciesQuery(species_sn)(`/proteins/${protein_seq_id}/details`).then(
         res => {

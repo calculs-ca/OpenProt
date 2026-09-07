@@ -540,6 +540,23 @@ def init_routes(prefix, app):
             }
     
 
+    @router.get("/{species_sn}/unimod", response_class=json_response_class)
+    def unimod(species_sn: str):
+
+        # Descriptive metadata for every Unimod modification known to this
+        # species' MS database, keyed by the Unimod accession (unimod_id). The
+        # table lives in the attached unimod.db. Consumers (e.g. the spectrum
+        # viewer's modified-peptide table) use it to show the canonical
+        # modification description instead of a client-side lookup.
+        with databases.ms_db(species_sn) as db:
+            rows = db.execute("""
+                   SELECT unimod_id, full_name, mass, specificity, position_scope, mod_type
+                   FROM unimod_db.unimod
+                   WHERE unimod_id IS NOT NULL
+                   """)
+            return [] if rows is None else [dict(row) for row in rows]
+    
+
     @router.get("/{species_sn}/psms/{psm_id}", response_class=json_response_class)
     def psm(species_sn: str, psm_id: int, search: str = "closed"):
 

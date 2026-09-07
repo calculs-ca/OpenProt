@@ -3,7 +3,7 @@ import { select } from 'd3-selection'
 import { axisBottom, axisLeft } from 'd3-axis'
 import { scaleLinear } from 'd3-scale'
 import { zoom } from 'd3-zoom'
-import { useFetchProtPsms, useFetchPsm, useMsCoverage } from '../hooks.js'
+import { useFetchProtPsms, useFetchPsm, useMsCoverage, useUnimod } from '../hooks.js'
 import Select from "../widgets/Select.jsx";
 import { downloadFile, decoratedlist, horizontalList, HeaderWithModal } from "../utils.jsx"
 
@@ -138,6 +138,18 @@ const SpectrumViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
     useEffect(() => {dispatchPsmStates({type: 'load_psms', payload: prot_psms})}, [isReady, prot_psms]);
 
     const {isReady:psmIsReady, psm, fetchPsm} = useFetchPsm()
+
+    // Descriptive metadata for Unimod modifications, keyed by accession, from
+    // the species' unimod DB. Used to show the canonical modification
+    // description in the modified-peptide table.
+    const {rows: unimodRows} = useUnimod({species_sn})
+    const unimodById = useMemo(() => {
+        const m = new Map();
+        for (const u of unimodRows || []) {
+            if (u.unimod_id != null) m.set(Number(u.unimod_id), u);
+        }
+        return m;
+    }, [unimodRows]);
 
     useEffect(() => {
       if (psmStateView.selected_psm.psm_id !== -1) {
@@ -556,7 +568,7 @@ const SpectrumViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
                   )}
               </div>
             </div>
-              {psmIsReady && <PsmModificationSummary spectrumAnnotation={psm.spec_ann} protein_sequence={protein_sequence} />}
+              {psmIsReady && <PsmModificationSummary spectrumAnnotation={psm.spec_ann} protein_sequence={protein_sequence} unimodById={unimodById} />}
               {psmIsReady ? (
                 <svg ref={svgRef} width={width} height={height + margin.top + margin.bottom}>
                   <g className="x-axis" />
@@ -860,10 +872,19 @@ const UnimodCell = ({id}) => {
 };
 
 
-const PsmModificationSummary = ({spectrumAnnotation, protein_sequence}) => {
+const PsmModificationSummary = ({spectrumAnnotation, protein_sequence, unimodById = new Map()}) => {
     const modifiedSequence = spectrumAnnotation["Modified Sequence"] || spectrumAnnotation.Sequence;
     const fixedMods = parseModificationList(spectrumAnnotation["Fixed Modifications"]);
     const variableMods = parseModificationList(spectrumAnnotation["Variable Modifications"]);
+
+    // Canonical modification description from the species' unimod DB, keyed by
+    // Unimod accession. Falls back to whatever the caller supplied (raw
+    // annotation label, curated name, or "Unknown") when not in the DB.
+    const dbDescription = id => {
+        const u = (id != null) ? unimodById.get(Number(id)) : null;
+        return u && u.full_name ? u.full_name : null;
+    };
+    const rowLabel = (id, fallback) => dbDescription(id) || fallback || "Unknown";
     const trypticity = classifyTrypticity(spectrumAnnotation.Sequence, protein_sequence);
 
     // Build one row per modification site: prefer per-site tokens parsed from
@@ -885,7 +906,7 @@ const PsmModificationSummary = ({spectrumAnnotation, protein_sequence}) => {
 
     const siteRows = siteEntries.map(site => {
         const match = findLabel(site.unimodId);
-        const label = match ? match.label : (unimodDisplayName(site.unimodId) || "Unknown");
+        const label = rowLabel(site.unimodId, match ? match.label : (unimodDisplayName(site.unimodId) || "Unknown"));
         const type = match ? match.type : "From sequence";
         if (match) match.remaining = 0;   // mark as consumed for the "unmatched" pass
         return {
@@ -917,7 +938,13 @@ const PsmModificationSummary = ({spectrumAnnotation, protein_sequence}) => {
 
     const unmatchedLabelRows = labelRows
         .filter(r => r.unimodId == null || !consumedIds.has(r.unimodId))
-        .map(r => ({type: r.type, label: r.label, unimodId: r.unimodId, aa: inferAaFromLabel(r.label, r.position), position: r.position}));
+        .map(r => ({
+            type: r.type,
+            label: rowLabel(r.unimodId, r.label),
+            unimodId: r.unimodId,
+            aa: inferAaFromLabel(r.label, r.position),
+            position: r.position,
+        }));
 
     const modifications = [...siteRows, ...unmatchedLabelRows];
 

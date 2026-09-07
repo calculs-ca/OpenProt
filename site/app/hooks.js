@@ -17,6 +17,7 @@ import {
     fetchProtPsms,
     fetchProtModsDmo,
     fetchPsm,
+    fetchUnimod,
     fetchGtex,
     fetchProtDetails,
     all_species_by_id, 
@@ -495,6 +496,21 @@ export const useFetchProtModsDmo = ({species_sn, protein_seq_id}) => {
             })
         })
     }, [protein_seq_id])
+
+    return {
+        ...response
+    }
+}
+
+export const useUnimod = ({species_sn}) => {
+    const [response, setResponse] = useState({isReady: false, rows: []})
+
+    useEffect(() => {
+        setResponse({isReady: false, rows: []})
+        fetchUnimod(species_sn).then(res => {
+            setResponse({isReady: true, rows: res || []})
+        })
+    }, [species_sn])
 
     return {
         ...response
