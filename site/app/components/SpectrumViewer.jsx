@@ -885,6 +885,11 @@ const PsmModificationSummary = ({spectrumAnnotation, protein_sequence, unimodByI
         return u && u.full_name ? u.full_name : null;
     };
     const rowLabel = (id, fallback) => dbDescription(id) || fallback || "Unknown";
+    // Modification-mass offset (Da) from the unimod DB, used in the table.
+    const dbMass = id => {
+        const u = (id != null) ? unimodById.get(Number(id)) : null;
+        return u && typeof u.mass === 'number' ? u.mass : null;
+    };
     const trypticity = classifyTrypticity(spectrumAnnotation.Sequence, protein_sequence);
 
     // Build one row per modification site: prefer per-site tokens parsed from
@@ -913,6 +918,7 @@ const PsmModificationSummary = ({spectrumAnnotation, protein_sequence, unimodByI
             type,
             label,
             unimodId: site.unimodId,
+            mass: dbMass(site.unimodId),
             aa: site.aa,
             position: site.terminus === 'C-term' ? `${site.position} (C-term)` : site.position,
         };
@@ -942,6 +948,7 @@ const PsmModificationSummary = ({spectrumAnnotation, protein_sequence, unimodByI
             type: r.type,
             label: rowLabel(r.unimodId, r.label),
             unimodId: r.unimodId,
+            mass: dbMass(r.unimodId),
             aa: inferAaFromLabel(r.label, r.position),
             position: r.position,
         }));
@@ -977,6 +984,7 @@ const PsmModificationSummary = ({spectrumAnnotation, protein_sequence, unimodByI
                     <tr className="border-b border-slate-200 text-left text-slate-500">
                         <th className="py-1 pr-3 font-medium">Type</th>
                         <th className="py-1 pr-3 font-medium">Modification</th>
+                        <th className="py-1 pr-3 font-medium text-right">Mass</th>
                         <th className="py-1 pr-3 font-medium">Unimod</th>
                         <th className="py-1 pr-3 font-medium">AA</th>
                         <th className="py-1 pr-3 font-medium">Position</th>
@@ -987,13 +995,14 @@ const PsmModificationSummary = ({spectrumAnnotation, protein_sequence, unimodByI
                         <tr key={`${mod.type}-${mod.label}-${mod.position ?? 'x'}-${index}`} className="border-b border-slate-100 last:border-0">
                             <td className="py-1 pr-3">{mod.type}</td>
                             <td className="py-1 pr-3">{mod.label}</td>
+                            <td className="py-1 pr-3 text-right font-mono">{typeof mod.mass === 'number' ? mod.mass.toFixed(4) : <span className="text-slate-400">—</span>}</td>
                             <td className="py-1 pr-3"><UnimodCell id={mod.unimodId} /></td>
                             <td className="py-1 pr-3 font-mono">{mod.aa ?? <span className="text-slate-400">—</span>}</td>
                             <td className="py-1 pr-3 font-mono">{mod.position ?? <span className="text-slate-400">—</span>}</td>
                         </tr>
                     )) : (
                         <tr>
-                            <td className="py-1 pr-3 text-slate-500" colSpan="5">
+                            <td className="py-1 pr-3 text-slate-500" colSpan="6">
                                 No fixed or variable modifications reported
                             </td>
                         </tr>
