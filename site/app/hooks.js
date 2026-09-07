@@ -552,13 +552,13 @@ export const useFetchGtex = ({transcript, paintSvg}) => {
     const incCounter = () => setCounter(counter + 1)
 
     useEffect(() => {
-        fetchGtex(transcript.transcript_id).then(res => {
+        fetchGtex(transcript.accession).then(res => {
             setIsLoading(true)
             set_gtext_data(res)
             incCounter()
             setIsLoading(false)
         })
-    }, [transcript.transcript_id])
+    }, [transcript.accession])
 
     useEffect(() => {
         if(svgNode !== null && gtext_data !== null) {

@@ -624,20 +624,24 @@ def init_routes(prefix, app):
             """
             rows = [dict(row) for row in db.execute(q, (protein_seq_id,))]
 
-        trxp_ids = [row['transcript_id'] for row in rows]
-        with databases.gtex_db() as db:
-            q = f"""
-                select t.transcript_id
-                from transcripts t
-                where t.transcript_id in {sqlite_in_list(trxp_ids)}
-            """
-            gtex_available = [row['transcript_id'] for row in db.execute(q, tuple(trxp_ids))]
-            for row in rows:
-                row.update({
-                    'gtex_available': row['transcript_id'] in gtex_available
-                })
+        trxp_accessions = [row['accession'].split(".")[0] for row in rows]
+        gtex_available = set()
+        if trxp_accessions:
+            with databases.gtex_db() as db:
+                ph = ", ".join("?" for _ in trxp_accessions)
+                gtex_available = {
+                    r['transcript_acc']
+                    for r in db.execute(
+                        f"SELECT transcript_acc FROM gtex WHERE transcript_acc IN ({ph})",
+                        tuple(trxp_accessions)
+                    )
+                }
+        for row in rows:
+            row.update({
+                'gtex_available': row['accession'].split(".")[0] in gtex_available
+            })
 
-            return rows
+        return rows
 
 
     @router.get("/{species_sn}/proteins/{protein_seq_id}/details", response_class=json_response_class)
@@ -944,22 +948,30 @@ def init_routes(prefix, app):
                 "studies_by_id": studies
             }
 
-    @router.get("/gtex/{transcript_id}", response_class=json_response_class)
-    def gtex(transcript_id: int):
+    @router.get("/gtex/{transcript_acc}", response_class=json_response_class)
+    def gtex(transcript_acc: str):
+
+        # GTEx stores accessions without the version suffix (e.g. Ensembl's
+        # "ENST00000411829.6" is recorded as "ENST00000411829"), so strip it
+        # before querying.
+        core_acc = transcript_acc.split(".")[0]
 
         with databases.gtex_db() as db:
-            q = """
-                SELECT t.transcript_acc, g.gtex_data
-                FROM gtex g
-                JOIN transcripts t ON t.transcript_acc = g.transcript_acc
-                WHERE t.transcript_id = ?
-            """
+            row = db.execute(
+                """
+                SELECT transcript_acc, gtex_data
+                FROM gtex
+                WHERE transcript_acc = ?
+                """,
+                (core_acc,)
+            ).fetchone()
 
-            accession, gtex = db.execute(q, (transcript_id,)).fetchone()
+            if row is None:
+                return {"accession": core_acc, "gtex": "[]"}
 
             return {
-                "accession": accession,
-                "gtex": gtex
+                "accession": row["transcript_acc"],
+                "gtex": row["gtex_data"]
             }
     @router.get("/{species_sn}/downloads", response_class=json_response_class)
     def get_download_infos(species_sn):

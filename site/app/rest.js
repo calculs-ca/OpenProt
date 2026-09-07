@@ -264,8 +264,8 @@ export const fetchTranscriptProteins = (species_sn, protein_seq_id) =>
         }
     )
 
-export const fetchGtex = (transcript_id) => 
-    fetch(`${apiHost}/api/2.0/gtex/${transcript_id}`).then(
+export const fetchGtex = (transcript_acc) => 
+    fetch(`${apiHost}/api/2.0/gtex/${encodeURIComponent(transcript_acc)}`).then(
         res => {
             if (res.details === "Not Found") {
                 return {}
