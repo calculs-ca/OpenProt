@@ -44,6 +44,19 @@ export const classifyTrypticity = (peptide, protein) => {
   return 'non';
 };
 
+// Human-readable label for peptide_prot.is_unique
+// (0 - common canonical, 1 - unique canonical, 2 - common non-canonical,
+//  3 - unique non-canonical).
+const isUniqueLabel = value => {
+  switch (Number(value)) {
+    case 0: return "common (canonical)";
+    case 1: return "unique (canonical)";
+    case 2: return "common (non-canonical)";
+    case 3: return "unique (non-canonical)";
+    default: return null;
+  }
+};
+
 const SpectrumViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
     const [activeSearchTab, setActiveSearchTab] = useState("closed");
     const {isReady: coverageisReady, coverage} = useMsCoverage({species_sn, protein_seq_id})
@@ -568,7 +581,7 @@ const SpectrumViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
                   )}
               </div>
             </div>
-              {psmIsReady && <PsmModificationSummary spectrumAnnotation={psm.spec_ann} protein_sequence={protein_sequence} unimodById={unimodById} />}
+              {psmIsReady && <PsmModificationSummary spectrumAnnotation={psm.spec_ann} protein_sequence={protein_sequence} unimodById={unimodById} isUnique={psmStateView.selected_psm.is_unique} />}
               {psmIsReady ? (
                 <svg ref={svgRef} width={width} height={height + margin.top + margin.bottom}>
                   <g className="x-axis" />
@@ -872,7 +885,7 @@ const UnimodCell = ({id}) => {
 };
 
 
-const PsmModificationSummary = ({spectrumAnnotation, protein_sequence, unimodById = new Map()}) => {
+const PsmModificationSummary = ({spectrumAnnotation, protein_sequence, unimodById = new Map(), isUnique}) => {
     const modifiedSequence = spectrumAnnotation["Modified Sequence"] || spectrumAnnotation.Sequence;
     const fixedMods = parseModificationList(spectrumAnnotation["Fixed Modifications"]);
     const variableMods = parseModificationList(spectrumAnnotation["Variable Modifications"]);
@@ -973,6 +986,14 @@ const PsmModificationSummary = ({spectrumAnnotation, protein_sequence, unimodByI
                         className="inline-flex items-center rounded-full border border-amber-200 bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800"
                     >
                         semi-tryptic
+                    </span>
+                )}
+                {isUniqueLabel(isUnique) && (
+                    <span
+                        title="Uniqueness of this peptide to this protein (peptide_prot.is_unique)"
+                        className="inline-flex items-center rounded-full border border-sky-200 bg-sky-100 px-2 py-0.5 text-xs font-medium text-sky-800"
+                    >
+                        {isUniqueLabel(isUnique)}
                     </span>
                 )}
             </div>

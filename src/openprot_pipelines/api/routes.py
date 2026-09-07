@@ -476,25 +476,29 @@ def init_routes(prefix, app):
 
             if has_map:
                 rows = db.execute(f"""
-                       SELECT d.psm_id, pep.sequence, psm.experiment_id, psm.study_id, psm.scan_number, d.psm_score
+                       SELECT DISTINCT d.psm_id, pep.sequence, psm.experiment_id, psm.study_id, psm.scan_number, d.psm_score, pp.is_unique
                        FROM {map_table} d
                        JOIN {psm_table} psm ON psm.psm_id = d.psm_id
                        JOIN peptides pep ON pep.peptide_id = d.peptide_id
+                       LEFT JOIN peptide_prot pp
+                         ON pp.peptide_id = d.peptide_id AND pp.protein_seq_id = d.protein_seq_id
                        WHERE d.protein_seq_id = ?
                        ORDER BY d.psm_score DESC
                        LIMIT 1000
                        """, (protein_seq_id,))
             else:
                 rows = db.execute(f"""
-                       SELECT psm.psm_id, pep.sequence, psm.experiment_id, psm.study_id, psm.scan_number, psm.psm_score
+                       SELECT DISTINCT psm.psm_id, pep.sequence, psm.experiment_id, psm.study_id, psm.scan_number, psm.psm_score, pp.is_unique
                        FROM {psm_table} psm
                        JOIN peptides pep ON psm.peptide_id = pep.peptide_id
+                       LEFT JOIN peptide_prot pp
+                         ON pp.peptide_id = psm.peptide_id AND pp.protein_seq_id = ?
                        WHERE psm.peptide_id IN (
                            SELECT peptide_id FROM peptide_prot WHERE protein_seq_id = ?
                        )
                        ORDER BY psm.psm_score DESC
                        LIMIT 1000
-                       """, (protein_seq_id,))
+                       """, (protein_seq_id, protein_seq_id))
             if rows is None:
                 return []
 
