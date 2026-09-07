@@ -952,6 +952,14 @@ const PsmModificationSummary = ({spectrumAnnotation, protein_sequence, unimodByI
         <div className="mb-4 rounded border border-slate-200 bg-slate-50 p-3">
             <div className="text-sm text-slate-500 flex items-center gap-2">
                 <span>Modified peptide</span>
+                {trypticity === 'fully' && (
+                    <span
+                        title="Both termini follow tryptic cleavage rules (K/R, not before P)"
+                        className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800"
+                    >
+                        fully enzymatic
+                    </span>
+                )}
                 {trypticity === 'semi' && (
                     <span
                         title="Only one terminus follows tryptic cleavage rules (K/R, not before P)"
