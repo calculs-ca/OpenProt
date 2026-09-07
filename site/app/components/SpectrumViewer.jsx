@@ -1,4 +1,4 @@
-import { useState, useReducer, useRef, useEffect } from "react"
+import { useState, useReducer, useRef, useEffect, useMemo } from "react"
 import { select } from 'd3-selection'
 import { axisBottom, axisLeft } from 'd3-axis'
 import { scaleLinear } from 'd3-scale'
