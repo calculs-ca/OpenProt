@@ -493,7 +493,19 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
                             <table className="w-full text-sm">
                                 <thead className="sticky top-0 bg-white">
                                     <tr className="border-b border-slate-200 text-left text-slate-500">
-                                        <th className="py-1 pl-2 pr-2 font-medium w-8"></th>
+                                        <th className="py-1 pl-2 pr-2 font-medium w-8">
+                                            {types.length > 1 && (
+                                                <span className="flex items-center gap-1 font-normal normal-case text-blue-600">
+                                                    <button type="button"
+                                                        onClick={() => setDeselectedTypes(new Set())}
+                                                        className="hover:underline">all</button>
+                                                    <span className="text-slate-300">/</span>
+                                                    <button type="button"
+                                                        onClick={() => setDeselectedTypes(new Set(types.map(t => t.key)))}
+                                                        className="hover:underline">none</button>
+                                                </span>
+                                            )}
+                                        </th>
                                         <th className="py-1 pr-2 font-medium">Symbol</th>
                                         <th className="py-1 pr-2 font-medium">Unimod</th>
                                         <th className="py-1 pr-2 font-medium">Modification</th>
