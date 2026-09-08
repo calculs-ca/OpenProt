@@ -1,6 +1,7 @@
 import { useState, useRef, useMemo } from "react";
+import { interpolateViridis } from "d3-scale-chromatic";
 import { HeaderWithModal } from "../utils.jsx";
-import { useFetchProtModsDmo } from "../hooks.js";
+import { useFetchProtModsDmo, useFetchModHeatmapDmo } from "../hooks.js";
 
 // Distinct symbol + colour per modification type. Cycled by discovery order.
 const PALETTE = ['#2563eb', '#dc2626', '#16a34a', '#9333ea', '#ea580c',
@@ -20,6 +21,114 @@ const CELL = 14;     // px per residue in the magnified view
 const TRACK_W = 560; // px width of the full-length overview track
 
 const modKey = m => (m.unimod_id != null ? `U:${m.unimod_id}` : `mod:${m.mod_mass_spec_id}`);
+
+// Max rows (studies/experiments) drawn in the web heatmap; mirrors the
+// notebook's y_web_display. Denser matrices are truncated to the top groups.
+const HEATMAP_MAX_ROWS = 50;
+const HM_CELL = 20;       // px per matrix cell
+const HM_ROW_LABEL_W = 150;
+const HM_COL_LABEL_H = 96;
+
+// Column label: "specificity [mass]" like the notebook's spec_mass, falling
+// back to the modification full name / Unimod accession / id.
+const modColumnLabel = c => {
+    if (c.specificity && c.mass != null) return `${c.specificity} [${Number(c.mass).toFixed(2)}]`;
+    if (c.full_name) return c.full_name;
+    if (c.unimod_id != null) return `U:${c.unimod_id}`;
+    return `mod ${c.modification_id}`;
+};
+
+// Study/experiment x modification detection heatmap, rendered under the PTM
+// lollipop figure. Each row is normalized by its own total (relative abundance
+// per group), matching norm_by_y() in mod_heatmaps.ipynb.
+const ModHeatmap = ({species_sn, protein_seq_id}) => {
+    const {isReady, group_column, rows, columns, matrix} = useFetchModHeatmapDmo({species_sn, protein_seq_id});
+
+    const shownRows = rows.slice(0, HEATMAP_MAX_ROWS);
+
+    const svgW = HM_ROW_LABEL_W + columns.length * HM_CELL + 8;
+    const svgH = HM_COL_LABEL_H + shownRows.length * HM_CELL + 8;
+
+    const cellColor = (count, rowTotal) => {
+        if (!count || !rowTotal) return "#ffffff";           // 0 -> white (as in the notebook cmap)
+        return interpolateViridis(Math.min(1, count / rowTotal));
+    };
+
+    return (
+        <div className="mt-6 border-t border-slate-200 pt-4">
+            <HeaderWithModal title="Modification detection across studies">
+                <p>Relative abundance of each detected modification across the studies (or experiments, when this protein was reported by a single study) in which this protein was identified.</p>
+                <p>Each row is normalized by its own total number of supporting PSMs, so colours show the within-study distribution of modification types rather than raw counts. Ported from the mod_heatmaps analysis.</p>
+            </HeaderWithModal>
+
+            {!isReady ? (
+                <div className="mt-4 h-40 animate-pulse rounded bg-slate-100" />
+            ) : rows.length === 0 || columns.length === 0 ? (
+                <div className="mt-4 rounded border border-dashed border-slate-300 bg-slate-50 p-6 text-slate-500">
+                    No modification detections available to build a heatmap for this protein.
+                </div>
+            ) : (
+                <div className="mt-3">
+                    <div className="mb-2 text-xs text-slate-500">
+                        Rows: {group_column === "study_id" ? "study" : "experiment"} (total selected PSMs) &nbsp;•&nbsp;
+                        showing {shownRows.length}/{rows.length}
+                    </div>
+                    <div className="overflow-x-auto">
+                        <svg width={svgW} height={svgH} className="select-none">
+                            {/* column headers (modification labels), rotated */}
+                            {columns.map((c, j) => {
+                                const x = HM_ROW_LABEL_W + j * HM_CELL + HM_CELL / 2;
+                                return (
+                                    <text key={`c${j}`} x={x} y={HM_COL_LABEL_H - 4}
+                                          fontSize="9" fill="#475569"
+                                          transform={`rotate(-45 ${x} ${HM_COL_LABEL_H - 4})`}>
+                                        {modColumnLabel(c)}
+                                    </text>
+                                );
+                            })}
+                            {/* rows */}
+                            {shownRows.map((r, i) => {
+                                const y = HM_COL_LABEL_H + i * HM_CELL;
+                                return (
+                                    <g key={`r${i}`}>
+                                        <text x={HM_ROW_LABEL_W - 6} y={y + HM_CELL / 2}
+                                              textAnchor="end" dominantBaseline="central"
+                                              fontSize="9" fill="#475569">
+                                            {r.label} ({r.total})
+                                        </text>
+                                        {columns.map((c, j) => {
+                                            const count = matrix[i][j];
+                                            const x = HM_ROW_LABEL_W + j * HM_CELL;
+                                            const frac = r.total ? count / r.total : 0;
+                                            return (
+                                                <rect key={`cell${i}-${j}`}
+                                                      x={x} y={y} width={HM_CELL} height={HM_CELL}
+                                                      fill={cellColor(count, r.total)}
+                                                      stroke="#e2e8f0" strokeWidth={0.5}>
+                                                    <title>{`${r.label} • ${modColumnLabel(c)}\n${count} PSMs (${(frac * 100).toFixed(1)}% of row)`}</title>
+                                                </rect>
+                                            );
+                                        })}
+                                    </g>
+                                );
+                            })}
+                        </svg>
+                    </div>
+                    {/* colour legend: relative abundance 0..1 (viridis) */}
+                    <div className="mt-2 flex items-center gap-2 text-xs text-slate-500">
+                        <span>Relative abundance (per row)</span>
+                        <span>0</span>
+                        <span className="inline-block h-3 w-40 rounded"
+                              style={{background: `linear-gradient(to right, ${
+                                  [0, 0.25, 0.5, 0.75, 1].map(t => interpolateViridis(t)).join(", ")
+                              })`}} />
+                        <span>1</span>
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+};
 
 const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
     const {isReady, prot_mods, detected_peptides, modified_peptides} = useFetchProtModsDmo({species_sn, protein_seq_id});
@@ -358,6 +467,12 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
                         </div>
                     </div>
                 </div>
+            )}
+
+            {/* Modification detection heatmap across studies/experiments,
+                shown under the lollipop figure. */}
+            {isReady && L > 0 && prot_mods.length > 0 && (
+                <ModHeatmap species_sn={species_sn} protein_seq_id={protein_seq_id} />
             )}
         </div>
     );

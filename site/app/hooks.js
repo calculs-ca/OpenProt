@@ -16,6 +16,7 @@ import {
     fetchProteinPDB,
     fetchProtPsms,
     fetchProtModsDmo,
+    fetchModHeatmapDmo,
     fetchPsm,
     fetchUnimod,
     fetchGtex,
@@ -493,6 +494,28 @@ export const useFetchProtModsDmo = ({species_sn, protein_seq_id}) => {
                 prot_mods: res.mods || [],
                 detected_peptides: res.detected_peptides || 0,
                 modified_peptides: res.modified_peptides || 0,
+            })
+        })
+    }, [protein_seq_id])
+
+    return {
+        ...response
+    }
+}
+
+export const useFetchModHeatmapDmo = ({species_sn, protein_seq_id}) => {
+
+    const [response, setResponse] = useState({isReady: false, group_column: "study_id", rows: [], columns: [], matrix: []})
+
+    useEffect(() => {
+        setResponse({isReady: false, group_column: "study_id", rows: [], columns: [], matrix: []})
+        fetchModHeatmapDmo(species_sn, protein_seq_id).then(res => {
+            setResponse({
+                isReady: true,
+                group_column: res.group_column || "study_id",
+                rows: res.rows || [],
+                columns: res.columns || [],
+                matrix: res.matrix || [],
             })
         })
     }, [protein_seq_id])

@@ -542,7 +542,105 @@ def init_routes(prefix, app):
                 "detected_peptides": detected_peptides,
                 "modified_peptides": modified_peptides,
             }
-    
+
+
+    @router.get("/{species_sn}/proteins/{protein_seq_id}/mod_heatmap_dmo", response_class=json_response_class)
+    def mod_heatmap_dmo(species_sn: str, protein_seq_id: int):
+        # Study/experiment x modification detection heatmap for one protein.
+        #
+        # Ports the logic of src/openprot_pipelines/mass_spec/dmo_src/mod_heatmaps.ipynb
+        # to a live DB query: for every DMO PSM mapped to this protein, count the
+        # distinct PSMs that carry each modification, grouped by study (or by
+        # experiment when the protein was only seen in a single study). The
+        # front-end normalizes each row (per group) and renders the matrix as a
+        # heatmap under the PTM lollipop figure.
+
+        # Minimum number of distinct studies required to group by study; below
+        # this we break the single study down by experiment instead (mirrors the
+        # notebook's y_threshold).
+        Y_THRESHOLD = 2
+
+        with databases.ms_db(species_sn) as db:
+            rows = db.execute("""
+                   SELECT psm.study_id, psm.experiment_id, mm.modification_id, mm.psm_id,
+                          u.full_name, u.mass, u.specificity, u.unimod_id, u.unimod_link
+                   FROM prot_psm_score_dmo d
+                   JOIN psm_modifications_dmo mm ON mm.psm_id = d.psm_id
+                   JOIN peptide_spectrum_matches_dmo psm ON psm.psm_id = d.psm_id
+                   LEFT JOIN unimod_db.unimod u ON u.modification_id = mm.modification_id
+                   WHERE d.protein_seq_id = ?
+                   """, (protein_seq_id,))
+            records = [] if rows is None else [dict(r) for r in rows]
+
+            if not records:
+                return {"group_column": "study_id", "rows": [], "columns": [], "matrix": []}
+
+            # Group by study, or by experiment if the protein was only observed
+            # in a single study (so a rich per-experiment breakdown is shown).
+            distinct_studies = {r["study_id"] for r in records}
+            group_key = "experiment_id" if len(distinct_studies) < Y_THRESHOLD else "study_id"
+
+            # Count distinct PSMs per (group, modification). A PSM carrying the
+            # same modification at several sites is counted once per modification.
+            from collections import defaultdict
+            cell_psms = defaultdict(lambda: defaultdict(set))   # group -> mod_id -> {psm_id}
+            mods_meta = {}                                       # mod_id -> descriptive columns
+            for r in records:
+                g = r[group_key]
+                mid = r["modification_id"]
+                cell_psms[g][mid].add(r["psm_id"])
+                if mid not in mods_meta:
+                    mods_meta[mid] = {
+                        "modification_id": mid,
+                        "full_name": r["full_name"],
+                        "mass": r["mass"],
+                        "specificity": r["specificity"],
+                        "unimod_id": r["unimod_id"],
+                        "unimod_link": r["unimod_link"],
+                    }
+
+            # Cell value = number of distinct PSMs. Row total = sum of cells
+            # (a PSM contributes once per distinct modification it carries),
+            # matching the notebook's per-row sum used for normalization.
+            counts = {g: {mid: len(psms) for mid, psms in by_mod.items()}
+                      for g, by_mod in cell_psms.items()}
+
+            # Order columns and rows by descending total so the densest signal
+            # sits top-left (the notebook clusters; here a total-based order is a
+            # stable, dependency-free approximation for the web view).
+            col_totals = defaultdict(int)
+            for by_mod in counts.values():
+                for mid, c in by_mod.items():
+                    col_totals[mid] += c
+            ordered_mids = sorted(col_totals, key=lambda m: col_totals[m], reverse=True)
+
+            row_totals = {g: sum(by_mod.values()) for g, by_mod in counts.items()}
+            ordered_groups = sorted(row_totals, key=lambda g: row_totals[g], reverse=True)
+
+            # Human-readable row labels. Studies -> dataset identifier (e.g. a
+            # PXD accession); experiments already store their name in the PSM row.
+            labels = {}
+            if group_key == "study_id":
+                srows = db.execute("""
+                       SELECT id, dataset_identifier FROM meta_db.studies WHERE id IN (%s)
+                       """ % ",".join("?" * len(ordered_groups)), tuple(ordered_groups))
+                labels = {sr["id"]: sr["dataset_identifier"] for sr in (srows or [])}
+
+            columns = [mods_meta[mid] for mid in ordered_mids]
+            out_rows = [{
+                "id": g,
+                "label": labels.get(g, str(g)),
+                "total": row_totals[g],
+            } for g in ordered_groups]
+            matrix = [[counts[g].get(mid, 0) for mid in ordered_mids] for g in ordered_groups]
+
+            return {
+                "group_column": group_key,
+                "rows": out_rows,
+                "columns": columns,
+                "matrix": matrix,
+            }
+
 
     @router.get("/{species_sn}/unimod", response_class=json_response_class)
     def unimod(species_sn: str):

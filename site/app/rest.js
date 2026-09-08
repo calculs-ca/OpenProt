@@ -220,6 +220,19 @@ export const fetchProtModsDmo = (species_sn, protein_seq_id) =>
     )
 
 
+export const fetchModHeatmapDmo = (species_sn, protein_seq_id) =>
+    speciesQuery(species_sn)(`/proteins/${protein_seq_id}/mod_heatmap_dmo`).then(
+        res => {
+
+            if (!res || res.details === "Not Found") {
+                return {group_column: "study_id", rows: [], columns: [], matrix: []}
+            }
+
+            return res
+        }
+    )
+
+
 export const fetchPsm = (species_sn, psm_id, search = "closed") => 
     speciesQuery(species_sn)(`/psms/${psm_id}?search=${search}`).then(
         res => {
