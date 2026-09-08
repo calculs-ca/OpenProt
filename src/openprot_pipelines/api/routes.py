@@ -561,15 +561,38 @@ def init_routes(prefix, app):
         Y_THRESHOLD = 2
 
         with databases.ms_db(species_sn) as db:
-            rows = db.execute("""
-                   SELECT psm.study_id, psm.experiment_id, mm.modification_id, mm.psm_id,
-                          u.full_name, u.mass, u.specificity, u.unimod_id, u.unimod_link
-                   FROM prot_psm_score_dmo d
-                   JOIN psm_modifications_dmo mm ON mm.psm_id = d.psm_id
-                   JOIN peptide_spectrum_matches_dmo psm ON psm.psm_id = d.psm_id
-                   LEFT JOIN unimod_db.unimod u ON u.modification_id = mm.modification_id
-                   WHERE d.protein_seq_id = ?
-                   """, (protein_seq_id,))
+            # Fast path: use the denormalized protein->PSM map when present
+            # (indexed lookup). Fall back to joining peptide_prot directly when
+            # the map hasn't been built for this DB (mirrors prot_psms).
+            has_map = False
+            try:
+                has_map = db.execute(
+                    "SELECT 1 FROM prot_psm_score_dmo LIMIT 1"
+                ).fetchone() is not None
+            except Exception:
+                has_map = False
+
+            if has_map:
+                rows = db.execute("""
+                       SELECT psm.study_id, psm.experiment_id, mm.modification_id, mm.psm_id,
+                              u.full_name, u.mass, u.specificity, u.unimod_id, u.unimod_link
+                       FROM prot_psm_score_dmo d
+                       JOIN psm_modifications_dmo mm ON mm.psm_id = d.psm_id
+                       JOIN peptide_spectrum_matches_dmo psm ON psm.psm_id = d.psm_id
+                       LEFT JOIN unimod_db.unimod u ON u.modification_id = mm.modification_id
+                       WHERE d.protein_seq_id = ?
+                       """, (protein_seq_id,))
+            else:
+                rows = db.execute("""
+                       SELECT psm.study_id, psm.experiment_id, mm.modification_id, mm.psm_id,
+                              u.full_name, u.mass, u.specificity, u.unimod_id, u.unimod_link
+                       FROM peptide_spectrum_matches_dmo psm
+                       JOIN psm_modifications_dmo mm ON mm.psm_id = psm.psm_id
+                       LEFT JOIN unimod_db.unimod u ON u.modification_id = mm.modification_id
+                       WHERE psm.peptide_id IN (
+                           SELECT peptide_id FROM peptide_prot WHERE protein_seq_id = ?
+                       )
+                       """, (protein_seq_id,))
             records = [] if rows is None else [dict(r) for r in rows]
 
             if not records:
