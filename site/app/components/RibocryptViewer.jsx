@@ -910,85 +910,6 @@ const SplicingDebug = ({transcriptSequence, proteinSequence, strand, transcriptL
     );
 };
 
-// Debug modal: inspect the raw predicted-translon data returned by the API.
-// Intended as a temporary debugging aid — shows the transcript/chromosome,
-// a count + stats summary, and the full list of translons (transcript
-// coordinates, length, reading frame, name) to verify the BED was read and
-// mapped onto the transcript axis as expected.
-const TranslonsDebug = ({translons, transcriptSequence, locationChr, strand, transcriptLabel}) => {
-    const frameOf = i => (((i % 3) + 3) % 3);
-    const list = Array.isArray(translons) ? translons : [];
-    const seqLen = normalizeSeq(transcriptSequence) ? normalizeSeq(transcriptSequence).length : null;
-
-    // Derived stats over the raw list.
-    const lens = list.map(t => t.end - t.start);
-    const min = lens.length ? Math.min(...lens) : null;
-    const max = lens.length ? Math.max(...lens) : null;
-    const mean = lens.length ? lens.reduce((s, v) => s + v, 0) / lens.length : null;
-    const frameCounts = [0, 1, 2].map(f => ({frame: f, n: list.filter(t => frameOf(t.start) === f).length}));
-    const outOfRange = list.filter(t => seqLen != null && (t.start < 0 || t.end > seqLen)).length;
-
-    const row = (label, value, warn) => (
-        <div className="flex justify-between gap-6">
-            <span className="text-slate-500">{label}</span>
-            <span className={warn ? "font-semibold text-amber-700" : "font-mono"}>{value}</span>
-        </div>
-    );
-
-    return (
-        <div className="text-sm text-slate-700" style={{minWidth: "720px"}}>
-            <div className="mb-3 space-y-1">
-                <div><span className="font-semibold">Transcript:</span> {transcriptLabel || "—"}</div>
-                <div><span className="font-semibold">location_chr:</span> {locationChr ?? "—"}</div>
-                <div><span className="font-semibold">strand:</span> {strand ?? "—"}</div>
-            </div>
-
-            <div className="mb-3 rounded bg-slate-50 p-2">
-                <div className="mb-1 font-semibold">Predicted translons</div>
-                {row("Count", list.length)}
-                {row("Length (nt)", min !== null ? `${min} / ${Math.round(mean)} / ${max} (min / mean / max)` : "—")}
-                {row(
-                    "Frames 1/2/3",
-                    frameCounts.map(f => `${f.n}`).join(" / "),
-                    frameCounts.every(f => f.n === 0) && list.length > 0
-                )}
-                {row("Out of transcript range", outOfRange, outOfRange > 0)}
-            </div>
-
-            {list.length > 0 ? (
-                <div className="mb-3 max-h-96 overflow-auto rounded bg-slate-50 p-2">
-                    <table className="w-full text-xs">
-                        <thead>
-                            <tr className="border-b border-slate-300 text-left text-slate-500">
-                                <th className="py-1 pr-3 font-medium">#</th>
-                                <th className="py-1 pr-3 font-medium">start</th>
-                                <th className="py-1 pr-3 font-medium">end</th>
-                                <th className="py-1 pr-3 font-medium">len</th>
-                                <th className="py-1 pr-3 font-medium">frame</th>
-                                <th className="py-1 font-medium">name</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {list.map((t, i) => (
-                                <tr key={i} className="border-b border-slate-100 last:border-0">
-                                    <td className="py-1 pr-3 text-slate-500">{i + 1}</td>
-                                    <td className="py-1 pr-3 font-mono">{t.start}</td>
-                                    <td className="py-1 pr-3 font-mono">{t.end}</td>
-                                    <td className="py-1 pr-3 font-mono">{t.end - t.start}</td>
-                                    <td className="py-1 pr-3 font-mono">{frameOf(t.start) + 1}</td>
-                                    <td className="py-1 font-mono">{t.name ?? "—"}</td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
-            ) : (
-                <div className="rounded bg-slate-50 p-2 text-slate-500">No translon data returned for this transcript.</div>
-            )}
-        </div>
-    );
-};
-
 // Ribocrypt viewer.
 // Consumes /proteins/:id/ribocrypt (see routes.py :: ribocrypt) which returns
 // one row per (transcript_translation, transcript) pairing with quality
@@ -1003,7 +924,6 @@ const RibocryptViewer = ({species_sn, protein_seq_id}) => {
 
     const [selectedTtId, setSelectedTtId] = useState(null);
     const [showDebug, setShowDebug] = useState(false);
-    const [showTranslonDebug, setShowTranslonDebug] = useState(false);
 
     useEffect(() => {
         if (isReady && rows.length > 0 && selectedTtId === null) {
@@ -1094,14 +1014,6 @@ const RibocryptViewer = ({species_sn, protein_seq_id}) => {
                                     </button>
                                 </div>
                             )}
-                            <div className="mt-2 flex justify-end">
-                                <button
-                                    onClick={() => setShowTranslonDebug(true)}
-                                    className="rounded border border-amber-300 bg-amber-50 px-2 py-1 text-xs text-amber-700 hover:bg-amber-100"
-                                >
-                                    Debug translons
-                                </button>
-                            </div>
                             <RibocryptCoveragePlot
                                 key={selectedTtId}
                                 coverage={coverage}
@@ -1132,18 +1044,6 @@ const RibocryptViewer = ({species_sn, protein_seq_id}) => {
                                 locationChr={locationChr}
                                 coverageStrand={detailsStrand}
                                 bigwigFile={bigwigFile}
-                            />
-                        </Modal>
-                    )}
-
-                    {showTranslonDebug && (
-                        <Modal title="Predicted-translon debug — raw list" onClose={() => setShowTranslonDebug(false)}>
-                            <TranslonsDebug
-                                translons={translons}
-                                transcriptSequence={transcriptSequence}
-                                locationChr={locationChr}
-                                strand={selectedRow ? selectedRow.strand : null}
-                                transcriptLabel={selectedRow ? selectedRow.trans_accession : null}
                             />
                         </Modal>
                     )}
