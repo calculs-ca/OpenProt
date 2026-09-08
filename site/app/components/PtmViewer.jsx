@@ -262,12 +262,18 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
                     color: PALETTE[i % PALETTE.length],
                     shape: SHAPES[i % SHAPES.length],
                     count: 0,
+                    sites: new Set(),
                 });
             }
-            byKey.get(k).count += 1;
+            const entry = byKey.get(k);
+            entry.count += 1;
+            // Residue this modification is observed on (positions are 1-based).
+            const pos = m.mod_prot_pos;
+            const aa = pos >= 1 && pos <= seq.length ? seq[pos - 1] : null;
+            if (aa) entry.sites.add(aa);
         }
         return {types: Array.from(byKey.values()), typeByKey: byKey};
-    }, [categoryMods]);
+    }, [categoryMods, seq]);
 
     // Further filter by selected types.
     const drawnMods = useMemo(
@@ -570,7 +576,13 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
                                                 </td>
                                                 <td className="py-1 pr-2">{t.full_name || <span className="text-slate-400">—</span>}</td>
                                                 <td className="py-1 pr-2 text-right font-mono">{typeof t.mass === 'number' ? t.mass.toFixed(4) : <span className="text-slate-400">—</span>}</td>
-                                                <td className="py-1 pr-2 text-right font-mono">{t.count}</td>
+                                                <td className="py-1 pr-2 text-right font-mono">{t.count}
+                                                    {t.sites.size > 0 && (
+                                                        <span className="ml-1 font-sans text-slate-400" title="Modified residue(s)">
+                                                            ({[...t.sites].sort().join("")})
+                                                        </span>
+                                                    )}
+                                                </td>
                                             </tr>
                                         );
                                     })}
