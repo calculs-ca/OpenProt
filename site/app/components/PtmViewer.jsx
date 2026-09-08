@@ -1,7 +1,7 @@
 import { useState, useRef, useMemo } from "react";
 import { interpolateViridis } from "d3-scale-chromatic";
 import { HeaderWithModal, downloadFile } from "../utils.jsx";
-import { useFetchProtModsDmo, useFetchModHeatmapDmo } from "../hooks.js";
+import { useFetchProtModsDmo, useFetchModHeatmapDmo, useUnimod } from "../hooks.js";
 
 // Distinct symbol + colour per modification type. Cycled by discovery order.
 const PALETTE = ['#2563eb', '#dc2626', '#16a34a', '#9333ea', '#ea580c',
@@ -225,6 +225,26 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
         () => prot_mods.filter(m => selectedCategories.has(m.mod_category)),
         [prot_mods, selectedCategories]
     );
+
+    // Canonical Unimod metadata + mass classes. All entries sharing a
+    // mod_mass_spec_id are indistinguishable by (specificity, mass) in DMO
+    // searches, so each is a valid candidate for a detected modification.
+    const {rows: unimodRows} = useUnimod({species_sn});
+    const unimodIdToCandidates = useMemo(() => {
+        const byClass = new Map();
+        for (const u of unimodRows || []) {
+            if (u.mod_mass_spec_id == null || u.unimod_id == null) continue;
+            if (!byClass.has(u.mod_mass_spec_id)) byClass.set(u.mod_mass_spec_id, new Set());
+            byClass.get(u.mod_mass_spec_id).add(Number(u.unimod_id));
+        }
+        const m = new Map();
+        for (const ids of byClass.values()) {
+            if (ids.size <= 1) continue;
+            const arr = [...ids];
+            for (const id of arr) m.set(id, arr);
+        }
+        return m;
+    }, [unimodRows]);
 
     // Assign a symbol/colour to each distinct modification type (stable order).
     const {types, typeByKey} = useMemo(() => {
@@ -529,12 +549,23 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
                                                 <td className="py-1 pr-2 text-lg text-slate-600">{t.shape}</td>
                                                 <td className="py-1 pr-2">
                                                     {t.unimod_id != null ? (
-                                                        <a href={t.unimod_link || `https://www.unimod.org/modifications_view.php?editid1=${t.unimod_id}`}
-                                                           target="_blank" rel="noopener noreferrer"
-                                                           onClick={e => e.stopPropagation()}
-                                                           className="text-blue-600 hover:underline">
-                                                            U:{t.unimod_id}
-                                                        </a>
+                                                        (() => {
+                                                            const candidates = unimodIdToCandidates.get(t.unimod_id);
+                                                            const ids = candidates && candidates.length > 1 ? candidates : [t.unimod_id];
+                                                            return (
+                                                                <span className="flex flex-wrap gap-x-1">
+                                                                    {ids.map(uid => (
+                                                                        <a key={uid}
+                                                                           href={t.unimod_id === uid && t.unimod_link ? t.unimod_link : `https://www.unimod.org/modifications_view.php?editid1=${uid}`}
+                                                                           target="_blank" rel="noopener noreferrer"
+                                                                           onClick={e => e.stopPropagation()}
+                                                                           className="text-blue-600 hover:underline">
+                                                                            U:{uid}
+                                                                        </a>
+                                                                    ))}
+                                                                </span>
+                                                            );
+                                                        })()
                                                     ) : <span className="text-slate-400">—</span>}
                                                 </td>
                                                 <td className="py-1 pr-2">{t.full_name || <span className="text-slate-400">—</span>}</td>
