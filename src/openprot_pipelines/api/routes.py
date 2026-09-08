@@ -897,9 +897,12 @@ def init_routes(prefix, app):
             tt = [dict(x) for x in rows]
             strand = "forward" if tt[0]['strand'] == 1 else "reverse"
             bigwig = os.path.join(pipelines_base_dir, "rc", "output", f"ribocrypt_results.{species_sn}", f"ribocrypt_coverage-{strand}-{species_sn}.bigwig")
+            # Per-transcript mappability scores (0..1) as a bigwig keyed by
+            # genomic chromosome, at rc/data/mappability/bigwig/{sn}-mappability.bw.
+            mappability_bigwig = os.path.join(pipelines_base_dir, "rc", "data", "mappability", "bigwig", f"{species_sn}-mappability.bw")
 
             def coverage(bigwig, exons, chr, strand):
-                if bigwig is None:
+                if bigwig is None or not os.path.exists(bigwig):
                     return None
                 from pyBigWig import open as bw_open
                 bw = bw_open(bigwig)
@@ -911,16 +914,18 @@ def init_routes(prefix, app):
                     else:
                         coverage += list(bw.values(chr, start, end+1))[::-1]
                 return coverage
-        ribocrypt_coverage = {
-            'coverage': coverage(bigwig, tt[0]['transcript_segments'], tt[0]['location_chr'], tt[0]['strand']) if tt else None,
-            'transcript_segments': tt[0]['transcript_segments'] if tt else None,
-            'prot_segments': tt[0]['prot_segments'] if tt else None,
-            'transcript_sequence': tt[0]['rna_seq'] if tt else None,
-            'location_chr': tt[0]['location_chr'] if tt else None,
-            'strand': tt[0]['strand'] if tt else None,
-            'bigwig_file': os.path.basename(bigwig) if bigwig else None,
-        }
-        return ribocrypt_coverage
+            tt_ = tt[0] if tt else {}
+            ribocrypt_coverage = {
+                'coverage': coverage(bigwig, tt_.get('transcript_segments'), tt_.get('location_chr'), tt_.get('strand')) if tt else None,
+                'mappability': coverage(mappability_bigwig, tt_.get('transcript_segments'), tt_.get('location_chr'), tt_.get('strand')) if tt else None,
+                'transcript_segments': tt_.get('transcript_segments'),
+                'prot_segments': tt_.get('prot_segments'),
+                'transcript_sequence': tt_.get('rna_seq'),
+                'location_chr': tt_.get('location_chr'),
+                'strand': tt_.get('strand'),
+                'bigwig_file': os.path.basename(bigwig) if bigwig else None,
+            }
+            return ribocrypt_coverage
 
 
     @router.get("/{species_sn}/proteins/{protein_seq_id}/related_proteins", response_class=json_response_class)

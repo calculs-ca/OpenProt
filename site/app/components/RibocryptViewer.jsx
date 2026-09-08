@@ -19,7 +19,9 @@ const frameTrackTop = orfY + 16;   // top of the three-frame codon track
 const frameBandHeight = 10;        // height of each of the three frame bands
 const frameBandGap = 1;            // vertical gap between frame bands
 const frameTrackHeight = 3 * frameBandHeight + 2 * frameBandGap;
-const totalHeight = frameTrackTop + frameTrackHeight + 10;
+const mappabilityTop = frameTrackTop + frameTrackHeight + 24;   // top of mappability track
+const mappabilityHeight = 24;                                    // band height
+const totalHeight = mappabilityTop + mappabilityHeight + 10;
 
 // Reading-frame colors: frame 0 green, frame 1 red, frame 2 blue.
 const FRAME_COLORS = ["#16a34a", "#dc2626", "#2563eb"];
@@ -132,7 +134,7 @@ const genomicToTranscript = (g, exons, strand) => {
 // lands on a start codon and its end on a stop codon in the same frame. The
 // coverage/exon boxes are rebuilt from genomic segments and can disagree with
 // rna_seq by a few nt, so they are best-effort on the shared x-axis.
-const RibocryptCoveragePlot = ({coverage, transcriptSegments, protSegments, strand, transcriptLabel, orfLabel, transcriptSequence, proteinSequence}) => {
+const RibocryptCoveragePlot = ({coverage, mappability, transcriptSegments, protSegments, strand, transcriptLabel, orfLabel, transcriptSequence, proteinSequence}) => {
     const svgRef = useRef();
     const [currentZoomState, setCurrentZoomState] = useState();
     const [hover, setHover] = useState(null);
@@ -424,6 +426,72 @@ const RibocryptCoveragePlot = ({coverage, transcriptSegments, protSegments, stra
             .attr("transform", "rotate(-90)")
             .text(d => d);
 
+        // ---- Mappability track ---------------------------------------------
+        // Per-base mappability score (0..1) in transcript coordinates, from
+        // rc/data/mappability/bigwig/{sn}-mappability.bw. Drawn as a
+        // temperature-coloured band (dark = high mappability), with 0 (no data)
+        // left blank.
+        const mapVals = Array.isArray(mappability)
+            ? mappability.map(v => (Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0))
+            : null;
+
+        svg.selectAll(".mappability-band")
+            .data(mapVals ? [mapVals] : [])
+            .join("rect")
+            .attr("class", "mappability-band")
+            .attr("clip-path", "url(#ribocrypt-clip)")
+            .attr("x", margin.left)
+            .attr("width", width)
+            .attr("y", mappabilityTop)
+            .attr("height", mappabilityHeight)
+            .attr("fill", "#f1f5f9")
+            .attr("stroke", "#cbd5e1")
+            .attr("stroke-width", 0.5);
+
+        if (mapVals) {
+            // Heatmap band: build contiguous runs of (rounded) equal value so we
+            // draw one rect per run instead of one per base (transcripts can be
+            // thousands of nt). Only run-starts carry a marker; 0 is left blank.
+            const runs = [];
+            for (let i = 0; i < mapVals.length; i++) {
+                const v = mapVals[i];
+                if (v <= 0) continue;
+                if (runs.length > 0 && runs[runs.length - 1].v === v) {
+                    runs[runs.length - 1].i2 = i + 1;
+                } else {
+                    runs.push({v, i1: i, i2: i + 1});
+                }
+            }
+            svg.selectAll(".mappability-cell")
+                .data(runs)
+                .join("rect")
+                .attr("class", "mappability-cell")
+                .attr("clip-path", "url(#ribocrypt-clip)")
+                .attr("x", d => xScale(d.i1))
+                .attr("width", d => Math.max(1, xScale(d.i2) - xScale(d.i1)))
+                .attr("y", mappabilityTop)
+                .attr("height", mappabilityHeight)
+                .attr("fill", d => {
+                    const t = d.v; // 0..1
+                    const r = Math.round(68 + t * (253 - 68));
+                    const g = Math.round(1 + t * (231 - 1));
+                    const b = Math.round(84 + t * (37 - 84));
+                    return `rgb(${r},${g},${b})`;
+                });
+        }
+
+        svg.selectAll(".mappability-label")
+            .data(mapVals ? ["Mappability"] : [])
+            .join("text")
+            .attr("class", "mappability-label")
+            .attr("text-anchor", "middle")
+            .attr("fill", "#334155")
+            .style("font-size", "12px")
+            .attr("x", -(mappabilityTop + mappabilityHeight / 2))
+            .attr("y", 14)
+            .attr("transform", "rotate(-90)")
+            .text(d => d);
+
         const zoomBehavior = zoom()
             .scaleExtent([1, 500])
             .translateExtent([[margin.left, 0], [margin.left + width, plotHeight]])
@@ -472,7 +540,7 @@ const RibocryptCoveragePlot = ({coverage, transcriptSegments, protSegments, stra
                 }
             })
             .on("mouseleave", () => setHover(null));
-    }, [coverage, transcriptSegments, protSegments, strand, transcriptLabel, orfLabel, transcriptSequence, proteinSequence, currentZoomState]);
+    }, [coverage, mappability, transcriptSegments, protSegments, strand, transcriptLabel, orfLabel, transcriptSequence, proteinSequence, currentZoomState]);
 
     return (
         <>
@@ -717,7 +785,7 @@ const RibocryptViewer = ({species_sn, protein_seq_id}) => {
         }
     }, [isReady, rows, selectedTtId]);
 
-    const {isReady: detailsReady, coverage, transcriptSegments, protSegments, transcriptSequence, locationChr, strand: detailsStrand, bigwigFile} = useRibocryptDetails({
+    const {isReady: detailsReady, coverage, mappability, transcriptSegments, protSegments, transcriptSequence, locationChr, strand: detailsStrand, bigwigFile} = useRibocryptDetails({
         species_sn,
         transcript_translation_id: selectedTtId
     });
@@ -770,6 +838,7 @@ const RibocryptViewer = ({species_sn, protein_seq_id}) => {
                             <RibocryptCoveragePlot
                                 key={selectedTtId}
                                 coverage={coverage}
+                                mappability={mappability}
                                 transcriptSegments={transcriptSegments}
                                 protSegments={protSegments}
                                 strand={selectedRow ? selectedRow.strand : null}
