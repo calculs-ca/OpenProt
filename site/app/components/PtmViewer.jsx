@@ -41,12 +41,49 @@ const modColumnLabel = c => {
 // Study/experiment x modification detection heatmap, rendered under the PTM
 // lollipop figure. Each row is normalized by its own total (relative abundance
 // per group), matching norm_by_y() in mod_heatmaps.ipynb.
-const ModHeatmap = ({species_sn, protein_seq_id}) => {
+//
+// `selectedUnimodIds` is the set of Unimod accessions currently selected in the
+// legend above; the heatmap is built from only those modifications (columns are
+// filtered and every row total is recomputed over the remaining columns).
+const ModHeatmap = ({species_sn, protein_seq_id, selectedUnimodIds}) => {
     const {isReady, group_column, rows, columns, matrix} = useFetchModHeatmapDmo({species_sn, protein_seq_id});
 
-    const shownRows = rows.slice(0, HEATMAP_MAX_ROWS);
+    // Restrict to the selected modifications, drop now-empty groups, and
+    // re-order rows & columns by their (recomputed) totals so the densest
+    // signal stays top-left.
+    const view = useMemo(() => {
+        const keep = columns
+            .map((c, j) => [c, j])
+            .filter(([c]) => selectedUnimodIds == null || selectedUnimodIds.has(c.unimod_id));
 
-    const svgW = HM_ROW_LABEL_W + columns.length * HM_CELL + 8;
+        const keptColumns = keep.map(([c]) => c);
+        const keptJ = keep.map(([, j]) => j);
+
+        // Per-group cells + recomputed total over the kept columns.
+        const groupRows = rows
+            .map((r, i) => {
+                const cells = keptJ.map(j => matrix[i][j]);
+                return {id: r.id, label: r.label, cells, total: cells.reduce((a, b) => a + b, 0)};
+            })
+            .filter(gr => gr.total > 0)
+            .sort((a, b) => b.total - a.total);
+
+        // Column ordering by total across the surviving rows.
+        const colTotals = keptColumns.map((_, k) => groupRows.reduce((s, gr) => s + gr.cells[k], 0));
+        const order = keptColumns.map((_, k) => k).sort((a, b) => colTotals[b] - colTotals[a]);
+
+        return {
+            columns: order.map(k => keptColumns[k]),
+            rows: groupRows.map(gr => ({
+                id: gr.id, label: gr.label, total: gr.total,
+                cells: order.map(k => gr.cells[k]),
+            })),
+        };
+    }, [rows, columns, matrix, selectedUnimodIds]);
+
+    const shownRows = view.rows.slice(0, HEATMAP_MAX_ROWS);
+
+    const svgW = HM_ROW_LABEL_W + view.columns.length * HM_CELL + 8;
     const svgH = HM_COL_LABEL_H + shownRows.length * HM_CELL + 8;
 
     const cellColor = (count, rowTotal) => {
@@ -54,13 +91,14 @@ const ModHeatmap = ({species_sn, protein_seq_id}) => {
         return interpolateViridis(Math.min(1, count / rowTotal));
     };
 
-    // Export the full raw count matrix (all groups, not just the displayed
-    // rows) as a TSV: one row per study/experiment, one column per modification.
+    // Export the full raw count matrix for the selected modifications (all
+    // groups, not just the displayed rows) as a TSV: one row per
+    // study/experiment, one column per modification.
     const downloadTsv = e => {
         e.preventDefault();
-        const header = [group_column, "total_psms", ...columns.map(modColumnLabel)];
-        const body = rows.map((r, i) =>
-            [r.label, r.total, ...columns.map((_, j) => matrix[i][j])].join("\t")
+        const header = [group_column, "total_psms", ...view.columns.map(modColumnLabel)];
+        const body = view.rows.map(r =>
+            [r.label, r.total, ...r.cells].join("\t")
         );
         downloadFile({
             data: [header.join("\t"), ...body].join("\n"),
@@ -73,21 +111,21 @@ const ModHeatmap = ({species_sn, protein_seq_id}) => {
         <div className="mt-6 border-t border-slate-200 pt-4">
             <HeaderWithModal title="Modification detection across studies">
                 <p>Relative abundance of each detected modification across the studies (or experiments, when this protein was reported by a single study) in which this protein was identified.</p>
-                <p>Each row is normalized by its own total number of supporting PSMs, so colours show the within-study distribution of modification types rather than raw counts. Ported from the mod_heatmaps analysis.</p>
+                <p>Only the modifications currently selected in the legend above are included. Each row is normalized by its own total number of supporting PSMs, so colours show the within-study distribution of modification types rather than raw counts. Ported from the mod_heatmaps analysis.</p>
             </HeaderWithModal>
 
             {!isReady ? (
                 <div className="mt-4 h-40 animate-pulse rounded bg-slate-100" />
-            ) : rows.length === 0 || columns.length === 0 ? (
+            ) : view.rows.length === 0 || view.columns.length === 0 ? (
                 <div className="mt-4 rounded border border-dashed border-slate-300 bg-slate-50 p-6 text-slate-500">
-                    No modification detections available to build a heatmap for this protein.
+                    No modification detections available to build a heatmap for the selected PTMs.
                 </div>
             ) : (
                 <div className="mt-3">
                     <div className="mb-2 flex items-center justify-between text-xs text-slate-500">
                         <span>
                             Rows: {group_column === "study_id" ? "study" : "experiment"} (total selected PSMs) &nbsp;•&nbsp;
-                            showing {shownRows.length}/{rows.length}
+                            showing {shownRows.length}/{view.rows.length}
                         </span>
                         <button
                             type="button"
@@ -100,7 +138,7 @@ const ModHeatmap = ({species_sn, protein_seq_id}) => {
                     <div className="overflow-x-auto">
                         <svg width={svgW} height={svgH} className="select-none">
                             {/* column headers (modification labels), rotated */}
-                            {columns.map((c, j) => {
+                            {view.columns.map((c, j) => {
                                 const x = HM_ROW_LABEL_W + j * HM_CELL + HM_CELL / 2;
                                 return (
                                     <text key={`c${j}`} x={x} y={HM_COL_LABEL_H - 4}
@@ -120,8 +158,8 @@ const ModHeatmap = ({species_sn, protein_seq_id}) => {
                                               fontSize="9" fill="#475569">
                                             {r.label} ({r.total})
                                         </text>
-                                        {columns.map((c, j) => {
-                                            const count = matrix[i][j];
+                                        {view.columns.map((c, j) => {
+                                            const count = r.cells[j];
                                             const x = HM_ROW_LABEL_W + j * HM_CELL;
                                             const frac = r.total ? count / r.total : 0;
                                             return (
@@ -215,6 +253,13 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
     const drawnMods = useMemo(
         () => categoryMods.filter(m => !deselectedTypes.has(modKey(m))),
         [categoryMods, deselectedTypes]
+    );
+
+    // Unimod accessions of the currently selected (visible) modifications;
+    // drives which columns the detection heatmap below is built from.
+    const selectedUnimodIds = useMemo(
+        () => new Set(drawnMods.map(m => m.unimod_id).filter(v => v != null)),
+        [drawnMods]
     );
 
     // Index PTMs by 1-based protein position.
@@ -496,7 +541,7 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
             {/* Modification detection heatmap across studies/experiments,
                 shown under the lollipop figure. */}
             {isReady && L > 0 && prot_mods.length > 0 && (
-                <ModHeatmap species_sn={species_sn} protein_seq_id={protein_seq_id} />
+                <ModHeatmap species_sn={species_sn} protein_seq_id={protein_seq_id} selectedUnimodIds={selectedUnimodIds} />
             )}
         </div>
     );
