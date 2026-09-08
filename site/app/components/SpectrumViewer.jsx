@@ -5,7 +5,7 @@ import { scaleLinear } from 'd3-scale'
 import { zoom } from 'd3-zoom'
 import { useFetchProtPsms, useFetchPsm, useMsCoverage, useUnimod } from '../hooks.js'
 import Select from "../widgets/Select.jsx";
-import { downloadFile, decoratedlist, horizontalList, HeaderWithModal } from "../utils.jsx"
+import { downloadFile, decoratedlist, horizontalList, HeaderWithModal, Modal } from "../utils.jsx"
 
 const margin = {top: 50, right: 30, bottom: 75, left: 40}
 const width = 1000 - margin.left - margin.right
@@ -163,6 +163,32 @@ const SpectrumViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
         }
         return m;
     }, [unimodRows]);
+
+    // Map each mod_mass_spec_id to the set of Unimod IDs that share the same
+    // (specificity, position_scope, mass). In DMO / mass-offset searches the
+    // search engine can only distinguish PTMs by mass, not identity, so all
+    // entries in the same class are equally valid candidates for a given site.
+    const unimodByMassClass = useMemo(() => {
+        const m = new Map();
+        for (const u of unimodRows || []) {
+            if (u.mod_mass_spec_id == null || u.unimod_id == null) continue;
+            if (!m.has(u.mod_mass_spec_id)) m.set(u.mod_mass_spec_id, new Set());
+            m.get(u.mod_mass_spec_id).add(Number(u.unimod_id));
+        }
+        return m;
+    }, [unimodRows]);
+
+    // Reverse lookup: unimod_id → all IDs in the same mass class (only for
+    // classes with >1 entry, to avoid cluttering single-entry lookups).
+    const unimodIdToCandidates = useMemo(() => {
+        const m = new Map();
+        for (const ids of unimodByMassClass.values()) {
+            if (ids.size <= 1) continue;
+            const arr = [...ids];
+            for (const id of arr) m.set(id, arr);
+        }
+        return m;
+    }, [unimodByMassClass]);
 
     useEffect(() => {
       if (psmStateView.selected_psm.psm_id !== -1) {
@@ -581,7 +607,7 @@ const SpectrumViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
                   )}
               </div>
             </div>
-              {psmIsReady && <PsmModificationSummary spectrumAnnotation={psm.spec_ann} protein_sequence={protein_sequence} unimodById={unimodById} isUnique={psmStateView.selected_psm.is_unique} />}
+              {psmIsReady && <PsmModificationSummary spectrumAnnotation={psm.spec_ann} protein_sequence={protein_sequence} unimodById={unimodById} unimodIdToCandidates={unimodIdToCandidates} isUnique={psmStateView.selected_psm.is_unique} />}
               {psmIsReady ? (
                 <svg ref={svgRef} width={width} height={height + margin.top + margin.bottom}>
                   <g className="x-axis" />
@@ -869,23 +895,33 @@ export const extractModificationSites = seq => {
 const unimodUrl = id => `https://www.unimod.org/modifications_view.php?editid1=${id}`;
 const unimodDisplayName = id => (UNIMOD[id] ? UNIMOD[id].name : null);
 
-const UnimodCell = ({id}) => {
+const UnimodCell = ({id, candidates}) => {
     if (id == null) return <span className="text-slate-400">—</span>;
+    // When the same mass (mod_mass_spec_id) maps to several Unimod entries,
+    // show every candidate accession as a separate link.
+    const ids = candidates && candidates.length > 1 ? candidates : [id];
     return (
-        <a
-            href={unimodUrl(id)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-blue-600 hover:underline"
-            title="View on unimod.org"
-        >
-            U:{id}
-        </a>
+        <span className="flex flex-wrap gap-x-1">
+            {ids.map(uid => (
+                <a
+                    key={uid}
+                    href={unimodUrl(uid)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-blue-600 hover:underline"
+                    title="View on unimod.org"
+                >
+                    U:{uid}
+                </a>
+            ))}
+        </span>
     );
 };
 
 
-const PsmModificationSummary = ({spectrumAnnotation, protein_sequence, unimodById = new Map(), isUnique}) => {
+const PsmModificationSummary = ({spectrumAnnotation, protein_sequence, unimodById = new Map(), unimodIdToCandidates = new Map(), isUnique}) => {
+    const uniqueLabel = isUniqueLabel(isUnique);
+    const [showUniqueModal, setShowUniqueModal] = useState(false);
     const modifiedSequence = spectrumAnnotation["Modified Sequence"] || spectrumAnnotation.Sequence;
     const fixedMods = parseModificationList(spectrumAnnotation["Fixed Modifications"]);
     const variableMods = parseModificationList(spectrumAnnotation["Variable Modifications"]);
@@ -988,13 +1024,60 @@ const PsmModificationSummary = ({spectrumAnnotation, protein_sequence, unimodByI
                         semi-tryptic
                     </span>
                 )}
-                {isUniqueLabel(isUnique) && (
-                    <span
-                        title="Uniqueness of this peptide to this protein (peptide_prot.is_unique)"
-                        className="inline-flex items-center rounded-full border border-sky-200 bg-sky-100 px-2 py-0.5 text-xs font-medium text-sky-800"
-                    >
-                        {isUniqueLabel(isUnique)}
-                    </span>
+                {uniqueLabel && (
+                    <>
+                        <button
+                            type="button"
+                            title="Click for details about peptide uniqueness"
+                            onClick={() => setShowUniqueModal(true)}
+                            className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-100 px-2 py-0.5 text-xs font-medium text-sky-800 cursor-pointer hover:bg-sky-200"
+                        >
+                            {uniqueLabel}
+                            <svg aria-hidden="true" className="h-3 w-3" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                                <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd"></path>
+                            </svg>
+                        </button>
+                        {showUniqueModal && (
+                            <Modal title="Peptide uniqueness" onClose={() => setShowUniqueModal(false)}>
+                                <div className="space-y-4 text-sm text-slate-700">
+                                    <p>
+                                        This flag indicates how specific the detected peptide is to this protein and
+                                        whether the protein is a <b>canonical</b> (reference proteome) or a
+                                        {" "}<b>non-canonical</b> (novel/alternative) product. It is set in the mass
+                                        spectrometry pipeline when a peptide is mapped back to the proteins that
+                                        contain its sequence.
+                                    </p>
+                                    <table className="w-full text-sm">
+                                        <thead>
+                                            <tr className="border-b border-slate-200 text-left text-slate-500">
+                                                <th className="py-1 pr-3 font-medium">Value</th>
+                                                <th className="py-1 pr-3 font-medium">Meaning</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {[
+                                                ["0 · common (canonical)", "Peptide sequence is shared with other proteins; this protein belongs to the canonical (reference) proteome."],
+                                                ["1 · unique (canonical)", "Peptide sequence maps to this protein only; this protein belongs to the canonical (reference) proteome."],
+                                                ["2 · common (non-canonical)", "Peptide sequence is shared with other proteins; this protein is a non-canonical (novel/alternative) product."],
+                                                ["3 · unique (non-canonical)", "Peptide sequence maps to this protein only; this protein is a non-canonical (novel/alternative) product."],
+                                            ].map(([code, meaning]) => (
+                                                <tr key={code} className="border-b border-slate-100 last:border-0">
+                                                    <td className="py-1 pr-3 font-mono text-slate-800">{code}</td>
+                                                    <td className="py-1 pr-3">{meaning}</td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                    <p className="text-xs text-slate-500">
+                                        A "common" peptide is less specific evidence for the protein it was found with:
+                                        the underlying MS/MS spectrum could originate from any protein sharing the same
+                                        sequence. Real uniqueness also depends on whether the peptide is a fully or
+                                        semi-tryptic match.
+                                    </p>
+                                </div>
+                            </Modal>
+                        )}
+                    </>
                 )}
             </div>
             <div className="font-mono text-base text-slate-900 break-all">
@@ -1017,7 +1100,7 @@ const PsmModificationSummary = ({spectrumAnnotation, protein_sequence, unimodByI
                             <td className="py-1 pr-3">{mod.type}</td>
                             <td className="py-1 pr-3">{mod.label}</td>
                             <td className="py-1 pr-3 text-right font-mono">{typeof mod.mass === 'number' ? mod.mass.toFixed(4) : <span className="text-slate-400">—</span>}</td>
-                            <td className="py-1 pr-3"><UnimodCell id={mod.unimodId} /></td>
+                            <td className="py-1 pr-3"><UnimodCell id={mod.unimodId} candidates={unimodIdToCandidates.get(mod.unimodId)} /></td>
                             <td className="py-1 pr-3 font-mono">{mod.aa ?? <span className="text-slate-400">—</span>}</td>
                             <td className="py-1 pr-3 font-mono">{mod.position ?? <span className="text-slate-400">—</span>}</td>
                         </tr>
