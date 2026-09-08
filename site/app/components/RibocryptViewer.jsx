@@ -22,9 +22,7 @@ const frameTrackHeight = 3 * frameBandHeight + 2 * frameBandGap;
 const mappabilityTop = frameTrackTop + frameTrackHeight + 24;   // top of mappability track
 const mappabilityHeight = 24;                                    // band height
 const translonTrackTop = mappabilityTop + mappabilityHeight + 24;   // top of predicted-translon track
-const translonBandHeight = 10;      // height of each of the three translon frame lanes
-const translonBandGap = 1;          // vertical gap between translon lanes
-const translonTrackHeight = 3 * translonBandHeight + 2 * translonBandGap;
+const translonTrackHeight = 32;   // height of the 3-frame translon line plot
 const totalHeight = translonTrackTop + translonTrackHeight + 10;
 
 // Reading-frame colors: frame 0 green, frame 1 red, frame 2 blue.
@@ -418,17 +416,16 @@ const RibocryptCoveragePlot = ({coverage, mappability, translons, transcriptSegm
             .attr("stroke", d => (d.type === "start" ? "#ffffff" : "#000000"))
             .attr("stroke-width", 1);
 
-        // Rotated y-axis-style label for the frame track, centered on it.
+        // Section title for the three-frame codon track, above it.
         svg.selectAll(".frame-track-label")
             .data(seq ? ["Frames"] : [])
             .join("text")
             .attr("class", "frame-track-label")
-            .attr("text-anchor", "middle")
+            .attr("text-anchor", "start")
             .attr("fill", "#334155")
             .style("font-size", "12px")
-            .attr("x", -(frameTrackTop + frameTrackHeight / 2))
-            .attr("y", 14)
-            .attr("transform", "rotate(-90)")
+            .attr("x", 6)
+            .attr("y", frameTrackTop - 6)
             .text(d => d);
 
         // ---- Mappability track ---------------------------------------------
@@ -510,76 +507,86 @@ const RibocryptCoveragePlot = ({coverage, mappability, translons, transcriptSegm
             .data(mapVals ? ["Mappability"] : [])
             .join("text")
             .attr("class", "mappability-label")
-            .attr("text-anchor", "middle")
+            .attr("text-anchor", "start")
             .attr("fill", "#334155")
             .style("font-size", "12px")
-            .attr("x", -(mappabilityTop + mappabilityHeight / 2))
-            .attr("y", 14)
-            .attr("transform", "rotate(-90)")
+            .attr("x", 6)
+            .attr("y", mappabilityTop - 6)
             .text(d => d);
 
         // ---- Predicted-translon track --------------------------------------
         // Predicted translons (ORF predictions) from the pred_translons BED,
         // already mapped to transcript coordinates server-side. Drawn like the
-        // three-frame codon track: three stacked lanes (one per absolute reading
-        // frame, position mod 3), each translon a box in its frame's lane and
-        // coloured by frame. Frame = transcript-start mod 3, the same convention
-        // used by the ORF box and frame bands.
-        const translonBandTop = b => translonTrackTop + b * (translonBandHeight + translonBandGap);
+        // RFP coverage plot above: one line + translucent area per absolute
+        // reading frame (position mod 3). At each transcript position the
+        // frame's value is 1 where a translon of that frame covers the position,
+        // else 0.
         const hasTranslons = Array.isArray(translons) && translons.length > 0;
 
-        // Faint frame-coloured lane backgrounds spanning the transcript.
-        svg.selectAll(".translon-lane")
-            .data(hasTranslons ? [0, 1, 2] : [])
-            .join("rect")
-            .attr("class", "translon-lane")
-            .attr("clip-path", "url(#ribocrypt-clip)")
-            .attr("x", xScale(0))
-            .attr("width", Math.max(1, xScale(Math.max(seq ? seq.length : 0, transcriptLen)) - xScale(0)))
-            .attr("y", b => translonBandTop(b))
-            .attr("height", translonBandHeight)
-            .attr("fill", b => FRAME_COLORS[b])
-            .attr("fill-opacity", 0.12);
+        if (hasTranslons) {
+            const len = Math.max(transcriptLen, seq ? seq.length : 0);
+            const frameCover = [[], [], []];   // per-frame per-position 0/1
+            for (const t of translons) {
+                const f = frameOf(t.start);
+                for (let i = Math.max(0, t.start); i < Math.min(len, t.end); i++) {
+                    frameCover[f][i] = 1;
+                }
+            }
+            const framePoints = frameCover.map(cov => {
+                const pts = [];
+                for (let i = 0; i <= len; i++) {
+                    pts.push({i, v: cov[i] ? 1 : 0});
+                }
+                return pts;
+            });
 
-        // Reading-frame numbers (1/2/3) to the left of each lane.
-        svg.selectAll(".translon-frame-number")
-            .data(hasTranslons ? [0, 1, 2] : [])
-            .join("text")
-            .attr("class", "translon-frame-number")
-            .attr("text-anchor", "end")
-            .attr("dominant-baseline", "central")
-            .attr("fill", b => FRAME_COLORS[b])
-            .style("font-size", "11px")
-            .attr("x", margin.left - 6)
-            .attr("y", b => translonBandTop(b) + translonBandHeight / 2)
-            .text(b => b + 1);
+            const translonY = scaleLinear()
+                .domain([0, 1])
+                .range([translonTrackTop + translonTrackHeight, translonTrackTop]);
+            const translonLine = line()
+                .x(d => xScale(d.i))
+                .y(d => translonY(d.v));
+            const translonArea = area()
+                .x(d => xScale(d.i))
+                .y0(translonY(0))
+                .y1(d => translonY(d.v));
 
-        // One box per translon, placed in its frame's lane.
-        const translonData = hasTranslons
-            ? translons.map(t => ({...t, frame: frameOf(t.start)}))
-            : [];
-        svg.selectAll(".translon-box")
-            .data(translonData)
-            .join("rect")
-            .attr("class", "translon-box")
-            .attr("clip-path", "url(#ribocrypt-clip)")
-            .attr("x", d => xScale(d.start))
-            .attr("width", d => Math.max(1, xScale(d.end) - xScale(d.start)))
-            .attr("y", d => translonBandTop(d.frame))
-            .attr("height", translonBandHeight)
-            .attr("fill", d => FRAME_COLORS[d.frame])
-            .attr("fill-opacity", 0.85);
+            svg.selectAll(".translon-area")
+                .data(framePoints)
+                .join("path")
+                .attr("class", "translon-area")
+                .attr("fill", (d, i) => FRAME_COLORS[i])
+                .attr("fill-opacity", 0.2)
+                .attr("stroke", "none")
+                .attr("clip-path", "url(#ribocrypt-clip)")
+                .attr("d", d => translonArea(d));
+
+            svg.selectAll(".translon-curve")
+                .data(framePoints)
+                .join("path")
+                .attr("class", "translon-curve")
+                .attr("fill", "none")
+                .attr("stroke", (d, i) => FRAME_COLORS[i])
+                .attr("stroke-width", 1)
+                .attr("clip-path", "url(#ribocrypt-clip)")
+                .attr("d", d => translonLine(d));
+
+            // Small y-axis for the translon plot (0 at baseline, 1 at top),
+            // drawn at the left edge of the clip region over the track height.
+            svg.select(".translon-y-axis")
+                .style("transform", `translateX(${margin.left}px)`)
+                .call(axisLeft(translonY).ticks(2).tickSize(3));
+        }
 
         svg.selectAll(".translon-label")
             .data(hasTranslons ? ["Translons"] : [])
             .join("text")
             .attr("class", "translon-label")
-            .attr("text-anchor", "middle")
+            .attr("text-anchor", "start")
             .attr("fill", "#334155")
             .style("font-size", "12px")
-            .attr("x", -(translonTrackTop + translonTrackHeight / 2))
-            .attr("y", 14)
-            .attr("transform", "rotate(-90)")
+            .attr("x", 6)
+            .attr("y", translonTrackTop - 6)
             .text(d => d);
 
         const zoomBehavior = zoom()
@@ -678,6 +685,7 @@ const RibocryptCoveragePlot = ({coverage, mappability, translons, transcriptSegm
                 <g className="x-axis" />
                 <g className="y-axis" />
                 <g className="mappability-y-axis" />
+                <g className="translon-y-axis" />
                 <rect
                     className="hover-overlay"
                     x={margin.left}
@@ -1029,9 +1037,42 @@ const RibocryptViewer = ({species_sn, protein_seq_id}) => {
                 </div>
             ) : (
                 <>
+                    <div className="mt-4 overflow-x-auto">
+                        <table className="w-full text-sm">
+                            <thead>
+                                <tr className="border-b border-slate-200 text-left text-slate-500">
+                                    <th className="py-1 pr-3 font-medium">Transcript</th>
+                                    <th className="py-1 pr-3 font-medium">Quality</th>
+                                    <th className="py-1 pr-3 font-medium">PIF</th>
+                                    <th className="py-1 pr-3 font-medium">UNI</th>
+                                    <th className="py-1 pr-3 font-medium">DROPOFF</th>
+                                    <th className="py-1 pr-3 font-medium">Measured TE</th>
+                                    <th className="py-1 pr-3 font-medium">RiboNN TE</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {rows.map((r, i) => (
+                                    <tr
+                                        key={`${r.tt_id}-${r.transcript_id}-${i}`}
+                                        onClick={() => setSelectedTtId(r.tt_id)}
+                                        className={`cursor-pointer border-b border-slate-100 last:border-0 hover:bg-slate-50 ${selectedTtId === r.tt_id ? 'bg-slate-100' : ''}`}
+                                    >
+                                        <td className="py-1 pr-3 font-mono">{r.trans_accession}</td>
+                                        <td className="py-1 pr-3">{r.quality_score}</td>
+                                        <td className="py-1 pr-3">{formatNum(r.PIF)}</td>
+                                        <td className="py-1 pr-3">{formatNum(r.UNI)}</td>
+                                        <td className="py-1 pr-3">{formatNum(r.DROPOFF)}</td>
+                                        <td className="py-1 pr-3">{formatNum(r.Measured_TE)}</td>
+                                        <td className="py-1 pr-3">{formatNum(r.RiboNN_TE)}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+
                     {selectedTtId === null ? (
                         <div className="mt-4 flex h-48 items-center justify-center rounded border border-dashed border-slate-300 bg-slate-50 text-slate-500">
-                            <div className="text-sm">Select a transcript below to load its RFP coverage.</div>
+                            <div className="text-sm">Select a transcript above to load its RFP coverage.</div>
                         </div>
                     ) : !detailsReady ? (
                         <div className="mt-4 flex h-48 items-center justify-center rounded border border-dashed border-slate-300 bg-slate-50 text-slate-500">
@@ -1106,39 +1147,6 @@ const RibocryptViewer = ({species_sn, protein_seq_id}) => {
                             />
                         </Modal>
                     )}
-
-                    <div className="mt-4 overflow-x-auto">
-                        <table className="w-full text-sm">
-                            <thead>
-                                <tr className="border-b border-slate-200 text-left text-slate-500">
-                                    <th className="py-1 pr-3 font-medium">Transcript</th>
-                                    <th className="py-1 pr-3 font-medium">Quality</th>
-                                    <th className="py-1 pr-3 font-medium">PIF</th>
-                                    <th className="py-1 pr-3 font-medium">UNI</th>
-                                    <th className="py-1 pr-3 font-medium">DROPOFF</th>
-                                    <th className="py-1 pr-3 font-medium">Measured TE</th>
-                                    <th className="py-1 pr-3 font-medium">RiboNN TE</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {rows.map((r, i) => (
-                                    <tr
-                                        key={`${r.tt_id}-${r.transcript_id}-${i}`}
-                                        onClick={() => setSelectedTtId(r.tt_id)}
-                                        className={`cursor-pointer border-b border-slate-100 last:border-0 hover:bg-slate-50 ${selectedTtId === r.tt_id ? 'bg-slate-100' : ''}`}
-                                    >
-                                        <td className="py-1 pr-3 font-mono">{r.trans_accession}</td>
-                                        <td className="py-1 pr-3">{r.quality_score}</td>
-                                        <td className="py-1 pr-3">{formatNum(r.PIF)}</td>
-                                        <td className="py-1 pr-3">{formatNum(r.UNI)}</td>
-                                        <td className="py-1 pr-3">{formatNum(r.DROPOFF)}</td>
-                                        <td className="py-1 pr-3">{formatNum(r.Measured_TE)}</td>
-                                        <td className="py-1 pr-3">{formatNum(r.RiboNN_TE)}</td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
                 </>
             )}
         </div>
