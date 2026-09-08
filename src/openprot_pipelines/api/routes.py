@@ -915,13 +915,13 @@ def init_routes(prefix, app):
                         coverage += list(bw.values(chr, start, end+1))[::-1]
                 return coverage
 
-            # Predicted translons (ORF predictions) in BED format, keyed by
-            # genomic chromosome, at rc/data/pred_translons/{sn}-predicted_translons.bed.
+            # Predicted translons (ORF predictions) in BED12 format, keyed by
+            # genomic chromosome, at rc/data/pred_translons/{sn}-predicted_translons.bed12.
             # Each feature is mapped from genomic to transcript coordinates using
             # the same exon convention as coverage() (inclusive end, reverse-strand
             # flip) so the translon boxes line up with the coverage/mappability
             # arrays on the shared transcript x-axis.
-            translons_bed = os.path.join(pipelines_base_dir, "rc", "data", "pred_translons", f"{species_sn}-predicted_translons.bed")
+            translons_bed = os.path.join(pipelines_base_dir, "rc", "data", "pred_translons", f"{species_sn}-predicted_translons.bed12")
 
             def translons(bed, exons_str, chr, strand):
                 if bed is None or not os.path.exists(bed) or exons_str is None or chr is None:

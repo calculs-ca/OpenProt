@@ -902,44 +902,23 @@ const SplicingDebug = ({transcriptSequence, proteinSequence, strand, transcriptL
     );
 };
 
-// Debug modal: inspect the raw mappability array returned by the API and how
-// it lines up with the RFP coverage. Intended as a temporary debugging aid —
-// shows length, basic stats, and a sampled/highlighted window of values so it
-// is easy to verify the bigwig was read correctly and matches the transcript.
-const MappabilityDebug = ({mappability, coverage, transcriptSequence, locationChr, strand, transcriptLabel}) => {
-    const seq = normalizeSeq(transcriptSequence);
-    const mapLen = Array.isArray(mappability) ? mappability.length : null;
-    const covLen = Array.isArray(coverage) ? coverage.length : null;
-    const seqLen = seq ? seq.length : null;
+// Debug modal: inspect the raw predicted-translon data returned by the API.
+// Intended as a temporary debugging aid — shows the transcript/chromosome,
+// a count + stats summary, and the full list of translons (transcript
+// coordinates, length, reading frame, name) to verify the BED was read and
+// mapped onto the transcript axis as expected.
+const TranslonsDebug = ({translons, transcriptSequence, locationChr, strand, transcriptLabel}) => {
+    const frameOf = i => (((i % 3) + 3) % 3);
+    const list = Array.isArray(translons) ? translons : [];
+    const seqLen = normalizeSeq(transcriptSequence) ? normalizeSeq(transcriptSequence).length : null;
 
-    // Basic stats over the non-NaN values.
-    const clean = Array.isArray(mappability) ? mappability.filter(v => Number.isFinite(v)) : [];
-    const min = clean.length ? Math.min(...clean) : null;
-    const max = clean.length ? Math.max(...clean) : null;
-    const mean = clean.length ? clean.reduce((s, v) => s + v, 0) / clean.length : null;
-    const nNaN = mapLen !== null ? mapLen - clean.length : null;
-
-    // Print a compact representation: collapse contiguous runs of equal rounded
-    // values so long transcripts stay readable, and mark any NaN positions with
-    // 'X'. Meant for eyeballing whether the array is structured as expected.
-    const compact = (arr, maxRuns = 120) => {
-        if (!Array.isArray(arr)) return "(no data)";
-        const runs = [];
-        for (let i = 0; i < arr.length; i++) {
-            const v = arr[i];
-            const token = Number.isFinite(v) ? (Math.round(v * 100) / 100).toString() : "X";
-            if (runs.length > 0 && runs[runs.length - 1].t === token && runs[runs.length - 1].len < 999) {
-                runs[runs.length - 1].len += 1;
-            } else {
-                runs.push({t: token, len: 1, i});
-            }
-        }
-        const shown = runs.slice(0, maxRuns);
-        const skipped = runs.length - shown.length;
-        let s = shown.map(r => (r.len === 1 ? r.t : `${r.t}×${r.len}`)).join(" ");
-        if (skipped > 0) s += ` … (+${skipped} more runs)`;
-        return s || "(all values filled)";
-    };
+    // Derived stats over the raw list.
+    const lens = list.map(t => t.end - t.start);
+    const min = lens.length ? Math.min(...lens) : null;
+    const max = lens.length ? Math.max(...lens) : null;
+    const mean = lens.length ? lens.reduce((s, v) => s + v, 0) / lens.length : null;
+    const frameCounts = [0, 1, 2].map(f => ({frame: f, n: list.filter(t => frameOf(t.start) === f).length}));
+    const outOfRange = list.filter(t => seqLen != null && (t.start < 0 || t.end > seqLen)).length;
 
     const row = (label, value, warn) => (
         <div className="flex justify-between gap-6">
@@ -948,10 +927,8 @@ const MappabilityDebug = ({mappability, coverage, transcriptSequence, locationCh
         </div>
     );
 
-    const lenMatch = mapLen !== null && covLen !== null && mapLen === covLen;
-
     return (
-        <div className="text-sm text-slate-700" style={{minWidth: "680px"}}>
+        <div className="text-sm text-slate-700" style={{minWidth: "720px"}}>
             <div className="mb-3 space-y-1">
                 <div><span className="font-semibold">Transcript:</span> {transcriptLabel || "—"}</div>
                 <div><span className="font-semibold">location_chr:</span> {locationChr ?? "—"}</div>
@@ -959,27 +936,47 @@ const MappabilityDebug = ({mappability, coverage, transcriptSequence, locationCh
             </div>
 
             <div className="mb-3 rounded bg-slate-50 p-2">
-                <div className="mb-1 font-semibold">Mappability array</div>
-                {row("Length (nt)", mapLen ?? "—")}
-                {row("NaN / non-finite", nNaN ?? "—", nNaN != null && nNaN > 0)}
-                {row("Min / Max", min !== null && max !== null ? `${min.toFixed(3)} / ${max.toFixed(3)}` : "—")}
-                {row("Mean", mean !== null ? mean.toFixed(4) : "—")}
+                <div className="mb-1 font-semibold">Predicted translons</div>
+                {row("Count", list.length)}
+                {row("Length (nt)", min !== null ? `${min} / ${Math.round(mean)} / ${max} (min / mean / max)` : "—")}
                 {row(
-                    "Length vs coverage",
-                    mapLen !== null && covLen !== null ? (lenMatch ? `match (${covLen})` : `MISMATCH (${mapLen} vs ${covLen})`) : "—",
-                    mapLen !== null && covLen !== null && !lenMatch
+                    "Frames 1/2/3",
+                    frameCounts.map(f => `${f.n}`).join(" / "),
+                    frameCounts.every(f => f.n === 0) && list.length > 0
                 )}
-                {row(
-                    "Length vs rna_seq",
-                    mapLen !== null && seqLen !== null ? (mapLen === seqLen ? `match (${seqLen})` : `MISMATCH (${mapLen} vs ${seqLen})`) : "—",
-                    mapLen !== null && seqLen !== null && mapLen !== seqLen
-                )}
+                {row("Out of transcript range", outOfRange, outOfRange > 0)}
             </div>
 
-            <div className="mb-3 rounded bg-slate-50 p-2">
-                <div className="mb-1 font-semibold">Compact view (runs of rounded values)</div>
-                <pre className="whitespace-pre-wrap break-all rounded bg-white p-2 font-mono text-xs">{compact(mappability)}</pre>
-            </div>
+            {list.length > 0 ? (
+                <div className="mb-3 max-h-96 overflow-auto rounded bg-slate-50 p-2">
+                    <table className="w-full text-xs">
+                        <thead>
+                            <tr className="border-b border-slate-300 text-left text-slate-500">
+                                <th className="py-1 pr-3 font-medium">#</th>
+                                <th className="py-1 pr-3 font-medium">start</th>
+                                <th className="py-1 pr-3 font-medium">end</th>
+                                <th className="py-1 pr-3 font-medium">len</th>
+                                <th className="py-1 pr-3 font-medium">frame</th>
+                                <th className="py-1 font-medium">name</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {list.map((t, i) => (
+                                <tr key={i} className="border-b border-slate-100 last:border-0">
+                                    <td className="py-1 pr-3 text-slate-500">{i + 1}</td>
+                                    <td className="py-1 pr-3 font-mono">{t.start}</td>
+                                    <td className="py-1 pr-3 font-mono">{t.end}</td>
+                                    <td className="py-1 pr-3 font-mono">{t.end - t.start}</td>
+                                    <td className="py-1 pr-3 font-mono">{frameOf(t.start) + 1}</td>
+                                    <td className="py-1 font-mono">{t.name ?? "—"}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            ) : (
+                <div className="rounded bg-slate-50 p-2 text-slate-500">No translon data returned for this transcript.</div>
+            )}
         </div>
     );
 };
@@ -998,7 +995,7 @@ const RibocryptViewer = ({species_sn, protein_seq_id}) => {
 
     const [selectedTtId, setSelectedTtId] = useState(null);
     const [showDebug, setShowDebug] = useState(false);
-    const [showMapDebug, setShowMapDebug] = useState(false);
+    const [showTranslonDebug, setShowTranslonDebug] = useState(false);
 
     useEffect(() => {
         if (isReady && rows.length > 0 && selectedTtId === null) {
@@ -1058,10 +1055,10 @@ const RibocryptViewer = ({species_sn, protein_seq_id}) => {
                             )}
                             <div className="mt-2 flex justify-end">
                                 <button
-                                    onClick={() => setShowMapDebug(true)}
+                                    onClick={() => setShowTranslonDebug(true)}
                                     className="rounded border border-amber-300 bg-amber-50 px-2 py-1 text-xs text-amber-700 hover:bg-amber-100"
                                 >
-                                    Debug mappability
+                                    Debug translons
                                 </button>
                             </div>
                             <RibocryptCoveragePlot
@@ -1098,11 +1095,10 @@ const RibocryptViewer = ({species_sn, protein_seq_id}) => {
                         </Modal>
                     )}
 
-                    {showMapDebug && (
-                        <Modal title="Mappability debug — raw array" onClose={() => setShowMapDebug(false)}>
-                            <MappabilityDebug
-                                mappability={mappability}
-                                coverage={coverage}
+                    {showTranslonDebug && (
+                        <Modal title="Predicted-translon debug — raw list" onClose={() => setShowTranslonDebug(false)}>
+                            <TranslonsDebug
+                                translons={translons}
                                 transcriptSequence={transcriptSequence}
                                 locationChr={locationChr}
                                 strand={selectedRow ? selectedRow.strand : null}
