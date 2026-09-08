@@ -957,7 +957,7 @@ const RibocryptViewer = ({species_sn, protein_seq_id}) => {
                 </div>
             ) : (
                 <>
-                    <div className="mt-4 overflow-x-auto">
+                    <div className="mt-4 max-h-40 overflow-auto">
                         <table className="w-full text-sm">
                             <thead>
                                 <tr className="border-b border-slate-200 text-left text-slate-500">
