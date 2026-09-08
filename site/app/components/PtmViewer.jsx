@@ -1,6 +1,6 @@
 import { useState, useRef, useMemo } from "react";
 import { interpolateViridis } from "d3-scale-chromatic";
-import { HeaderWithModal } from "../utils.jsx";
+import { HeaderWithModal, downloadFile } from "../utils.jsx";
 import { useFetchProtModsDmo, useFetchModHeatmapDmo } from "../hooks.js";
 
 // Distinct symbol + colour per modification type. Cycled by discovery order.
@@ -54,6 +54,21 @@ const ModHeatmap = ({species_sn, protein_seq_id}) => {
         return interpolateViridis(Math.min(1, count / rowTotal));
     };
 
+    // Export the full raw count matrix (all groups, not just the displayed
+    // rows) as a TSV: one row per study/experiment, one column per modification.
+    const downloadTsv = e => {
+        e.preventDefault();
+        const header = [group_column, "total_psms", ...columns.map(modColumnLabel)];
+        const body = rows.map((r, i) =>
+            [r.label, r.total, ...columns.map((_, j) => matrix[i][j])].join("\t")
+        );
+        downloadFile({
+            data: [header.join("\t"), ...body].join("\n"),
+            fileName: `ptm_heatmap_${protein_seq_id}.tsv`,
+            fileType: "text/tab-separated-values",
+        });
+    };
+
     return (
         <div className="mt-6 border-t border-slate-200 pt-4">
             <HeaderWithModal title="Modification detection across studies">
@@ -69,9 +84,18 @@ const ModHeatmap = ({species_sn, protein_seq_id}) => {
                 </div>
             ) : (
                 <div className="mt-3">
-                    <div className="mb-2 text-xs text-slate-500">
-                        Rows: {group_column === "study_id" ? "study" : "experiment"} (total selected PSMs) &nbsp;•&nbsp;
-                        showing {shownRows.length}/{rows.length}
+                    <div className="mb-2 flex items-center justify-between text-xs text-slate-500">
+                        <span>
+                            Rows: {group_column === "study_id" ? "study" : "experiment"} (total selected PSMs) &nbsp;•&nbsp;
+                            showing {shownRows.length}/{rows.length}
+                        </span>
+                        <button
+                            type="button"
+                            onClick={downloadTsv}
+                            className="font-medium text-blue-600 hover:underline dark:text-blue-500"
+                        >
+                            download raw data (tsv)
+                        </button>
                     </div>
                     <div className="overflow-x-auto">
                         <svg width={svgW} height={svgH} className="select-none">
