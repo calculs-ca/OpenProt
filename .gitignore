@@ -1,6 +1,8 @@
 
 .idea
 
+manual_sql_commands.md
+
 *.pyc
 
 DryPipe

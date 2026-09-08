@@ -21,7 +21,11 @@ const frameBandGap = 1;            // vertical gap between frame bands
 const frameTrackHeight = 3 * frameBandHeight + 2 * frameBandGap;
 const mappabilityTop = frameTrackTop + frameTrackHeight + 24;   // top of mappability track
 const mappabilityHeight = 24;                                    // band height
-const totalHeight = mappabilityTop + mappabilityHeight + 10;
+const translonTrackTop = mappabilityTop + mappabilityHeight + 24;   // top of predicted-translon track
+const translonBandHeight = 10;      // height of each of the three translon frame lanes
+const translonBandGap = 1;          // vertical gap between translon lanes
+const translonTrackHeight = 3 * translonBandHeight + 2 * translonBandGap;
+const totalHeight = translonTrackTop + translonTrackHeight + 10;
 
 // Reading-frame colors: frame 0 green, frame 1 red, frame 2 blue.
 const FRAME_COLORS = ["#16a34a", "#dc2626", "#2563eb"];
@@ -134,10 +138,11 @@ const genomicToTranscript = (g, exons, strand) => {
 // lands on a start codon and its end on a stop codon in the same frame. The
 // coverage/exon boxes are rebuilt from genomic segments and can disagree with
 // rna_seq by a few nt, so they are best-effort on the shared x-axis.
-const RibocryptCoveragePlot = ({coverage, mappability, transcriptSegments, protSegments, strand, transcriptLabel, orfLabel, transcriptSequence, proteinSequence}) => {
+const RibocryptCoveragePlot = ({coverage, mappability, translons, transcriptSegments, protSegments, strand, transcriptLabel, orfLabel, transcriptSequence, proteinSequence}) => {
     const svgRef = useRef();
     const [currentZoomState, setCurrentZoomState] = useState();
     const [hover, setHover] = useState(null);
+    const [mapHover, setMapHover] = useState(null);
 
     useEffect(() => {
         if (!svgRef.current || !Array.isArray(coverage) || coverage.length === 0) {
@@ -428,9 +433,11 @@ const RibocryptCoveragePlot = ({coverage, mappability, transcriptSegments, protS
 
         // ---- Mappability track ---------------------------------------------
         // Per-base mappability score (0..1) in transcript coordinates, from
-        // rc/data/mappability/bigwig/{sn}-mappability.bw. Drawn as a
-        // temperature-coloured band (dark = high mappability), with 0 (no data)
-        // left blank.
+        // rc/data/mappability/bigwig/{sn}-mappability.bw. Drawn as a short bar
+        // chart: one vertical bar per nucleotide, height proportional to the
+        // score, coloured by magnitude (blue = low, yellow = high). Bars are
+        // batched per colour bucket into a handful of SVG paths so zooming
+        // stays fast even for transcripts thousands of nt long.
         const mapVals = Array.isArray(mappability)
             ? mappability.map(v => (Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0))
             : null;
@@ -449,35 +456,54 @@ const RibocryptCoveragePlot = ({coverage, mappability, transcriptSegments, protS
             .attr("stroke-width", 0.5);
 
         if (mapVals) {
-            // Heatmap band: build contiguous runs of (rounded) equal value so we
-            // draw one rect per run instead of one per base (transcripts can be
-            // thousands of nt). Only run-starts carry a marker; 0 is left blank.
-            const runs = [];
-            for (let i = 0; i < mapVals.length; i++) {
-                const v = mapVals[i];
-                if (v <= 0) continue;
-                if (runs.length > 0 && runs[runs.length - 1].v === v) {
-                    runs[runs.length - 1].i2 = i + 1;
-                } else {
-                    runs.push({v, i1: i, i2: i + 1});
-                }
-            }
-            svg.selectAll(".mappability-cell")
-                .data(runs)
-                .join("rect")
-                .attr("class", "mappability-cell")
+            const baseW = xScale(1) - xScale(0);
+            const barW = Math.max(0.5, baseW * 0.8);
+            const barGap = Math.max(0, baseW - barW);
+            const bottom = mappabilityTop + mappabilityHeight;
+
+            // One path per colour bucket (v*BUCKETS). Each bar is a tiny
+            // rect-subpath "M x y h w v h -w Z", which keeps the whole track at
+            // <= BUCKETS DOM nodes regardless of transcript length.
+            const BUCKETS = 20;
+            const bucketPaths = Array.from({length: BUCKETS}, () => []);
+            mapVals.forEach((v, i) => {
+                if (v <= 0) return;
+                const h = v * mappabilityHeight;
+                const b = Math.min(BUCKETS - 1, Math.floor(v * BUCKETS));
+                const x = xScale(i) + barGap / 2;
+                const y = bottom - h;
+                bucketPaths[b].push(`M${x} ${y}h${barW}v${h}h-${barW}Z`);
+            });
+
+            svg.selectAll(".mappability-bar")
+                .data(bucketPaths.map((d, i) => ({i, d})).filter(o => o.d.length > 0))
+                .join("path")
+                .attr("class", "mappability-bar")
                 .attr("clip-path", "url(#ribocrypt-clip)")
-                .attr("x", d => xScale(d.i1))
-                .attr("width", d => Math.max(1, xScale(d.i2) - xScale(d.i1)))
-                .attr("y", mappabilityTop)
-                .attr("height", mappabilityHeight)
                 .attr("fill", d => {
-                    const t = d.v; // 0..1
+                    // Inverted: low values are pale/light, high values dark —
+                    // dark reads as "high" and the tallest bars get the most
+                    // prominent colour, so they don't look inverted.
+                    const t = 1 - (d.i + 0.5) / BUCKETS; // 1..0 across buckets
                     const r = Math.round(68 + t * (253 - 68));
                     const g = Math.round(1 + t * (231 - 1));
                     const b = Math.round(84 + t * (37 - 84));
                     return `rgb(${r},${g},${b})`;
-                });
+                })
+                .attr("fill-opacity", 0.9)
+                .attr("d", d => d.d.join(""));
+
+            // Small y-axis for the mappability bars (score 0..1), drawn at the
+            // left edge of the clip region and spanning only the track height.
+            // Range is [bottom, top] so 0 sits at the baseline and 1.0 at the
+            // top — matching the bars (tallest = 1.0).
+            const mapYScale = scaleLinear()
+                .domain([0, 1])
+                .range([mappabilityTop + mappabilityHeight, mappabilityTop]);
+
+            svg.select(".mappability-y-axis")
+                .style("transform", `translateX(${margin.left}px)`)
+                .call(axisLeft(mapYScale).ticks(2).tickSize(3));
         }
 
         svg.selectAll(".mappability-label")
@@ -488,6 +514,70 @@ const RibocryptCoveragePlot = ({coverage, mappability, transcriptSegments, protS
             .attr("fill", "#334155")
             .style("font-size", "12px")
             .attr("x", -(mappabilityTop + mappabilityHeight / 2))
+            .attr("y", 14)
+            .attr("transform", "rotate(-90)")
+            .text(d => d);
+
+        // ---- Predicted-translon track --------------------------------------
+        // Predicted translons (ORF predictions) from the pred_translons BED,
+        // already mapped to transcript coordinates server-side. Drawn like the
+        // three-frame codon track: three stacked lanes (one per absolute reading
+        // frame, position mod 3), each translon a box in its frame's lane and
+        // coloured by frame. Frame = transcript-start mod 3, the same convention
+        // used by the ORF box and frame bands.
+        const translonBandTop = b => translonTrackTop + b * (translonBandHeight + translonBandGap);
+        const hasTranslons = Array.isArray(translons) && translons.length > 0;
+
+        // Faint frame-coloured lane backgrounds spanning the transcript.
+        svg.selectAll(".translon-lane")
+            .data(hasTranslons ? [0, 1, 2] : [])
+            .join("rect")
+            .attr("class", "translon-lane")
+            .attr("clip-path", "url(#ribocrypt-clip)")
+            .attr("x", xScale(0))
+            .attr("width", Math.max(1, xScale(Math.max(seq ? seq.length : 0, transcriptLen)) - xScale(0)))
+            .attr("y", b => translonBandTop(b))
+            .attr("height", translonBandHeight)
+            .attr("fill", b => FRAME_COLORS[b])
+            .attr("fill-opacity", 0.12);
+
+        // Reading-frame numbers (1/2/3) to the left of each lane.
+        svg.selectAll(".translon-frame-number")
+            .data(hasTranslons ? [0, 1, 2] : [])
+            .join("text")
+            .attr("class", "translon-frame-number")
+            .attr("text-anchor", "end")
+            .attr("dominant-baseline", "central")
+            .attr("fill", b => FRAME_COLORS[b])
+            .style("font-size", "11px")
+            .attr("x", margin.left - 6)
+            .attr("y", b => translonBandTop(b) + translonBandHeight / 2)
+            .text(b => b + 1);
+
+        // One box per translon, placed in its frame's lane.
+        const translonData = hasTranslons
+            ? translons.map(t => ({...t, frame: frameOf(t.start)}))
+            : [];
+        svg.selectAll(".translon-box")
+            .data(translonData)
+            .join("rect")
+            .attr("class", "translon-box")
+            .attr("clip-path", "url(#ribocrypt-clip)")
+            .attr("x", d => xScale(d.start))
+            .attr("width", d => Math.max(1, xScale(d.end) - xScale(d.start)))
+            .attr("y", d => translonBandTop(d.frame))
+            .attr("height", translonBandHeight)
+            .attr("fill", d => FRAME_COLORS[d.frame])
+            .attr("fill-opacity", 0.85);
+
+        svg.selectAll(".translon-label")
+            .data(hasTranslons ? ["Translons"] : [])
+            .join("text")
+            .attr("class", "translon-label")
+            .attr("text-anchor", "middle")
+            .attr("fill", "#334155")
+            .style("font-size", "12px")
+            .attr("x", -(translonTrackTop + translonTrackHeight / 2))
             .attr("y", 14)
             .attr("transform", "rotate(-90)")
             .text(d => d);
@@ -540,7 +630,35 @@ const RibocryptCoveragePlot = ({coverage, mappability, transcriptSegments, protS
                 }
             })
             .on("mouseleave", () => setHover(null));
-    }, [coverage, mappability, transcriptSegments, protSegments, strand, transcriptLabel, orfLabel, transcriptSequence, proteinSequence, currentZoomState]);
+
+        // ---- Mappability tooltip ---------------------------------------------
+        // Listener on the svg root (not an overlay rect) so it fires no matter
+        // which D3-drawn element is under the cursor; gated to the mappability
+        // band's vertical extent. Reports transcript position, the nucleotide at
+        // that position, and the raw mappability score.
+        const mapBandTop = mappabilityTop;
+        const mapBandBottom = mappabilityTop + mappabilityHeight;
+        svg.on("mousemove.map", event => {
+            const [mx, my] = pointer(event, svgRef.current);
+            if (mapVals && my >= mapBandTop && my <= mapBandBottom) {
+                const pos = Math.round(xScale.invert(mx));
+                if (pos >= 0 && pos < mapVals.length) {
+                    setMapHover({
+                        pos,
+                        nt: seq && seq[pos] ? seq[pos] : "?",
+                        value: mappability[pos],
+                        clientX: event.clientX,
+                        clientY: event.clientY
+                    });
+                } else {
+                    setMapHover(null);
+                }
+            } else {
+                setMapHover(null);
+            }
+        });
+        svg.on("mouseleave.map", () => setMapHover(null));
+    }, [coverage, mappability, translons, transcriptSegments, protSegments, strand, transcriptLabel, orfLabel, transcriptSequence, proteinSequence, currentZoomState]);
 
     return (
         <>
@@ -559,6 +677,7 @@ const RibocryptCoveragePlot = ({coverage, mappability, transcriptSegments, protS
                 </defs>
                 <g className="x-axis" />
                 <g className="y-axis" />
+                <g className="mappability-y-axis" />
                 <rect
                     className="hover-overlay"
                     x={margin.left}
@@ -584,6 +703,25 @@ const RibocryptCoveragePlot = ({coverage, mappability, transcriptSegments, protS
                     <div className="flex justify-between gap-6">
                         <span className="text-slate-400">Frame</span>
                         <span className="font-mono" style={{color: FRAME_COLORS[hover.frame]}}>{hover.frame}</span>
+                    </div>
+                </div>
+            )}
+            {mapHover && (
+                <div
+                    className="pointer-events-none fixed z-50 rounded-md bg-slate-900/95 px-3 py-2 text-xs text-white shadow-lg"
+                    style={{left: mapHover.clientX + 14, top: mapHover.clientY + 14}}
+                >
+                    <div className="flex justify-between gap-6">
+                        <span className="text-slate-400">Position</span>
+                        <span className="font-mono">{mapHover.pos} nt</span>
+                    </div>
+                    <div className="flex justify-between gap-6">
+                        <span className="text-slate-400">Nucleotide</span>
+                        <span className="font-mono">{mapHover.nt}</span>
+                    </div>
+                    <div className="flex justify-between gap-6">
+                        <span className="text-slate-400">Mappability</span>
+                        <span className="font-mono">{Number.isFinite(mapHover.value) ? mapHover.value.toFixed(3) : "no data"}</span>
                     </div>
                 </div>
             )}
@@ -764,6 +902,88 @@ const SplicingDebug = ({transcriptSequence, proteinSequence, strand, transcriptL
     );
 };
 
+// Debug modal: inspect the raw mappability array returned by the API and how
+// it lines up with the RFP coverage. Intended as a temporary debugging aid —
+// shows length, basic stats, and a sampled/highlighted window of values so it
+// is easy to verify the bigwig was read correctly and matches the transcript.
+const MappabilityDebug = ({mappability, coverage, transcriptSequence, locationChr, strand, transcriptLabel}) => {
+    const seq = normalizeSeq(transcriptSequence);
+    const mapLen = Array.isArray(mappability) ? mappability.length : null;
+    const covLen = Array.isArray(coverage) ? coverage.length : null;
+    const seqLen = seq ? seq.length : null;
+
+    // Basic stats over the non-NaN values.
+    const clean = Array.isArray(mappability) ? mappability.filter(v => Number.isFinite(v)) : [];
+    const min = clean.length ? Math.min(...clean) : null;
+    const max = clean.length ? Math.max(...clean) : null;
+    const mean = clean.length ? clean.reduce((s, v) => s + v, 0) / clean.length : null;
+    const nNaN = mapLen !== null ? mapLen - clean.length : null;
+
+    // Print a compact representation: collapse contiguous runs of equal rounded
+    // values so long transcripts stay readable, and mark any NaN positions with
+    // 'X'. Meant for eyeballing whether the array is structured as expected.
+    const compact = (arr, maxRuns = 120) => {
+        if (!Array.isArray(arr)) return "(no data)";
+        const runs = [];
+        for (let i = 0; i < arr.length; i++) {
+            const v = arr[i];
+            const token = Number.isFinite(v) ? (Math.round(v * 100) / 100).toString() : "X";
+            if (runs.length > 0 && runs[runs.length - 1].t === token && runs[runs.length - 1].len < 999) {
+                runs[runs.length - 1].len += 1;
+            } else {
+                runs.push({t: token, len: 1, i});
+            }
+        }
+        const shown = runs.slice(0, maxRuns);
+        const skipped = runs.length - shown.length;
+        let s = shown.map(r => (r.len === 1 ? r.t : `${r.t}×${r.len}`)).join(" ");
+        if (skipped > 0) s += ` … (+${skipped} more runs)`;
+        return s || "(all values filled)";
+    };
+
+    const row = (label, value, warn) => (
+        <div className="flex justify-between gap-6">
+            <span className="text-slate-500">{label}</span>
+            <span className={warn ? "font-semibold text-amber-700" : "font-mono"}>{value}</span>
+        </div>
+    );
+
+    const lenMatch = mapLen !== null && covLen !== null && mapLen === covLen;
+
+    return (
+        <div className="text-sm text-slate-700" style={{minWidth: "680px"}}>
+            <div className="mb-3 space-y-1">
+                <div><span className="font-semibold">Transcript:</span> {transcriptLabel || "—"}</div>
+                <div><span className="font-semibold">location_chr:</span> {locationChr ?? "—"}</div>
+                <div><span className="font-semibold">strand:</span> {strand ?? "—"}</div>
+            </div>
+
+            <div className="mb-3 rounded bg-slate-50 p-2">
+                <div className="mb-1 font-semibold">Mappability array</div>
+                {row("Length (nt)", mapLen ?? "—")}
+                {row("NaN / non-finite", nNaN ?? "—", nNaN != null && nNaN > 0)}
+                {row("Min / Max", min !== null && max !== null ? `${min.toFixed(3)} / ${max.toFixed(3)}` : "—")}
+                {row("Mean", mean !== null ? mean.toFixed(4) : "—")}
+                {row(
+                    "Length vs coverage",
+                    mapLen !== null && covLen !== null ? (lenMatch ? `match (${covLen})` : `MISMATCH (${mapLen} vs ${covLen})`) : "—",
+                    mapLen !== null && covLen !== null && !lenMatch
+                )}
+                {row(
+                    "Length vs rna_seq",
+                    mapLen !== null && seqLen !== null ? (mapLen === seqLen ? `match (${seqLen})` : `MISMATCH (${mapLen} vs ${seqLen})`) : "—",
+                    mapLen !== null && seqLen !== null && mapLen !== seqLen
+                )}
+            </div>
+
+            <div className="mb-3 rounded bg-slate-50 p-2">
+                <div className="mb-1 font-semibold">Compact view (runs of rounded values)</div>
+                <pre className="whitespace-pre-wrap break-all rounded bg-white p-2 font-mono text-xs">{compact(mappability)}</pre>
+            </div>
+        </div>
+    );
+};
+
 // Ribocrypt viewer.
 // Consumes /proteins/:id/ribocrypt (see routes.py :: ribocrypt) which returns
 // one row per (transcript_translation, transcript) pairing with quality
@@ -778,6 +998,7 @@ const RibocryptViewer = ({species_sn, protein_seq_id}) => {
 
     const [selectedTtId, setSelectedTtId] = useState(null);
     const [showDebug, setShowDebug] = useState(false);
+    const [showMapDebug, setShowMapDebug] = useState(false);
 
     useEffect(() => {
         if (isReady && rows.length > 0 && selectedTtId === null) {
@@ -785,7 +1006,7 @@ const RibocryptViewer = ({species_sn, protein_seq_id}) => {
         }
     }, [isReady, rows, selectedTtId]);
 
-    const {isReady: detailsReady, coverage, mappability, transcriptSegments, protSegments, transcriptSequence, locationChr, strand: detailsStrand, bigwigFile} = useRibocryptDetails({
+    const {isReady: detailsReady, coverage, mappability, translons, transcriptSegments, protSegments, transcriptSequence, locationChr, strand: detailsStrand, bigwigFile} = useRibocryptDetails({
         species_sn,
         transcript_translation_id: selectedTtId
     });
@@ -835,10 +1056,19 @@ const RibocryptViewer = ({species_sn, protein_seq_id}) => {
                                     </button>
                                 </div>
                             )}
+                            <div className="mt-2 flex justify-end">
+                                <button
+                                    onClick={() => setShowMapDebug(true)}
+                                    className="rounded border border-amber-300 bg-amber-50 px-2 py-1 text-xs text-amber-700 hover:bg-amber-100"
+                                >
+                                    Debug mappability
+                                </button>
+                            </div>
                             <RibocryptCoveragePlot
                                 key={selectedTtId}
                                 coverage={coverage}
                                 mappability={mappability}
+                                translons={translons}
                                 transcriptSegments={transcriptSegments}
                                 protSegments={protSegments}
                                 strand={selectedRow ? selectedRow.strand : null}
@@ -864,6 +1094,19 @@ const RibocryptViewer = ({species_sn, protein_seq_id}) => {
                                 locationChr={locationChr}
                                 coverageStrand={detailsStrand}
                                 bigwigFile={bigwigFile}
+                            />
+                        </Modal>
+                    )}
+
+                    {showMapDebug && (
+                        <Modal title="Mappability debug — raw array" onClose={() => setShowMapDebug(false)}>
+                            <MappabilityDebug
+                                mappability={mappability}
+                                coverage={coverage}
+                                transcriptSequence={transcriptSequence}
+                                locationChr={locationChr}
+                                strand={selectedRow ? selectedRow.strand : null}
+                                transcriptLabel={selectedRow ? selectedRow.trans_accession : null}
                             />
                         </Modal>
                     )}

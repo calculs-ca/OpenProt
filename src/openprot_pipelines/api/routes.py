@@ -914,10 +914,81 @@ def init_routes(prefix, app):
                     else:
                         coverage += list(bw.values(chr, start, end+1))[::-1]
                 return coverage
+
+            # Predicted translons (ORF predictions) in BED format, keyed by
+            # genomic chromosome, at rc/data/pred_translons/{sn}-predicted_translons.bed.
+            # Each feature is mapped from genomic to transcript coordinates using
+            # the same exon convention as coverage() (inclusive end, reverse-strand
+            # flip) so the translon boxes line up with the coverage/mappability
+            # arrays on the shared transcript x-axis.
+            translons_bed = os.path.join(pipelines_base_dir, "rc", "data", "pred_translons", f"{species_sn}-predicted_translons.bed")
+
+            def translons(bed, exons_str, chr, strand):
+                if bed is None or not os.path.exists(bed) or exons_str is None or chr is None:
+                    return None
+                exons = literal_eval(exons_str)   # [[start, end], ...] inclusive end
+                if not exons:
+                    return None
+                # Cumulative transcript offset per exon, and a genomic->transcript
+                # position mapper mirroring how coverage() concatenates exons.
+                offsets = []
+                acc = 0
+                for start, end in exons:
+                    offsets.append(acc)
+                    acc += (end - start + 1)
+
+                def g2t(g):
+                    for (start, end), off in zip(exons, offsets):
+                        if start <= g <= end:
+                            return off + (g - start) if strand == 1 else off + (end - g)
+                    return None
+
+                ex_min = min(s for s, _ in exons)
+                ex_max = max(e for _, e in exons)
+                strand_char = "+" if strand == 1 else "-"
+
+                out = []
+                with open(bed) as fh:
+                    for line in fh:
+                        line = line.rstrip("\n")
+                        if not line or line.startswith(("#", "track", "browser")):
+                            continue
+                        f = line.split("\t")
+                        if len(f) < 3:
+                            continue
+                        if f[0] != chr:
+                            continue
+                        b_start = int(f[1])       # BED start is 0-based inclusive
+                        b_end = int(f[2])         # BED end is exclusive
+                        name = f[3] if len(f) > 3 else None
+                        b_strand = f[5] if len(f) > 5 else None
+                        if b_strand is not None and b_strand not in ("+", "-", "."):
+                            b_strand = None
+                        if b_strand in ("+", "-") and b_strand != strand_char:
+                            continue
+                        # Skip features that don't overlap the transcript's exon span.
+                        if b_end - 1 < ex_min or b_start > ex_max:
+                            continue
+                        # Map the exon-overlapping portion endpoints to transcript
+                        # coordinates (collapses introns onto the transcript axis).
+                        coords = []
+                        for start, end in exons:
+                            a = max(start, b_start)
+                            b = min(end, b_end - 1)
+                            if a <= b:
+                                for g in (a, b):
+                                    t = g2t(g)
+                                    if t is not None:
+                                        coords.append(t)
+                        if not coords:
+                            continue
+                        out.append({'start': min(coords), 'end': max(coords) + 1, 'name': name})
+                return out
             tt_ = tt[0] if tt else {}
             ribocrypt_coverage = {
                 'coverage': coverage(bigwig, tt_.get('transcript_segments'), tt_.get('location_chr'), tt_.get('strand')) if tt else None,
                 'mappability': coverage(mappability_bigwig, tt_.get('transcript_segments'), tt_.get('location_chr'), tt_.get('strand')) if tt else None,
+                'translons': translons(translons_bed, tt_.get('transcript_segments'), tt_.get('location_chr'), tt_.get('strand')) if tt else None,
                 'transcript_segments': tt_.get('transcript_segments'),
                 'prot_segments': tt_.get('prot_segments'),
                 'transcript_sequence': tt_.get('rna_seq'),
