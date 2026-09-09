@@ -35,7 +35,7 @@ const WINDOW = 40;   // residues shown in the magnified view
 const CELL = 14;     // px per residue in the magnified view
 const TRACK_W = 560; // px width of the full-length overview track
 
-const modKey = m => (m.unimod_id != null ? `U:${m.unimod_id}` : `mod:${m.mod_mass_spec_id}`);
+const modKey = m => (m.mod_mass_spec_id != null ? `ms:${m.mod_mass_spec_id}` : (m.unimod_id != null ? `U:${m.unimod_id}` : `mod:${m.mod_mass_spec_id}`));
 
 // Max rows (studies/experiments) drawn in the web heatmap; mirrors the
 // notebook's y_web_display. Denser matrices are truncated to the top groups.
@@ -246,7 +246,11 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
     // mod_mass_spec_id are indistinguishable by (specificity, mass) in DMO
     // searches, so each is a valid candidate for a detected modification.
     const {rows: unimodRows} = useUnimod({species_sn});
-    const unimodIdToCandidates = useMemo(() => {
+
+    // Unimod accessions sharing a mod_mass_spec_id. DMO searches cannot
+    // distinguish these (identical specificity + mass), so a grouped legend
+    // row lists every candidate accession.
+    const modMassSpecToUnimodIds = useMemo(() => {
         const byClass = new Map();
         for (const u of unimodRows || []) {
             if (u.mod_mass_spec_id == null || u.unimod_id == null) continue;
@@ -254,11 +258,7 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
             byClass.get(u.mod_mass_spec_id).add(Number(u.unimod_id));
         }
         const m = new Map();
-        for (const ids of byClass.values()) {
-            if (ids.size <= 1) continue;
-            const arr = [...ids];
-            for (const id of arr) m.set(id, arr);
-        }
+        for (const [cls, ids] of byClass) m.set(cls, [...ids].sort((a, b) => a - b));
         return m;
     }, [unimodRows]);
 
@@ -278,7 +278,11 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
         return m;
     }, [unimodRows]);
 
-    // Assign a symbol/colour to each distinct modification type (stable order).
+    // Assign a symbol/colour to each distinct mass class (stable order).
+    // prot_mods_dmo left-joins the unimod table on mod_mass_spec_id, so one
+    // physical detection can arrive as several candidate rows (one per Unimod
+    // accession of the same specificity+mass). Grouping by mod_mass_spec_id
+    // merges them back; count is the distinct protmod_id (true detections).
     const {types, typeByKey} = useMemo(() => {
         const byKey = new Map();
         for (const m of categoryMods) {
@@ -287,26 +291,34 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
                 const i = byKey.size;
                 byKey.set(k, {
                     key: k,
+                    mod_mass_spec_id: m.mod_mass_spec_id,
                     unimod_id: m.unimod_id,
+                    unimod_ids: modMassSpecToUnimodIds.get(m.mod_mass_spec_id) || (m.unimod_id != null ? [m.unimod_id] : []),
                     full_name: m.full_name,
                     unimod_link: m.unimod_link,
                     mass: m.mass,
                     color: PALETTE[i % PALETTE.length],
                     shape: SHAPES[i % SHAPES.length],
+                    protmodIds: new Set(),
                     count: 0,
                     sites: new Set(),
-                    flags: [...(unimodIdToFlags.get(m.unimod_id) || [])].sort(),
+                    flags: new Set(),
                 });
             }
             const entry = byKey.get(k);
-            entry.count += 1;
             // Residue this modification is observed on (positions are 1-based).
             const pos = m.mod_prot_pos;
             const aa = pos >= 1 && pos <= seq.length ? seq[pos - 1] : null;
             if (aa) entry.sites.add(aa);
+            entry.protmodIds.add(m.protmod_id);
+            for (const f of (unimodIdToFlags.get(m.unimod_id) || [])) entry.flags.add(f);
         }
-        return {types: Array.from(byKey.values()), typeByKey: byKey};
-    }, [categoryMods, seq, unimodIdToFlags]);
+        const types = Array.from(byKey.values()).map(e => {
+            const {protmodIds, ...rest} = e;
+            return {...rest, count: protmodIds.size, flags: [...e.flags].sort()};
+        });
+        return {types, typeByKey: byKey};
+    }, [categoryMods, seq, unimodIdToFlags, modMassSpecToUnimodIds]);
 
     // Further filter by selected types.
     const drawnMods = useMemo(
@@ -588,24 +600,18 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
                                                 </td>
                                                 <td className="py-1 pr-2 text-lg text-slate-600">{t.shape}</td>
                                                 <td className="py-1 pr-2">
-                                                    {t.unimod_id != null ? (
-                                                        (() => {
-                                                            const candidates = unimodIdToCandidates.get(t.unimod_id);
-                                                            const ids = candidates && candidates.length > 1 ? candidates : [t.unimod_id];
-                                                            return (
-                                                                <span className="flex flex-wrap gap-x-1">
-                                                                    {ids.map(uid => (
-                                                                        <a key={uid}
-                                                                           href={t.unimod_id === uid && t.unimod_link ? t.unimod_link : `https://www.unimod.org/modifications_view.php?editid1=${uid}`}
-                                                                           target="_blank" rel="noopener noreferrer"
-                                                                           onClick={e => e.stopPropagation()}
-                                                                           className="text-blue-600 hover:underline">
-                                                                            U:{uid}
-                                                                        </a>
-                                                                    ))}
-                                                                </span>
-                                                            );
-                                                        })()
+                                                    {t.unimod_ids.length > 0 ? (
+                                                        <span className="flex flex-wrap gap-x-1">
+                                                            {t.unimod_ids.map(uid => (
+                                                                <a key={uid}
+                                                                   href={t.unimod_id === uid && t.unimod_link ? t.unimod_link : `https://www.unimod.org/modifications_view.php?editid1=${uid}`}
+                                                                   target="_blank" rel="noopener noreferrer"
+                                                                   onClick={e => e.stopPropagation()}
+                                                                   className="text-blue-600 hover:underline">
+                                                                    U:{uid}
+                                                                </a>
+                                                            ))}
+                                                        </span>
                                                     ) : <span className="text-slate-400">—</span>}
                                                 </td>
                                                 <td className="py-1 pr-2">{t.full_name || <span className="text-slate-400">—</span>}</td>
