@@ -1,6 +1,6 @@
 import { useState, useRef, useMemo } from "react";
 import { interpolateViridis } from "d3-scale-chromatic";
-import { HeaderWithModal, downloadFile } from "../utils.jsx";
+import { HeaderWithModal, downloadFile, Modal } from "../utils.jsx";
 import { useFetchProtModsDmo, useFetchModHeatmapDmo, useUnimod } from "../hooks.js";
 
 // Distinct symbol + colour per modification type. Cycled by discovery order.
@@ -15,6 +15,21 @@ const CATEGORY = {
     2: {name: 'bronze', color: '#cd7f32'},
 };
 const catInfo = c => CATEGORY[c] || {name: 'n/a', color: '#94a3b8'};
+
+// Unimod 'flag' values -> pill styles and the explanatory copy shown in the
+// flag-info modal (see populate_unimod_db in digest_ms_results_v3.py).
+const FLAG_INFO = {
+    substitution: {
+        name: 'substitution',
+        pill: 'border-amber-300 bg-amber-50 text-amber-700 hover:bg-amber-100',
+        description: 'Unimod lists this entry as an amino-acid substitution rather than a true chemical modification. Treat detections flagged this way cautiously.',
+    },
+    residue_loss: {
+        name: 'residue_loss',
+        pill: 'border-violet-300 bg-violet-50 text-violet-700 hover:bg-violet-100',
+        description: 'Unimod flags this entry as a residue loss (e.g. loss of arginine/lysine, initiator methionine removal, or glycine removal). It reflects sequence or processing artefacts rather than a chemical modification.',
+    },
+};
 
 const WINDOW = 40;   // residues shown in the magnified view
 const CELL = 14;     // px per residue in the magnified view
@@ -202,6 +217,7 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
     const [windowStart, setWindowStart] = useState(0);
     const [selectedCategories, setSelectedCategories] = useState(() => new Set([0, 1, 2]));
     const [deselectedTypes, setDeselectedTypes] = useState(() => new Set());
+    const [flagModal, setFlagModal] = useState(null);
     const trackRef = useRef(null);
 
     const toggleCategory = cat => {
@@ -246,6 +262,22 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
         return m;
     }, [unimodRows]);
 
+    // Unimod 'flag' strings (may be empty or "|"-separated), keyed by the
+    // Unimod accession so each legend row can render its flag pills.
+    const unimodIdToFlags = useMemo(() => {
+        const m = new Map();
+        for (const u of unimodRows || []) {
+            if (u.unimod_id == null || !u.flag) continue;
+            for (const f of String(u.flag).split("|")) {
+                const flag = f.trim();
+                if (!flag) continue;
+                if (!m.has(u.unimod_id)) m.set(u.unimod_id, new Set());
+                m.get(u.unimod_id).add(flag);
+            }
+        }
+        return m;
+    }, [unimodRows]);
+
     // Assign a symbol/colour to each distinct modification type (stable order).
     const {types, typeByKey} = useMemo(() => {
         const byKey = new Map();
@@ -263,6 +295,7 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
                     shape: SHAPES[i % SHAPES.length],
                     count: 0,
                     sites: new Set(),
+                    flags: [...(unimodIdToFlags.get(m.unimod_id) || [])].sort(),
                 });
             }
             const entry = byKey.get(k);
@@ -273,7 +306,7 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
             if (aa) entry.sites.add(aa);
         }
         return {types: Array.from(byKey.values()), typeByKey: byKey};
-    }, [categoryMods, seq]);
+    }, [categoryMods, seq, unimodIdToFlags]);
 
     // Further filter by selected types.
     const drawnMods = useMemo(
@@ -492,7 +525,7 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
                     </div>
 
                     {/* right: legend table */}
-                    <div className="min-w-0 w-[30rem] shrink-0">
+                    <div className="min-w-0 w-[34rem] shrink-0">
                         {/* category colour key (click to filter) */}
                         <div className="mb-2 flex items-center gap-2 text-xs text-slate-500">
                             <span className="font-medium">Category:</span>
@@ -535,6 +568,7 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
                                         <th className="py-1 pr-2 font-medium">Symbol</th>
                                         <th className="py-1 pr-2 font-medium">Unimod</th>
                                         <th className="py-1 pr-2 font-medium">Modification</th>
+                                        <th className="py-1 pr-2 font-medium">Flags</th>
                                         <th className="py-1 pr-2 font-medium text-right">Mass</th>
                                         <th className="py-1 pr-2 font-medium text-right">Sites</th>
                                     </tr>
@@ -575,6 +609,23 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
                                                     ) : <span className="text-slate-400">—</span>}
                                                 </td>
                                                 <td className="py-1 pr-2">{t.full_name || <span className="text-slate-400">—</span>}</td>
+                                                <td className="py-1 pr-2">
+                                                    {t.flags.length > 0 ? (
+                                                        <div className="flex flex-wrap gap-1">
+                                                            {t.flags.map(f => {
+                                                                const info = FLAG_INFO[f] || {name: f, pill: 'border-slate-300 bg-slate-50 text-slate-600 hover:bg-slate-100'};
+                                                                return (
+                                                                    <button key={f} type="button"
+                                                                        onClick={e => { e.stopPropagation(); setFlagModal(t.flags); }}
+                                                                        title="View flag info"
+                                                                        className={`rounded-full border px-1.5 py-0.5 text-[11px] leading-none transition ${info.pill}`}>
+                                                                        {info.name}
+                                                                    </button>
+                                                                );
+                                                            })}
+                                                        </div>
+                                                    ) : <span className="text-slate-400">—</span>}
+                                                </td>
                                                 <td className="py-1 pr-2 text-right font-mono">{typeof t.mass === 'number' ? t.mass.toFixed(4) : <span className="text-slate-400">—</span>}</td>
                                                 <td className="py-1 pr-2 text-right font-mono">{t.count}
                                                     {t.sites.size > 0 && (
@@ -597,6 +648,26 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
                 shown under the lollipop figure. */}
             {isReady && L > 0 && prot_mods.length > 0 && (
                 <ModHeatmap species_sn={species_sn} protein_seq_id={protein_seq_id} selectedUnimodIds={selectedUnimodIds} />
+            )}
+
+            {/* Flag info modal (opened from a legend flag pill). */}
+            {flagModal && (
+                <Modal title="Modification flags" onClose={() => setFlagModal(null)}>
+                    <div className="space-y-3 text-sm text-slate-700">
+                        {flagModal.map(f => {
+                            const info = FLAG_INFO[f] || {name: f, description: `Unimod entry flagged as "${f}".`};
+                            return (
+                                <div key={f}>
+                                    <span className="mb-1 inline-block rounded-full border border-slate-300 bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-700">
+                                        {info.name}
+                                    </span>
+                                    <p className="leading-relaxed">{info.description}</p>
+                                </div>
+                            );
+                        })}
+                        <p className="text-xs text-slate-400">Flags come from the Unimod database entry for this modification.</p>
+                    </div>
+                </Modal>
             )}
         </div>
     );

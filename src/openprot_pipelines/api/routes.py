@@ -675,7 +675,7 @@ def init_routes(prefix, app):
         # modification description instead of a client-side lookup.
         with databases.ms_db(species_sn) as db:
             rows = db.execute("""
-                   SELECT unimod_id, full_name, mass, specificity, position_scope, mod_type, mod_mass_spec_id
+                   SELECT unimod_id, full_name, mass, specificity, position_scope, mod_type, mod_mass_spec_id, flag
                    FROM unimod_db.unimod
                    WHERE unimod_id IS NOT NULL
                    """)
