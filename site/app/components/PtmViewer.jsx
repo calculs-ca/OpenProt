@@ -568,9 +568,9 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
                                         <th className="py-1 pr-2 font-medium">Symbol</th>
                                         <th className="py-1 pr-2 font-medium">Unimod</th>
                                         <th className="py-1 pr-2 font-medium">Modification</th>
-                                        <th className="py-1 pr-2 font-medium">Flags</th>
                                         <th className="py-1 pr-2 font-medium text-right">Mass</th>
                                         <th className="py-1 pr-2 font-medium text-right">Sites</th>
+                                        <th className="py-1 pr-2 font-medium">Flags</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -609,6 +609,14 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
                                                     ) : <span className="text-slate-400">—</span>}
                                                 </td>
                                                 <td className="py-1 pr-2">{t.full_name || <span className="text-slate-400">—</span>}</td>
+                                                <td className="py-1 pr-2 text-right font-mono">{typeof t.mass === 'number' ? t.mass.toFixed(4) : <span className="text-slate-400">—</span>}</td>
+                                                <td className="py-1 pr-2 text-right font-mono">{t.count}
+                                                    {t.sites.size > 0 && (
+                                                        <span className="ml-1 font-sans text-slate-400" title="Modified residue(s)">
+                                                            ({[...t.sites].sort().join("")})
+                                                        </span>
+                                                    )}
+                                                </td>
                                                 <td className="py-1 pr-2">
                                                     {t.flags.length > 0 ? (
                                                         <div className="flex flex-wrap gap-1">
@@ -625,14 +633,6 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
                                                             })}
                                                         </div>
                                                     ) : <span className="text-slate-400">—</span>}
-                                                </td>
-                                                <td className="py-1 pr-2 text-right font-mono">{typeof t.mass === 'number' ? t.mass.toFixed(4) : <span className="text-slate-400">—</span>}</td>
-                                                <td className="py-1 pr-2 text-right font-mono">{t.count}
-                                                    {t.sites.size > 0 && (
-                                                        <span className="ml-1 font-sans text-slate-400" title="Modified residue(s)">
-                                                            ({[...t.sites].sort().join("")})
-                                                        </span>
-                                                    )}
                                                 </td>
                                             </tr>
                                         );
