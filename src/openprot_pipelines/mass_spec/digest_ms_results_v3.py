@@ -1529,7 +1529,7 @@ def get_good_psms_tsv_dir(work_chunk_name, search_mode_task, species_sn, experim
     return os.path.join("/project/def-xroucou/openprot-v3", search_mode_task, f"{work_chunk_name}-filter", "output", f"ms-filter-{species_sn}-{experiment.dataset_identifier}-{experiment.experiment_name}")
 
 def get_ms_results_db_path(species_sn):
-    return os.path.join("/openprot-pipelines-ssd/v3.0", "ms", "output", f"ms_results-db.{species_sn}", f"ms_results-{species_sn}.db")
+    return os.path.join("/openprot-pipelines-ssd/v3.0", "ms", "output", f"ms_results-db.{species_sn}", f"ms_results-{species_sn}-active.db")
 
 def select_psm_data(species_sn, chunk_name_filter, experiment_filter):
     good_psms_dict = {}
@@ -1716,6 +1716,7 @@ if __name__ == '__main__':
     parser.add_argument("--insertpsms-rerun", action="store_true")
     parser.add_argument("--detectprot-rerun", action="store_true")
     parser.add_argument("--protmod-rerun", action="store_true")
+    parser.add_argument("--coverage-rerun", action="store_true")
     parser.add_argument("--comsearchs-rerun", action="store_true")
 
     parser.add_argument("--restart-psm-sn", default=None)
@@ -1740,6 +1741,7 @@ if __name__ == '__main__':
     DETECTPROT_RERUN = args.detectprot_rerun # rerun protein_ids mapping per PSM and detections_per_prot population
     PROTMOD_RERUN = args.protmod_rerun # rerun `protein_modification_summary` table
     COMSEARCHS_RERUN = args.comsearchs_rerun # rerun `compare_searches_psms` population
+    COVERAGE_RERUN = args.coverage_rerun # rerun `coverage` pupulation
     
     logger.info(
         f"Scedualed runs: search={SEARCH_MODE}, "
@@ -1750,6 +1752,7 @@ if __name__ == '__main__':
         f"`detections_per_prot` tables={INSERTPSMS_RERUN}, "
         f"Launch PSM-related tables from last experiment={RESTART_PSM_SN}"
         f"`protein_modification_summary_DMO` table={PROTMOD_RERUN}, "
+        f"`coverage` table={COVERAGE_RERUN}"
         f"`compare_searches_psms` table={COMSEARCHS_RERUN}"
     ) 
 
@@ -2490,66 +2493,66 @@ if __name__ == '__main__':
         logger.info("Skipp detections_per_prot table population")
 
 
-    if INSERT_PSMS_DETECTPROT_RERUN:
-        logger.info("Starting psm-related & detections_per_prot tables population")
+    # if INSERT_PSMS_DETECTPROT_RERUN:
+    #     logger.info("Starting psm-related & detections_per_prot tables population")
         
-        species_sn_done = 0
-        for species_sn  in species_sn_list:
+    #     species_sn_done = 0
+    #     for species_sn  in species_sn_list:
             
-            # test run
-            if species_sn_filter and species_sn!=species_sn_filter: continue
-            logger.info(f"Species: {species_sn}")            
+    #         # test run
+    #         if species_sn_filter and species_sn!=species_sn_filter: continue
+    #         logger.info(f"Species: {species_sn}")            
 
-            chunk_names = select_chunk_names(species_sn, chunk_name_filter)
-            logger.info(
-                f"Check {len(good_psms_dict)} work chunks: "+", ".join([f"{wch} (n={len(exps)})" for wch, exps in good_psms_dict.items()])
-            )
-            ms_results_db = get_ms_results_db_path(species_sn)
+    #         chunk_names = select_chunk_names(species_sn, chunk_name_filter)
+    #         logger.info(
+    #             f"Check {len(good_psms_dict)} work chunks: "+", ".join([f"{wch} (n={len(exps)})" for wch, exps in good_psms_dict.items()])
+    #         )
+    #         ms_results_db = get_ms_results_db_path(species_sn)
 
-            # check if tsvs exist for all chunks
-            # do not insert a work chunk if at least one of the tables tsvs does not exist
-            table_ext_map = {
-                "peptide_spectrum_matches": ".psm.tsv", 
-                "psm_modifications": ".psm.mod.tsv", 
-                "detections_per_prot": ".detectprot.tsv" # TODO: may change
-            }
-            fextentions = list(table_ext_map.values())
-            filtered_chunk_names = check_tabels_tsvs_ready(ms_results_db, SEARCH_MODE, chunk_names, fextentions)
-            if len(filtered_chunk_names)==0:
-                logger.warning(f"None of the selected chunks are ready. Skipp {species_sn}")
-                continue
-            elif len(filtered_chunk_names)<len(chunk_names):
-                logger.warning(f"Not all selected chunks are ready. Continue with {', '.join(filtered_chunk_names)}")
-            else:
-                logger.info("All chunks are ready to be inserted.")
+    #         # check if tsvs exist for all chunks
+    #         # do not insert a work chunk if at least one of the tables tsvs does not exist
+    #         table_ext_map = {
+    #             "peptide_spectrum_matches": ".psm.tsv", 
+    #             "psm_modifications": ".psm.mod.tsv", 
+    #             "detections_per_prot": ".detectprot.tsv" # TODO: may change
+    #         }
+    #         fextentions = list(table_ext_map.values())
+    #         filtered_chunk_names = check_tabels_tsvs_ready(ms_results_db, SEARCH_MODE, chunk_names, fextentions)
+    #         if len(filtered_chunk_names)==0:
+    #             logger.warning(f"None of the selected chunks are ready. Skipp {species_sn}")
+    #             continue
+    #         elif len(filtered_chunk_names)<len(chunk_names):
+    #             logger.warning(f"Not all selected chunks are ready. Continue with {', '.join(filtered_chunk_names)}")
+    #         else:
+    #             logger.info("All chunks are ready to be inserted.")
 
-            # check if selected chunks have been already inserted
-            toinsert_chunk_names = check_insert_done(ms_results_db, SEARCH_MODE, filtered_chunk_names)
-            if len(toinsert_chunk_names)==0:
-                logger.warning(f"All chunks have been already inserted. Skipp {species_sn}")
-                continue
-            elif len(toinsert_chunk_names)<len(filtered_chunk_names):
-                logger.warning(f"Some chunks have been already inserted - skipp them. Continue with {', '.join(toinsert_chunk_names)}")
-            else:
-                logger.info("None of the selected chunks have been already inserted. Continue...")
+    #         # check if selected chunks have been already inserted
+    #         toinsert_chunk_names = check_insert_done(ms_results_db, SEARCH_MODE, filtered_chunk_names)
+    #         if len(toinsert_chunk_names)==0:
+    #             logger.warning(f"All chunks have been already inserted. Skipp {species_sn}")
+    #             continue
+    #         elif len(toinsert_chunk_names)<len(filtered_chunk_names):
+    #             logger.warning(f"Some chunks have been already inserted - skipp them. Continue with {', '.join(toinsert_chunk_names)}")
+    #         else:
+    #             logger.info("None of the selected chunks have been already inserted. Continue...")
 
-            # for chunk_name in toinsert_chunk_names:
-            #     for table_basename , fextention in table_ext_map.items():
-            #         table = table_basename if SEARCH_MODE=="cs" else f"{table_basename}_DMO" if SEARCH_MODE=="dmo" else "na"
+    #         # for chunk_name in toinsert_chunk_names:
+    #         #     for table_basename , fextention in table_ext_map.items():
+    #         #         table = table_basename if SEARCH_MODE=="cs" else f"{table_basename}_DMO" if SEARCH_MODE=="dmo" else "na"
 
-            #         def insert_table(ms_results_db, chunk_name, SEARCH_MODE, fextention, table):
-            #             if "peptide_spectrum_matches" in table:
-            #                 # TODO: drop 'peptidoform' column (last one) from `peptide_spectrum_matches` table
-            #                 ...
+    #         #         def insert_table(ms_results_db, chunk_name, SEARCH_MODE, fextention, table):
+    #         #             if "peptide_spectrum_matches" in table:
+    #         #                 # TODO: drop 'peptidoform' column (last one) from `peptide_spectrum_matches` table
+    #         #                 ...
 
-            #         path = os.path.join(os.path.dirname(ms_results_db), f"{chunk_name}_{SEARCH_MODE}.inserted")
-            #         tracer = path+".done"; f = open(tracer, "w"); f.close(); os.chown(tracer, uid, gid); os.chmod(tracer, os.stat(tracer).st_mode | stat.S_IWGRP)
+    #         #         path = os.path.join(os.path.dirname(ms_results_db), f"{chunk_name}_{SEARCH_MODE}.inserted")
+    #         #         tracer = path+".done"; f = open(tracer, "w"); f.close(); os.chown(tracer, uid, gid); os.chmod(tracer, os.stat(tracer).st_mode | stat.S_IWGRP)
                         
 
-            species_sn_done += 1
-            logger.info(f"Finished psm-related & detections_per_prot tables population for {species_sn}. Done {species_sn_done}/{len(species_sn_list)}")
-    else:
-        logger.info("Skipp psm-related & detections_per_prot tables population")
+    #         species_sn_done += 1
+    #         logger.info(f"Finished psm-related & detections_per_prot tables population for {species_sn}. Done {species_sn_done}/{len(species_sn_list)}")
+    # else:
+    #     logger.info("Skipp psm-related & detections_per_prot tables population")
 
 
     if COMSEARCHS_RERUN:
@@ -2760,5 +2763,175 @@ if __name__ == '__main__':
         logger.info("Finished protein_modification_summary population")
     else: 
         logger.info("Skipp protein_modification_summary population. Note, it works only for --search-mode dmo")
+
+    if COVERAGE_RERUN:
+        import numpy as np
+
+        logger.info("Start populating coverege table")
+        cov_table = "coverage" if SEARCH_MODE=="cs" else "coverage_dmo" if SEARCH_MODE=="dmo" else "none"
+        psm_table = "peptide_spectrum_matches" if SEARCH_MODE=="cs" else "peptide_spectrum_matches_dmo" if SEARCH_MODE=="dmo" else "none"
+
+        for species_sn  in species_sn_list:
+            # test run
+            if species_sn_filter and species_sn!=species_sn_filter: continue
+            logger.info(f"Processing species: {species_sn}")
+
+            pg_db_file = os.path.join(pg_pipeline_instance_dir, "output","pg_gen-protein-seq-db.all", "protein-sequences.db")
+            ms_results_db = get_ms_results_db_path(species_sn)
+
+            # connect
+            with SqliteHelper(ms_results_db) as db:
+                tables_to_rerun = [cov_table]
+                regen_tables(tables_to_rerun, db)
+                schema_file = os.path.join(os.path.dirname(__file__), "ms-schema-coverage-stats.sql")
+                db.invoke_script(schema_file)
+            db = None
+
+            with sqlite3.connect(ms_results_db) as ms_results_db_conn:
+                ms_results_db_cursor = ms_results_db_conn.cursor()
+                # # drop
+                # tables_to_rerun = [cov_table]
+                # regen_tables(tables_to_rerun, ms_results_db_cursor)
+                # # create
+                # schema_file = os.path.join(os.path.dirname(__file__), "ms-schema-coverage-stats.sql")
+                # ms_results_db_conn.invoke_script(schema_file) 
+
+                # get info for peptide coverage
+                logger.info("Collect detected peptides info")
+                ms_results_db_cursor.execute(
+                f"""
+                SELECT DISTINCT
+                    pp.protein_seq_id,
+                    pp.pep_start,
+                    pp.pep_start + LENGTH(p.sequence) AS pep_end
+                FROM peptide_prot AS pp
+                JOIN peptides AS p
+                    ON pp.peptide_id = p.peptide_id
+                WHERE EXISTS (
+                        SELECT 1
+                        FROM {psm_table} AS psm
+                        WHERE psm.peptide_id = pp.peptide_id
+                    );
+                """
+                )
+
+                pep_info = ms_results_db_cursor.fetchall()
+                logger.info("Aggregate peptide intervals by protein")
+                pep_prot_cov = {}
+                for protein_seq_id, pep_start, pep_end in pep_info:
+                    if protein_seq_id in pep_prot_cov:
+                        pep_prot_cov[protein_seq_id].append([pep_start, pep_end])
+                    else:
+                        pep_prot_cov[protein_seq_id] = [[pep_start, pep_end]]
+
+                # put in workers
+                # connect pg_db_worker
+
+                def init_worker_coverage(ms_results_db, pg_db_file):
+                    global ms_results_db_worker
+                    global pg_db_worker
+
+                    ms_results_db_worker = sqlite3.connect(
+                        f"file:{ms_results_db}?mode=ro",
+                        uri=True
+                    )
+                    ms_results_db_worker.execute("PRAGMA busy_timeout=60000;")
+                    pg_db_worker = sqlite3.connect(pg_db_file)
+
+                # merge intervals
+                def coverage_percent(l):
+                    protein_seq_id, intervals = l
+                    #print(l)
+                    protein_seq_il = pg_db_worker.execute(f"select ps.sequence from protein_seq ps where ps.protein_seq_id = {protein_seq_id}").fetchone()[0]
+                    seq_len = len(protein_seq_il)
+                    covered = np.zeros(seq_len, dtype=bool)
+                    for start, end in intervals:
+                        covered[start:end+1] = True
+                    return protein_seq_id, (100 * covered.sum() / seq_len)
+
+                def insert_coverage(cursor, results, cov_table):
+                    cursor.executemany(
+                        f"""
+                        INSERT OR IGNORE INTO {cov_table} (
+                            protein_seq_id,
+                            detected_coverage
+                        )
+                        VALUES (?, ?)
+                        """,
+                        results
+                    )
+
+                logger.info("Calculate coverage and insert into ms_results db")
+                pbar = tqdm(total=len(pep_prot_cov))
+                BATCH_SIZE = 10_000
+                with mp.get_context("fork").Pool(
+                                            processes=40,
+                                            initializer=init_worker_coverage,
+                                            initargs=(ms_results_db, pg_db_file)
+                                        ) as pool:
+                    results_buffer = []
+                    for res in pool.imap_unordered(coverage_percent, pep_prot_cov.items(), chunksize=1000):
+                        results_buffer.append(res)
+                        pbar.update(1)
+
+                        # Insert every 1000 results
+                        if len(results_buffer) >= BATCH_SIZE:
+                            insert_coverage(ms_results_db_cursor, results_buffer, cov_table)
+                            ms_results_db_conn.commit()
+                            results_buffer.clear()
+
+                    # final partial batch
+                    if results_buffer:
+                        insert_coverage(ms_results_db_cursor, results_buffer, cov_table)
+                        ms_results_db_conn.commit()
+
+                # update with number of unique peptides and studies
+                logger.info("Count number of detected unique peptides")
+                ms_results_db_cursor.execute(
+                f"""
+                UPDATE {cov_table} SET n_detected_unique_peps = 0;
+                """
+                )
+                ms_results_db_cursor.execute(
+                    f"""
+                    UPDATE {cov_table} AS cov
+                    SET n_detected_unique_peps = sub.n_detected_unique_peps
+                    FROM (
+                        SELECT
+                            pp.protein_seq_id,
+                            COUNT(DISTINCT psm.peptide_id) AS n_detected_unique_peps
+                        FROM {psm_table} AS psm
+                        JOIN peptide_prot AS pp
+                            ON pp.peptide_id = psm.peptide_id
+                        WHERE pp.is_unique IN (1, 3)
+                        GROUP BY pp.protein_seq_id
+                    ) AS sub
+                    WHERE cov.protein_seq_id = sub.protein_seq_id;
+                    """
+                )
+                ms_results_db_conn.commit()
+                logger.info("Count number of studies per all detected peptides of proteins")
+                ms_results_db_cursor.execute(
+                    f"""
+                    UPDATE {cov_table} AS cov
+                    SET n_studies = sub.n_studies
+                    FROM (
+                        SELECT
+                            pp.protein_seq_id,
+                            COUNT(DISTINCT psm.study_id) AS n_studies
+                        FROM {psm_table} AS psm
+                        JOIN peptide_prot AS pp
+                            ON pp.peptide_id = psm.peptide_id
+                        GROUP BY pp.protein_seq_id
+                    ) AS sub
+                    WHERE cov.protein_seq_id = sub.protein_seq_id;
+                    """
+                )
+                ms_results_db_conn.commit()
+
+            logger.info(f"Finished species: {species_sn}")
+        logger.info("Finished coverege population")
+    else:
+        logger.info("Skipp populating coverege table")
     print(chunk_name_filter)
 
