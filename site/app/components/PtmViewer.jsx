@@ -1,6 +1,6 @@
 import { useState, useRef, useMemo } from "react";
 import { interpolateViridis } from "d3-scale-chromatic";
-import { HeaderWithModal, downloadFile, Modal } from "../utils.jsx";
+import { HeaderWithModal, downloadFile } from "../utils.jsx";
 import { useFetchProtModsDmo, useFetchModHeatmapDmo, useUnimod } from "../hooks.js";
 
 // Distinct symbol + colour per modification type. Cycled by discovery order.
@@ -16,18 +16,16 @@ const CATEGORY = {
 };
 const catInfo = c => CATEGORY[c] || {name: 'n/a', color: '#94a3b8'};
 
-// Unimod 'flag' values -> pill styles and the explanatory copy shown in the
-// flag-info modal (see populate_unimod_db in digest_ms_results_v3.py).
+// Unimod 'flag' values -> pill styles (see populate_unimod_db in
+// digest_ms_results_v3.py).
 const FLAG_INFO = {
     substitution: {
         name: 'substitution',
-        pill: 'border-amber-300 bg-amber-50 text-amber-700 hover:bg-amber-100',
-        description: 'Unimod lists this entry as an amino-acid substitution rather than a true chemical modification. Treat detections flagged this way cautiously.',
+        pill: 'border-amber-300 bg-amber-50 text-amber-700',
     },
     residue_loss: {
         name: 'residue_loss',
-        pill: 'border-violet-300 bg-violet-50 text-violet-700 hover:bg-violet-100',
-        description: 'Unimod flags this entry as a residue loss (e.g. loss of arginine/lysine, initiator methionine removal, or glycine removal). It reflects sequence or processing artefacts rather than a chemical modification.',
+        pill: 'border-violet-300 bg-violet-50 text-violet-700',
     },
 };
 
@@ -222,7 +220,6 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
     const [windowStart, setWindowStart] = useState(0);
     const [selectedCategories, setSelectedCategories] = useState(() => new Set([0, 1, 2]));
     const [deselectedTypes, setDeselectedTypes] = useState(() => new Set());
-    const [flagModal, setFlagModal] = useState(null);
     const trackRef = useRef(null);
 
     const toggleCategory = cat => {
@@ -626,14 +623,11 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
                                                     {t.flags.length > 0 ? (
                                                         <div className="flex flex-wrap gap-1">
                                                             {t.flags.map(f => {
-                                                                const info = FLAG_INFO[f] || {name: f, pill: 'border-slate-300 bg-slate-50 text-slate-600 hover:bg-slate-100'};
+                                                                const info = FLAG_INFO[f] || {name: f, pill: 'border-slate-300 bg-slate-50 text-slate-600'};
                                                                 return (
-                                                                    <button key={f} type="button"
-                                                                        onClick={e => { e.stopPropagation(); setFlagModal(t.flags); }}
-                                                                        title="View flag info"
-                                                                        className={`rounded-full border px-1.5 py-0.5 text-[11px] leading-none transition ${info.pill}`}>
+                                                                    <span key={f} className={`rounded-full border px-1.5 py-0.5 text-[11px] leading-none ${info.pill}`}>
                                                                         {info.name}
-                                                                    </button>
+                                                                    </span>
                                                                 );
                                                             })}
                                                         </div>
@@ -653,26 +647,6 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
                 shown under the lollipop figure. */}
             {isReady && L > 0 && prot_mods.length > 0 && (
                 <ModHeatmap species_sn={species_sn} protein_seq_id={protein_seq_id} selectedUnimodIds={selectedUnimodIds} />
-            )}
-
-            {/* Flag info modal (opened from a legend flag pill). */}
-            {flagModal && (
-                <Modal title="Modification flags" onClose={() => setFlagModal(null)}>
-                    <div className="space-y-3 text-sm text-slate-700">
-                        {flagModal.map(f => {
-                            const info = FLAG_INFO[f] || {name: f, description: `Unimod entry flagged as "${f}".`};
-                            return (
-                                <div key={f}>
-                                    <span className="mb-1 inline-block rounded-full border border-slate-300 bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-700">
-                                        {info.name}
-                                    </span>
-                                    <p className="leading-relaxed">{info.description}</p>
-                                </div>
-                            );
-                        })}
-                        <p className="text-xs text-slate-400">Flags come from the Unimod database entry for this modification.</p>
-                    </div>
-                </Modal>
             )}
         </div>
     );
