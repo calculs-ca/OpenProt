@@ -673,9 +673,20 @@ def init_routes(prefix, app):
         # table lives in the attached unimod.db. Consumers (e.g. the spectrum
         # viewer's modified-peptide table) use it to show the canonical
         # modification description instead of a client-side lookup.
+        #
+        # The `flag` column is created by pandas to_sql (populate_unimod_db),
+        # which preserves the dataframe name "flags" instead of the schema's
+        # "flag", so resolve the real column at runtime and surface it as
+        # `flag` for a stable API shape.
         with databases.ms_db(species_sn) as db:
-            rows = db.execute("""
-                   SELECT unimod_id, full_name, mass, specificity, position_scope, mod_type, mod_mass_spec_id, flag
+            flag_col = "flag"
+            try:
+                db.execute("SELECT flag FROM unimod_db.unimod LIMIT 1")
+            except Exception:
+                flag_col = "flags"
+            rows = db.execute(f"""
+                   SELECT unimod_id, full_name, mass, specificity, position_scope,
+                          mod_type, mod_mass_spec_id, {flag_col} AS flag
                    FROM unimod_db.unimod
                    WHERE unimod_id IS NOT NULL
                    """)

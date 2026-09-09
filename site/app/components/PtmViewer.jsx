@@ -253,12 +253,15 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
     const {rows: unimodRows} = useUnimod({species_sn});
 
     // Unimod 'flag' strings (may be empty or "|"-separated), keyed by the
-    // Unimod accession so each legend row can render its flag pills.
+    // Unimod accession so each legend row can render its flag pills. The API
+    // exposes the column as `flag` (falling back to `flags` just in case).
     const unimodIdToFlags = useMemo(() => {
         const m = new Map();
         for (const u of unimodRows || []) {
-            if (u.unimod_id == null || !u.flag) continue;
-            for (const f of String(u.flag).split("|")) {
+            if (u.unimod_id == null) continue;
+            const flagStr = u.flag ?? u.flags ?? "";
+            if (!flagStr) continue;
+            for (const f of String(flagStr).split("|")) {
                 const flag = f.trim();
                 if (!flag) continue;
                 if (!m.has(u.unimod_id)) m.set(u.unimod_id, new Set());
