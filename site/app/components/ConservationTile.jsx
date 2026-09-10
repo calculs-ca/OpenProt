@@ -6,7 +6,7 @@ import {
     flexRender
 } from 'react-table'
 
-import {useConservation} from "../hooks.js"
+import {useConservation, useOrbl} from "../hooks.js"
 import {SimpleDictTable} from "../widgets/SimpleTable.jsx"
 import { downloadFile, HeaderWithModal } from "../utils.jsx"
 
@@ -21,6 +21,13 @@ export default ({species_sn, protein_seq_id}) => {
         species_sn,
         protein_seq_id,
         renderSpeciesCell: species => species.sc
+    })
+
+    const {
+        orblRows
+    } = useOrbl({
+        species_sn,
+        protein_seq_id
     })
 
 
@@ -45,6 +52,20 @@ export default ({species_sn, protein_seq_id}) => {
     const paralogColumTitles = {
         ...blastColumnTitles,
         is_isoform: "isoform"
+    }
+
+
+    const orblColumnTitles = {
+        Intervals: "Intervals",
+        "Alignment set": "Alignment set",
+        ORBLv: "ORBLv",
+        ORBLq: "ORBLq",
+        UCSCView: "UCSCView",
+        CodAlignView: "CodAlignView",
+        Warning: "Warning",
+        "ORF type": "ORF type",
+        transcript_accession: "transcript_accession",
+        transcript_translation_id: "transcript_translation_id"
     }
 
 
@@ -239,6 +260,10 @@ export default ({species_sn, protein_seq_id}) => {
             </table>
           </HeaderWithModal>
         </div>
+        <div className="relative w-full">
+          <h2 className="font-semibold mt-3">ORBL scores</h2>
+        </div>
+        <SimpleDictTable colDefs={orblColumnTitles} rows={orblRows} />
         <div className="relative w-full">
           <h2 className="font-semibold mt-3">Orthologs</h2>
           <button className='right-0 top-0 absolute font-medium text-blue-600 dark:text-blue-500 hover:underline' type='button' onClick={downloadOrthologs}>download</button>

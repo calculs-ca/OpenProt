@@ -6,6 +6,7 @@ import {
     fetchSlims,
     fetchParalogs,
     fetchOrthologs,
+    fetchOrbl,
     searchAccessions,
     searchProteins,
     fetchRiboseq,
@@ -277,6 +278,17 @@ export const useConservation = ({species_sn, protein_seq_id, renderSpeciesCell})
 
 
     return {orthologs, paralogs}
+}
+
+export const useOrbl = ({species_sn, protein_seq_id}) => {
+
+    const [orblRows, setOrblRows] = useState([])
+
+    useEffect(() => {
+        fetchOrbl(species_sn, protein_seq_id).then(res => setOrblRows(res))
+    }, [])
+
+    return {orblRows}
 }
 
 /*

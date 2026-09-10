@@ -67,6 +67,17 @@ class Databases:
             am=self._db_file_path__search_all()
         )
 
+    def orbl_db(self, sn):
+        orbl_file_by_sn = {
+            "HS": "human_orbl.db",
+        }
+        orbl_path = os.path.join(
+            self.pipelines_base_dir, "orbl", orbl_file_by_sn.get(sn, f"{sn.lower()}_orbl.db")
+        )
+        if not os.path.exists(orbl_path):
+            return None
+        return self._sqlite_helper(orbl_path)
+
     def domains_db(self):
         return self._sqlite_helper(os.path.join(self.dp_output_dir, f"dp_digest.all", "domains.db"))
     

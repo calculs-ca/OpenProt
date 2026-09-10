@@ -146,6 +146,17 @@ export const fetchParalogs = (species_sn, protein_seq_id) =>
         }
     )
 
+export const fetchOrbl = (species_sn, protein_seq_id) =>
+    speciesQuery(species_sn)(`/proteins/${protein_seq_id}/orbl`).then(
+        res => {
+            if (res.details === "Not Found") {
+                return []
+            }
+
+            return res
+        }
+    )
+
 
 export const fetchRiboseq = (species_sn, protein_seq_id) =>
     speciesQuery(species_sn)(`/proteins/${protein_seq_id}/riboseq`).then(

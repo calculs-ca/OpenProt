@@ -359,6 +359,22 @@ def init_routes(prefix, app):
                 )
             ], species_sn, is_for='paralogs')
 
+    @router.get("/{species_sn}/proteins/{protein_seq_id}/orbl", response_class=json_response_class)
+    def orbl(species_sn: str, protein_seq_id: int):
+
+        orbl_dbh = databases.orbl_db(species_sn)
+        if orbl_dbh is None:
+            return []
+
+        with orbl_dbh as db:
+            return [
+                dict(row)
+                for row in db.execute(
+                    "select * from orbl_scores o where o.protein_seq_id = ?",
+                    (protein_seq_id,)
+                )
+            ]
+
     @router.get("/proteins/{protein_seq_id}/domains", response_class=json_response_class)
     def domains(protein_seq_id: int):
 
