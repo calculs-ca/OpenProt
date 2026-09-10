@@ -168,7 +168,7 @@ export default ({}) => {
             case selectedPanelName.includes("Structure"):
                 return <PdbViewer protein_seq_id={protein_seq_id}/>
             case selectedPanelName.includes("Localization"):
-                return <SubCellLoc protein_seq_id={protein_seq_id}/>
+                return <SubCellLoc species_sn={species_sn} protein_seq_id={protein_seq_id}/>
             case selectedPanelName.includes("Transcripts"):
                 return <ProteinTranscriptsTile species_sn={species_sn} protein_seq_id={protein_seq_id}/>
             default:

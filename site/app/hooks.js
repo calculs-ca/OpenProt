@@ -27,6 +27,7 @@ import {
     fetchAlphaOmega,
     fetchRelatedProteins,
     fetchSubcellLoc,
+    fetchSubcellSvg,
     fetchMsCoverage,
     fetchExtSources,
     fetchEvidenceSummary,
@@ -113,6 +114,24 @@ export const useSubcellLoc = protein_seq_id => {
     }, [])
 
     return SubcellLoc
+}
+
+export const useSubcellSvg = (taxid, goIds) => {
+    const [svg, setSvg] = useState({isReady: false, svg: null})
+
+    useEffect(() => {
+        let cancelled = false
+        if (taxid == null || !goIds) {
+            setSvg({isReady: true, svg: null})
+            return
+        }
+        fetchSubcellSvg(taxid, goIds)
+            .then(text => { if (!cancelled) setSvg({isReady: true, svg: text}) })
+            .catch(() => { if (!cancelled) setSvg({isReady: true, svg: null}) })
+        return () => { cancelled = true }
+    }, [taxid, goIds])
+
+    return svg
 }
 
 export const useExtSources = ({species_sn, protein_seq_id}) => {

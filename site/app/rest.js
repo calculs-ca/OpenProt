@@ -6,40 +6,40 @@ const apiHost = window.openprot_api_host
 const apiVersion = "2.0"
 
 export const all_species = [
-        {sn: "HS", id:  2,
+        {sn: "HS", id:  2, taxid: 9606,
             cn: "Human",
             sc: "Homo Sapiens"},
-        {sn: "PT", id:  18,
+        {sn: "PT", id:  18, taxid: 9598,
             cn: "Chimp",
             sc: "Pan troglodytes"},
-        {sn: "RN", id:  13,
+        {sn: "RN", id:  13, taxid: 10116,
             cn: "Rat",
             sc: "Rattus norvegicus"},            
-        {sn: "MM", id:  11,
+        {sn: "MM", id:  11, taxid: 10090,
             cn: "Mouse",
             sc: "Mus musculus"},
-        {sn: "BT", id:  16,
+        {sn: "BT", id:  16, taxid: 9913,
             cn: "Cow",
             sc: "Bos taurus"},
-        {sn: "OA", id:  20,
+        {sn: "OA", id:  20, taxid: 9940,
             cn: "Sheep",
             sc: "Ovis aries"},            
-        {sn: "XT", id:  5,
+        {sn: "XT", id:  5, taxid: 8364,
             cn: "Xenopus",
             sc: "Xenopus tropicalis"},
-        {sn: "DR", id:  6,
+        {sn: "DR", id:  6, taxid: 7955,
             cn: "Zebrafish",
             sc: "Danio rerio"},
-        {sn: "DM", id:  14,
+        {sn: "DM", id:  14, taxid: 7227,
             cn: "Fruitfly",
             sc: "Drosophila melanogaster"},
-        {sn: "CE", id:  15,
+        {sn: "CE", id:  15, taxid: 6239,
             cn: "Roundworm",
             sc: "Caenorhabditis elegans"},
-        {sn: "AT", id:  29,
+        {sn: "AT", id:  29, taxid: 3702,
             cn: "Arabidopsis thaliana",
             sc: "Arabidopsis thaliana"},
-        {sn: "SC", id:  1,
+        {sn: "SC", id:  1, taxid: 559292,
             cn: "Yeast S288c",
             sc: "Saccharomyces cerevisiae S288c"}
     ]
@@ -66,6 +66,15 @@ export const fetchExtSources = (species_sn, protein_seq_id) =>
 
 export const fetchSubcellLoc = protein_seq_id =>
     fetch(`${apiHost}/api/${apiVersion}/proteins/${protein_seq_id}/subcell_location`).then(res => res.json())
+
+// SwissBioPics-cell image for an organism (NCBI taxid) with the given
+// subcellular locations highlighted. `goIds` is a comma-separated list of GO
+// cellular-component accessions (e.g. "0005737,0005634"); the API returns a
+// plain SVG in which each requested location appears as a class named
+// GO<accession-with-zeros-stripped> (e.g. GO5737). Returns the raw SVG text.
+const swissBiopicsHost = "https://www.swissbiopics.org"
+export const fetchSubcellSvg = (taxid, goIds) =>
+    fetch(`${swissBiopicsHost}/api/${taxid}/go/${goIds}`).then(res => res.text())
 
 export const fetchMsCoverage = (species_sn, protein_seq_id) =>
     fetch(`${apiHost}/api/${apiVersion}/${species_sn}/proteins/${protein_seq_id}/ms_coverage`).then(res => res.json())
