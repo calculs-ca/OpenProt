@@ -284,11 +284,16 @@ export const useOrbl = ({species_sn, protein_seq_id}) => {
 
     const [orblRows, setOrblRows] = useState([])
 
+    const [isReady, setIsReady] = useState(false)
+
     useEffect(() => {
-        fetchOrbl(species_sn, protein_seq_id).then(res => setOrblRows(res))
+        fetchOrbl(species_sn, protein_seq_id).then(res => {
+            setOrblRows(res)
+            setIsReady(true)
+        })
     }, [])
 
-    return {orblRows}
+    return {orblRows, isReady}
 }
 
 /*

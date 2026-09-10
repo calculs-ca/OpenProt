@@ -1,4 +1,4 @@
-import { useMemo } from "react"
+import { useMemo, useState } from "react"
 import {
     useReactTable,
     getCoreRowModel,
@@ -8,9 +8,35 @@ import {
 
 import {useConservation, useOrbl} from "../hooks.js"
 import {SimpleDictTable} from "../widgets/SimpleTable.jsx"
+import {SpinnerSvg} from "../widgets/Spinner.jsx"
 import { downloadFile, HeaderWithModal } from "../utils.jsx"
 
 const columnHelper = createColumnHelper()
+
+const intervalsMaxLength = 28
+
+const shortenIntervals = value => {
+    const startLength = 14;
+    const endLength = 11;
+    return `${value.slice(0, startLength)}...${value.slice(-endLength)}`;
+}
+
+const ExpandableIntervals = ({value}) => {
+    const [isExpanded, setIsExpanded] = useState(false);
+    const shouldShorten = value && value.length > intervalsMaxLength;
+    const displayValue = shouldShorten && !isExpanded ? shortenIntervals(value) : value;
+
+    return shouldShorten ? (
+        <button
+            type="button"
+            className="break-all text-left hover:underline"
+            onClick={() => setIsExpanded(!isExpanded)}
+            aria-expanded={isExpanded}
+        >
+            {displayValue}
+        </button>
+    ) : displayValue
+}
 
 export default ({species_sn, protein_seq_id}) => {
 
@@ -24,7 +50,8 @@ export default ({species_sn, protein_seq_id}) => {
     })
 
     const {
-        orblRows
+        orblRows,
+        isReady
     } = useOrbl({
         species_sn,
         protein_seq_id
@@ -57,15 +84,41 @@ export default ({species_sn, protein_seq_id}) => {
 
     const orblColumnTitles = {
         Intervals: "Intervals",
+        "ORF type": "ORF type",
         "Alignment set": "Alignment set",
+        links: "links",
         ORBLv: "ORBLv",
         ORBLq: "ORBLq",
-        UCSCView: "UCSCView",
-        CodAlignView: "CodAlignView",
-        Warning: "Warning",
-        "ORF type": "ORF type",
-        transcript_accession: "transcript_accession",
-        transcript_translation_id: "transcript_translation_id"
+        Warning: "Warning"
+    }
+
+
+    const renderOrblCell = {
+        Intervals: value => <ExpandableIntervals value={value} />,
+        links: (_value, row) => (
+            <div className="flex gap-2">
+                {row.UCSCView && (
+                    <a
+                        href={row.UCSCView}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center rounded-full border border-blue-300 bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700 hover:bg-blue-100"
+                    >
+                        UCSCView
+                    </a>
+                )}
+                {row.CodAlignView && (
+                    <a
+                        href={row.CodAlignView}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center rounded-full border border-slate-300 bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700 hover:bg-slate-200"
+                    >
+                        CodAlignView
+                    </a>
+                )}
+            </div>
+        )
     }
 
 
@@ -151,7 +204,7 @@ export default ({species_sn, protein_seq_id}) => {
       })
     }
 
-    const renderOrthologTable = () =>  <table className="w-full text-sm text-left text-gray-500">
+    const renderOrthologTable = () =>  <table className="w-full text-sm text-left text-gray-700 border-collapse">
         <thead>
           {orthologTable.getHeaderGroups().map(headerGroup => (
             <tr key={headerGroup.id}>
@@ -159,7 +212,7 @@ export default ({species_sn, protein_seq_id}) => {
                 return (
                   <th
                       key={header.id}
-                      className="border border-slate-300"
+                      className="px-3 py-2 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500 border-b border-slate-300 whitespace-nowrap"
                       colSpan={header.colSpan}>
                     {header.isPlaceholder ? null : (
                         flexRender(
@@ -192,7 +245,7 @@ export default ({species_sn, protein_seq_id}) => {
                             return (
                                 <td
                                     rowSpan={v.rowSpan}
-                                    className="border border-slate-300"
+                                    className="px-3 py-2 border-b border-slate-200"
                                     key={cell.id}
                                 >
                                     {flexRender(cell.column.columnDef.cell, ctx)}
@@ -211,51 +264,52 @@ export default ({species_sn, protein_seq_id}) => {
           <HeaderWithModal title="Conservation Analysis">
             <p>These tables contain the results of a phylogenetic conservation analyses of the protein sequence. 
             <a className="cursor-pointer hover:underline text-blue-600" href='/documentation'> See the documentation</a> for more details on the method.</p>
+            <p>ORBL (ORF Relative Branch Length) scores of the ORF are reported in the first table. ORBLv measures cross-species evolutionary conservation of "ORFness" — an aligned start codon, stop codon, and open reading frame in orthologous species — while ORBLq measures evolutionary constraint on ORFness relative to untranslated ORFs of the same biotype and length. The UCSCView and CodAlignView links open the interval in the UCSC Genome Browser and the color-coded alignment, respectively.</p>
             <p>Column description:</p>
-            <table className="border-collapse border-t border-slate-400" >
-              <tr className="border-t border-slate-300">
-                <th className="pr-10 py-2 pl-1 rounded-lg text-gray-700">Column</th>
-                <th className="pr-10 py-2 pl-1 rounded-lg text-gray-700">Description</th>
+            <table className="w-full text-sm text-left text-gray-700 border-collapse" >
+              <tr>
+                <th className="px-3 py-2 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500 border-b border-slate-300 whitespace-nowrap">Column</th>
+                <th className="px-3 py-2 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500 border-b border-slate-300 whitespace-nowrap">Description</th>
               </tr>
-              <tr className="border-t border-slate-300">
-                <td className="pr-10 py-2 pl-1 rounded-lg text-gray-700">pident</td>
-                <td className="pr-10 py-2 pl-1 rounded-lg text-gray-700">Percentage of identical matches</td>
+              <tr>
+                <td className="px-3 py-2 border-b border-slate-200">pident</td>
+                <td className="px-3 py-2 border-b border-slate-200">Percentage of identical matches</td>
               </tr>
-              <tr className="border-t border-slate-300">
-                <td className="pr-10 py-2 pl-1 rounded-lg text-gray-700">mismatch </td>
-                <td className="pr-10 py-2 pl-1 rounded-lg text-gray-700">Number of mismatches</td>
+              <tr>
+                <td className="px-3 py-2 border-b border-slate-200">mismatch </td>
+                <td className="px-3 py-2 border-b border-slate-200">Number of mismatches</td>
               </tr>
-              <tr className="border-t border-slate-300">
-                <td className="pr-10 py-2 pl-1 rounded-lg text-gray-700">gapopen </td>
-                <td className="pr-10 py-2 pl-1 rounded-lg text-gray-700">Number of gap openings</td>
+              <tr>
+                <td className="px-3 py-2 border-b border-slate-200">gapopen </td>
+                <td className="px-3 py-2 border-b border-slate-200">Number of gap openings</td>
               </tr>
-              <tr className="border-t border-slate-300">
-                <td className="pr-10 py-2 pl-1 rounded-lg text-gray-700">qstart </td>
-                <td className="pr-10 py-2 pl-1 rounded-lg text-gray-700">Start of alignment in query</td>
+              <tr>
+                <td className="px-3 py-2 border-b border-slate-200">qstart </td>
+                <td className="px-3 py-2 border-b border-slate-200">Start of alignment in query</td>
               </tr>
-              <tr className="border-t border-slate-300">
-                <td className="pr-10 py-2 pl-1 rounded-lg text-gray-700">qend </td>
-                <td className="pr-10 py-2 pl-1 rounded-lg text-gray-700">End of alignment in query</td>
+              <tr>
+                <td className="px-3 py-2 border-b border-slate-200">qend </td>
+                <td className="px-3 py-2 border-b border-slate-200">End of alignment in query</td>
               </tr>
-              <tr className="border-t border-slate-300">
-                <td className="pr-10 py-2 pl-1 rounded-lg text-gray-700">sstart </td>
-                <td className="pr-10 py-2 pl-1 rounded-lg text-gray-700">End of alignment in subject</td>
+              <tr>
+                <td className="px-3 py-2 border-b border-slate-200">sstart </td>
+                <td className="px-3 py-2 border-b border-slate-200">End of alignment in subject</td>
               </tr>
-              <tr className="border-t border-slate-300">
-                <td className="pr-10 py-2 pl-1 rounded-lg text-gray-700">send </td>
-                <td className="pr-10 py-2 pl-1 rounded-lg text-gray-700">Percentage of identical matches</td>
+              <tr>
+                <td className="px-3 py-2 border-b border-slate-200">send </td>
+                <td className="px-3 py-2 border-b border-slate-200">Percentage of identical matches</td>
               </tr>
-              <tr className="border-t border-slate-300">
-                <td className="pr-10 py-2 pl-1 rounded-lg text-gray-700">qcovs </td>
-                <td className="pr-10 py-2 pl-1 rounded-lg text-gray-700">Query Coverage Per Subject</td>
+              <tr>
+                <td className="px-3 py-2 border-b border-slate-200">qcovs </td>
+                <td className="px-3 py-2 border-b border-slate-200">Query Coverage Per Subject</td>
               </tr>
-              <tr className="border-t border-slate-300">
-                <td className="pr-10 py-2 pl-1 rounded-lg text-gray-700">qlen </td>
-                <td className="pr-10 py-2 pl-1 rounded-lg text-gray-700">query length</td>
+              <tr>
+                <td className="px-3 py-2 border-b border-slate-200">qlen </td>
+                <td className="px-3 py-2 border-b border-slate-200">query length</td>
               </tr>
-              <tr className="border-t border-slate-300">
-                <td className="pr-10 py-2 pl-1 rounded-lg text-gray-700">slen </td>
-                <td className="pr-10 py-2 pl-1 rounded-lg text-gray-700">subject length</td>
+              <tr>
+                <td className="px-3 py-2 border-b border-slate-200">slen </td>
+                <td className="px-3 py-2 border-b border-slate-200">subject length</td>
               </tr>
             </table>
           </HeaderWithModal>
@@ -263,7 +317,16 @@ export default ({species_sn, protein_seq_id}) => {
         <div className="relative w-full">
           <h2 className="font-semibold mt-3">ORBL scores</h2>
         </div>
-        <SimpleDictTable colDefs={orblColumnTitles} rows={orblRows} />
+        <p className="text-sm text-gray-600">ORF Relative Branch Length (ORBL) measures cross-species conservation of the ORF.{" "}
+            <a className="cursor-pointer hover:underline text-blue-600" href="https://github.com/iljungr/ORBL_tools" target="_blank" rel="noreferrer">You can find more details about ORBL here</a>
+        </p>
+        {!isReady ? (
+            <div className="flex items-center py-2">
+                <SpinnerSvg svgClasses={"w-6 h-6"}/>
+            </div>
+        ) : (
+            <SimpleDictTable colDefs={orblColumnTitles} rows={orblRows} renderCell={renderOrblCell} />
+        )}
         <div className="relative w-full">
           <h2 className="font-semibold mt-3">Orthologs</h2>
           <button className='right-0 top-0 absolute font-medium text-blue-600 dark:text-blue-500 hover:underline' type='button' onClick={downloadOrthologs}>download</button>
