@@ -169,7 +169,7 @@ export default ({}) => {
                 return <PdbViewer protein_seq_id={protein_seq_id}/>
             case selectedPanelName.includes("Localization"):
                 return <SubCellLoc species_sn={species_sn} protein_seq_id={protein_seq_id}/>
-            case selectedPanelName.includes("Transcripts"):
+            case selectedPanelName.includes("Transcript Expression"):
                 return <ProteinTranscriptsTile species_sn={species_sn} protein_seq_id={protein_seq_id}/>
             default:
                 return <div>
@@ -191,7 +191,7 @@ export default ({}) => {
     const SidebarPanel = () =>
         <ul className="space-y-2 font-medium">
             <PanelItem label={"Summary"}/>
-            <PanelItem label={"Transcripts"}/>
+            <PanelItem label={"Transcript Expression"}/>
             <PanelItem label={`Mass Spectrometry (${evidence.ms_score})`} />
             <PanelItem label={`Domains (${evidence.domains_detected_count})`}/>
             <PanelItem label={"Conservation"}/>
