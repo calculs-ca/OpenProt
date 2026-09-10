@@ -22,7 +22,9 @@ const frameTrackHeight = 3 * frameBandHeight + 2 * frameBandGap;
 const mappabilityTop = frameTrackTop + frameTrackHeight + 24;   // top of mappability track
 const mappabilityHeight = 24;                                    // band height
 const translonTrackTop = mappabilityTop + mappabilityHeight + 24;   // top of predicted-translon track
-const translonTrackHeight = 32;   // height of the 3-frame translon line plot
+const translonBandHeight = 10;      // height of each of the three translon frame lanes
+const translonBandGap = 1;          // vertical gap between translon lanes
+const translonTrackHeight = 3 * translonBandHeight + 2 * translonBandGap;
 const totalHeight = translonTrackTop + translonTrackHeight + 10;
 
 // Reading-frame colors: frame 0 green, frame 1 red, frame 2 blue.
@@ -517,66 +519,54 @@ const RibocryptCoveragePlot = ({coverage, mappability, translons, transcriptSegm
         // ---- Predicted-translon track --------------------------------------
         // Predicted translons (ORF predictions) from the pred_translons BED,
         // already mapped to transcript coordinates server-side. Drawn like the
-        // RFP coverage plot above: one line + translucent area per absolute
-        // reading frame (position mod 3). At each transcript position the
-        // frame's value is 1 where a translon of that frame covers the position,
-        // else 0.
+        // three-frame codon track: three stacked lanes (one per absolute reading
+        // frame, position mod 3), each translon a box in its frame's lane and
+        // coloured by frame. Frame = transcript-start mod 3, the same convention
+        // used by the ORF box and frame bands.
+        const translonBandTop = b => translonTrackTop + b * (translonBandHeight + translonBandGap);
         const hasTranslons = Array.isArray(translons) && translons.length > 0;
 
-        if (hasTranslons) {
-            const len = Math.max(transcriptLen, seq ? seq.length : 0);
-            const frameCover = [[], [], []];   // per-frame per-position 0/1
-            for (const t of translons) {
-                const f = frameOf(t.start);
-                for (let i = Math.max(0, t.start); i < Math.min(len, t.end); i++) {
-                    frameCover[f][i] = 1;
-                }
-            }
-            const framePoints = frameCover.map(cov => {
-                const pts = [];
-                for (let i = 0; i <= len; i++) {
-                    pts.push({i, v: cov[i] ? 1 : 0});
-                }
-                return pts;
-            });
+        // Faint frame-coloured lane backgrounds spanning the transcript.
+        svg.selectAll(".translon-lane")
+            .data(hasTranslons ? [0, 1, 2] : [])
+            .join("rect")
+            .attr("class", "translon-lane")
+            .attr("clip-path", "url(#ribocrypt-clip)")
+            .attr("x", xScale(0))
+            .attr("width", Math.max(1, xScale(Math.max(seq ? seq.length : 0, transcriptLen)) - xScale(0)))
+            .attr("y", b => translonBandTop(b))
+            .attr("height", translonBandHeight)
+            .attr("fill", b => FRAME_COLORS[b])
+            .attr("fill-opacity", 0.12);
 
-            const translonY = scaleLinear()
-                .domain([0, 1])
-                .range([translonTrackTop + translonTrackHeight, translonTrackTop]);
-            const translonLine = line()
-                .x(d => xScale(d.i))
-                .y(d => translonY(d.v));
-            const translonArea = area()
-                .x(d => xScale(d.i))
-                .y0(translonY(0))
-                .y1(d => translonY(d.v));
+        // Reading-frame numbers (1/2/3) to the left of each lane.
+        svg.selectAll(".translon-frame-number")
+            .data(hasTranslons ? [0, 1, 2] : [])
+            .join("text")
+            .attr("class", "translon-frame-number")
+            .attr("text-anchor", "end")
+            .attr("dominant-baseline", "central")
+            .attr("fill", b => FRAME_COLORS[b])
+            .style("font-size", "11px")
+            .attr("x", margin.left - 6)
+            .attr("y", b => translonBandTop(b) + translonBandHeight / 2)
+            .text(b => b + 1);
 
-            svg.selectAll(".translon-area")
-                .data(framePoints)
-                .join("path")
-                .attr("class", "translon-area")
-                .attr("fill", (d, i) => FRAME_COLORS[i])
-                .attr("fill-opacity", 0.2)
-                .attr("stroke", "none")
-                .attr("clip-path", "url(#ribocrypt-clip)")
-                .attr("d", d => translonArea(d));
-
-            svg.selectAll(".translon-curve")
-                .data(framePoints)
-                .join("path")
-                .attr("class", "translon-curve")
-                .attr("fill", "none")
-                .attr("stroke", (d, i) => FRAME_COLORS[i])
-                .attr("stroke-width", 1)
-                .attr("clip-path", "url(#ribocrypt-clip)")
-                .attr("d", d => translonLine(d));
-
-            // Small y-axis for the translon plot (0 at baseline, 1 at top),
-            // drawn at the left edge of the clip region over the track height.
-            svg.select(".translon-y-axis")
-                .style("transform", `translateX(${margin.left}px)`)
-                .call(axisLeft(translonY).ticks(2).tickSize(3));
-        }
+        // One box per translon, placed in its frame's lane.
+        const translonData = hasTranslons
+            ? translons.map(t => ({...t, frame: frameOf(t.start)}))
+            : [];
+        svg.selectAll(".translon-box")
+            .data(translonData)
+            .join("rect")
+            .attr("class", "translon-box")
+            .attr("clip-path", "url(#ribocrypt-clip)")
+            .attr("x", d => xScale(d.start))
+            .attr("width", d => Math.max(1, xScale(d.end) - xScale(d.start)))
+            .attr("y", d => translonBandTop(d.frame))
+            .attr("height", translonBandHeight)
+            .attr("fill", d => FRAME_COLORS[d.frame])
+            .attr("fill-opacity", 0.85);
 
         svg.selectAll(".translon-label")
             .data(hasTranslons ? ["Translons"] : [])
@@ -685,7 +675,6 @@ const RibocryptCoveragePlot = ({coverage, mappability, translons, transcriptSegm
                 <g className="x-axis" />
                 <g className="y-axis" />
                 <g className="mappability-y-axis" />
-                <g className="translon-y-axis" />
                 <rect
                     className="hover-overlay"
                     x={margin.left}
