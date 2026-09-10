@@ -974,42 +974,40 @@ def init_routes(prefix, app):
                 ex_max = max(e for _, e in exons)
                 strand_char = "+" if strand == 1 else "-"
 
+                # BED12 parsing is delegated to pybedtools, which yields Interval
+                # objects (0-based start, exclusive end) and handles the BED field
+                # semantics/header lines. Only the genomic->transcript projection
+                # below (collapsing introns onto the shared transcript x-axis) is
+                # OpenProt-specific.
+                from pybedtools import BedTool
+
                 out = []
-                with open(bed) as fh:
-                    for line in fh:
-                        line = line.rstrip("\n")
-                        if not line or line.startswith(("#", "track", "browser")):
-                            continue
-                        f = line.split("\t")
-                        if len(f) < 3:
-                            continue
-                        if f[0] != chr:
-                            continue
-                        b_start = int(f[1])       # BED start is 0-based inclusive
-                        b_end = int(f[2])         # BED end is exclusive
-                        name = f[3] if len(f) > 3 else None
-                        b_strand = f[5] if len(f) > 5 else None
-                        if b_strand is not None and b_strand not in ("+", "-", "."):
-                            b_strand = None
-                        if b_strand in ("+", "-") and b_strand != strand_char:
-                            continue
-                        # Skip features that don't overlap the transcript's exon span.
-                        if b_end - 1 < ex_min or b_start > ex_max:
-                            continue
-                        # Map the exon-overlapping portion endpoints to transcript
-                        # coordinates (collapses introns onto the transcript axis).
-                        coords = []
-                        for start, end in exons:
-                            a = max(start, b_start)
-                            b = min(end, b_end - 1)
-                            if a <= b:
-                                for g in (a, b):
-                                    t = g2t(g)
-                                    if t is not None:
-                                        coords.append(t)
-                        if not coords:
-                            continue
-                        out.append({'start': min(coords), 'end': max(coords) + 1, 'name': name})
+                for feature in BedTool(bed):
+                    if feature.chrom != chr:
+                        continue
+                    b_start = feature.start   # BED start is 0-based inclusive
+                    b_end = feature.end       # BED end is exclusive
+                    name = feature.name if feature.name not in (None, "", ".") else None
+                    b_strand = feature.strand if feature.strand in ("+", "-") else None
+                    if b_strand in ("+", "-") and b_strand != strand_char:
+                        continue
+                    # Skip features that don't overlap the transcript's exon span.
+                    if b_end - 1 < ex_min or b_start > ex_max:
+                        continue
+                    # Map the exon-overlapping portion endpoints to transcript
+                    # coordinates (collapses introns onto the transcript axis).
+                    coords = []
+                    for start, end in exons:
+                        a = max(start, b_start)
+                        b = min(end, b_end - 1)
+                        if a <= b:
+                            for g in (a, b):
+                                t = g2t(g)
+                                if t is not None:
+                                    coords.append(t)
+                    if not coords:
+                        continue
+                    out.append({'start': min(coords), 'end': max(coords) + 1, 'name': name})
                 return out
             tt_ = tt[0] if tt else {}
             ribocrypt_coverage = {
