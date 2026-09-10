@@ -16,6 +16,12 @@ const SlimsTile = ({protein_seq_id}) => {
 
     const {isReady, matches} = useSlims(protein_seq_id)
 
+    // is_valid marks motifs that fall inside an intrinsically disordered region.
+    const inIdr = d => d.is_valid === true || d.is_valid === 1 || d.is_valid === '1' || d.is_valid === 'True'
+    const sorted = useMemo(() =>
+        [...matches].sort((a, b) => (inIdr(b) - inIdr(a)) || (a.slim_start - b.slim_start)),
+        [matches]);
+
     const columns = useMemo(() => [
         columnHelper.accessor(
           row => row,
@@ -25,7 +31,7 @@ const SlimsTile = ({protein_seq_id}) => {
             cell: info => {
                 const d = info.getValue()
                 if (d) {
-                  return <Link target={"_blank"}  href={`http://elm.eu.org/elms/${d.elm_id}`}  key={`tt-${d.elm_id}`}  text={d.elm_id}  extraClasses={"mx-1"} />
+                  return <Link target={"_blank"}  href={`http://elm.eu.org/elms/${d.elm_id}`}  key={`tt-${d.elm_id}`}  text={d.elm_id}  extraClasses={"mx-1 font-medium text-blue-600"} />
                 }
             }
           }
@@ -35,10 +41,7 @@ const SlimsTile = ({protein_seq_id}) => {
             {
               id: "motif sequence",
               header: () => <span>motif sequence</span>,
-              cell: info => {
-                  const d = info.getValue()
-                  return d.slim_seq
-              }
+              cell: info => <span className="font-mono">{info.getValue().slim_seq}</span>
             }
         ),
         columnHelper.accessor(
@@ -56,7 +59,7 @@ const SlimsTile = ({protein_seq_id}) => {
               header: () => <span>position</span>,
               cell: info => {
                 const d = info.getValue()
-                  return  `${d.slim_start} - ${d.slim_end}`
+                  return <span className="whitespace-nowrap font-mono tabular-nums">{d.slim_start} - {d.slim_end}</span>
               }
             }
         ),
@@ -65,22 +68,37 @@ const SlimsTile = ({protein_seq_id}) => {
           {
             id: "score",
             header: () => <span>score</span>,
-            cell: info => info.getValue().Probability.toExponential(2)
+            cell: info => <span className="whitespace-nowrap font-mono tabular-nums">{info.getValue().Probability.toExponential(2)}</span>
           }
+      ),
+      columnHelper.accessor(
+        row => row,
+        {
+          id: "in IDR",
+          header: () => <span>in IDR</span>,
+          cell: info => {
+            const d = info.getValue()
+            return inIdr(d)
+              ? <span className="inline-block rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700">in IDR</span>
+              : <span className="inline-block rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500">outside IDR</span>
+          }
+        }
       )
       ], [])
 
     const table = useReactTable({
-        data: matches,
+        data: sorted,
         columns,
         getCoreRowModel: getCoreRowModel()
     })
+
+    const nInIdr = useMemo(() => sorted.filter(inIdr).length, [sorted])
 
     if(!isReady) {
         return <span>...loading</span>
     }
 
-    if(!matches | matches.length==0)  {
+    if(!matches || matches.length==0)  {
       return (
         <div className="shadow-[0px_0px_6px_0px_rgba(0,0,0,0.2)] mt-3 mr-3 rounded p-3">
             <div className="border-b width-full border-slate-200">
@@ -123,17 +141,25 @@ const SlimsTile = ({protein_seq_id}) => {
                 <td className="pr-10 py-2 pl-1 rounded-lg text-gray-700">Score </td>
                 <td className="pr-10 py-2 pl-1 rounded-lg text-gray-700">Probability of finding the motif on a random amino acid sequence. A lower score means a lower chance of false positive.  <a className="cursor-pointer hover:underline text-blue-600" href='http://elm.eu.org/help.html#filter_probability'>See the ELM help page for more details.</a></td>
               </tr>
+              <tr className="border-t border-slate-300">
+                <td className="pr-10 py-2 pl-1 rounded-lg text-gray-700">In IDR </td>
+                <td className="pr-10 py-2 pl-1 rounded-lg text-gray-700">True when the motif falls inside an intrinsically disordered region (IDR). SLiMs located in disordered regions are more likely to be functional.</td>
+              </tr>
             </table>
             <p></p>
 
             </HeaderWithModal>
           </div>
-        <table className={"w-full text-sm text-left text-gray-500"}>
-          <thead className={"text-xs text-gray-700 uppercase bg-gray-50"}>
+        <div className="mb-2 text-sm text-slate-500">
+            {sorted.length} predicted motif{sorted.length === 1 ? '' : 's'} · {nInIdr} inside an IDR
+        </div>
+        <div className="overflow-hidden rounded border border-slate-200">
+        <table className="w-full text-sm">
+          <thead className="bg-slate-50 text-slate-500">
             {table.getHeaderGroups().map(headerGroup => (
-              <tr key={headerGroup.id}>
+              <tr key={headerGroup.id} className="border-b border-slate-200">
                 {headerGroup.headers.map(header => (
-                  <th key={header.id} className={"px-4 py-1"}>
+                  <th key={header.id} className={`px-3 py-2 text-xs font-medium uppercase tracking-wide ${header.id === 'score' ? 'text-right' : 'text-left'}`}>
                     {header.isPlaceholder
                       ? null
                       : flexRender(
@@ -147,9 +173,9 @@ const SlimsTile = ({protein_seq_id}) => {
           </thead>
           <tbody>
             {table.getRowModel().rows.map(row => (
-              <tr key={row.id} className={"bg-white border-b hover:bg-gray-50"}>
+              <tr key={row.id} className="border-b border-slate-100 last:border-0 bg-white hover:bg-slate-50">
                 {row.getVisibleCells().map(cell => (
-                  <td key={cell.id} className={"px-4 py-1"}>
+                  <td key={cell.id} className={`px-3 py-2 ${cell.column.id === 'score' ? 'text-right' : 'text-left'}`}>
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </td>
                 ))}
@@ -157,6 +183,7 @@ const SlimsTile = ({protein_seq_id}) => {
             ))}
           </tbody>
         </table>
+        </div>
       </div>
     );
 }

@@ -429,13 +429,15 @@ def init_routes(prefix, app):
                     s.slim_seq,
                     s.slim_start,
                     s.slim_end,
+                    s.is_valid,
                     e.regular_expression,
                     e.elm_id,
                     e.FunctionalSiteName,
                     e.Description,
                     e.Probability
                     from slims s join elm_info e on s.elm_class_index=e.elm_class_index 
-                    where s.protein_seq_id= ? and s.is_valid='True';
+                    where s.protein_seq_id = ?
+                    order by s.slim_start, s.slim_end
                               ''', (protein_seq_id,))
             
             if rows is None:
