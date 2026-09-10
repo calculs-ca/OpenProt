@@ -37,6 +37,25 @@ const DEEPLOC_GO = {
 // "GO" + accession with the leading zeros stripped, e.g. 0005737 -> GO5737.
 const goClass = go => `GO${Number(go)}`;
 
+// DeepLoc 2.0 also predicts how a protein associates with the membrane
+// (soluble / peripheral / transmembrane / lipid-anchored). Those scores come
+// from the companion deeploc2_1 table.
+const MEMBRANE_TERMS = [
+    { key: 'soluble', label: 'Soluble' },
+    { key: 'transmembrane', label: 'Transmembrane' },
+    { key: 'peripheral', label: 'Peripheral' },
+    { key: 'lipid_anchor', label: 'Lipid anchor' },
+];
+
+const membraneTerms = locs => MEMBRANE_TERMS
+    .map(({ key, label }) => ({ key, label, score: Number(locs[key]) }))
+    .filter(t => Number.isFinite(t.score));
+
+const membranePrediction = locs => {
+    const ranked = membraneTerms(locs).sort((a, b) => b.score - a.score);
+    return ranked.length ? ranked[0].label : undefined;
+};
+
 // Pale (low score) -> deep (high score) blue heatmap stops, as [r,g,b].
 const HEAT_FROM = [219, 234, 254];   // #dbeafe
 const HEAT_TO = [30, 64, 175];       // #1e3a8a
@@ -117,7 +136,7 @@ const SubCellLoc = ({protein_seq_id, species_sn}) => {
 
     const deeplocTable = (locs) => {
         const rows = Object.entries(locs)
-            .filter(([k]) => !['protein_seq_id', 'signals', 'detected_localisation'].includes(k))
+            .filter(([k]) => !['protein_seq_id', 'signals', 'detected_localisation', 'peripheral', 'transmembrane', 'lipid_anchor', 'soluble'].includes(k))
             .map(([k, val]) => ({
                 key: k,
                 label: k.replace(/_/g, ' '),
@@ -159,6 +178,35 @@ const SubCellLoc = ({protein_seq_id, species_sn}) => {
         );
     }
 
+    const membraneTable = (locs) => {
+        const rows = membraneTerms(locs).sort((a, b) => b.score - a.score);
+        if (rows.length === 0) return null;
+        const top = rows[0].score;
+        return (
+            <div className="overflow-hidden rounded border border-slate-100">
+                <table className="w-full text-sm">
+                    <thead className="bg-slate-50">
+                        <tr className="border-b border-slate-200 text-left text-slate-500">
+                            <th className="py-1.5 pl-2 pr-3 font-medium">State</th>
+                            <th className="py-1.5 pr-2 pl-3 font-medium text-right">Score</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {rows.map(r => (
+                            <tr key={r.key} className="border-b border-slate-100 last:border-0">
+                                <td className="py-1 pl-2 pr-3">
+                                    <span className={r.score === top ? "font-medium text-slate-800" : "text-slate-500"}>{r.label}</span>
+                                    {r.score === top && <span className="ml-2 text-[11px] text-slate-400">predicted</span>}
+                                </td>
+                                <td className="py-1 pr-2 pl-3 text-right font-mono tabular-nums">{r.score.toFixed(3)}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+        );
+    }
+
     if(!isReady) {
         return <span>...loading</span>
     }
@@ -166,6 +214,8 @@ const SubCellLoc = ({protein_seq_id, species_sn}) => {
     if(!SubcellLoc) {
       return <div>no predicted localization for this sequence</div>
     }
+    const membraneState = membranePrediction(SubcellLoc);
+    const membrane = membraneTable(SubcellLoc);
     return (
       <div className="shadow-[0px_0px_6px_0px_rgba(0,0,0,0.2)] mt-3 mr-3 rounded p-3">
           <div className="border-b width-full border-slate-200">
@@ -181,6 +231,11 @@ const SubCellLoc = ({protein_seq_id, species_sn}) => {
             <p>Signals: 
             <ul>
                 <li className='ml-4'>-Sorting signals predicted by DeepLoc 2.0.</li>
+                </ul>
+            </p>
+            <p>Membrane association: 
+            <ul>
+                <li className='ml-4'>-DeepLoc 2.0 also predicts how the protein is associated with membranes (soluble, peripheral, transmembrane or lipid-anchored); the state with the highest score is the predicted one.</li>
                 </ul>
             </p>
             <p>Complete Deeploc 2.0 output: 
@@ -201,12 +256,19 @@ const SubCellLoc = ({protein_seq_id, species_sn}) => {
         <div className="mt-4 ml-0">
             {SubLocdecoratedlist('Localization', SubcellLoc.detected_localisation)}
             {SubLocdecoratedlist('Signals', SubcellLoc.signals)}
+            {membraneState && SubLocdecoratedlist('Membrane', membraneState)}
         </div>
 
         <div className="mt-4 flex flex-row flex-wrap items-start gap-8">
             <div className="w-80 min-w-[260px] shrink-0">
                 <div className="mb-1.5 text-sm font-medium text-slate-600">Complete DeepLoc 2.0 output</div>
                 {deeplocTable(SubcellLoc)}
+                {membrane && (
+                    <div className="mt-3">
+                        <div className="mb-1.5 text-sm font-medium text-slate-600">Membrane association</div>
+                        {membrane}
+                    </div>
+                )}
             </div>
             {svgReady && svg && (
                 <div className="min-w-[320px] flex-1">

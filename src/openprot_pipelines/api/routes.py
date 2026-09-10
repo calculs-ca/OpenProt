@@ -1,6 +1,7 @@
 from ast import literal_eval
 import json
 import os
+import sqlite3
 from itertools import groupby
 import logging
 import pickle
@@ -332,7 +333,27 @@ def init_routes(prefix, app):
     def subcell_loc(protein_seq_id: int):
         with databases.subcell_location() as db:
             row = db.execute("select * from deeploc2 d where d.protein_seq_id = ?", (protein_seq_id,)).fetchone()
-            return dict(row)
+            if row is None:
+                return None
+
+            loc = dict(row)
+
+            # DeepLoc 2.0 also predicts membrane association (soluble, peripheral,
+            # transmembrane, lipid-anchored). The scores live in a companion table,
+            # deeploc2_1. Fall back to the localization-only row for databases
+            # produced before that table existed.
+            try:
+                extra = db.execute(
+                    "select peripheral, transmembrane, lipid_anchor, soluble from deeploc2_1 where protein_seq_id = ?",
+                    (protein_seq_id,),
+                ).fetchone()
+            except sqlite3.OperationalError:
+                extra = None
+
+            if extra is not None:
+                loc.update(dict(extra))
+
+            return loc
     
 
     @router.get("/{species_sn}/proteins/{protein_seq_id}/orthologs", response_class=json_response_class)
