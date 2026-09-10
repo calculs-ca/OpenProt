@@ -1,6 +1,6 @@
 import { useState, useRef, useMemo } from "react";
 import { interpolateViridis } from "d3-scale-chromatic";
-import { HeaderWithModal, downloadFile } from "../utils.jsx";
+import { HeaderWithModal, downloadFile, Modal } from "../utils.jsx";
 import { useFetchProtModsDmo, useFetchModHeatmapDmo, useUnimod } from "../hooks.js";
 
 // Distinct symbol + colour per modification type. Cycled by discovery order.
@@ -220,6 +220,7 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
     const [windowStart, setWindowStart] = useState(0);
     const [selectedCategories, setSelectedCategories] = useState(() => new Set([0, 1, 2]));
     const [deselectedTypes, setDeselectedTypes] = useState(() => new Set());
+    const [showUnimodModal, setShowUnimodModal] = useState(false);
     const trackRef = useRef(null);
 
     const toggleCategory = cat => {
@@ -576,7 +577,16 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
                                             )}
                                         </th>
                                         <th className="py-1 pr-2 font-medium">Symbol</th>
-                                        <th className="py-1 pr-2 font-medium">Modification</th>
+                                        <th
+                                            className="py-1 pr-2 font-medium cursor-pointer hover:underline"
+                                            onClick={() => setShowUnimodModal(true)}
+                                            title="Why may more than one UniMod ID be listed?"
+                                        >
+                                            Modification
+                                            <svg aria-hidden="true" className="inline h-3 w-3 ml-0.5 text-slate-400" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                                                <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd"></path>
+                                            </svg>
+                                        </th>
                                         <th className="py-1 pr-2 font-medium text-right">Mass</th>
                                         <th className="py-1 pr-2 font-medium text-right">Sites</th>
                                         <th className="py-1 pr-2 font-medium">Flags</th>
@@ -640,6 +650,35 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
                             </table>
                         </div>
                     </div>
+                    {showUnimodModal && (
+                        <Modal title="UniMod identifiers" onClose={() => setShowUnimodModal(false)}>
+                            <div className="space-y-4 text-sm text-slate-700">
+                                <p>
+                                    The <b>Modification</b> column lists accession IDs from the
+                                    {" "}<a href="https://www.unimod.org/" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">UniMod</a>{" "}
+                                    database that describe each post-translational modification.
+                                </p>
+                                <p>
+                                    In mass spectrometry searches the search engine identifies
+                                    modifications by their <b>mass shift</b> — it cannot distinguish
+                                    chemically different modifications that share the same monoisotopic
+                                    mass (or whose masses fall within the instrument's precision).
+                                    This applies to both closed and open (DMO) searches.
+                                </p>
+                                <p>
+                                    The pipeline therefore groups every UniMod entry that shares the same
+                                    amino-acid specificity, position scope, and mass into a single
+                                    {" "}<em>mass class</em>.  When a site is assigned to one of these
+                                    classes, <b>all</b> candidate UniMod accessions in that class are
+                                    shown as equally valid matches.
+                                </p>
+                                <p className="text-xs text-slate-500">
+                                    If only one UniMod accession exists for a given mass class, only that
+                                    single ID is displayed.
+                                </p>
+                            </div>
+                        </Modal>
+                    )}
                 </div>
             )}
 
