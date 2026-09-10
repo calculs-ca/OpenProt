@@ -83,7 +83,7 @@ export const fetchEvidenceSummary = (species_sn, protein_seq_id) =>
     fetch(`${apiHost}/api/${apiVersion}/${species_sn}/proteins/${protein_seq_id}/evidence_summary`).then(res => res.json())
 
 export const fetchIDRs = protein_seq_id =>
-    fetch(`${apiHost}/api/${apiVersion}/files/iupred_idrs/${protein_seq_id}.csv`).then(res => res.text())
+    fetch(`${apiHost}/api/${apiVersion}/files/iupred_idr/${protein_seq_id}.csv`).then(res => res.text())
 
 export const getPdbUrl = protein_seq_id => {
     return `${apiHost}/api/${apiVersion}/files/predicted_structures/${protein_seq_id}.pdb`
