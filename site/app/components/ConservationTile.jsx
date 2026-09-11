@@ -38,6 +38,13 @@ const ExpandableIntervals = ({value}) => {
     ) : displayValue
 }
 
+const RoundedScore = ({value}) => {
+    if (value === null || value === undefined || Number.isNaN(Number(value))) {
+        return value
+    }
+    return <span title={value}>{Number(value).toFixed(3)}</span>
+}
+
 export default ({species_sn, protein_seq_id}) => {
 
     const {
@@ -88,6 +95,9 @@ export default ({species_sn, protein_seq_id}) => {
         "Alignment set": "Alignment set",
         links: "links",
         ORBLv: "ORBLv",
+        ATGRelBL: "ATGRelBL",
+        StopRelBL: "StopRelBL",
+        FrameRelBL: "FrameRelBL",
         ORBLq: "ORBLq",
         Warning: "Warning"
     }
@@ -118,7 +128,12 @@ export default ({species_sn, protein_seq_id}) => {
                     </a>
                 )}
             </div>
-        )
+        ),
+        ORBLv: value => <RoundedScore value={value} />,
+        ATGRelBL: value => <RoundedScore value={value} />,
+        StopRelBL: value => <RoundedScore value={value} />,
+        FrameRelBL: value => <RoundedScore value={value} />,
+        ORBLq: value => <RoundedScore value={value} />,
     }
 
 
