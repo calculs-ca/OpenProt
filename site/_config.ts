@@ -56,6 +56,9 @@ const apiHost = () => {
     if(currentDir.startsWith("/openprot-test/")) {
         return "https://api-test.openprot.org"
     }
+    if(currentDir.startsWith("/openprot-review/")) {
+        return "https://api-review.openprot.org"
+    }
     return "https://api.openprot.org"
 }
 
