@@ -501,6 +501,15 @@ def init_routes(prefix, app):
             map_table, psm_table = "prot_psm_score", "peptide_spectrum_matches"
 
         with databases.ms_db(species_sn) as db:
+            # Check if compare_searches_psms table exists
+            has_compare_table = False
+            try:
+                has_compare_table = db.execute(
+                    "SELECT 1 FROM compare_searches_psms LIMIT 1"
+                ).fetchone() is not None
+            except Exception:
+                has_compare_table = False
+
             # Fast path: denormalized protein->PSM map indexed by
             # (protein_seq_id, psm_score DESC) gives the top PSMs as an indexed
             # scan (no full-table scan, no big sort). Falls back to the
@@ -514,24 +523,81 @@ def init_routes(prefix, app):
                 has_map = False
 
             if has_map:
+                # Join with compare_searches_psms to get cross-search comparison data
+                if has_compare_table:
+                    if search == "dmo":
+                        # For DMO: check if identified in closed search
+                        compare_join = """
+                            LEFT JOIN compare_searches_psms css 
+                              ON css.experiment_id = psm.experiment_id 
+                              AND css.scan_number = psm.scan_number
+                        """
+                        compare_cols = """
+                            , CASE WHEN css.psm_id_closed IS NOT NULL THEN 1 ELSE 0 END as found_in_other_search
+                            , css.diff as cross_search_diff
+                        """
+                    else:
+                        # For closed: check if identified in DMO search
+                        compare_join = """
+                            LEFT JOIN compare_searches_psms css 
+                              ON css.experiment_id = psm.experiment_id 
+                              AND css.scan_number = psm.scan_number
+                        """
+                        compare_cols = """
+                            , CASE WHEN css.psm_id_dmo IS NOT NULL THEN 1 ELSE 0 END as found_in_other_search
+                            , css.diff as cross_search_diff
+                        """
+                else:
+                    compare_join = ""
+                    compare_cols = ", 0 as found_in_other_search, NULL as cross_search_diff"
+
                 rows = db.execute(f"""
                        SELECT DISTINCT d.psm_id, pep.sequence, psm.experiment_id, psm.study_id, psm.scan_number, d.psm_score, pp.is_unique
+                       {compare_cols}
                        FROM {map_table} d
                        JOIN {psm_table} psm ON psm.psm_id = d.psm_id
                        JOIN peptides pep ON pep.peptide_id = d.peptide_id
                        LEFT JOIN peptide_prot pp
                          ON pp.peptide_id = d.peptide_id AND pp.protein_seq_id = d.protein_seq_id
+                       {compare_join}
                        WHERE d.protein_seq_id = ?
                        ORDER BY d.psm_score DESC
                        LIMIT 1000
                        """, (protein_seq_id,))
             else:
+                if has_compare_table:
+                    if search == "dmo":
+                        compare_join = """
+                            LEFT JOIN compare_searches_psms css 
+                              ON css.experiment_id = psm.experiment_id 
+                              AND css.scan_number = psm.scan_number
+                        """
+                        compare_cols = """
+                            , CASE WHEN css.psm_id_closed IS NOT NULL THEN 1 ELSE 0 END as found_in_other_search
+                            , css.diff as cross_search_diff
+                        """
+                    else:
+                        compare_join = """
+                            LEFT JOIN compare_searches_psms css 
+                              ON css.experiment_id = psm.experiment_id 
+                              AND css.scan_number = psm.scan_number
+                        """
+                        compare_cols = """
+                            , CASE WHEN css.psm_id_dmo IS NOT NULL THEN 1 ELSE 0 END as found_in_other_search
+                            , css.diff as cross_search_diff
+                        """
+                else:
+                    compare_join = ""
+                    compare_cols = ", 0 as found_in_other_search, NULL as cross_search_diff"
+
                 rows = db.execute(f"""
                        SELECT DISTINCT psm.psm_id, pep.sequence, psm.experiment_id, psm.study_id, psm.scan_number, psm.psm_score, pp.is_unique
+                       {compare_cols}
                        FROM {psm_table} psm
                        JOIN peptides pep ON psm.peptide_id = pep.peptide_id
                        LEFT JOIN peptide_prot pp
                          ON pp.peptide_id = psm.peptide_id AND pp.protein_seq_id = ?
+                       {compare_join}
                        WHERE psm.peptide_id IN (
                            SELECT peptide_id FROM peptide_prot WHERE protein_seq_id = ?
                        )

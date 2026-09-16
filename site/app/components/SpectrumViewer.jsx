@@ -603,6 +603,7 @@ const SpectrumViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
                       {decoratedlist('PSM score', psmStateView.selected_psm.psm_score, null, "Percolator score output from Ms2Rescore")}
                       {decoratedlist('PEP', psm.PEP.toExponential(2), null, "posterior error probability")}
                       <ExpandableExperimentName value={psmStateView.selected_psm.experiment_id} />
+                      <CrossSearchBadge psm={psmStateView.selected_psm} activeSearchTab={activeSearchTab} />
                     </>
                   )}
               </div>
@@ -637,6 +638,51 @@ const SearchTabButton = ({isActive, onClick, children}) => (
         {children}
     </button>
 )
+
+// Badge indicating whether this PSM's spectrum was also identified in the
+// other search type (closed vs DMO). Uses the cross_search_diff value from
+// compare_searches_psms: 0 = same PSM in both, 1 = different PSM, 2 = only
+// in one search (NULL in the other).
+const CrossSearchBadge = ({psm, activeSearchTab}) => {
+    const found = psm.found_in_other_search
+    const diff = psm.cross_search_diff
+    const otherLabel = activeSearchTab === "dmo" ? "closed" : "DMO"
+
+    if (!found) {
+        return (
+            <span
+                title={`Not identified in ${otherLabel} search`}
+                className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500"
+            >
+                Only in {activeSearchTab === "dmo" ? "DMO" : "closed"} search
+            </span>
+        )
+    }
+
+    if (diff === 0) {
+        return (
+            <span
+                title={`Same PSM identified in both closed and DMO searches`}
+                className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800"
+            >
+                Found in both searches
+            </span>
+        )
+    }
+
+    if (diff === 1) {
+        return (
+            <span
+                title={`Different PSM identified in ${otherLabel} search for the same spectrum`}
+                className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800"
+            >
+                Different PSM in {otherLabel} search
+            </span>
+        )
+    }
+
+    return null
+}
 
 // Animated placeholder shown while PSMs / spectrum data load. Mirrors the real
 // Mass Spectrometry card layout (header, tabs, stats, selectors, plot area) so
