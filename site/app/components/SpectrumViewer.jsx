@@ -552,9 +552,9 @@ const SpectrumViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
         ) : (
           <>
             <div className="flex">
-              {horizontalList('studies', coverage.n_studies, null, "number of independent studies" )}
-              {horizontalList('unique peptides', coverage.n_detected_unique_peps, null, "number of detected unique peptides" )}
-              {horizontalList('detected coverage', `${(coverage.detected_coverage*100).toFixed(1)}%`, null, "sequence coverage from detected peptides following peptide assignation rules" )}
+              {horizontalList('studies', coverage.n_studies ?? 0, null, "number of independent studies" )}
+              {horizontalList('unique peptides', coverage.n_detected_unique_peps ?? 0, null, "number of detected unique peptides" )}
+              {horizontalList('detected coverage', `${((coverage.detected_coverage ?? 0)*100).toFixed(1)}%`, null, "sequence coverage from detected peptides following peptide assignation rules" )}
             </div>
 
 
