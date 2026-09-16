@@ -505,17 +505,32 @@ def init_routes(prefix, app):
         # scan_number), so the same LEFT JOIN works for both search types;
         # only the null-checked column differs.
         other_psm_col = "psm_id_closed" if search == "dmo" else "psm_id_dmo"
-        compare_cols = f"""
-            , CASE WHEN css.{other_psm_col} IS NOT NULL THEN 1 ELSE 0 END AS found_in_other_search
-            , css.diff AS cross_search_diff
-        """
-        compare_join = """
-            LEFT JOIN compare_searches_psms css
-              ON css.experiment_id = psm.experiment_id
-              AND css.scan_number = psm.scan_number
-        """
 
         with databases.ms_db(species_sn) as db:
+            # compare_searches_psms is a newer table that may be absent from
+            # older MS DBs; skip the join (returning constant NULLs) when it
+            # isn't present so the endpoint still works.
+            try:
+                has_compare = db.execute(
+                    "SELECT 1 FROM compare_searches_psms LIMIT 1"
+                ).fetchone() is not None
+            except Exception:
+                has_compare = False
+
+            if has_compare:
+                compare_cols = f"""
+                    , CASE WHEN css.{other_psm_col} IS NOT NULL THEN 1 ELSE 0 END AS found_in_other_search
+                    , css.diff AS cross_search_diff
+                """
+                compare_join = """
+                    LEFT JOIN compare_searches_psms css
+                      ON css.experiment_id = psm.experiment_id
+                      AND css.scan_number = psm.scan_number
+                """
+            else:
+                compare_cols = ", 0 AS found_in_other_search, NULL AS cross_search_diff"
+                compare_join = ""
+
             # Fast path: denormalized protein->PSM map indexed by
             # (protein_seq_id, psm_score DESC) gives the top PSMs as an indexed
             # scan (no full-table scan, no big sort). Falls back to the
