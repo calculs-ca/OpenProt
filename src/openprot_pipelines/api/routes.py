@@ -500,10 +500,12 @@ def init_routes(prefix, app):
         else:
             map_table, psm_table = "prot_psm_score", "peptide_spectrum_matches"
 
-        # Cross-search flag: for a closed PSM check the DMO column and vice
-        # versa. The compare_searches_psms row is keyed by (experiment_id,
-        # scan_number), so the same LEFT JOIN works for both search types;
-        # only the null-checked column differs.
+        # Cross-search flag: compare_searches_psms pairs a closed PSM with its
+        # DMO counterpart (psm_id_closed / psm_id_dmo) plus a diff code
+        # (0 same, 1 different, 2 only-one-side). Join on the psm_id column for
+        # the current search and null-check the other side to know whether the
+        # spectrum was also identified in the other search type.
+        this_psm_col = "psm_id_dmo" if search == "dmo" else "psm_id_closed"
         other_psm_col = "psm_id_closed" if search == "dmo" else "psm_id_dmo"
 
         with databases.ms_db(species_sn) as db:
@@ -522,10 +524,9 @@ def init_routes(prefix, app):
                     , CASE WHEN css.{other_psm_col} IS NOT NULL THEN 1 ELSE 0 END AS found_in_other_search
                     , css.diff AS cross_search_diff
                 """
-                compare_join = """
+                compare_join = f"""
                     LEFT JOIN compare_searches_psms css
-                      ON css.experiment_id = psm.experiment_id
-                      AND css.scan_number = psm.scan_number
+                      ON css.{this_psm_col} = psm.psm_id
                 """
             else:
                 compare_cols = ", 0 AS found_in_other_search, NULL AS cross_search_diff"
