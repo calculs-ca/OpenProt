@@ -98,15 +98,13 @@ CREATE INDEX IF NOT EXISTS idx_psm_mod_DMO_modid ON psm_modifications_DMO (modif
 
 -- psm_id_closed or psm_id_dmo can be NULL if one or the other was not in results
 create table if not exists compare_searches_psms (
-  experiment_id integer,
-  scan_number text,
   psm_id_closed integer references peptide_spectrum_matches(psm_id),
   psm_id_dmo integer references peptide_spectrum_matches_DMO(psm_id),
-  diff integer, -- 0 (false) when psm_id_closed == psm_id_dmo | 1 (true) when psm_id_closed != psm_id_dmo | 2 (na) when either is not in peptide_spectrum_matches* tables (either is NULL in psm_id*)
-  PRIMARY KEY (experiment_id, scan_number)
+  diff integer -- 0 (false) when psm_id_closed == psm_id_dmo | 1 (true) when psm_id_closed != psm_id_dmo | 2 (na) when either is not in peptide_spectrum_matches* tables (either is NULL in psm_id*)
 ) without rowid;
 
-CREATE INDEX IF NOT EXISTS idx_compsearch ON compare_searches_psms (experiment_id, scan_number);
+CREATE INDEX IF NOT EXISTS idx_compsearch_closed ON compare_searches_psms (psm_id_closed);
+CREATE INDEX IF NOT EXISTS idx_compsearch_dmo ON compare_searches_psms (psm_id_dmo);
 
 -- make sure that psm tsv is inserted for each chunk
 create table if not exists peptide_prot (
