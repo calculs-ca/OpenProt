@@ -126,11 +126,6 @@ class Databases:
             seqs=self.all_prots_db()
         )
     
-    def ms_db_coverage(self, sn):
-        return self._sqlite_helper(
-            os.path.join(self.ms_output_dir, f"ms_coverage-db.{sn}", f"ms-coverage-{sn}.db"),
-        )
-    
     def gtex_db(self):
         return self._sqlite_helper(
             os.path.join(self.gtex_dir, f"transcript_expression.db"),
