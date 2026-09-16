@@ -76,8 +76,8 @@ const swissBiopicsHost = "https://www.swissbiopics.org"
 export const fetchSubcellSvg = (taxid, goIds) =>
     fetch(`${swissBiopicsHost}/api/${taxid}/go/${goIds}`).then(res => res.text())
 
-export const fetchMsCoverage = (species_sn, protein_seq_id) =>
-    fetch(`${apiHost}/api/${apiVersion}/${species_sn}/proteins/${protein_seq_id}/ms_coverage`).then(res => res.json())
+export const fetchMsCoverage = (species_sn, protein_seq_id, search = "closed") =>
+    fetch(`${apiHost}/api/${apiVersion}/${species_sn}/proteins/${protein_seq_id}/ms_coverage?search=${search}`).then(res => res.json())
     
 export const fetchEvidenceSummary = (species_sn, protein_seq_id) =>
     fetch(`${apiHost}/api/${apiVersion}/${species_sn}/proteins/${protein_seq_id}/evidence_summary`).then(res => res.json())

@@ -59,7 +59,7 @@ const isUniqueLabel = value => {
 
 const SpectrumViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
     const [activeSearchTab, setActiveSearchTab] = useState("closed");
-    const {isReady: coverageisReady, coverage} = useMsCoverage({species_sn, protein_seq_id})
+    const {isReady: coverageisReady, coverage} = useMsCoverage({species_sn, protein_seq_id, search: activeSearchTab})
 
     const {isReady, prot_psms} = useFetchProtPsms({species_sn, protein_seq_id, search: activeSearchTab})
 

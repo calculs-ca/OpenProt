@@ -461,12 +461,14 @@ def init_routes(prefix, app):
 
 
     @router.get("/{species_sn}/proteins/{protein_seq_id}/ms_coverage", response_class=json_response_class)
-    def ms_coverage(species_sn: str, protein_seq_id: int):
+    def ms_coverage(species_sn: str, protein_seq_id: int, search: str = "closed"):
+        # Closed-search coverage lives in `coverage`, DMO in `coverage_dmo`.
+        coverage_table = "coverage_dmo" if search == "dmo" else "coverage"
         try:
             with databases.ms_db_coverage(species_sn) as db:
-                row = db.execute("""
+                row = db.execute(f"""
                     SELECT * 
-                    FROM coverage c 
+                    FROM {coverage_table} c 
                     WHERE c.protein_seq_id = ?
                     """, (protein_seq_id,)).fetchone()
                 if row is None:

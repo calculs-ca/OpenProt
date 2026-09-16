@@ -144,12 +144,13 @@ export const useExtSources = ({species_sn, protein_seq_id}) => {
     return ExtSources
 }
 
-export const useMsCoverage = ({species_sn, protein_seq_id}) => {
+export const useMsCoverage = ({species_sn, protein_seq_id, search = "closed"}) => {
     const [coverage, setCoverage] = useState({isReady: false, coverage:{n_studies:0, n_detected_unique_peps:0, theoretical_coverage:0, detected_coverage:0}})
 
     useEffect(() => {
-        fetchMsCoverage(species_sn, protein_seq_id).then(res => setCoverage({isReady: true, coverage: res}))
-    }, [])
+        setCoverage({isReady: false, coverage:{n_studies:0, n_detected_unique_peps:0, theoretical_coverage:0, detected_coverage:0}})
+        fetchMsCoverage(species_sn, protein_seq_id, search).then(res => setCoverage({isReady: true, coverage: res}))
+    }, [search])
 
     return coverage
 }
