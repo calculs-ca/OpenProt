@@ -1434,93 +1434,190 @@ def populate_compare_searches_psms(ms_results_db):
         schema_file = os.path.join(os.path.dirname(__file__), "ms-schema-analysis-results.sql")
         db.invoke_script(schema_file)
 
-        query = """
-                INSERT INTO compare_searches_psms (
-                    experiment_id,
+        # changes
+        # drop study, experiment, scan columns
+        # compare peptides first
+        # if same -> compare modifications
+
+        # Step 1: match PSMs across the two searches by study/experiment/scan
+        # SQLite has no FULL OUTER JOIN, so emulate it with LEFT JOIN + LEFT JOIN (reversed),
+        # excluding rows already covered by the first LEFT JOIN
+
+        #         CREATE INDEX IF NOT EXISTS idx_psm_study_exp_scan
+        # ON peptide_spectrum_matches(study_id, experiment_id, scan_number);
+
+        # fix titles - closed -
+        # for SC + PT / AT
+        closed_scan_fixed = """
+        CREATE TEMP TABLE closed_scan_fixed AS
+        SELECT
+            *,
+            CASE
+                WHEN scan_number LIKE '%spectrum=%' THEN
+                    CAST(
+                        substr(scan_number, instr(scan_number, 'spectrum=') + length('spectrum='))
+                        AS TEXT
+                    )
+                WHEN scan_number GLOB '*.*.*.*' THEN
+                    CAST(
+                        substr(
+                            scan_number,
+                            instr(scan_number, '.') + 1,
+                            instr(substr(scan_number, instr(scan_number, '.') + 1), '.') - 1
+                        ) AS TEXT
+                    )
+                ELSE
+                    CAST(scan_number AS TEXT)
+            END AS scan_number_clean
+        FROM peptide_spectrum_matches;
+
+        CREATE INDEX idx_closed_scan_fixed ON closed_scan_fixed(study_id, experiment_id, scan_number_clean);
+        """
+
+        # fix titles - dmo -
+        # for SC / AO / PT / AT
+        dmo_scan_fixed = """     
+        CREATE TEMP TABLE dmo_scan_fixed AS
+        SELECT
+            *,
+            CAST(
+                substr(
                     scan_number,
-                    psm_id_closed,
-                    psm_id_dmo,
-                    diff
-                )
-                WITH matched AS (
-                    SELECT
-                        COALESCE(c.experiment_id, d.experiment_id) AS experiment_id,
-                        COALESCE(c.scan_number, d.scan_number) AS scan_number,
+                    instr(scan_number, '.') + 1,
+                    instr(substr(scan_number, instr(scan_number, '.') + 1), '.') - 1
+                ) AS TEXT
+            ) AS scan_number_clean
+        FROM peptide_spectrum_matches_DMO;
+        
+        CREATE INDEX idx_dmo_scan_fixed ON dmo_scan_fixed(study_id, experiment_id, scan_number_clean);
+        """
 
-                        c.psm_id AS psm_id_closed,
-                        d.psm_id AS psm_id_dmo,
+        # Step 1a: closed-search PSMs, matched to DMO where possible (LEFT JOIN only)
+        create_matched_from_closed = """
+            CREATE TEMP TABLE matched_from_closed AS
+            SELECT
+                c.psm_id AS psm_id_closed,
+                d.psm_id AS psm_id_dmo,
+                c.peptide_id AS peptide_id_closed,
+                d.peptide_id AS peptide_id_dmo
+            FROM closed_scan_fixed c
+            LEFT JOIN dmo_scan_fixed d
+                ON  c.study_id = d.study_id
+                AND c.experiment_id = d.experiment_id
+                AND c.scan_number_clean = d.scan_number_clean;
+        """
 
-                        c.peptide_id AS peptide_id_closed,
-                        d.peptide_id AS peptide_id_dmo
+        # Step 1b: DMO-only PSMs that have no match in closed search (NOT EXISTS only)
 
-                    FROM peptide_spectrum_matches c
-                    FULL OUTER JOIN peptide_spectrum_matches_DMO d
-                        ON  c.experiment_id = d.experiment_id
-                        AND c.scan_number = d.scan_number
-                ),
+        create_dmo_only = """
+            CREATE TEMP TABLE dmo_only AS
+            SELECT
+                NULL AS psm_id_closed,
+                d.psm_id AS psm_id_dmo,
+                NULL AS peptide_id_closed,
+                d.peptide_id AS peptide_id_dmo
+            FROM dmo_scan_fixed d
+            WHERE NOT EXISTS (
+                SELECT 1 FROM closed_scan_fixed c
+                WHERE c.study_id = d.study_id
+                AND c.experiment_id = d.experiment_id
+                AND c.scan_number_clean = d.scan_number_clean
+            );
+        """
+        
+        # Step 2a/2b: peptide compare, run once per table (lighter than one big union'd scan)
+        create_peptide_compare = """
+            CREATE TEMP TABLE peptide_compare AS
+            SELECT * FROM (
+                SELECT
+                    psm_id_closed, psm_id_dmo, peptide_id_closed, peptide_id_dmo,
+                    CASE
+                        WHEN psm_id_closed IS NULL OR psm_id_dmo IS NULL THEN 2
+                        WHEN peptide_id_closed != peptide_id_dmo THEN 1
+                        ELSE NULL
+                    END AS diff
+                FROM matched_from_closed
 
-                mod_comparison AS (
-                    SELECT
-                        m.*,
-
-                        CASE
-                            -- PSM exists only in one search
-                            WHEN m.psm_id_closed IS NULL
-                            OR m.psm_id_dmo IS NULL
-                            THEN 2
-
-                            -- Peptide IDs differ
-                            WHEN m.peptide_id_closed != m.peptide_id_dmo
-                            THEN 1
-
-                            -- Peptides match, check modifications
-                            WHEN
-                                NOT EXISTS (
-                                    SELECT 1
-                                    FROM psm_modifications cm
-                                    WHERE cm.psm_id = m.psm_id_closed
-                                    AND NOT EXISTS (
-                                        SELECT 1
-                                        FROM psm_modifications_DMO dm
-                                        WHERE dm.psm_id = m.psm_id_dmo
-                                            AND dm.mod_pep_pos = cm.mod_pep_pos
-                                            AND dm.modification_id = cm.modification_id
-                                    )
-                                )
-
-                                AND
-
-                                NOT EXISTS (
-                                    SELECT 1
-                                    FROM psm_modifications_DMO dm
-                                    WHERE dm.psm_id = m.psm_id_dmo
-                                    AND NOT EXISTS (
-                                        SELECT 1
-                                        FROM psm_modifications cm
-                                        WHERE cm.psm_id = m.psm_id_closed
-                                            AND cm.mod_pep_pos = dm.mod_pep_pos
-                                            AND cm.modification_id = dm.modification_id
-                                    )
-                                )
-
-                            THEN 0
-
-                            -- Peptides match but modifications differ
-                            ELSE 1
-                        END AS diff
-
-                    FROM matched m
-                )
+                UNION ALL
 
                 SELECT
-                    experiment_id,
-                    scan_number,
-                    psm_id_closed,
-                    psm_id_dmo,
-                    diff
-                FROM mod_comparison;
-                """
-        db.execute(query)
+                    psm_id_closed, psm_id_dmo, peptide_id_closed, peptide_id_dmo,
+                    2 AS diff  -- dmo_only rows are always "only in one search"
+                FROM dmo_only
+            );
+        """
+        # Step 2: compare peptides first
+        # diff = 2 -> PSM only exists in one of the two searches
+        # diff = 1 -> both exist but peptide_id differs
+        # diff = NULL (unresolved) -> peptides match, needs mod comparison next
+
+        # Step 3: for rows where peptides matched (diff IS NULL), compare modifications
+        # diff = 0 -> mods match exactly, diff = 1 -> mods differ
+        create_mod_compare = """
+            CREATE TEMP TABLE mod_compare AS
+            SELECT
+                p.psm_id_closed,
+                p.psm_id_dmo,
+                CASE
+                    WHEN NOT EXISTS (
+                            SELECT 1
+                            FROM psm_modifications cm
+                            WHERE cm.psm_id = p.psm_id_closed
+                            AND NOT EXISTS (
+                                SELECT 1
+                                FROM psm_modifications_DMO dm
+                                WHERE dm.psm_id = p.psm_id_dmo
+                                    AND dm.mod_pep_pos = cm.mod_pep_pos
+                                    AND dm.modification_id = cm.modification_id
+                            )
+                        )
+                        AND NOT EXISTS (
+                            SELECT 1
+                            FROM psm_modifications_DMO dm
+                            WHERE dm.psm_id = p.psm_id_dmo
+                            AND NOT EXISTS (
+                                SELECT 1
+                                FROM psm_modifications cm
+                                WHERE cm.psm_id = p.psm_id_closed
+                                    AND cm.mod_pep_pos = dm.mod_pep_pos
+                                    AND cm.modification_id = dm.modification_id
+                            )
+                        )
+                    THEN 0
+                    ELSE 1
+                END AS diff
+            FROM peptide_compare p
+            WHERE p.diff IS NULL;
+        """
+
+        # Step 4: combine resolved peptide-level diffs with mod-level diffs, insert final result
+        insert_final = """
+            INSERT INTO compare_searches_psms (
+                psm_id_closed,
+                psm_id_dmo,
+                diff
+            )
+            SELECT psm_id_closed, psm_id_dmo, diff
+            FROM peptide_compare
+            WHERE diff IS NOT NULL
+
+            UNION ALL
+
+            SELECT psm_id_closed, psm_id_dmo, diff
+            FROM mod_compare;
+        """
+
+        drop_temp_tables = """
+            DROP TABLE IF EXISTS matched_psms;
+            DROP TABLE IF EXISTS peptide_compare;
+            DROP TABLE IF EXISTS mod_compare;
+        """
+
+        for stmt in (closed_scan_fixed, dmo_scan_fixed, create_matched_from_closed, create_dmo_only, create_peptide_compare, create_mod_compare, insert_final, drop_temp_tables):
+            logger.info(stmt)
+            db.executescript(stmt)
+
+        #db.execute(query)
 
 def get_kiwi_results_path(species_sn, enzyme):
     return os.path.join("/project/def-xroucou/openprot-v3", "ms", "entrap", "output", f"entrap-{species_sn}-{enzyme}", "digested_db.txt")
