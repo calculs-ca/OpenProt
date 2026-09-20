@@ -1,8 +1,8 @@
 
 --attach database '/nfs3_ib/ip32-ib/openprot-pipelines/pg/output/pg_gen-g-t-tt-db.HS/genes-transcripts-transcript-translations-HS.db' as gttt;
---attach database '/nfs3_ib/ip32-ib/openprot-pipelines/ms-1/output/ms_results-db.HS/ms-results-HS.db' as ms;
+--attach database '/nfs3_ib/ip32-ib/openprot-pipelines/ms-1/output/ms_results-db.HS/ms_results-HS.db' as ms;
 --attach database '/nfs3_ib/ip32-ib/openprot-pipelines/dp/output/dp_digest.all/domains.db' as dp;
---attach database '/nfs3_ib/ip32-ib/openprot-pipelines/rs/output/rs_price_results.HS/rs-results.sqlite' as rs;
+--attach database '/nfs3_ib/ip32-ib/openprot-pipelines/rc/output/ribocrypt_results.HS/ribocrypt-HS.sql' as rs;
 --attach database '/nfs3_ib/ip32-ib/openprot-pipelines/pg/output/pg_gen-protein-seq-db.all/protein-sequences.db' as pr;
 
 /*
@@ -55,7 +55,7 @@ select
     coalesce(ms_q.score, 0) + coalesce(rs_q.score, 0) as combined_evidence_score,
     tt0.annotation_sources,
     coalesce(ms_q.score, 0) as ms_score,
-    coalesce(rs_q.score, 0) as rs_score,
+    coalesce(rs_q.score, 0) || '/' || 3 as rs_score, -- e.g. 1/3
     coalesce(d.match_count, 0) as domains_detected_count,
     length(p.sequence) as protein_length
 from all_prots.protein_seq p
@@ -80,22 +80,40 @@ join (
 ) tt0 on tt0.protein_seq_id = p.protein_seq_id
 left outer join dp.domains d on d.protein_seq_id = p.protein_seq_id
 left outer join (
-    select
-        rs_q0.protein_seq_id, max(rs_q0.score) as score
-    from (
-        select
-            ptt.protein_seq_id, ptt.transcript_translation_id, count(distinct pd.study_id) as score
-        from rs.r_price_detected_tt ptt
-        join rs.r_price_data pd on pd.r_price_data_id = ptt.r_price_data_id
-        where ptt.percent >= 70
-        group by 1, 2
-    ) rs_q0
-    group by 1
+    -- select
+    --     rs_q0.protein_seq_id, max(rs_q0.score) as score
+    -- from (
+    --     select
+    --         ptt.protein_seq_id, ptt.transcript_translation_id, count(distinct pd.study_id) as score
+    --     from rs.r_price_detected_tt ptt
+    --     join rs.r_price_data pd on pd.r_price_data_id = ptt.r_price_data_id
+    --     where ptt.percent >= 70
+    --     group by 1, 2
+    -- ) rs_q0
+    -- group by 1
+    select 
+        tt.protein_seq_id, 
+        max(cast(substr(rss.quality_score, 1, instr(rss.quality_score, '/') - 1) as integer)) as score -- extract numerators
+    from rs.orf_scores rss
+    join gttt.transcript_translation tt on tt.transcript_translation_id = rss.transcript_translation_id
+    group by tt.protein_seq_id
 ) rs_q on rs_q.protein_seq_id = p.protein_seq_id
 left outer join (
-    select dpp.protein_seq_id, count(distinct psm.peptide_seq) as score
-    from ms.detection_per_prot dpp
-    join ms.peptide_spectrum_matches psm on psm.psm_id = dpp.psm_id
-    group by 1
+    -- select dpp.protein_seq_id, count(distinct psm.peptide_seq) as score
+    -- from ms.detection_per_prot dpp
+    -- join ms.peptide_spectrum_matches psm on psm.psm_id = dpp.psm_id
+    -- group by 1
+    select pp.protein_seq_id, 
+           count(distinct combined.peptide_id || '|' || combined.study_id) as score
+    from ms.peptide_prot pp
+    join (
+        select psm.peptide_id, psm.study_id
+        from ms.peptide_spectrum_matches psm
+        union all
+        select psm_dmo.peptide_id, psm_dmo.study_id
+        from ms.peptide_spectrum_matches_dmo psm_dmo
+    ) combined on combined.peptide_id = pp.peptide_id
+    where pp.is_unique in (1, 3) -- unique canon/non-canon peptides
+    group by pp.protein_seq_id
 ) ms_q on ms_q.protein_seq_id = p.protein_seq_id
 ;
