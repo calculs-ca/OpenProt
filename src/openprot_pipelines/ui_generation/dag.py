@@ -1,7 +1,7 @@
 import os
 from pathlib import Path
 
-from openprot_pipelines import OpenProtPipelineConf, OpenProtEnv
+from openprot_pipelines import OpenProtEnv
 from openprot_pipelines.ui_generation import funcs
 
 
@@ -21,7 +21,7 @@ def gen_dag(dsl):
         ).inputs(
             g_t_tt_db=dsl.file(f"{pg}/output/pg_gen-g-t-tt-db.{sn}/genes-transcripts-transcript-translations-{sn}.db"),
             ms_results_db=dsl.file(f"{ms}/output/ms_results-db.{sn}/ms_results-{sn}.db"),
-            rs_results_db=dsl.file(f"{rs}/output/rs_price_results.{sn}/ribocrypt-{sn}.sql"),
+            rs_results_db=dsl.file(f"{rs}/output/ribocrypt_results.{sn}/ribocrypt-{sn}.sql"),
             all_prots_db=dsl.file(f"{pg}/output/pg_gen-protein-seq-db.all/protein-sequences.db"),
             domains_db=dsl.file(f"{dp}/output/dp_digest.all/domains.db")
         ).outputs(
