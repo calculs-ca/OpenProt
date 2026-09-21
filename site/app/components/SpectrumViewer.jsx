@@ -45,14 +45,14 @@ export const classifyTrypticity = (peptide, protein) => {
 };
 
 // Human-readable label for peptide_prot.is_unique
-// (0 - common canonical, 1 - unique canonical, 2 - common non-canonical,
+// (0 - shared canonical, 1 - unique canonical, 2 - shared non-canonical,
 //  3 - unique non-canonical).
 const isUniqueLabel = value => {
   switch (Number(value)) {
-    case 0: return "common (canonical)";
-    case 1: return "unique (canonical)";
-    case 2: return "common (non-canonical)";
-    case 3: return "unique (non-canonical)";
+    case 0: return "shared peptide between canonical proteins";
+    case 1: return "unique to a canonical protein";
+    case 2: return "shared between non-canonical proteins";
+    case 3: return "unique to a non-canonical protein";
     default: return null;
   }
 };
@@ -1103,10 +1103,10 @@ const PsmModificationSummary = ({spectrumAnnotation, protein_sequence, unimodByI
                                         </thead>
                                         <tbody>
                                             {[
-                                                ["0 · common (canonical)", "Peptide sequence is shared with other proteins; this protein belongs to the canonical (reference) proteome."],
-                                                ["1 · unique (canonical)", "Peptide sequence maps to this protein only; this protein belongs to the canonical (reference) proteome."],
-                                                ["2 · common (non-canonical)", "Peptide sequence is shared with other proteins; this protein is a non-canonical (novel/alternative) product."],
-                                                ["3 · unique (non-canonical)", "Peptide sequence maps to this protein only; this protein is a non-canonical (novel/alternative) product."],
+                                                ["0 · shared peptide between canonical proteins", "Peptide sequence is shared with other proteins; this protein belongs to the canonical (reference) proteome."],
+                                                ["1 · unique to a canonical protein", "Peptide sequence maps to this protein only; this protein belongs to the canonical (reference) proteome."],
+                                                ["2 · shared between non-canonical proteins", "Peptide sequence is shared with other proteins; this protein is a non-canonical (novel/alternative) product."],
+                                                ["3 · unique to a non-canonical protein", "Peptide sequence maps to this protein only; this protein is a non-canonical (novel/alternative) product."],
                                             ].map(([code, meaning]) => (
                                                 <tr key={code} className="border-b border-slate-100 last:border-0">
                                                     <td className="py-1 pr-3 font-mono text-slate-800">{code}</td>
