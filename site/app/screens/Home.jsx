@@ -92,12 +92,32 @@ const Home = ({})=> {
             ],
         },
         {
-            title: "Evidence Layers",
-            subtitle: "RiboSeq + MS",
-            description: "Navigate translation, expression, and conservation evidence assembled across large public datasets.",
+            title: "Subcellular Localization",
+            subtitle: "DeepLoc 2.1",
+            description: "Browse DeepLoc 2.1 predictions to explore likely cellular compartments and membrane localization patterns.",
             href: "/documentation",
             target: "_self",
-            image: "/img/landing_evidence.svg",
+            image: "/img/localization.png",
+            references: [
+                {
+                    href: "https://pubmed.ncbi.nlm.nih.gov/38587188/",
+                    label: "DeepLoc 2.1, PMID: 38587188",
+                },
+            ],
+        },
+        {
+            title: "Motif Discovery",
+            subtitle: "Short Linear Motifs",
+            description: "Explore predicted SLiMs in intrinsically disordered regions based on the ELM motif resource.",
+            href: "/documentation",
+            target: "_self",
+            image: "/img/slim.png",
+            references: [
+                {
+                    href: "https://pubmed.ncbi.nlm.nih.gov/37962385/",
+                    label: "ELM v1.4, PMID: 37962385",
+                },
+            ],
         },
     ]
 

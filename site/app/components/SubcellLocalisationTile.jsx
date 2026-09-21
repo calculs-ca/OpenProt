@@ -220,25 +220,25 @@ const SubCellLoc = ({protein_seq_id, species_sn}) => {
       <div className="shadow-[0px_0px_6px_0px_rgba(0,0,0,0.2)] mt-3 mr-3 rounded p-3">
           <div className="border-b width-full border-slate-200">
             <HeaderWithModal title="Predicted Subcellular Localization by DeepLoc">
-            <p>The subcellular localization of the protein was predicted using the DeepLoc 2.0 model. 
+            <p>The subcellular localization of the protein was predicted using the DeepLoc 2.1 model.
             <a className="cursor-pointer hover:underline text-blue-600" href='/documentation'> See the documentation</a> for more details on the method.</p>
             <p>
                 Localization:
                 <ul>
-                <li className='ml-4'>-Localizations for which DeepLoc 2.0 predicts a score higher than the respective threshold. If none of the predictions met the required threshold, the localization with the score closest to its threshold is given.</li>
+                <li className='ml-4'>-Localizations for which DeepLoc 2.1 predicts a score higher than the respective threshold. If none of the predictions met the required threshold, the localization with the score closest to its threshold is given.</li>
                 </ul>
             </p>
             <p>Signals: 
             <ul>
-                <li className='ml-4'>-Sorting signals predicted by DeepLoc 2.0.</li>
+                <li className='ml-4'>-Sorting signals predicted by DeepLoc 2.1.</li>
                 </ul>
             </p>
             <p>Membrane association: 
             <ul>
-                <li className='ml-4'>-DeepLoc 2.0 also predicts how the protein is associated with membranes (soluble, peripheral, transmembrane or lipid-anchored); the state with the highest score is the predicted one.</li>
+                <li className='ml-4'>-DeepLoc 2.1 also predicts how the protein is associated with membranes (soluble, peripheral, transmembrane or lipid-anchored); the state with the highest score is the predicted one.</li>
                 </ul>
             </p>
-            <p>Complete Deeploc 2.0 output: 
+            <p>Complete DeepLoc 2.1 output:
             <ul>
                 <li className='ml-4'>-Prediction: Prediction score for each subcellular localization.</li>
                 <li className='ml-4'>-Threshold(between parenthesis): Corresponding score threshold above which a prediction is deemed positive for each subcellular localization. The thresholds were provided by the developers and were calculated using Matthew’s Correlation Coefficient (MCC).</li>
@@ -246,7 +246,7 @@ const SubCellLoc = ({protein_seq_id, species_sn}) => {
             </p>
 <p>Cell image: 
             <ul>
-                <li className='ml-4'>-Cell drawing from <a className="cursor-pointer hover:underline text-blue-600" href="https://www.swissbiopics.org" target="_blank" rel="noopener noreferrer">SwissBioPics</a> (<a className="cursor-pointer hover:underline text-blue-600" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>). Each detected localization is coloured by its DeepLoc 2.0 score (pale = close to the threshold, deep = confident); localizations below their threshold keep the default gray fill.</li>
+                <li className='ml-4'>-Cell drawing from <a className="cursor-pointer hover:underline text-blue-600" href="https://www.swissbiopics.org" target="_blank" rel="noopener noreferrer">SwissBioPics</a> (<a className="cursor-pointer hover:underline text-blue-600" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>). Each detected localization is coloured by its DeepLoc 2.1 score (pale = close to the threshold, deep = confident); localizations below their threshold keep the default gray fill.</li>
                 <li className='ml-4'>-Please cite: Le Mercier P, et al. SwissBioPics — an interactive library of cell images for the visualization of subcellular location data. Database (Oxford). 2022;2022:baac026. <a className="cursor-pointer hover:underline text-blue-600" href="https://doi.org/10.1093/database/baac026" target="_blank" rel="noopener noreferrer">doi:10.1093/database/baac026</a>.</li>
             </ul>
             </p>
@@ -261,7 +261,7 @@ const SubCellLoc = ({protein_seq_id, species_sn}) => {
 
         <div className="mt-4 flex flex-row flex-wrap items-start gap-8">
             <div className="w-80 min-w-[260px] shrink-0">
-                <div className="mb-1.5 text-sm font-medium text-slate-600">Complete DeepLoc 2.0 output</div>
+                <div className="mb-1.5 text-sm font-medium text-slate-600">Complete DeepLoc 2.1 output</div>
                 {deeplocTable(SubcellLoc)}
                 {membrane && (
                     <div className="mt-3">
