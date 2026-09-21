@@ -1,9 +1,12 @@
-import { useContext } from "react";
+import { useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import ReactMarkdown from "react-markdown";
 import SiteHeader from "../components/SiteHeader.jsx";
 import SiteFooter from "../components/SiteFooter.jsx";
 import SearchInput from "../components/SearchInput.jsx";
 import {OpenProtGlobalContext} from "../../main.jsx";
+
+const AcknowledgementsUrl = new URL("./Acknowledgements.md", import.meta.url)
 
 
 const Home = ({})=> {
@@ -11,6 +14,7 @@ const Home = ({})=> {
     const navigate = useNavigate()
 
     const {setGlobalState} = useContext(OpenProtGlobalContext)
+    const [acknowledgementsMarkdown, setAcknowledgementsMarkdown] = useState(null)
 
     const searchClick = (species_sn, query) => {
 
@@ -35,6 +39,24 @@ const Home = ({})=> {
 
         window.location.href = card.href
     }
+
+    useEffect(() => {
+        const fetchAcknowledgements = async () => {
+            try {
+                const response = await fetch(AcknowledgementsUrl)
+                if (!response.ok) {
+                    throw new Error(`Unable to load acknowledgements markdown: ${response.status}`)
+                }
+
+                const markdown = await response.text()
+                setAcknowledgementsMarkdown(markdown)
+            } catch {
+                setAcknowledgementsMarkdown("Acknowledgements content could not be loaded.")
+            }
+        }
+
+        fetchAcknowledgements()
+    }, [])
 
     const landingCards = [
         {
@@ -284,58 +306,6 @@ const Home = ({})=> {
                 
             </div>
 
-            {/* acnkloedgement */}
-            <div className="col-start-2 col-span-4 my-2 p-3 bg-gray-200">
-                <h2 className="text-2xl m-2 font-semibold">Acknowledgements</h2>
-                <div className="m-2">
-                    We would like to thank the tools and servers that made it possible to create the new version of OpenProt
-                </div>
-                <div className="grid grid-cols-2 mx-8">
-                    <ul className="list-disc m-5">
-                        <li>
-                        <span className="font-semibold"><a className="cursor-pointer hover:underline text-blue-600" href='https://github.com/soedinglab/MMseqs2' > MMseqs2</a></span>: which enabled us to perform large-scale multiple sequence alignments
-                        </li>
-                        <li>
-                        <span className="font-semibold"><a className="cursor-pointer hover:underline text-blue-600" href='https://alphafold.ebi.ac.uk/' > AlphaFold</a></span>: For three-dimensional structure prediction of proteins with msa greater than 30
-                        </li>
-                        <li>
-                        <span className="font-semibold"><a className="cursor-pointer hover:underline text-blue-600" href='https://github.com/HeliXonProtein/OmegaFold' > OmegaFold</a></span>: For predicting the three-dimensional structure of proteins from their protein sequences
-                        </li>
-                        <li>
-                        <span className="font-semibold"><a className="cursor-pointer hover:underline text-blue-600" href='http://elm.eu.org/' > The Eukaryotic Linear Motif Ressource (ELM)</a></span>: Which enabled us to find short linear motifs in our protein sequences
-                        </li>
-                        <li>
-                        <span className="font-semibold"><a className="cursor-pointer hover:underline text-blue-600" href='https://services.healthtech.dtu.dk/services/DeepLoc-2.0/' > Deeploc2.0</a></span>: For predicting the subcellular localization from their protein sequences
-                        </li>
-                       
-                    </ul>
-                    <ul className="list-disc m-5">
-                    <li>
-                        <span className="font-semibold"><a className="cursor-pointer hover:underline text-blue-600" href='https://www.compomics.com/' > Compomics</a></span>: For their tools SearchGUI, PeptideShaker, and Ms2Rescore used at the core of our pipeline
-                        </li>
-                        <li>
-                        <span className="font-semibold"><a className="cursor-pointer hover:underline text-blue-600" href='https://www.ebi.ac.uk/interpro/' > Interpro</a></span>: for InterProScan wich enabled us to predict domains in the proteins 
-                        
-                        </li>
-                        <li>
-                        <span className="font-semibold"><a className="cursor-pointer hover:underline text-blue-600" href='https://gtexportal.org/home/' > GTEx</a></span>: for their expression profile in different tissues 
-                        
-                        </li>
-                        <li>
-                        <span className="font-semibold"><a className="cursor-pointer hover:underline text-blue-600" href='https://github.com/erhard-lab/price' > PRICE</a></span>: used to generate the RIBO score of our proteins
-                        </li>
-                        <li>
-                        <span className="font-semibold"><a className="cursor-pointer hover:underline text-blue-600" href='https://inparanoidb.sbc.su.se/' > InParanoid</a></span>: For the identification of ortholog and paralog groups 
-                        </li>
-                        <li>
-                        <span className="font-semibold"><a className="cursor-pointer hover:underline text-blue-600" href='https://jbrowse.org/jb2/' > jBrowse</a></span>: For the genome browser in the summary tab.
-                        </li>
-                        <li>
-                        <span className="font-semibold"><a className="cursor-pointer hover:underline text-blue-600" href='https://www.ebi.ac.uk/pride/' > PRIDE</a></span>: used to find and download most of our ms studies 
-                        </li>
-                    </ul>
-                </div>
-            </div>
             <div className="col-start-2 col-span-4 my-2 p-3 bg-gray-200">
                 <h2 className="text-l m-2 font-semibold">Older versions of OpenProt</h2>
                 <div className="m-2">
@@ -343,6 +313,17 @@ const Home = ({})=> {
                 </div>
                 
                 
+            </div>
+
+            <div className="col-start-2 col-span-4 my-2 p-3 bg-gray-200">
+                <h2 className="text-2xl m-2 font-semibold">Acknowledgements</h2>
+                <div className="m-2 prose max-w-none prose-a:text-blue-700">
+                    {
+                        acknowledgementsMarkdown
+                            ? <ReactMarkdown>{acknowledgementsMarkdown}</ReactMarkdown>
+                            : <p>Loading acknowledgements...</p>
+                    }
+                </div>
             </div>
 
 

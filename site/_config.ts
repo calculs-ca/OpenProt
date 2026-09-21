@@ -51,6 +51,10 @@ const apiHost = () => {
         return hostInEnv
     }
 
+    if(!isProduction) {
+        return "https://api-test.openprot.org"
+    }
+
     const currentDir = Deno.cwd()
 
     if(currentDir.startsWith("/openprot-test/")) {
@@ -88,6 +92,7 @@ site
         plugins: [typography]
     }
   })).use(postcss())
+  .copy("Acknowledgements.md")
   .copy("Documentation-v3.md")
   .copy("img")
 ;
