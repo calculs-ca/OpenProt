@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" role="img" aria-label="ORBL placeholder background">
+  <defs>
+    <linearGradient id="orbl-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b3142"/>
+      <stop offset="100%" stop-color="#155e75"/>
+    </linearGradient>
+    <linearGradient id="orbl-branch" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#c6f1e7"/>
+      <stop offset="100%" stop-color="#8ad6c1"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="800" fill="url(#orbl-bg)"/>
+
+  <g opacity="0.18" fill="#ffffff">
+    <circle cx="180" cy="130" r="110"/>
+    <circle cx="1040" cy="690" r="150"/>
+  </g>
+
+  <g stroke="url(#orbl-branch)" stroke-width="14" stroke-linecap="round" fill="none">
+    <path d="M120 650 H350 M350 650 V500 M350 560 H560 M350 500 H560"/>
+    <path d="M560 560 V410 M560 560 V690 M560 500 V300 M560 500 V610"/>
+    <path d="M560 410 H770 M560 690 H770 M560 300 H770 M560 610 H770"/>
+    <path d="M770 410 V250 M770 410 V520 M770 690 V560 M770 690 V740"/>
+    <path d="M770 300 V170 M770 300 V360 M770 610 V470 M770 610 V660"/>
+    <path d="M770 250 H1040 M770 520 H1040 M770 560 H1040 M770 740 H1040"/>
+    <path d="M770 170 H1040 M770 360 H1040 M770 470 H1040 M770 660 H1040"/>
+  </g>
+
+  <g fill="#d8fff5" stroke="#0f766e" stroke-width="4">
+    <circle cx="350" cy="650" r="13"/>
+    <circle cx="560" cy="560" r="12"/>
+    <circle cx="560" cy="500" r="12"/>
+    <circle cx="770" cy="410" r="11"/>
+    <circle cx="770" cy="690" r="11"/>
+    <circle cx="770" cy="300" r="11"/>
+    <circle cx="770" cy="610" r="11"/>
+  </g>
+
+  <g fill="#f0fdfa" opacity="0.92" font-family="Verdana, sans-serif" font-size="20" font-weight="700">
+    <text x="1048" y="175">Species A</text>
+    <text x="1048" y="255">Species B</text>
+    <text x="1048" y="365">Species C</text>
+    <text x="1048" y="475">Species D</text>
+    <text x="1048" y="525">Species E</text>
+    <text x="1048" y="665">Species F</text>
+    <text x="1048" y="745">Species G</text>
+  </g>
+</svg>

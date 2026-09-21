@@ -6,4 +6,81 @@
   .btn-blue {
     @apply bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded;
   }
+
+  @keyframes landing-cards-roll {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(calc(-50% - 0.5rem));
+    }
+  }
+
+  .landing-card-rail {
+    @apply relative overflow-hidden rounded-xl;
+  }
+
+  .landing-card-track {
+    @apply flex gap-4 py-1;
+    width: max-content;
+    animation: landing-cards-roll 45s linear infinite;
+  }
+
+  .landing-card-rail:hover .landing-card-track {
+    animation-play-state: paused;
+  }
+
+  .landing-card {
+    @apply relative block cursor-pointer overflow-hidden rounded-xl shadow-lg;
+    width: min(21rem, 78vw);
+    height: 20rem;
+  }
+
+  .landing-card:focus-visible {
+    outline: 2px solid rgba(226, 232, 240, 0.95);
+    outline-offset: 2px;
+  }
+
+  .landing-card-image {
+    @apply absolute inset-0 h-full w-full object-cover;
+  }
+
+  .landing-card-overlay {
+    @apply absolute inset-0 flex flex-col justify-end p-5 text-white;
+    background: linear-gradient(180deg, rgba(4, 12, 33, 0.04) 20%, rgba(4, 12, 33, 0.88) 100%);
+  }
+
+  .landing-card-title {
+    @apply text-2xl font-semibold leading-tight;
+    text-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+  }
+
+  .landing-card-subtitle {
+    @apply mt-1 text-base font-medium text-slate-100;
+  }
+
+  .landing-card-description {
+    @apply mt-3 text-sm leading-relaxed text-slate-100;
+  }
+
+  .landing-card-references {
+    @apply absolute right-4 top-3 flex flex-col items-end gap-1;
+  }
+
+  .landing-card-reference-link {
+    @apply rounded px-2 py-1 text-[0.62rem] font-medium italic tracking-wide text-slate-100 underline decoration-slate-300/60 underline-offset-2 transition hover:text-white;
+    background-color: rgba(15, 23, 42, 0.35);
+    line-height: 1.1;
+  }
+
+  .landing-card-reference-link:hover {
+    background-color: rgba(15, 23, 42, 0.5);
+  }
+
+  @media (min-width: 1280px) {
+    .landing-card {
+      width: 22rem;
+      height: 21rem;
+    }
+  }
 }

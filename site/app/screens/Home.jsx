@@ -22,6 +22,85 @@ const Home = ({})=> {
         setTimeout(go, 1)
     }
 
+    const openCard = (card) => {
+        if (card.target === "_blank") {
+            window.open(card.href, "_blank", "noopener,noreferrer")
+            return
+        }
+
+        if (card.href.startsWith("/")) {
+            navigate(card.href)
+            return
+        }
+
+        window.location.href = card.href
+    }
+
+    const landingCards = [
+        {
+            title: "Download",
+            subtitle: "Protein Libraries",
+            description: "Protein libraries in FASTA format, plus BED files and tabular protein characteristics for downstream analyses.",
+            href: "/downloads",
+            target: "_self",
+            image: "/img/landing_downloads.svg",
+        },
+        {
+            title: "RiboSeq Evidence",
+            subtitle: "RiboCrypt",
+            description: "Explore frame-resolved ribosome profiling evidence and quality metrics integrated for OpenProt ORFs.",
+            href: "https://ribocrypt.org/",
+            target: "_blank",
+            image: "/img/ribocrypt.svg",
+            references: [
+                {
+                    href: "https://pubmed.ncbi.nlm.nih.gov/35841888/",
+                    label: "RiboCrypt, PMID: 35841888",
+                },
+            ],
+        },
+        {
+            title: "Evolutionary Signal",
+            subtitle: "ORBL",
+            description: "Inspect ORF Relative Branch Length metrics to evaluate cross-species conservation and evolutionary constraint.",
+            href: "/documentation",
+            target: "_self",
+            image: "/img/landing_orbl.svg",
+            references: [
+                {
+                    href: "https://pubmed.ncbi.nlm.nih.gov/42092140/",
+                    label: "ORBL, PMID: 42092140",
+                },
+            ],
+        },
+        {
+            title: "Structure Insight",
+            subtitle: "3D Predictions",
+            description: "Explore structure predictions for alternative proteins using model-driven workflows and confidence summaries.",
+            href: "/documentation",
+            target: "_self",
+            image: "/img/Frontpage_structure.png",
+            references: [
+                {
+                    href: "https://pubmed.ncbi.nlm.nih.gov/38718835/",
+                    label: "AlphaFold 3, PMID: 38718835",
+                },
+                {
+                    href: "https://doi.org/10.1101/2022.07.21.500999",
+                    label: "OmegaFold, DOI: 10.1101/2022.07.21.500999",
+                },
+            ],
+        },
+        {
+            title: "Evidence Layers",
+            subtitle: "RiboSeq + MS",
+            description: "Navigate translation, expression, and conservation evidence assembled across large public datasets.",
+            href: "/documentation",
+            target: "_self",
+            image: "/img/landing_evidence.svg",
+        },
+    ]
+
 
     return <>
         <SiteHeader/>
@@ -33,35 +112,53 @@ const Home = ({})=> {
         </div>
 
         <div className="grid grid-cols-6 gap-4 my-2 w-full">
-            <div className="col-start-2 col-span-4"> 
-                <div className="grid grid-cols-3 gap-4">
-                    <a href="/downloads" target="_blank" className="">
-                    <div className="h-80 bg-[url('/img/files_img.png')] overflow-hidden">
-                        <h2 className="text-center text-4xl text-white font-semibold [text-shadow:_0_4px_4px_rgb(0_0_0_/_40%)] mt-5 ">Download</h2>
-                        <h3 className="text-center text-xl text-white font-semibold [text-shadow:_0_4px_4px_rgb(0_0_0_/_40%)]">Protein Libraries</h3>
-                        <small className="w-full block h-2/3 bg-slate-700/50 translate-y-1/3 p-3 text-white">
-                            <span>Protein libraries in fasta format. Find also bed files as well as tabular data on protein characteristics.</span>
-                        </small>
+            <div className="col-start-2 col-span-4">
+                <div className="landing-card-rail">
+                    <div className="landing-card-track">
+                        {
+                            [...landingCards, ...landingCards].map((card, idx) =>
+                                <div
+                                    key={`${card.title}-${idx}`}
+                                    className="landing-card"
+                                    role="link"
+                                    tabIndex={0}
+                                    onClick={() => openCard(card)}
+                                    onKeyDown={(event) => {
+                                        if (event.key === "Enter" || event.key === " ") {
+                                            event.preventDefault()
+                                            openCard(card)
+                                        }
+                                    }}
+                                >
+                                    <img className="landing-card-image" src={card.image} alt="" aria-hidden="true"/>
+                                    <div className="landing-card-overlay">
+                                        {
+                                            card.references &&
+                                            <div className="landing-card-references">
+                                                {
+                                                    card.references.map((reference, refIdx) =>
+                                                        <a
+                                                            key={`${reference.label}-${refIdx}`}
+                                                            href={reference.href}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            className="landing-card-reference-link"
+                                                            onClick={(event) => event.stopPropagation()}
+                                                        >
+                                                            {reference.label}
+                                                        </a>
+                                                    )
+                                                }
+                                            </div>
+                                        }
+                                        <h2 className="landing-card-title">{card.title}</h2>
+                                        <h3 className="landing-card-subtitle">{card.subtitle}</h3>
+                                        <p className="landing-card-description">{card.description}</p>
+                                    </div>
+                                </div>
+                            )
+                        }
                     </div>
-                    </a>
-                    <a href="https://openprot.org/openvar/" target="_blank">
-                    <div className="h-80 bg-[url('/img/openvar_bg.png')] overflow-hidden bg-[#CAB365]">
-                        <h2 className="text-center text-4xl text-white font-semibold [text-shadow:_0_4px_4px_rgb(0_0_0_/_40%)] mt-5">Genetic Variants</h2>
-                        <h3 className="text-center text-xl text-white font-semibold [text-shadow:_0_4px_4px_rgb(0_0_0_/_40%)]">OpenVar</h3>
-                        <small className="w-full block h-2/3 bg-slate-700/50 translate-y-1/3 p-3 text-white">
-                            <span>OpenVar annotates the effect of genetic variants on proteins. Use your VCF formated variant data to see how reference and alternative protein sequences are affected.</span>
-                        </small>
-                    </div>
-                    </a>
-                    <a href="https://openprot.org/opencustomdb/" target="_blank">
-                    <div className="h-80 bg-[url('/img/opencdb_bg.png')] overflow-hidden">
-                        <h2 className="text-center text-4xl text-white font-semibold [text-shadow:_0_4px_4px_rgb(0_0_0_/_40%)] mt-5">Proteogenomics Tool</h2>
-                        <h3 className="text-center text-xl text-white font-semibold [text-shadow:_0_4px_4px_rgb(0_0_0_/_40%)]">OpenCustomDB</h3>
-                        <small className="w-full block h-2/3 bg-slate-700/50 translate-y-1/3 p-3 text-white">
-                            <span>OpenCustomDB produces customized protein libraries taking into account the results of RNA sequencing data. Use your VCF formated variant data to obtain customized protein libraries for mass spectrometry analysis.</span>
-                        </small>
-                    </div>
-                    </a>
                 </div>
             </div>
 

@@ -1,5 +1,6 @@
 {
   "importMap": "./import_map.json",
+  "lock": false,
   "tasks": {
     "lume": "echo \"import 'lume/cli.ts'\" | deno run -A -",
     "build": "export PRODUCTION=True && deno task lume",
