@@ -8,12 +8,25 @@ All translated sequences from all predicted ORF are subjected to a BLAST search 
 
 ## Closed search
 
+OpenProt re-analyses published MS/MS datasets using the OpenProt library to identify peptides matching to alternative proteins as well as novel isoforms and reference proteins. The data is obtained from the PRIDE repository along with other large independent datasets including TCGA and the BioPlex study.
+The pipeline uses SearchGUI 4.3.15 to run searches using 3 algorithms: MS-GF+, X!Tandem and Comet. Then PeptideShaker 3.0.11 is used to obtain an aggregated PSM report resulting from the search along with annotated spectra. The scored PSMs (validated and non validated, including the decoys) are then passed to Ms2Rescore 3.2.1 along with the retention time and the MS2 spectra to re-score the PSMs. The output from Ms2Rescore is the result of a Percolator run using a combination of the search engine features along with the delta between predicted and observed RT and fragmentation patterns. 
+
 ## Detailed mass offset
 
+The same MS/MS datasets described above were analyzed using the detailed mass offset (DMO) pipeline. It differs from the closed search by using MSFragger v4.2 as the search engine, with a list of modifications from https://www.unimod.org/, along with the fixed and variable modifications defined by the original studies. Labeling modifications (e.g., TMT) were removed unless they were necessary for the study design. Metal-containing modified peptides were excluded due to the specifications of Ms2Rescore.
+Download the full list of modifications used in OpenProt DMO: 
+<link to unomod table to download>
+
+## Group-based, entrapment-based calibration on filter threshold
+
+All MS/MS datasets were analysed four times using both closed-search and DMO pipelines, with the OpenProt database and three entrapment databases generated from the corresponding OpenProt database using FDRBench v0.0.4. The false discovery proportion (FDP) was estimated from the entrapment search results for two peptide groups: canonical (RefProt) and non-canonical (AltProt + novel isoforms), according to the peptide assignment rules. The score rank corresponding to 1% FDP was averaged across the three entrapment searches and used as the threshold for the corresponding OpenProt database search for each group. PSMs passing the 1% q-value threshold and corresponding to the selected peptides are displayed on the details page for each protein.
+
 ## Peptide assignment rules
+Isoleucine and leucine are treated as the same amino acid. Peptides are preferentially assigned to refProts. If a peptide matches multiple proteins in a protein group containing both refProts and altProts or novel isoforms, the peptide is assigned only to the refProt. Peptides mapping in a fully enzymatic manner are prioritized over semi-enzymatic peptides. PSMs identified with only protein-terminal modifications that map to both canonical (internally) and non-canonical (terminally) proteins are assigned to the latter. A peptide is considered unique when it maps exclusively to one protein, taking into account protein grouping and enzymatic priority.
+Overall, OpenProt classifies peptides into four categories: (i) common between canonical proteins, (ii) unique to canonical proteins, (iii) common between non-canonical proteins, and (iv) unique to non-canonical proteins.
 
 ## MS score
-The mass spectrometry score (MS score) assigned to every protein is used to indicate the level of MS/MS evidence available for the protein. It represents the sum of the number of unique peptides identified within each dataset among both closed and DMO searches.
+The mass spectrometry score (MS score) assigned to every protein is used to indicate the level of MS/MS evidence available for the protein. It represents the sum of the number of unique peptides identified within each dataset by either closed or DMO searches.
 
 # RiboSeq
 
