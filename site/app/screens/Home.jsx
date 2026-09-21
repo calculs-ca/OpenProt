@@ -51,6 +51,7 @@ const Home = ({})=> {
             description: "Explore frame-resolved ribosome profiling evidence and quality metrics integrated for OpenProt ORFs.",
             href: "https://ribocrypt.org/",
             target: "_blank",
+            clickable: false,
             image: "/img/ribocrypt.svg",
             references: [
                 {
@@ -65,6 +66,7 @@ const Home = ({})=> {
             description: "Inspect ORF Relative Branch Length metrics to evaluate cross-species conservation and evolutionary constraint.",
             href: "/documentation",
             target: "_self",
+            clickable: false,
             image: "/img/landing_orbl.svg",
             references: [
                 {
@@ -151,18 +153,22 @@ const Home = ({})=> {
                     <div className="landing-card-track">
                         {
                             [...landingCards, ...landingCards].map((card, idx) =>
+                                (() => {
+                                    const isClickable = card.clickable !== false
+
+                                    return (
                                 <div
                                     key={`${card.title}-${idx}`}
-                                    className="landing-card"
-                                    role="link"
-                                    tabIndex={0}
-                                    onClick={() => openCard(card)}
-                                    onKeyDown={(event) => {
+                                    className={`landing-card${isClickable ? "" : " landing-card-static"}`}
+                                    role={isClickable ? "link" : undefined}
+                                    tabIndex={isClickable ? 0 : undefined}
+                                    onClick={isClickable ? () => openCard(card) : undefined}
+                                    onKeyDown={isClickable ? (event) => {
                                         if (event.key === "Enter" || event.key === " ") {
                                             event.preventDefault()
                                             openCard(card)
                                         }
-                                    }}
+                                    } : undefined}
                                 >
                                     <img className="landing-card-image" src={card.image} alt="" aria-hidden="true"/>
                                     <div className="landing-card-overlay">
@@ -190,6 +196,8 @@ const Home = ({})=> {
                                         <p className="landing-card-description">{card.description}</p>
                                     </div>
                                 </div>
+                                    )
+                                })()
                             )
                         }
                     </div>

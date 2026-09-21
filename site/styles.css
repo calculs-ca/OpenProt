@@ -36,6 +36,10 @@
     height: 20rem;
   }
 
+  .landing-card-static {
+    @apply cursor-default;
+  }
+
   .landing-card:focus-visible {
     outline: 2px solid rgba(226, 232, 240, 0.95);
     outline-offset: 2px;
