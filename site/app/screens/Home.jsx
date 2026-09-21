@@ -65,6 +65,7 @@ const Home = ({})=> {
             description: "Protein libraries in FASTA format, plus BED files and tabular protein characteristics for downstream analyses.",
             href: "/downloads",
             target: "_self",
+            clickable: true,
             image: "/img/landing_downloads.svg",
         },
         {
@@ -162,21 +163,26 @@ const Home = ({})=> {
 
     return <>
         <SiteHeader/>
-        <div className="grid grid-cols-3 grid-rows-9 gap-3 h-80">
-            <div className={"col-start-2 row-start-2 mx-auto"}>
-                <div className="text-4xl font-semibold mb-5">Explore the extended proteome</div>
-                <SearchInput species_sn={"HS"} onSearchClick={searchClick}/>
-            </div>
-        </div>
 
-        <div className="grid grid-cols-6 gap-4 my-2 w-full">
-            <div className="col-start-2 col-span-4">
+        <section className="landing-hero">
+            <div className="landing-hero-glow" aria-hidden="true"/>
+            <div className="landing-hero-inner">
+                <h1 className="landing-hero-title">Explore the extended proteome</h1>
+                <p className="landing-hero-subtitle">Search proteins, inspect multi-omics evidence, and navigate non-canonical proteome annotations in one place.</p>
+                <div className="landing-search-shell">
+                    <SearchInput species_sn={"HS"} onSearchClick={searchClick}/>
+                </div>
+            </div>
+        </section>
+
+        <div className="landing-page-content">
+            <section className="landing-surface landing-surface-cards">
                 <div className="landing-card-rail">
                     <div className="landing-card-track">
                         {
                             [...landingCards, ...landingCards].map((card, idx) =>
                                 (() => {
-                                    const isClickable = card.clickable !== false
+                                    const isClickable = card.clickable === true
 
                                     return (
                                 <div
@@ -224,11 +230,11 @@ const Home = ({})=> {
                         }
                     </div>
                 </div>
-            </div>
+            </section>
 
-            <div className="col-start-2 col-span-4 p-3 my-2 bg-gray-200">
+            <section className="landing-surface">
                 <h2 className="text-2xl m-2 font-semibold">The concept behind OpenProt</h2>
-                <div className="grid grid-cols-2">
+                <div className="grid gap-8 md:grid-cols-2">
                     <div className="m-2">
                     <h3 className="text-lg my-2 font-semibold">Current annotations</h3>
                     Current genome annotations hold limiting criteria for Open Reading Frames (ORF) including a minimal ORF length of 100 codons and a single ORF per transcript. Transcripts that do not meet these criteria are labeled non-coding (ncRNAs) and transcripts from unprocessed pseudogenes are also systematically annotated non-coding.
@@ -243,14 +249,14 @@ const Home = ({})=> {
                     <img src="/img/OpenProt_model.png" width="500"/>
                     </div>
                 </div>
-            </div>
+            </section>
 
-            <div className="col-start-2 col-span-4 my-2 p-3 bg-gray-200">
+            <section className="landing-surface">
                 <h2 className="text-2xl m-2 font-semibold">OpenProt discoveries: re-interpret already acquired data</h2>
                 <div className="m-2">
                     The annotation of sequences is central to current research in biomolecular sciences. The addition of unannotated protein sequences in the OpenProt protein library has resulted in many important discoveries in the human proteome through the re-analysis of publicly available data. Many of these have been selected for further investigation:
                 </div>
-                <div className="grid grid-cols-2 mx-8">
+                <div className="grid gap-6 mx-2 md:mx-8 md:grid-cols-2">
                     <ul className="list-disc m-5">
                         <li>
                             <p>The FUS gene is dual-coding with both proteins contributing to FUS-mediated toxicity. <a className="text-blue-800" href="https://doi.org/10.15252/embr.202050640" target="_blank">https://doi.org/10.15252/embr.202050640</a></p>
@@ -274,11 +280,11 @@ const Home = ({})=> {
                         </li>
                     </ul>
                 </div>
-            </div>
+            </section>
 
-            <div className="col-start-2 col-span-4 p-3 my-2 bg-gray-200">
+            <section className="landing-surface">
                 <h2 className="text-2xl m-2 font-semibold">The OpenProt pipeline</h2>
-                <div className="grid grid-cols-2">
+                <div className="grid gap-8 md:grid-cols-2">
                     <div className="m-auto">
                     <img src="/img/OpenProt_pipeline.png" width="350"/>
                     </div>                    
@@ -304,27 +310,27 @@ const Home = ({})=> {
                     </div>
                 </div>
                 
-            </div>
+            </section>
 
-            <div className="col-start-2 col-span-4 my-2 p-3 bg-gray-200">
+            <section className="landing-surface landing-surface-compact">
                 <h2 className="text-l m-2 font-semibold">Older versions of OpenProt</h2>
                 <div className="m-2">
                 <a className="cursor-pointer hover:underline text-blue-600" href='https://archive.openprot.org/'> Openprot 1.6</a>
                 </div>
                 
                 
-            </div>
+            </section>
 
-            <div className="col-start-2 col-span-4 my-2 p-3 bg-gray-200">
+            <section className="landing-surface">
                 <h2 className="text-2xl m-2 font-semibold">Acknowledgements</h2>
-                <div className="m-2 prose max-w-none prose-a:text-blue-700">
+                <div className="m-2 prose max-w-none prose-a:text-blue-700 landing-ack-prose">
                     {
                         acknowledgementsMarkdown
                             ? <ReactMarkdown>{acknowledgementsMarkdown}</ReactMarkdown>
                             : <p>Loading acknowledgements...</p>
                     }
                 </div>
-            </div>
+            </section>
 
 
         </div>
