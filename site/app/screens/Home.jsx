@@ -119,6 +119,20 @@ const Home = ({})=> {
                 },
             ],
         },
+        {
+            title: "PTM Discovery",
+            subtitle: "DMO Search (MSFragger)",
+            description: "Inspect post-translational modifications detected by delta-mass-offset searches enabled by MSFragger.",
+            href: "/documentation",
+            target: "_self",
+            image: "/img/landing_dmo.svg",
+            references: [
+                {
+                    href: "https://pubmed.ncbi.nlm.nih.gov/28394336/",
+                    label: "MSFragger, PMID: 28394336",
+                },
+            ],
+        },
     ]
 
 
