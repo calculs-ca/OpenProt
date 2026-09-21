@@ -10,7 +10,7 @@ def gen_dag(dsl):
 
     pipelines_base_dir = Path(os.environ["OPENPROT_PIPELINES_ROOT"])
 
-    rs = pipelines_base_dir.joinpath("rs")
+    rs = pipelines_base_dir.joinpath("rc")
     ms = pipelines_base_dir.joinpath("ms")
     dp = pipelines_base_dir.joinpath("dp")
     pg = pipelines_base_dir.joinpath("pg")
