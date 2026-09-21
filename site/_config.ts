@@ -88,6 +88,7 @@ site
         plugins: [typography]
     }
   })).use(postcss())
+  .copy("Documentation-v3.md")
   .copy("img")
 ;
 
