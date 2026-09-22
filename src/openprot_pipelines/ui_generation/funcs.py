@@ -44,6 +44,10 @@ def gen_search_db(g_t_tt_db, ms_results_db, rs_results_db, domains_db, search_db
     if not Path(all_prots_db).exists():
         raise Exception(f"database {all_prots_db} must exist")
 
+    # with TMPDIR unset, SQLite writes temp files to /var/tmp, which is the
+    # quota'd container root rather than a large filesystem
+    os.environ["SQLITE_TMPDIR"] = __task_output_dir
+
     with SqliteHelper(search_db, delete_if_exists=True) as db:
 
         db.invoke_script(
