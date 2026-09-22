@@ -173,8 +173,15 @@ class SqliteHelper:
                 cursor = self._con.cursor()
                 cursor.executescript(sc)
             except Exception as ex:
-                err = getattr(ex, "sqlite_errorname", None)
-                print(f"error in script {script_file} [{err}] on db {self._db_file}\n{sc}:\n{ex}")
+                print(
+                    f"error in script {script_file} on db {self._db_file}\n"
+                    f"  sqlite_errorname={getattr(ex, 'sqlite_errorname', None)} "
+                    f"sqlite_errorcode={getattr(ex, 'sqlite_errorcode', None)}\n"
+                    f"  libsqlite={sqlite3.sqlite_version} "
+                    f"TMPDIR={os.environ.get('TMPDIR')} "
+                    f"SQLITE_TMPDIR={os.environ.get('SQLITE_TMPDIR')}\n"
+                    f"  {ex}"
+                )
                 raise ex
 
     def swallow_tsv_files(
