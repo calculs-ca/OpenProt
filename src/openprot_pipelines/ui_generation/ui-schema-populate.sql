@@ -8,6 +8,9 @@ attach database '/openprot-pipelines-ssd/v3.0/pg/output/pg_gen-protein-seq-db.al
 */
 
 PRAGMA cache_size = 7000000;
+-- keep ephemeral b-trees (group_concat(distinct ...)) out of /var/tmp,
+-- which is the quota'd container root, not the 20T /tmp dataset
+PRAGMA temp_store = 2;
 
 insert into fts_protein_search
     (protein_seq_id, searchable_accessions)
