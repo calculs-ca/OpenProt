@@ -9,7 +9,7 @@ import textwrap
 from pathlib import Path
 import subprocess
 from dry_pipe import DryPipe
-from dry_pipe.cli import enforce_primary_group
+from dry_pipe.cli import enforce_primary_group, Cli as DrypipeCli
 from openprot_pipelines.mass_spec.dag_dmo import DmoParams
 from openprot_pipelines.mass_spec.dmo_src.dmo_search_utils import get_dmo_params
 from openprot_pipelines.mass_spec.dmo_src.mgf import validate_needs_title_fixing, peek_first_title
@@ -74,6 +74,8 @@ class Cli:
         self.add_subparser("validate-chunks-mgfs-for-dmo")
 
         self.add_subparser("validate-title-check-dmo")
+
+        self.add_subparser("final-home-summary")
 
         def final_rsync_dst(parser):
             parser.add_argument(
@@ -347,7 +349,7 @@ class Cli:
         clusters = [
             "rorqual", 
             "fir",  
-            "nibi", 
+            #"nibi", 
             "narval"
         ]
 
@@ -1013,6 +1015,80 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
                 --exclude='*' \\
                 {src}/ {dst}/"""
             )
+
+
+    def final_home_summary(self):        
+                
+        total = 0
+
+        def chunk_summary(pid):
+
+            cli = DrypipeCli([
+                "--pipeline-instance-dir", pid.absolute(),
+                "status"                
+            ])
+
+            completed_count = 0
+            failed_count = 0
+            not_completed_count = 0
+
+            for key, state, step, _ in cli.filter_key_state_step():
+                if state == "compleded":
+                    completed_count += 1
+                elif state == "failed":
+                    failed_count += 1
+                else: 
+                    not_completed_count += 1
+
+            return [completed_count, failed_count, not_completed_count]
+
+        def g():
+            def has_dot_drypipe(pid):
+                return pid.exists(".drypipe")
+
+            for chunk in StudiesWorkChunk.all_work_chunks():            
+
+                experiments = chunk.experiments_as_list()
+
+                experiments_cs = experiments
+
+                experiments_dmo = [
+                    has_too_many_mods(e) for e in experiments
+                ]
+                
+
+                ms_pid = Path(self.get_base_dir(), "ms", chunk.name)
+
+                msdmo_pid = Path(self.get_base_dir(), "msdmo", chunk.name)
+
+                chunk_errors = []
+
+                if not has_dot_drypipe(ms_pid):
+                    chunk_errors.append("missing ms/.drypipe")
+
+                if not has_dot_drypipe(msdmo_pid):
+                    chunk_errors.append("missing msdmo/.drypipe")
+
+
+                if len(chunk_errors) > 0:
+                    chunk_errors = ",".join(chunk_errors)
+                else:
+                    chunk_errors = ""
+
+                chunk_summary_cs = chunk_summary(ms_pid)
+
+                chunk_summary_msdmo = chunk_summary(msdmo_pid)
+
+                yield chunk.name, chunk_errors, len(experiments), len(experiments_dmo), \
+                    chunk_summary_cs[0], chunk_summary_cs[1], chunk_summary_cs[2], \
+                    chunk_summary_msdmo[0], chunk_summary_msdmo[1], chunk_summary_msdmo[2]
+
+
+
+
+
+        yield "chunk", "chunk error", "experiments", "dmo too many mods"
+        yield from g()
 
 
 
