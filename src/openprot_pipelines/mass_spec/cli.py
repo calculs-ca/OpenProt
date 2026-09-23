@@ -75,7 +75,7 @@ class Cli:
 
         self.add_subparser("validate-title-check-dmo")
 
-        self.add_subparser("final-home-summary")
+        self.add_subparser("final-home-summary", base_dir)
 
         def final_rsync_dst(parser):
             parser.add_argument(
@@ -145,7 +145,7 @@ class Cli:
 
             self.logger.info("command: %s", self.parsed_args.command)
 
-            self.cmd_funcs[self.parsed_args.command]()
+            self.cmd_funcs[self.parsed_args.command]()            
 
         except Exception as e:
             self.logger.exception(e)
@@ -1017,16 +1017,21 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
             )
 
 
-    def final_home_summary(self):        
+    def final_home_summary(self):
+
+
+        self.logger.info("will gen summary of %s", self.get_base_dir())
+
+        def chunk_summary(pid, generator):                        
                 
-        total = 0
+            cli = DrypipeCli([                
+                "status",
+                "-g", generator,
 
-        def chunk_summary(pid):
-
-            cli = DrypipeCli([
-                "--pipeline-instance-dir", pid.absolute(),
-                "status"                
-            ])
+            ], env={
+                "DRYPIPE_PIPELINE_INSTANCE_DIR": pid.absolute().__str__()
+            },
+            logger=self.logger)
 
             completed_count = 0
             failed_count = 0
@@ -1044,7 +1049,7 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
 
         def g():
             def has_dot_drypipe(pid):
-                return pid.exists(".drypipe")
+                return pid.joinpath(".drypipe").exists()
 
             for chunk in StudiesWorkChunk.all_work_chunks():            
 
@@ -1075,9 +1080,9 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
                 else:
                     chunk_errors = ""
 
-                chunk_summary_cs = chunk_summary(ms_pid)
+                chunk_summary_cs = chunk_summary(ms_pid, "openprot_pipelines.mass_spec.dag:dag_v3")
 
-                chunk_summary_msdmo = chunk_summary(msdmo_pid)
+                chunk_summary_msdmo = chunk_summary(msdmo_pid, "openprot_pipelines.mass_spec.dag_dmo:dag_v3")
 
                 yield chunk.name, chunk_errors, len(experiments), len(experiments_dmo), \
                     chunk_summary_cs[0], chunk_summary_cs[1], chunk_summary_cs[2], \
@@ -1086,9 +1091,16 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
 
 
 
+        def g1():
+            yield "chunk", "chunk error", "experiments", "dmo too many mods", \
+                "cs completed", "cs failed", "cs not complete",\
+                "dmo completed", "dmo failed", "dmo not complete"
+            
+            yield from g()
 
-        yield "chunk", "chunk error", "experiments", "dmo too many mods"
-        yield from g()
+
+        for row in g1():
+            print(f"\t".join(row))
 
 
 
