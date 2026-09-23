@@ -1,4 +1,5 @@
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import glob
 from itertools import groupby
 import logging
@@ -16,7 +17,6 @@ from openprot_pipelines.mass_spec.dmo_src.mgf import validate_needs_title_fixing
 from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk, has_too_many_mods
 from openprot_pipelines.mass_spec.searchgui import gen_searchgui_args_from_samplesheet_row
 from openprot_pipelines.utils import BashScript, SqliteHelper
-
 
 
 class Cli:
@@ -75,7 +75,25 @@ class Cli:
 
         self.add_subparser("validate-title-check-dmo")
 
-        self.add_subparser("final-home-summary", base_dir)
+        self.add_subparser("final-home-summary", base_dir, chunk)
+
+        def process_pool_size(parser):
+            parser.add_argument(
+                '--process-pool-size', '-p',
+                type=int,
+                default=8,
+                help="number of 'drypipe status-db' processes to run in parallel"
+            )
+
+        def db_file(parser):
+            parser.add_argument(
+                '--db-file', '--db',
+                type=Path,
+                default=None,
+                help="consolidated sqlite db, defaults to <base-dir>/all-status.db"
+            )
+
+        self.add_subparser("all-status-db", base_dir, chunk, process_pool_size, db_file)
 
         def final_rsync_dst(parser):
             parser.add_argument(
@@ -1016,91 +1034,258 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
                 {src}/ {dst}/"""
             )
 
+    def all_status_db(self):
+
+        def status_db_tsv_files(pid):
+            return [
+                pid.joinpath(".drypipe", "task_status.tsv"),
+                pid.joinpath(".drypipe", "instance_status.tsv")
+            ]
+
+
+        def run_status_db_cmd(cmd_spec):
+            """
+            runs a single "drypipe status-db --tsv" in this process, returns
+            (cmd_spec, exit_code, error), exit_code is None when there is nothing to digest.
+
+            module level (and takes/returns only picklable values) because it is submitted
+            to a ProcessPoolExecutor.
+            """
+
+            pid, instance_name, cmd, env = cmd_spec
+
+            if not pid.exists():
+                return cmd_spec, None, "missing pipeline instance dir"
+
+            # a tsv left by a previous sweep must not be swallowed when this run fails
+            for f in status_db_tsv_files(pid):
+                f.unlink(missing_ok=True)
+
+            r = subprocess.run(
+                cmd,
+                env={**os.environ, **env},
+                capture_output=True,
+                text=True
+            )
+
+            if r.returncode != 0:
+                return cmd_spec, r.returncode, r.stderr
+
+            return cmd_spec, 0, None        
+
+        base_dir = self.get_base_dir()
+
+        def g():
+            for chunk in StudiesWorkChunk.all_work_chunks():
+                if self.parsed_args.chunk is not None:
+                    if not self.parsed_args.chunk.endswith(chunk.name):                        
+                        continue                
+
+                ms_pid = Path(self.get_base_dir(), "ms", chunk.name)
+                ms_filter_pid = Path(self.get_base_dir(), "ms", f"{chunk.name}-filter")
+
+                msdmo_pid = Path(self.get_base_dir(), "msdmo", chunk.name)
+                msdmo_filter_pid = Path(self.get_base_dir(), "msdmo", f"{chunk.name}-filter")            
+
+
+                def status_db_cmd(pid, g, env={}):
+                    # ms/<chunk> and msdmo/<chunk> have the same basename, which is what drypipe
+                    # uses as instance_name by default, they would collide in the consolidated db
+                    instance_name = str(pid.relative_to(base_dir))
+                    cmd = [
+                        sys.executable, "-m", "dry_pipe.cli", "status-db",
+                        "-pid", str(pid),
+                        "-g", g,
+                        "--instance-name", instance_name,
+                        "--tsv"
+                    ]
+                    return pid, instance_name, cmd, env
+
+
+                yield status_db_cmd(ms_pid,           "openprot_pipelines.mass_spec.dag_dmo:dag_v3")
+                yield status_db_cmd(ms_filter_pid,    "openprot_pipelines.mass_spec.entrapment_filtration:dag", env={"MS_OR_MSDMO": "MS"})
+
+                yield status_db_cmd(msdmo_pid,        "openprot_pipelines.mass_spec.dag_dmo:dag_v3")
+                yield status_db_cmd(msdmo_filter_pid, "openprot_pipelines.mass_spec.entrapment_filtration:dag", env={"MS_OR_MSDMO": "MSDMO"})
+
+
+        status_db_cmds = list(g())
+
+        pool_size = self.parsed_args.process_pool_size
+
+        self.logger.info(
+            "will run status-db on %s pipeline instances, %s processes at a time",
+            len(status_db_cmds), pool_size
+        )
+
+        def run_all():
+            if pool_size <= 1:
+                for cmd_spec in status_db_cmds:
+                    yield run_status_db_cmd(cmd_spec)
+                return
+
+            with ThreadPoolExecutor(max_workers=pool_size) as executor:
+                futures = [
+                    executor.submit(run_status_db_cmd, cmd_spec)
+                    for cmd_spec in status_db_cmds
+                ]
+                for f in as_completed(futures):
+                    yield f.result()
+
+        results = []
+
+        for result in run_all():
+
+            (pid, instance_name, _, _), exit_code, error = result
+
+            results.append(result)
+
+            if exit_code is None:
+                self.logger.debug("no pipeline instance dir: %s", pid)
+            elif exit_code != 0:
+                self.logger.warning(
+                    "status-db failed for %s, exit code %s:\n%s", instance_name, exit_code, error
+                )
+            else:
+                self.logger.info(
+                    "%s/%s status-db done: %s", len(results), len(status_db_cmds), instance_name
+                )
+
+        def instance_rows():
+            for (pid, instance_name, _, _), exit_code, error in results:
+                ms_or_msdmo, _, chunk_name = instance_name.partition("/")
+                is_filter = chunk_name.endswith("-filter")
+                if is_filter:
+                    chunk_name = chunk_name[:-len("-filter")]
+                yield (
+                    instance_name, ms_or_msdmo, chunk_name, 1 if is_filter else 0,
+                    str(pid), exit_code, error
+                )
+
+        swallowable_pids = [
+            pid
+            for (pid, _, _, _), exit_code, _ in results
+            if exit_code == 0
+        ]
+
+        failed_count = len([1 for _, exit_code, _ in results if exit_code not in [0, None]])
+        missing_count = len([1 for _, exit_code, _ in results if exit_code is None])
+
+        db_file = self.parsed_args.db_file
+
+        if db_file is None:
+            db_file = base_dir.joinpath("all-status.db")
+
+        db_file.parent.mkdir(parents=True, exist_ok=True)
+
+        # drypipe owns the task_status and instance_status schema, --empty-db creates it
+        # (deleting db_file first), so the --tsv files can be swallowed into it
+        subprocess.run(
+            [sys.executable, "-m", "dry_pipe.cli", "status-db", "--empty-db", str(db_file)],
+            check=True
+        )
+
+        with SqliteHelper(db_file, delete_if_exists=False) as h:
+
+            def tsvs_of(idx):
+                return [str(status_db_tsv_files(pid)[idx]) for pid in swallowable_pids]
+
+            h.swallow_tsv_files("task_status", tsvs_of(0), verbose=self.parsed_args.v)
+            h.swallow_tsv_files("instance_status", tsvs_of(1), verbose=self.parsed_args.v)
+
+            h.commit()
+
+            task_count = h.execute("select count(*) from task_status").fetchone()[0]
+
+        self.logger.info(
+            "%s: %s tasks from %s pipeline instances (%s failed, %s not on this site)",
+            db_file, task_count, len(swallowable_pids), failed_count, missing_count
+        )
+
 
     def final_home_summary(self):
 
 
         self.logger.info("will gen summary of %s", self.get_base_dir())
 
-        def chunk_summary(pid, generator):                        
-                
-            cli = DrypipeCli([                
-                "status",
-                "-g", generator,
+        def chunk_summary(pid, dag):                                        
 
-            ], env={
-                "DRYPIPE_PIPELINE_INSTANCE_DIR": pid.absolute().__str__()
-            },
-            logger=self.logger)
+            if not pid.joinpath("done"): 
+                return ["not done", "", "", ""]
+
+            if not pid.joinpath(".drypipe"): 
+                return ["no .drypipe", "", "", ""]
+            
+            pipeline = DryPipe.create_pipeline(dag) 
+            pipeline_instance = pipeline.create_pipeline_instance(pid)                            
 
             completed_count = 0
             failed_count = 0
             not_completed_count = 0
 
-            for key, state, step, _ in cli.filter_key_state_step():
-                if state == "compleded":
+            for state_file in pipeline_instance.iterate_key_state_steps():
+                key, state, step = state_file.key_state_step()
+                if state == "completed":
                     completed_count += 1
                 elif state == "failed":
                     failed_count += 1
                 else: 
                     not_completed_count += 1
 
-            return [completed_count, failed_count, not_completed_count]
+            return ["", completed_count, failed_count, not_completed_count]
+            
 
         def g():
-            def has_dot_drypipe(pid):
-                return pid.joinpath(".drypipe").exists()
 
-            for chunk in StudiesWorkChunk.all_work_chunks():            
+            for chunk in StudiesWorkChunk.all_work_chunks():
+                if self.parsed_args.chunk is not None:
+                    if not self.parsed_args.chunk.endswith(chunk.name):                        
+                        continue                
 
-                experiments = chunk.experiments_as_list()
-
-                experiments_cs = experiments
+                experiments = chunk.experiments_as_list()                
 
                 experiments_dmo = [
-                    has_too_many_mods(e) for e in experiments
-                ]
-                
+                    e for e in experiments if not has_too_many_mods(e)
+                ]            
 
                 ms_pid = Path(self.get_base_dir(), "ms", chunk.name)
+                ms_filter_pid = Path(self.get_base_dir(), "ms", f"{chunk.name}-filter")
 
                 msdmo_pid = Path(self.get_base_dir(), "msdmo", chunk.name)
+                msdmo_filter_pid = Path(self.get_base_dir(), "msdmo", f"{chunk.name}-filter")
 
-                chunk_errors = []
+                from openprot_pipelines.mass_spec.dag import dag_v3 as cs_dag                
+                from openprot_pipelines.mass_spec.dag_dmo import dag_v3 as dmo_dag
+                from openprot_pipelines.mass_spec.entrapment_filtration import dag as filter_dag
 
-                if not has_dot_drypipe(ms_pid):
-                    chunk_errors.append("missing ms/.drypipe")
+                
+                os.environ["MS_OR_MSDMO"] = "MS"
+                cs_f = chunk_summary(ms_filter_pid, filter_dag)
+                os.environ["MS_OR_MSDMO"] = "MSDMO"
+                dmo_f = chunk_summary(msdmo_filter_pid, filter_dag)
 
-                if not has_dot_drypipe(msdmo_pid):
-                    chunk_errors.append("missing msdmo/.drypipe")
-
-
-                if len(chunk_errors) > 0:
-                    chunk_errors = ",".join(chunk_errors)
-                else:
-                    chunk_errors = ""
-
-                chunk_summary_cs = chunk_summary(ms_pid, "openprot_pipelines.mass_spec.dag:dag_v3")
-
-                chunk_summary_msdmo = chunk_summary(msdmo_pid, "openprot_pipelines.mass_spec.dag_dmo:dag_v3")
-
-                yield chunk.name, chunk_errors, len(experiments), len(experiments_dmo), \
-                    chunk_summary_cs[0], chunk_summary_cs[1], chunk_summary_cs[2], \
-                    chunk_summary_msdmo[0], chunk_summary_msdmo[1], chunk_summary_msdmo[2]
-
-
-
+                yield [chunk.name, len(experiments), len(experiments_dmo)] + \
+                    chunk_summary(ms_pid, cs_dag) + cs_f +  \
+                    chunk_summary(msdmo_pid, dmo_dag) + dmo_f        
 
         def g1():
-            yield "chunk", "chunk error", "experiments", "dmo too many mods", \
-                "cs completed", "cs failed", "cs not complete",\
-                "dmo completed", "dmo failed", "dmo not complete"
-            
+            yield [
+                "", "", "",
+                "cs", "", "", "",
+                "cs-filter", "", "", "", 
+                "dmo", "", "", "", 
+                "dmo-filter", "", "", ""
+            ]
+
+            h = ["status", "C", "F", "NC"]
+
+            yield ["chunk", "experiments", "dmo too many mods"] + h + h + h + h 
+                            
             yield from g()
 
 
         for row in g1():
-            print(f"\t".join(row))
+            print(f"\t".join(map(str, row)))
 
 
 
