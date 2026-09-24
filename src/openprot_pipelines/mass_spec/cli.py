@@ -73,9 +73,7 @@ class Cli:
 
         self.add_subparser("validate-chunks-mgfs-for-dmo")
 
-        self.add_subparser("validate-title-check-dmo")
-
-        self.add_subparser("final-home-summary", base_dir, chunk)
+        self.add_subparser("validate-title-check-dmo")        
 
         def process_pool_size(parser):
             parser.add_argument(
@@ -93,7 +91,17 @@ class Cli:
                 help="consolidated sqlite db, defaults to <base-dir>/all-status.db"
             )
 
-        self.add_subparser("all-status-db", base_dir, chunk, process_pool_size, db_file)
+        def rerun_result_existence_report(parser):
+            parser.add_argument(
+                '--rerun-result-existence-report',
+                action='store_true',
+                default=False,
+                help="regenerate each pipeline instance's tasks-with-output.tsv before building the db"
+            )
+
+        self.add_subparser(
+            "all-status-db", base_dir, chunk, process_pool_size, db_file, rerun_result_existence_report
+        )
 
         def final_rsync_dst(parser):
             parser.add_argument(
@@ -1036,6 +1044,7 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
 
     def all_status_db(self):
 
+
         def status_db_tsv_files(pid):
             return [
                 pid.joinpath(".drypipe", "task_status.tsv"),
@@ -1043,23 +1052,24 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
             ]
 
 
-        def run_status_db_cmd(cmd_spec):
-            """
-            runs a single "drypipe status-db --tsv" in this process, returns
-            (cmd_spec, exit_code, error), exit_code is None when there is nothing to digest.
-
-            module level (and takes/returns only picklable values) because it is submitted
-            to a ProcessPoolExecutor.
-            """
-
-            pid, instance_name, cmd, env = cmd_spec
+        def run_status_db_cmd(pid, instance_name, generator, env):                        
 
             if not pid.exists():
-                return cmd_spec, None, "missing pipeline instance dir"
+                return pid, None, "missing pipeline instance dir"
 
             # a tsv left by a previous sweep must not be swallowed when this run fails
             for f in status_db_tsv_files(pid):
                 f.unlink(missing_ok=True)
+
+
+            cmd = [
+                sys.executable, "-m", "dry_pipe.cli", "status-db",
+                "-pid", str(pid),
+                "-g", generator,
+                "--instance-name", instance_name,
+                "--tsv",
+                "--lean"
+            ]
 
             r = subprocess.run(
                 cmd,
@@ -1069,9 +1079,9 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
             )
 
             if r.returncode != 0:
-                return cmd_spec, r.returncode, r.stderr
+                return pid, r.returncode, r.stderr
 
-            return cmd_spec, 0, None        
+            return pid, 0, None        
 
         base_dir = self.get_base_dir()
 
@@ -1087,27 +1097,24 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
                 msdmo_pid = Path(self.get_base_dir(), "msdmo", chunk.name)
                 msdmo_filter_pid = Path(self.get_base_dir(), "msdmo", f"{chunk.name}-filter")            
 
+                def g00():
+                    yield ms_pid,           "openprot_pipelines.mass_spec.dag:dag_v3", {}
+                    yield ms_filter_pid,    "openprot_pipelines.mass_spec.entrapment_filtration:dag", {"MS_OR_MSDMO": "MS"}
 
-                def status_db_cmd(pid, g, env={}):
-                    # ms/<chunk> and msdmo/<chunk> have the same basename, which is what drypipe
-                    # uses as instance_name by default, they would collide in the consolidated db
-                    instance_name = str(pid.relative_to(base_dir))
-                    cmd = [
-                        sys.executable, "-m", "dry_pipe.cli", "status-db",
-                        "-pid", str(pid),
-                        "-g", g,
-                        "--instance-name", instance_name,
-                        "--tsv"
-                    ]
-                    return pid, instance_name, cmd, env
+                    yield msdmo_pid,        "openprot_pipelines.mass_spec.dag_dmo:dag_v3", {}
+                    yield msdmo_filter_pid, "openprot_pipelines.mass_spec.entrapment_filtration:dag", {"MS_OR_MSDMO": "MSDMO"}
+
+                def instance_name(pid):
+                    return f"{chunk.species_sn}-{pid.parent.name}-{pid.name}"                    
+
+                for pid, g, env in g00():
+                    yield pid, instance_name(pid), g, env
 
 
-                yield status_db_cmd(ms_pid,           "openprot_pipelines.mass_spec.dag_dmo:dag_v3")
-                yield status_db_cmd(ms_filter_pid,    "openprot_pipelines.mass_spec.entrapment_filtration:dag", env={"MS_OR_MSDMO": "MS"})
-
-                yield status_db_cmd(msdmo_pid,        "openprot_pipelines.mass_spec.dag_dmo:dag_v3")
-                yield status_db_cmd(msdmo_filter_pid, "openprot_pipelines.mass_spec.entrapment_filtration:dag", env={"MS_OR_MSDMO": "MSDMO"})
-
+        if self.parsed_args.rerun_result_existence_report:
+            # gen_results_existence_report is a generator, nothing runs until it is iterated
+            reports = list(self.gen_results_existence_report())
+            self.logger.info("regenerated %s result existence reports", len(reports))
 
         status_db_cmds = list(g())
 
@@ -1120,14 +1127,14 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
 
         def run_all():
             if pool_size <= 1:
-                for cmd_spec in status_db_cmds:
-                    yield run_status_db_cmd(cmd_spec)
+                for pid, instance_name, g, env in status_db_cmds:
+                    yield run_status_db_cmd(pid, instance_name, g, env)
                 return
 
             with ThreadPoolExecutor(max_workers=pool_size) as executor:
                 futures = [
-                    executor.submit(run_status_db_cmd, cmd_spec)
-                    for cmd_spec in status_db_cmds
+                    executor.submit(run_status_db_cmd, pid, instance_name, g, env)
+                    for pid, instance_name, g, env in status_db_cmds
                 ]
                 for f in as_completed(futures):
                     yield f.result()
@@ -1136,7 +1143,7 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
 
         for result in run_all():
 
-            (pid, instance_name, _, _), exit_code, error = result
+            pid, exit_code, error = result
 
             results.append(result)
 
@@ -1144,27 +1151,16 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
                 self.logger.debug("no pipeline instance dir: %s", pid)
             elif exit_code != 0:
                 self.logger.warning(
-                    "status-db failed for %s, exit code %s:\n%s", instance_name, exit_code, error
+                    "status-db failed for %s, exit code %s:\n%s", pid, exit_code, error
                 )
             else:
                 self.logger.info(
-                    "%s/%s status-db done: %s", len(results), len(status_db_cmds), instance_name
-                )
-
-        def instance_rows():
-            for (pid, instance_name, _, _), exit_code, error in results:
-                ms_or_msdmo, _, chunk_name = instance_name.partition("/")
-                is_filter = chunk_name.endswith("-filter")
-                if is_filter:
-                    chunk_name = chunk_name[:-len("-filter")]
-                yield (
-                    instance_name, ms_or_msdmo, chunk_name, 1 if is_filter else 0,
-                    str(pid), exit_code, error
+                    "%s/%s status-db done: %s", len(results), len(status_db_cmds), pid
                 )
 
         swallowable_pids = [
             pid
-            for (pid, _, _, _), exit_code, _ in results
+            for pid, exit_code, _ in results
             if exit_code == 0
         ]
 
@@ -1193,99 +1189,146 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
             h.swallow_tsv_files("task_status", tsvs_of(0), verbose=self.parsed_args.v)
             h.swallow_tsv_files("instance_status", tsvs_of(1), verbose=self.parsed_args.v)
 
+            h.commit()            
+
+            h.execute(
+                "create unique index task_status_instance_name_key_unique "
+                "on task_status (instance_name, key)"
+            )
+
+            # added after the swallow: .import would otherwise have to fill a 7th column
+            h.execute("alter table task_status add column has_result int not null default 0")
+
+            result_reports = [
+                pid.joinpath("tasks-with-output.tsv") for pid in swallowable_pids
+            ]
+
+            h.execute("create table tasks_with_output (key text)")
+
+            h.swallow_tsv_files(
+                "tasks_with_output",
+                [str(f) for f in result_reports if f.exists()],
+                verbose=self.parsed_args.v
+            )
+
+            h.execute(
+                "update task_status set has_result = 1 "
+                "where key in (select key from tasks_with_output)"
+            )
+
+            has_result_count = h.execute(
+                "select count(*) from task_status where has_result = 1"
+            ).fetchone()[0]
+
+            #h.execute("drop table tasks_with_output")
+
+            h.commit()
+
+            h.execute_block("""                
+                create table species as select distinct substr(t.instance_name, 0, 3) sn from task_status t;
+
+                alter table task_status add column chunk text;
+                alter table task_status add column ptype text;
+                alter table task_status add column sn text;
+
+                delete from task_status where  key like '%-array';
+
+                update task_status set chunk = instance_name;
+                update task_status set chunk = substr(chunk, instr(chunk, '-') + 1);
+                update task_status set chunk = substr(chunk, instr(chunk, '-') + 1);
+                update task_status set chunk = substr(chunk, 1, length(chunk) - 7) where chunk like '%-filter';
+
+            """)
+
+            def sn_and_ptype(instance_name):
+                sn, ptype = instance_name.split("-")[:2]
+                if instance_name.endswith("-filter"):
+                    ptype = f"{ptype}-filter"
+                return sn, ptype, instance_name
+
+            instance_names = [
+                row[0]
+                for row in h.execute("select distinct instance_name from task_status").fetchall()
+            ]
+
+            h.executemany(
+                "update task_status set sn = ?, ptype = ? where instance_name = ?",
+                [sn_and_ptype(n) for n in instance_names]
+            )
+
+            h.execute("""
+                create table chunks (
+                    chunk text,
+                    expected_cs int,
+                    expected_cs_filter int,
+                    expected_dmo int,
+                    expected_dmo_filter int
+                )
+            """)
+
+            h.executemany(
+                "insert into chunks values (?, ?, ?, ?, ?)",
+                list(self.expected_results_per_chunk())
+            )
+
             h.commit()
 
             task_count = h.execute("select count(*) from task_status").fetchone()[0]
+
 
         self.logger.info(
             "%s: %s tasks from %s pipeline instances (%s failed, %s not on this site)",
             db_file, task_count, len(swallowable_pids), failed_count, missing_count
         )
 
+        self.logger.info("%s of %s tasks have a result file", has_result_count, task_count)
 
-    def final_home_summary(self):
 
+    def gen_results_existence_report(self):        
 
-        self.logger.info("will gen summary of %s", self.get_base_dir())
+        def results_existence_report(pid):
+            tsv_f = pid.joinpath("tasks-with-output.tsv")
+            with open(tsv_f, "w") as res:                
+                for tsv in glob.glob(f"{pid}/output/*/ms2out.psms.tsv"):
+                    res.write(f"{Path(tsv).parent.name}\n")
 
-        def chunk_summary(pid, dag):                                        
-
-            if not pid.joinpath("done"): 
-                return ["not done", "", "", ""]
-
-            if not pid.joinpath(".drypipe"): 
-                return ["no .drypipe", "", "", ""]
-            
-            pipeline = DryPipe.create_pipeline(dag) 
-            pipeline_instance = pipeline.create_pipeline_instance(pid)                            
-
-            completed_count = 0
-            failed_count = 0
-            not_completed_count = 0
-
-            for state_file in pipeline_instance.iterate_key_state_steps():
-                key, state, step = state_file.key_state_step()
-                if state == "completed":
-                    completed_count += 1
-                elif state == "failed":
-                    failed_count += 1
-                else: 
-                    not_completed_count += 1
-
-            return ["", completed_count, failed_count, not_completed_count]
-            
+            return tsv_f
 
         def g():
-
             for chunk in StudiesWorkChunk.all_work_chunks():
                 if self.parsed_args.chunk is not None:
                     if not self.parsed_args.chunk.endswith(chunk.name):                        
                         continue                
-
-                experiments = chunk.experiments_as_list()                
-
-                experiments_dmo = [
-                    e for e in experiments if not has_too_many_mods(e)
-                ]            
-
-                ms_pid = Path(self.get_base_dir(), "ms", chunk.name)
-                ms_filter_pid = Path(self.get_base_dir(), "ms", f"{chunk.name}-filter")
-
-                msdmo_pid = Path(self.get_base_dir(), "msdmo", chunk.name)
-                msdmo_filter_pid = Path(self.get_base_dir(), "msdmo", f"{chunk.name}-filter")
-
-                from openprot_pipelines.mass_spec.dag import dag_v3 as cs_dag                
-                from openprot_pipelines.mass_spec.dag_dmo import dag_v3 as dmo_dag
-                from openprot_pipelines.mass_spec.entrapment_filtration import dag as filter_dag
-
                 
-                os.environ["MS_OR_MSDMO"] = "MS"
-                cs_f = chunk_summary(ms_filter_pid, filter_dag)
-                os.environ["MS_OR_MSDMO"] = "MSDMO"
-                dmo_f = chunk_summary(msdmo_filter_pid, filter_dag)
+                yield Path(self.get_base_dir(), "ms", chunk.name)
+                yield Path(self.get_base_dir(), "msdmo", chunk.name)
 
-                yield [chunk.name, len(experiments), len(experiments_dmo)] + \
-                    chunk_summary(ms_pid, cs_dag) + cs_f +  \
-                    chunk_summary(msdmo_pid, dmo_dag) + dmo_f        
-
-        def g1():
-            yield [
-                "", "", "",
-                "cs", "", "", "",
-                "cs-filter", "", "", "", 
-                "dmo", "", "", "", 
-                "dmo-filter", "", "", ""
+        with ThreadPoolExecutor(max_workers=8) as executor:
+            futures = [
+                executor.submit(results_existence_report, pid) for pid in g()
             ]
-
-            h = ["status", "C", "F", "NC"]
-
-            yield ["chunk", "experiments", "dmo too many mods"] + h + h + h + h 
-                            
-            yield from g()
+            for f in as_completed(futures):
+                yield f.result()
 
 
-        for row in g1():
-            print(f"\t".join(map(str, row)))
+    def expected_results_per_chunk(self):
+
+        for chunk in StudiesWorkChunk.all_work_chunks():
+
+            experiments = chunk.experiments_as_list()
+            dmo_experiment_count = len([
+                e for e in experiments
+                if not has_too_many_mods(e)
+            ])
+
+            experiments_count = len(experiments)
+            yield (
+                chunk.name, 
+                experiments_count * 4,  # expected cs 
+                experiments_count,      # expected cs filter
+                dmo_experiment_count * 4, # expected dmo
+                dmo_experiment_count      # expected dmo filter
+            )
 
 
 

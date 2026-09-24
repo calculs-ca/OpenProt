@@ -109,6 +109,12 @@ class SqliteHelper:
             print(f"query execution failed: {args}, {kwargs}, on db: {self._db_file}", file=sys.stderr)
             raise ex
 
+    def execute_block(self, sql_block):
+        for statement in sql_block.split(";"):
+            # sqlite3 rejects a block of several statements, and tolerates blank ones
+            if statement.strip() != "":
+                self.execute(statement)
+
     def attach(self, **kwargs):
         """
         example:
