@@ -1228,8 +1228,12 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
                 create table species as select distinct substr(t.instance_name, 0, 3) sn from task_status t;
 
                 alter table task_status add column chunk text;
+                alter table task_status add column study text;
                 alter table task_status add column ptype text;
                 alter table task_status add column sn text;
+                ALTER TABLE task_status ADD COLUMN error_code text;
+                ALTER TABLE task_status ADD COLUMN error_class text;
+
 
                 delete from task_status where  key like '%-array';
 
@@ -1256,6 +1260,31 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
                 [sn_and_ptype(n) for n in instance_names]
             )
 
+            h.executemany(
+                "update task_status set study = ? where instance_name = ? and key = ?",
+                [
+                    [
+                        k.split("-")[2], 
+                        n, 
+                        k
+                    ]
+                    for n, k in h.execute("select instance_name, key from task_status where instance_name not like '%-filter'").fetchall()
+                ]
+            )
+
+            h.executemany(
+                "update task_status set study = ? where instance_name = ? and key = ?",
+                [
+                    [
+                        k.split("-")[3], 
+                        n, 
+                        k
+                    ]
+                    for n, k in h.execute("select instance_name, key from task_status where instance_name like '%-filter'").fetchall()
+                ]
+            )
+
+
             h.execute("""
                 create table chunks (
                     chunk text,
@@ -1270,6 +1299,8 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
                 "insert into chunks values (?, ?, ?, ?, ?)",
                 list(self.expected_results_per_chunk())
             )
+
+            h.invoke_script(Path(__file__).parent.joinpath("classify-ms-error.sql"))
 
             h.commit()
 
