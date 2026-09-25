@@ -1308,6 +1308,23 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
 
             task_count = h.execute("select count(*) from task_status").fetchone()[0]
 
+            completed_tasks = 0
+            completed_tasks_file = base_dir.joinpath("completed-phase1.tsv")
+            with open(completed_tasks_file, "w") as f:
+                for key, cnt in h.execute(
+                    "select t.key, count(*) cnt from task_status t where t.ptype not like '%-filter' and t.has_result = 1 group by 1"
+                ).fetchall():
+                    if cnt != 1:
+                        raise Exception(f"expected one row got {cnt} for {key}")
+
+                    completed_tasks += 1
+
+                    f.write(f"{key}\n")
+
+            self.logger.info(f"%s  (ms and msmo) completed tasks, keys written to %s", completed_tasks, completed_tasks_file)
+
+            
+
 
         self.logger.info(
             "%s: %s tasks from %s pipeline instances (%s failed, %s not on this site)",
@@ -1316,14 +1333,6 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
 
         self.logger.info("%s of %s tasks have a result file", has_result_count, task_count)
 
-        with open(base_dir.joinpath("completed-phase1.tsv"), "w") as f:
-            for key, cnt in h.execute(
-                "select t.key, count(*) cnt from task_status t where t.ptype not like '%-filter' and t.has_result = 1 group by 1"
-            ).fetchall():
-                if cnt != 1:
-                    raise Exception(f"expected one row got {cnt} for {key}")
-
-                f.write(f"{key}\n")
         
 
 
