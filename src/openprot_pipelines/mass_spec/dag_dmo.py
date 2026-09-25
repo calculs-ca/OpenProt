@@ -494,7 +494,7 @@ def dag_v3(dsl):
                 python_bin="/ms2-venv/bin/python3",
                 container=os.environ.get("MS_CONTAINER"),
                 command_before_task="module add apptainer",                
-                sbatch_options=dsl.prompt("DMO_SBATCH_OPTIONS", ["--mem=10G", "--time=2:00:00"])
+                sbatch_options=sbatch_options
             )
 
     pipeline_instance_dir = Path(dsl.pipeline_instance_dir())
