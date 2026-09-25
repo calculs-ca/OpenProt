@@ -525,12 +525,12 @@ def dag_v3(dsl):
 
             for seed in ["s0", "s1", "s2", "s3"]:
 
+                sn = experiment.species_sn
+
                 task_key = f"msdmo-{sn}-{experiment.dataset_identifier}-{experiment.experiment_name}.{enzyme}-{seed}"
 
                 if task_key in ignored_keys:
-                    continue
-
-                sn = experiment.species_sn
+                    continue                
 
                 entrap_db = Path(ms_prot_dir, f"output/entrap-{sn}-{enzyme}/prots-{sn}-{enzyme}-{seed}.fasta")
                 entrap_db_fmi = Path(ms_prot_dir, f"output/entrap-{sn}-{enzyme}/prots-{sn}-{enzyme}-{seed}.fmi")
