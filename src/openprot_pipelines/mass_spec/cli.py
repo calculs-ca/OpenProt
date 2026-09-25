@@ -735,7 +735,7 @@ rsync -ra --stats -m \\
             drypipe_dir = f"{pid.absolute()}/.drypipe"
             i.write(f'rsync -ra --stats --chown=$USER:def-xroucou {drypipe_dir} {dst}\n\n')
 
-            i.write(f'rm -Rf {drypipe_dir}\n\n')
+            #i.write(f'rm -Rf {drypipe_dir}\n\n')
 
             if is_filter:
                 i.write(f'rm -Rf {output_dir}\n\n')
@@ -1316,7 +1316,7 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
 
         self.logger.info("%s of %s tasks have a result file", has_result_count, task_count)
 
-        with open(base_dir.joinpath("completed-phase1.tsv")) as f:
+        with open(base_dir.joinpath("completed-phase1.tsv"), "w") as f:
             for key, cnt in h.execute(
                 "select t.key, count(*) cnt from task_status t where t.ptype not like '%-filter' and t.has_result = 1 group by 1"
             ).fetchall():
