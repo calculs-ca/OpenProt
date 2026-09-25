@@ -1181,7 +1181,10 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
             check=True
         )
 
-        with SqliteHelper(db_file, delete_if_exists=False) as h:
+        
+        sqlean_regex = Path(os.environ["SQLEAN_HOME"], "regexp.so")
+
+        with SqliteHelper(db_file, delete_if_exists=False, extensions=[sqlean_regex]) as h:
 
             def tsvs_of(idx):
                 return [str(status_db_tsv_files(pid)[idx]) for pid in swallowable_pids]
@@ -1231,8 +1234,7 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
                 alter table task_status add column study text;
                 alter table task_status add column ptype text;
                 alter table task_status add column sn text;
-                ALTER TABLE task_status ADD COLUMN error_code text;
-                ALTER TABLE task_status ADD COLUMN error_class text;
+                ALTER TABLE task_status ADD COLUMN error_code text;                
 
 
                 delete from task_status where  key like '%-array';
