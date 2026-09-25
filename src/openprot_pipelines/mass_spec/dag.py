@@ -283,13 +283,16 @@ def exclude_studies(exluded_studies_str):
 
 def dag_v3(dsl):
     
-    ignored_keys = os.environ["MS_IGNORED_TASKS"]
+    ignored_keys = os.environ.get("MS_IGNORED_TASKS")
 
-    with open(ignored_keys) as ita:
-        ignored_keys = set([
-            k.strip() 
-            for k in ita.readlines()
-        ])
+    if ignored_keys:
+        with open(ignored_keys) as ita:
+            ignored_keys = set([
+                k.strip() 
+                for k in ita.readlines()
+            ])
+    else:
+        ignored_keys = set([])
 
     ms_mgf_dir = os.environ['MS_MGF_DIR']
     ms_prot_dir = os.environ['MS_PROT_DBS']

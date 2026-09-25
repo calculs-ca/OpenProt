@@ -1,9 +1,11 @@
 
 
-/* regex matching needs sqlean's regexp extension loaded on the connection:
-   sqlean-linux-x64/regexp.so (text.so does not provide regexp_like / REGEXP).
-   (?s) is set wherever a pattern spans a wildcard, because unlike LIKE's %,
-   the regex . does not match a newline, and these logs are multi-line. */
+/* 
+
+regex matching needs sqlean's regexp extension: 
+
+   SELECT load_extension('/home/maxl/dev/OpenProt/sqlean-linux-x64/regexp.so');        
+*/
 
 BEGIN;
 

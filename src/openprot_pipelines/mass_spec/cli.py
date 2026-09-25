@@ -99,8 +99,17 @@ class Cli:
                 help="regenerate each pipeline instance's tasks-with-output.tsv before building the db"
             )
 
+        def ignore_digest_failures(parser):
+            parser.add_argument(
+                '--ignore-digest-failures',
+                action='store_true',
+                default=False,
+                help="build the db and exit 0 even when pipeline instances digested to no task rows"
+            )
+
         self.add_subparser(
-            "all-status-db", base_dir, chunk, process_pool_size, db_file, rerun_result_existence_report
+            "all-status-db", base_dir, chunk, process_pool_size, db_file,
+            rerun_result_existence_report, ignore_digest_failures
         )
 
         def final_rsync_dst(parser):
@@ -1194,6 +1203,29 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
 
             h.commit()            
 
+            # a failing digest records itself in instance_status and exits 0, so a broken
+            # instance is invisible in the exit codes above: the only place it shows is here
+            for state, cnt in h.execute(
+                "select state, count(*) from instance_status group by 1 order by 2 desc"
+            ).fetchall():
+                self.logger.info("instance_status: %s x '%s'", cnt, state)
+
+            bad_instances = h.execute(
+                "select instance_name, state, error from instance_status where state <> 'ok'"
+            ).fetchall()
+
+            for instance_name, state, _ in bad_instances:
+                self.logger.error("%s digested to '%s', contributed no task rows", instance_name, state)
+
+            if bad_instances:
+                # the tracebacks are usually the same one repeated, so log a single sample
+                name, _, error = bad_instances[0]
+                self.logger.error("sample digest failure, %s:\n%s", name, (error or "").strip())
+
+            instances_with_rows = h.execute(
+                "select count(distinct instance_name) from task_status"
+            ).fetchone()[0]
+
             h.execute(
                 "create unique index task_status_instance_name_key_unique "
                 "on task_status (instance_name, key)"
@@ -1206,11 +1238,29 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
                 pid.joinpath("tasks-with-output.tsv") for pid in swallowable_pids
             ]
 
+            existing_reports = [str(f) for f in result_reports if f.exists()]
+
+            # an empty list sends sqlite3 nothing but '.mode tabs', which succeeds and
+            # imports nothing, leaving has_result = 0 everywhere with no other trace
+            if not existing_reports:
+                self.logger.warning(
+                    "none of the %s tasks-with-output.tsv reports exist, has_result will be 0 for "
+                    "every task -- pass --rerun-result-existence-report to generate them",
+                    len(result_reports)
+                )
+            elif len(existing_reports) < len(result_reports):
+                self.logger.warning(
+                    "%s of %s tasks-with-output.tsv reports exist, has_result covers only those",
+                    len(existing_reports), len(result_reports)
+                )
+            else:
+                self.logger.info("%s tasks-with-output.tsv reports found", len(existing_reports))
+
             h.execute("create table tasks_with_output (key text)")
 
             h.swallow_tsv_files(
                 "tasks_with_output",
-                [str(f) for f in result_reports if f.exists()],
+                existing_reports,
                 verbose=self.parsed_args.v
             )
 
@@ -1327,11 +1377,22 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
 
 
         self.logger.info(
-            "%s: %s tasks from %s pipeline instances (%s failed, %s not on this site)",
-            db_file, task_count, len(swallowable_pids), failed_count, missing_count
+            "%s: %s tasks from %s pipeline instances that produced rows "
+            "(%s digested, %s digested to nothing, %s failed, %s not on this site)",
+            db_file, task_count, instances_with_rows,
+            len(swallowable_pids), len(bad_instances), failed_count, missing_count
         )
 
         self.logger.info("%s of %s tasks have a result file", has_result_count, task_count)
+
+        if bad_instances and not self.parsed_args.ignore_digest_failures:
+            raise Exception(
+                f"{len(bad_instances)} of {len(swallowable_pids)} pipeline instances digested to no "
+                f"task rows, {db_file} is incomplete. Inspect with:\n"
+                f"  sqlite3 {db_file} \"select instance_name, error from instance_status "
+                f"where state <> 'ok' limit 1\"\n"
+                f"Pass --ignore-digest-failures to build it anyway."
+            )
 
         
 
