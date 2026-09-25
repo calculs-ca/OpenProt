@@ -39,7 +39,7 @@ class SqliteHelper:
 
     object_dict_row_factory = None
 
-    def __init__(self, db_file=None, delete_if_exists=False, mode="bigwrite", row_factory=None):
+    def __init__(self, db_file=None, delete_if_exists=False, mode="bigwrite", row_factory=None, extensions=()):
 
         if db_file is not None:
             if delete_if_exists and os.path.exists(db_file):
@@ -56,6 +56,7 @@ class SqliteHelper:
         self._con = None
         self.row_factory = row_factory
         self._file_info_for_debug = [f"file: {db_file}"]
+        self.extensions = extensions
 
     def __enter__(self):
         if self._con is None:
@@ -92,6 +93,14 @@ class SqliteHelper:
                 c.execute("PRAGMA query_only = ON")
 
             self._con = c
+
+            if self.extensions:
+                # python's sqlite3 refuses load_extension() as a SQL function
+                self._con.enable_load_extension(True)
+                for ext in self.extensions:
+                    self._con.load_extension(str(ext))
+                self._con.enable_load_extension(False)
+
         except Exception as ex:
             raise Exception(f"exception while opening sqlite file: {self._db_file}: {ex}")
 
