@@ -283,6 +283,13 @@ def exclude_studies(exluded_studies_str):
 
 def dag_v3(dsl):
     
+    ignored_keys = os.environ["MS_IGNORED_TASKS"]
+
+    with open(ignored_keys) as ita:
+        ignored_keys = set([
+            k.strip() 
+            for k in ita.readlines()
+        ])
 
     ms_mgf_dir = os.environ['MS_MGF_DIR']
     ms_prot_dir = os.environ['MS_PROT_DBS']
@@ -337,6 +344,10 @@ def dag_v3(dsl):
                 entrap_db_fmi = Path(ms_prot_dir, f"output/entrap-{sn}-{enzyme}/prots-{sn}-{enzyme}-{seed}.fmi")
                 spectra_file = Path(ms_mgf_dir, experiment.dataset_path)
                 task_key = f"ms-{sn}-{experiment.dataset_identifier}-{experiment.experiment_name}.{enzyme}-{seed}"
+
+
+                if task_key in ignored_keys:
+                    continue
 
                 def t(k):
                     return ms_anaysis_task(
