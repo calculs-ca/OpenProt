@@ -2063,9 +2063,9 @@ if __name__ == '__main__':
             for line in results:
                 pep_seq, prot_id, fully, semi, n_term, c_term, canonical, pep_prot_id = line
 
-                fully = fully == 1 if isinstance(fully,int) else bool(fully)
-                semi = semi == 1 if isinstance(semi,int) else bool(semi)
-                canonical = canonical == 1 if isinstance(canonical,int) else bool(canonical)
+                fully = fully == 1 if isinstance(fully,int) else fully=='True'
+                semi = semi == 1 if isinstance(semi,int) else semi=='True'
+                canonical = canonical == 1 if isinstance(canonical,int) else canonical=='True'
                 
                 if canonical and fully:             # Canonical Full enz
                     can_prots.append(int(prot_id))
@@ -2099,9 +2099,9 @@ if __name__ == '__main__':
             for line in results:
                 pep_seq, prot_id, fully, semi, n_term, c_term, canonical, pep_prot_id = line
 
-                fully = fully == 1 if isinstance(fully,int) else bool(fully)
-                semi = semi == 1 if isinstance(semi,int) else bool(semi)
-                canonical = canonical == 1 if isinstance(canonical,int) else bool(canonical)
+                fully = fully == 1 if isinstance(fully,int) else fully=='True'
+                semi = semi == 1 if isinstance(semi,int) else semi=='True'
+                canonical = canonical == 1 if isinstance(canonical,int) else canonical=='True'
 
                 if canonical and (semi or fully):            # Canonical semi enz
                     can_semis.append(int(prot_id))
