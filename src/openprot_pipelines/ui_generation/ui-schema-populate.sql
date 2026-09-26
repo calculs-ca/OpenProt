@@ -1,19 +1,16 @@
 
---attach database '/nfs3_ib/ip32-ib/openprot-pipelines/pg/output/pg_gen-g-t-tt-db.HS/genes-transcripts-transcript-translations-HS.db' as gttt;
---attach database '/nfs3_ib/ip32-ib/openprot-pipelines/ms-1/output/ms_results-db.HS/ms_results-HS.db' as ms;
---attach database '/nfs3_ib/ip32-ib/openprot-pipelines/dp/output/dp_digest.all/domains.db' as dp;
---attach database '/nfs3_ib/ip32-ib/openprot-pipelines/rc/output/ribocrypt_results.HS/ribocrypt-HS.sql' as rs;
---attach database '/nfs3_ib/ip32-ib/openprot-pipelines/pg/output/pg_gen-protein-seq-db.all/protein-sequences.db' as pr;
-
 /*
-attach database '/home/maxl/dbwork/genes-transcripts-transcript-translations-HS.db' as gttt;
-attach database '/home/maxl/dbwork/ms-results-HS.db' as ms;
-attach database '/home/maxl/dbwork/domains.db' as dp;
-attach database '/home/maxl/dbwork/rs-results.sqlite' as rs;
-attach database '/home/maxl/dbwork/protein-sequences.db' as all_prots_db;
- */
+attach database '/openprot-pipelines-ssd/v3.0/pg/output/pg_gen-g-t-tt-db.HS/genes-transcripts-transcript-translations-HS.db' as gttt;
+attach database '/openprot-pipelines-ssd/v3.0/ms/output/ms_results-db.HS/ms_results-HS.db' as ms;
+attach database '/openprot-pipelines-ssd/v3.0/dp/output/dp_digest.all/domains.db' as dp;
+attach database '/openprot-pipelines-ssd/v3.0/rc/output/ribocrypt_results.HS/ribocrypt-HS.sql' as rs;
+attach database '/openprot-pipelines-ssd/v3.0/pg/output/pg_gen-protein-seq-db.all/protein-sequences.db' as all_prots;
+*/
 
 PRAGMA cache_size = 7000000;
+-- keep ephemeral b-trees (group_concat(distinct ...)) out of /var/tmp,
+-- which is the quota'd container root, not the 20T /tmp dataset
+PRAGMA temp_store = 2;
 
 insert into fts_protein_search
     (protein_seq_id, searchable_accessions)
@@ -21,11 +18,11 @@ select
     tt.protein_seq_id,
     'pt' || ':' || coalesce(group_concat(distinct tt.accession), '')
          || ';' ||
-    'tr' || ':' || coalesce(group_concat(distinct t.accession || iff(t.coded_prot_count, '*', '')), '')
+    'tr' || ':' || coalesce(group_concat(distinct t.accession || iif(t.coded_prot_count, '*', '')), '')
          || ';' ||
-    'gs' || ':' || coalesce(group_concat(distinct g.symbol || iff(g.coded_prot_count, '*', '')), '')
+    'gs' || ':' || coalesce(group_concat(distinct g.symbol || iif(g.coded_prot_count, '*', '')), '')
          || ';' ||
-    'ga' || ':' || coalesce(group_concat(distinct g.accession || iff(g.coded_prot_count, '*', '')), '')
+    'ga' || ':' || coalesce(group_concat(distinct g.accession || iif(g.coded_prot_count, '*', '')), '')
          || ';' ||
     'ua' || ':' || coalesce(group_concat(distinct u.accessions), '')
 from gttt.transcript_translation tt
@@ -94,7 +91,7 @@ left outer join (
     select 
         tt.protein_seq_id, 
         max(cast(substr(rss.quality_score, 1, instr(rss.quality_score, '/') - 1) as integer)) as score -- extract numerators
-    from rs.orf_scores rss
+    from rs.orfs_scores rss
     join gttt.transcript_translation tt on tt.transcript_translation_id = rss.transcript_translation_id
     group by tt.protein_seq_id
 ) rs_q on rs_q.protein_seq_id = p.protein_seq_id

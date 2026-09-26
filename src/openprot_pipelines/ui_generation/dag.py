@@ -1,15 +1,16 @@
 import os
 from pathlib import Path
 
-from openprot_pipelines import OpenProtPipelineConf, OpenProtEnv
+from openprot_pipelines import OpenProtEnv
 from openprot_pipelines.ui_generation import funcs
 
 
 def gen_dag(dsl):
 
 
-    pipelines_base_dir = Path(os.path.dirname(dsl.pipeline_instance_dir()))
-    rs = pipelines_base_dir.joinpath("rs")
+    pipelines_base_dir = Path(os.environ["OPENPROT_PIPELINES_ROOT"])
+
+    rs = pipelines_base_dir.joinpath("rc")
     ms = pipelines_base_dir.joinpath("ms")
     dp = pipelines_base_dir.joinpath("dp")
     pg = pipelines_base_dir.joinpath("pg")
@@ -19,8 +20,8 @@ def gen_dag(dsl):
             key=f"ui_gen-search-db.{sn}"
         ).inputs(
             g_t_tt_db=dsl.file(f"{pg}/output/pg_gen-g-t-tt-db.{sn}/genes-transcripts-transcript-translations-{sn}.db"),
-            ms_results_db=dsl.file(f"{ms}/output/ms_results-db.{sn}/ms-results-{sn}.db"),
-            rs_results_db=dsl.file(f"{rs}/output/rs_price_results.{sn}/rs-results.sqlite"),
+            ms_results_db=dsl.file(f"{ms}/output/ms_results-db.{sn}/ms_results-{sn}.db"),
+            rs_results_db=dsl.file(f"{rs}/output/ribocrypt_results.{sn}/ribocrypt-{sn}.sql"),
             all_prots_db=dsl.file(f"{pg}/output/pg_gen-protein-seq-db.all/protein-sequences.db"),
             domains_db=dsl.file(f"{dp}/output/dp_digest.all/domains.db")
         ).outputs(

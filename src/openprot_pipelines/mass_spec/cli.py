@@ -1,4 +1,5 @@
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import glob
 from itertools import groupby
 import logging
@@ -9,14 +10,13 @@ import textwrap
 from pathlib import Path
 import subprocess
 from dry_pipe import DryPipe
-from dry_pipe.cli import enforce_primary_group
+from dry_pipe.cli import enforce_primary_group, Cli as DrypipeCli
 from openprot_pipelines.mass_spec.dag_dmo import DmoParams
 from openprot_pipelines.mass_spec.dmo_src.dmo_search_utils import get_dmo_params
 from openprot_pipelines.mass_spec.dmo_src.mgf import validate_needs_title_fixing, peek_first_title
 from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk, has_too_many_mods
 from openprot_pipelines.mass_spec.searchgui import gen_searchgui_args_from_samplesheet_row
 from openprot_pipelines.utils import BashScript, SqliteHelper
-
 
 
 class Cli:
@@ -73,7 +73,44 @@ class Cli:
 
         self.add_subparser("validate-chunks-mgfs-for-dmo")
 
-        self.add_subparser("validate-title-check-dmo")
+        self.add_subparser("validate-title-check-dmo")        
+
+        def process_pool_size(parser):
+            parser.add_argument(
+                '--process-pool-size', '-p',
+                type=int,
+                default=8,
+                help="number of 'drypipe status-db' processes to run in parallel"
+            )
+
+        def db_file(parser):
+            parser.add_argument(
+                '--db-file', '--db',
+                type=Path,
+                default=None,
+                help="consolidated sqlite db, defaults to <base-dir>/all-status.db"
+            )
+
+        def rerun_result_existence_report(parser):
+            parser.add_argument(
+                '--rerun-result-existence-report',
+                action='store_true',
+                default=False,
+                help="regenerate each pipeline instance's tasks-with-output.tsv before building the db"
+            )
+
+        def ignore_digest_failures(parser):
+            parser.add_argument(
+                '--ignore-digest-failures',
+                action='store_true',
+                default=False,
+                help="build the db and exit 0 even when pipeline instances digested to no task rows"
+            )
+
+        self.add_subparser(
+            "all-status-db", base_dir, chunk, process_pool_size, db_file,
+            rerun_result_existence_report, ignore_digest_failures
+        )
 
         def final_rsync_dst(parser):
             parser.add_argument(
@@ -143,7 +180,7 @@ class Cli:
 
             self.logger.info("command: %s", self.parsed_args.command)
 
-            self.cmd_funcs[self.parsed_args.command]()
+            self.cmd_funcs[self.parsed_args.command]()            
 
         except Exception as e:
             self.logger.exception(e)
@@ -347,7 +384,7 @@ class Cli:
         clusters = [
             "rorqual", 
             "fir",  
-            "nibi", 
+            #"nibi", 
             "narval"
         ]
 
@@ -707,7 +744,7 @@ rsync -ra --stats -m \\
             drypipe_dir = f"{pid.absolute()}/.drypipe"
             i.write(f'rsync -ra --stats --chown=$USER:def-xroucou {drypipe_dir} {dst}\n\n')
 
-            i.write(f'rm -Rf {drypipe_dir}\n\n')
+            #i.write(f'rm -Rf {drypipe_dir}\n\n')
 
             if is_filter:
                 i.write(f'rm -Rf {output_dir}\n\n')
@@ -1012,6 +1049,398 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
                 --include='/*/*/output/*-s0/*_Extended_PSM_Annotation_Report.txt' \\
                 --exclude='*' \\
                 {src}/ {dst}/"""
+            )
+
+    def all_status_db(self):
+
+
+        def status_db_tsv_files(pid):
+            return [
+                pid.joinpath(".drypipe", "task_status.tsv"),
+                pid.joinpath(".drypipe", "instance_status.tsv")
+            ]
+
+
+        def run_status_db_cmd(pid, instance_name, generator, env):                        
+
+            if not pid.exists():
+                return pid, None, "missing pipeline instance dir"
+
+            # a tsv left by a previous sweep must not be swallowed when this run fails
+            for f in status_db_tsv_files(pid):
+                f.unlink(missing_ok=True)
+
+
+            cmd = [
+                sys.executable, "-m", "dry_pipe.cli", "status-db",
+                "-pid", str(pid),
+                "-g", generator,
+                "--instance-name", instance_name,
+                "--tsv",
+                "--lean"
+            ]
+
+            r = subprocess.run(
+                cmd,
+                env={**os.environ, **env},
+                capture_output=True,
+                text=True
+            )
+
+            if r.returncode != 0:
+                return pid, r.returncode, r.stderr
+
+            return pid, 0, None        
+
+        base_dir = self.get_base_dir()
+
+        def g():
+            for chunk in StudiesWorkChunk.all_work_chunks():
+                if self.parsed_args.chunk is not None:
+                    if not self.parsed_args.chunk.endswith(chunk.name):                        
+                        continue                
+
+                ms_pid = Path(self.get_base_dir(), "ms", chunk.name)
+                ms_filter_pid = Path(self.get_base_dir(), "ms", f"{chunk.name}-filter")
+
+                msdmo_pid = Path(self.get_base_dir(), "msdmo", chunk.name)
+                msdmo_filter_pid = Path(self.get_base_dir(), "msdmo", f"{chunk.name}-filter")            
+
+                def g00():
+                    yield ms_pid,           "openprot_pipelines.mass_spec.dag:dag_v3", {}
+                    yield ms_filter_pid,    "openprot_pipelines.mass_spec.entrapment_filtration:dag", {"MS_OR_MSDMO": "MS"}
+
+                    yield msdmo_pid,        "openprot_pipelines.mass_spec.dag_dmo:dag_v3", {}
+                    yield msdmo_filter_pid, "openprot_pipelines.mass_spec.entrapment_filtration:dag", {"MS_OR_MSDMO": "MSDMO"}
+
+                def instance_name(pid):
+                    return f"{chunk.species_sn}-{pid.parent.name}-{pid.name}"                    
+
+                for pid, g, env in g00():
+                    yield pid, instance_name(pid), g, env
+
+
+        if self.parsed_args.rerun_result_existence_report:
+            # gen_results_existence_report is a generator, nothing runs until it is iterated
+            reports = list(self.gen_results_existence_report())
+            self.logger.info("regenerated %s result existence reports", len(reports))
+
+        status_db_cmds = list(g())
+
+        pool_size = self.parsed_args.process_pool_size
+
+        self.logger.info(
+            "will run status-db on %s pipeline instances, %s processes at a time",
+            len(status_db_cmds), pool_size
+        )
+
+        def run_all():
+            if pool_size <= 1:
+                for pid, instance_name, g, env in status_db_cmds:
+                    yield run_status_db_cmd(pid, instance_name, g, env)
+                return
+
+            with ThreadPoolExecutor(max_workers=pool_size) as executor:
+                futures = [
+                    executor.submit(run_status_db_cmd, pid, instance_name, g, env)
+                    for pid, instance_name, g, env in status_db_cmds
+                ]
+                for f in as_completed(futures):
+                    yield f.result()
+
+        results = []
+
+        for result in run_all():
+
+            pid, exit_code, error = result
+
+            results.append(result)
+
+            if exit_code is None:
+                self.logger.debug("no pipeline instance dir: %s", pid)
+            elif exit_code != 0:
+                self.logger.warning(
+                    "status-db failed for %s, exit code %s:\n%s", pid, exit_code, error
+                )
+            else:
+                self.logger.info(
+                    "%s/%s status-db done: %s", len(results), len(status_db_cmds), pid
+                )
+
+        swallowable_pids = [
+            pid
+            for pid, exit_code, _ in results
+            if exit_code == 0
+        ]
+
+        failed_count = len([1 for _, exit_code, _ in results if exit_code not in [0, None]])
+        missing_count = len([1 for _, exit_code, _ in results if exit_code is None])
+
+        db_file = self.parsed_args.db_file
+
+        if db_file is None:
+            db_file = base_dir.joinpath("all-status.db")
+
+        db_file.parent.mkdir(parents=True, exist_ok=True)
+
+        # drypipe owns the task_status and instance_status schema, --empty-db creates it
+        # (deleting db_file first), so the --tsv files can be swallowed into it
+        subprocess.run(
+            [sys.executable, "-m", "dry_pipe.cli", "status-db", "--empty-db", str(db_file)],
+            check=True
+        )
+
+        
+        sqlean_regex = Path(os.environ["SQLEAN_HOME"], "regexp.so")
+
+        with SqliteHelper(db_file, delete_if_exists=False, extensions=[sqlean_regex]) as h:
+
+            def tsvs_of(idx):
+                return [str(status_db_tsv_files(pid)[idx]) for pid in swallowable_pids]
+
+            h.swallow_tsv_files("task_status", tsvs_of(0), verbose=self.parsed_args.v)
+            h.swallow_tsv_files("instance_status", tsvs_of(1), verbose=self.parsed_args.v)
+
+            h.commit()            
+
+            # a failing digest records itself in instance_status and exits 0, so a broken
+            # instance is invisible in the exit codes above: the only place it shows is here
+            for state, cnt in h.execute(
+                "select state, count(*) from instance_status group by 1 order by 2 desc"
+            ).fetchall():
+                self.logger.info("instance_status: %s x '%s'", cnt, state)
+
+            bad_instances = h.execute(
+                "select instance_name, state, error from instance_status where state <> 'ok'"
+            ).fetchall()
+
+            for instance_name, state, _ in bad_instances:
+                self.logger.error("%s digested to '%s', contributed no task rows", instance_name, state)
+
+            if bad_instances:
+                # the tracebacks are usually the same one repeated, so log a single sample
+                name, _, error = bad_instances[0]
+                self.logger.error("sample digest failure, %s:\n%s", name, (error or "").strip())
+
+            instances_with_rows = h.execute(
+                "select count(distinct instance_name) from task_status"
+            ).fetchone()[0]
+
+            h.execute(
+                "create unique index task_status_instance_name_key_unique "
+                "on task_status (instance_name, key)"
+            )
+
+            # added after the swallow: .import would otherwise have to fill a 7th column
+            h.execute("alter table task_status add column has_result int not null default 0")
+
+            result_reports = [
+                pid.joinpath("tasks-with-output.tsv") for pid in swallowable_pids
+            ]
+
+            existing_reports = [str(f) for f in result_reports if f.exists()]
+
+            # an empty list sends sqlite3 nothing but '.mode tabs', which succeeds and
+            # imports nothing, leaving has_result = 0 everywhere with no other trace
+            if not existing_reports:
+                self.logger.warning(
+                    "none of the %s tasks-with-output.tsv reports exist, has_result will be 0 for "
+                    "every task -- pass --rerun-result-existence-report to generate them",
+                    len(result_reports)
+                )
+            elif len(existing_reports) < len(result_reports):
+                self.logger.warning(
+                    "%s of %s tasks-with-output.tsv reports exist, has_result covers only those",
+                    len(existing_reports), len(result_reports)
+                )
+            else:
+                self.logger.info("%s tasks-with-output.tsv reports found", len(existing_reports))
+
+            h.execute("create table tasks_with_output (key text)")
+
+            h.swallow_tsv_files(
+                "tasks_with_output",
+                existing_reports,
+                verbose=self.parsed_args.v
+            )
+
+            h.execute(
+                "update task_status set has_result = 1 "
+                "where key in (select key from tasks_with_output)"
+            )
+
+            has_result_count = h.execute(
+                "select count(*) from task_status where has_result = 1"
+            ).fetchone()[0]
+
+            #h.execute("drop table tasks_with_output")
+
+            h.commit()
+
+            h.execute_block("""                
+                create table species as select distinct substr(t.instance_name, 0, 3) sn from task_status t;
+
+                alter table task_status add column chunk text;
+                alter table task_status add column study text;
+                alter table task_status add column ptype text;
+                alter table task_status add column sn text;
+                ALTER TABLE task_status ADD COLUMN error_code text;                
+
+
+                delete from task_status where  key like '%-array';
+
+                update task_status set chunk = instance_name;
+                update task_status set chunk = substr(chunk, instr(chunk, '-') + 1);
+                update task_status set chunk = substr(chunk, instr(chunk, '-') + 1);
+                update task_status set chunk = substr(chunk, 1, length(chunk) - 7) where chunk like '%-filter';
+
+            """)
+
+            def sn_and_ptype(instance_name):
+                sn, ptype = instance_name.split("-")[:2]
+                if instance_name.endswith("-filter"):
+                    ptype = f"{ptype}-filter"
+                return sn, ptype, instance_name
+
+            instance_names = [
+                row[0]
+                for row in h.execute("select distinct instance_name from task_status").fetchall()
+            ]
+
+            h.executemany(
+                "update task_status set sn = ?, ptype = ? where instance_name = ?",
+                [sn_and_ptype(n) for n in instance_names]
+            )
+
+            h.executemany(
+                "update task_status set study = ? where instance_name = ? and key = ?",
+                [
+                    [
+                        k.split("-")[2], 
+                        n, 
+                        k
+                    ]
+                    for n, k in h.execute("select instance_name, key from task_status where instance_name not like '%-filter'").fetchall()
+                ]
+            )
+
+            h.executemany(
+                "update task_status set study = ? where instance_name = ? and key = ?",
+                [
+                    [
+                        k.split("-")[3], 
+                        n, 
+                        k
+                    ]
+                    for n, k in h.execute("select instance_name, key from task_status where instance_name like '%-filter'").fetchall()
+                ]
+            )
+
+
+            h.execute("""
+                create table chunks (
+                    chunk text,
+                    expected_cs int,
+                    expected_cs_filter int,
+                    expected_dmo int,
+                    expected_dmo_filter int
+                )
+            """)
+
+            h.executemany(
+                "insert into chunks values (?, ?, ?, ?, ?)",
+                list(self.expected_results_per_chunk())
+            )
+
+            h.invoke_script(Path(__file__).parent.joinpath("classify-ms-error.sql"))
+
+            h.commit()
+
+            task_count = h.execute("select count(*) from task_status").fetchone()[0]
+
+            completed_tasks = 0
+            completed_tasks_file = base_dir.joinpath("completed-phase1.tsv")
+            with open(completed_tasks_file, "w") as f:
+                for key, cnt in h.execute(
+                    "select t.key, count(*) cnt from task_status t where t.ptype not like '%-filter' and t.has_result = 1 group by 1"
+                ).fetchall():
+                    if cnt != 1:
+                        raise Exception(f"expected one row got {cnt} for {key}")
+
+                    completed_tasks += 1
+
+                    f.write(f"{key}\n")
+
+            self.logger.info(f"%s  (ms and msmo) completed tasks, keys written to %s", completed_tasks, completed_tasks_file)
+
+            
+
+
+        self.logger.info(
+            "%s: %s tasks from %s pipeline instances that produced rows "
+            "(%s digested, %s digested to nothing, %s failed, %s not on this site)",
+            db_file, task_count, instances_with_rows,
+            len(swallowable_pids), len(bad_instances), failed_count, missing_count
+        )
+
+        self.logger.info("%s of %s tasks have a result file", has_result_count, task_count)
+
+        if bad_instances and not self.parsed_args.ignore_digest_failures:
+            raise Exception(
+                f"{len(bad_instances)} of {len(swallowable_pids)} pipeline instances digested to no "
+                f"task rows, {db_file} is incomplete. Inspect with:\n"
+                f"  sqlite3 {db_file} \"select instance_name, error from instance_status "
+                f"where state <> 'ok' limit 1\"\n"
+                f"Pass --ignore-digest-failures to build it anyway."
+            )
+
+        
+
+
+    def gen_results_existence_report(self):        
+
+        def results_existence_report(pid):
+            tsv_f = pid.joinpath("tasks-with-output.tsv")
+            with open(tsv_f, "w") as res:                
+                for tsv in glob.glob(f"{pid}/output/*/ms2out.psms.tsv"):
+                    res.write(f"{Path(tsv).parent.name}\n")
+
+            return tsv_f
+
+        def g():
+            for chunk in StudiesWorkChunk.all_work_chunks():
+                if self.parsed_args.chunk is not None:
+                    if not self.parsed_args.chunk.endswith(chunk.name):                        
+                        continue                
+                
+                yield Path(self.get_base_dir(), "ms", chunk.name)
+                yield Path(self.get_base_dir(), "msdmo", chunk.name)
+
+        with ThreadPoolExecutor(max_workers=8) as executor:
+            futures = [
+                executor.submit(results_existence_report, pid) for pid in g()
+            ]
+            for f in as_completed(futures):
+                yield f.result()
+
+
+    def expected_results_per_chunk(self):
+
+        for chunk in StudiesWorkChunk.all_work_chunks():
+
+            experiments = chunk.experiments_as_list()
+            dmo_experiment_count = len([
+                e for e in experiments
+                if not has_too_many_mods(e)
+            ])
+
+            experiments_count = len(experiments)
+            yield (
+                chunk.name, 
+                experiments_count * 4,  # expected cs 
+                experiments_count,      # expected cs filter
+                dmo_experiment_count * 4, # expected dmo
+                dmo_experiment_count      # expected dmo filter
             )
 
 

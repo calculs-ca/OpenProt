@@ -7,16 +7,12 @@ from dry_pipe import TaskConf, DryPipe
 from openprot_pipelines.mass_spec.convert_ms_report import convert_report
 from openprot_pipelines.mass_spec.searchgui import gen_searchgui_args_from_samplesheet_row
 from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk, has_too_many_mods
-from openprot_pipelines.mass_spec.dmo_src.dmo_search_utils import get_dmo_params
 from openprot_pipelines.mass_spec.dmo_src.dmo_utils import get_max_abs_offset , filter_deeplc_unsupported_mods
 from openprot_pipelines.mass_spec.dmo_src.make_ms2r_config import make_ms2r_config
 
 logger = logging.getLogger(__name__)
 
 
-
-def analysis_task_key_func(dataset_identifier, experiment_name, prot_fasta_short_name, sn):
-    return f"ms_analysis-{dataset_identifier}-{experiment_name}-{prot_fasta_short_name}.{sn}"
 
 
 class DmoParams:
@@ -464,6 +460,17 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
 
 def dag_v3(dsl):
 
+    ignored_keys = os.environ.get("MS_IGNORED_TASKS")
+
+    if ignored_keys:
+        with open(ignored_keys) as ita:
+            ignored_keys = set([
+                k.strip() 
+                for k in ita.readlines()
+            ])
+    else:
+        ignored_keys = set([])
+
     ms_mgf_dir = os.environ['MS_MGF_DIR']
     ms_prot_dir = os.environ['MS_PROT_DBS']
 
@@ -487,7 +494,7 @@ def dag_v3(dsl):
                 python_bin="/ms2-venv/bin/python3",
                 container=os.environ.get("MS_CONTAINER"),
                 command_before_task="module add apptainer",                
-                sbatch_options=sbatch_options                
+                sbatch_options=sbatch_options
             )
 
     pipeline_instance_dir = Path(dsl.pipeline_instance_dir())
@@ -507,8 +514,7 @@ def dag_v3(dsl):
         skipped_count = 0
 
         for experiment in experiments:            
-            big_fasta_species_sn = set(["HS", "MM", "OA", "RN", "BT"]) #The species were selected by an arbitrary threshold of 310M weight of -s0.fasta files /project/def-xroucou/openprot-v3/ms/entrap/output/entrap-/prots-*-*-s0.fasta
-            if has_too_many_mods(experiment) and experiment.species_sn in big_fasta_species_sn: 
+            if has_too_many_mods(experiment): 
                 dsl.logger.debug(f'Skip {experiment.dataset_identifier} due to many modifications.')
                 skipped_count += 1
                 continue
@@ -521,13 +527,18 @@ def dag_v3(dsl):
 
                 sn = experiment.species_sn
 
+                task_key = f"msdmo-{sn}-{experiment.dataset_identifier}-{experiment.experiment_name}.{enzyme}-{seed}"
+
+                if task_key in ignored_keys:
+                    continue                
+
                 entrap_db = Path(ms_prot_dir, f"output/entrap-{sn}-{enzyme}/prots-{sn}-{enzyme}-{seed}.fasta")
                 entrap_db_fmi = Path(ms_prot_dir, f"output/entrap-{sn}-{enzyme}/prots-{sn}-{enzyme}-{seed}.fmi")
                 spectra_file = Path(ms_mgf_dir, experiment.dataset_path)
 
                 yield ms_anaysis_task(
                     dsl,
-                    f"msdmo-{sn}-{experiment.dataset_identifier}-{experiment.experiment_name}.{enzyme}-{seed}",
+                    task_key,
                     experiment,
                     entrap_db,
                     entrap_db_fmi,
