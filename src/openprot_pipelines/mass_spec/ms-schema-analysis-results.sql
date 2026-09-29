@@ -74,6 +74,18 @@ create table if not exists protein_modification_summary_DMO (
 
 CREATE INDEX IF NOT EXISTS idx_protein_mod_sum_protein_seq_id ON protein_modification_summary_DMO(protein_seq_id);
 
+create table if not exists protein_modification_summary (
+    protmod_id integer PRIMARY KEY,
+    protein_seq_id integer,
+    mod_mass_spec_id integer,
+    mod_prot_pos integer,
+    psm_count integer,
+    study_count integer,
+    mod_category integer
+);
+
+CREATE INDEX IF NOT EXISTS idx_protein_mod_sum_cs_protein_seq_id ON protein_modification_summary(protein_seq_id);
+
 create table if not exists psm_modifications (
   psm_id integer references peptide_spectrum_matches(psm_id),
   psm_mod_id integer primary key,
