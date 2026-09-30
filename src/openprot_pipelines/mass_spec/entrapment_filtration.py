@@ -66,8 +66,9 @@ def ms_filtration(dsl, ms_pipeline_instance_dir, experiment, ms_or_msdmo, task_c
         nc_fdr_2=dsl.file("fdr_nc2.tsv"),
         c_fdr_3=dsl.file("fdr_c3.tsv"), 
         nc_fdr_3=dsl.file("fdr_nc3.tsv"),
-        can_final_id=dsl.file("final-c-detection.tsv"),
-        nc_final_id=dsl.file("final-nc-detection.tsv"),
+        can_final_id=dsl.file("final-c-detection.tsv", tags=['keep']),
+        nc_final_id=dsl.file("final-nc-detection.tsv", tags=['keep']),
+        intermediate_results=dsl.file("intermediates.tar.gz", tags=['keep'])
         
     ).calls(
         run_all_split
