@@ -33,15 +33,25 @@ def ms_filtration(dsl, ms_pipeline_instance_dir, experiment, ms_or_msdmo, task_c
     if pg_dir is None:
         pg_dir = "/scratch/maxl/openprot-v3/prot-dbs"
 
+
+    psm_0 = f"{ms_pipeline_instance_dir}/output/{ms_task_key_prefix}-s0/ms2out.psms.tsv"
+    psm_1 = f"{ms_pipeline_instance_dir}/output/{ms_task_key_prefix}-s1/ms2out.psms.tsv"
+    psm_2 = f"{ms_pipeline_instance_dir}/output/{ms_task_key_prefix}-s2/ms2out.psms.tsv"
+    psm_3 = f"{ms_pipeline_instance_dir}/output/{ms_task_key_prefix}-s3/ms2out.psms.tsv"
+
+    for i_i in [psm_0, psm_1, psm_2, psm_3]:
+        if not os.path.exists(i_i):
+            return None
+
     return dsl.task(
         key=f"ms-filter-{sn}-{experiment.dataset_identifier}-{experiment.experiment_name}",
         is_slurm_array_child=True,
         task_conf=task_conf_func()
     ).inputs(
-        m2r_psms_0=dsl.file(f"{ms_pipeline_instance_dir}/output/{ms_task_key_prefix}-s0/ms2out.psms.tsv"),
-        m2r_psms_1=dsl.file(f"{ms_pipeline_instance_dir}/output/{ms_task_key_prefix}-s1/ms2out.psms.tsv"),
-        m2r_psms_2=dsl.file(f"{ms_pipeline_instance_dir}/output/{ms_task_key_prefix}-s2/ms2out.psms.tsv"),
-        m2r_psms_3=dsl.file(f"{ms_pipeline_instance_dir}/output/{ms_task_key_prefix}-s3/ms2out.psms.tsv"),
+        m2r_psms_0=dsl.file(psm_0),
+        m2r_psms_1=dsl.file(psm_1),
+        m2r_psms_2=dsl.file(psm_2),
+        m2r_psms_3=dsl.file(psm_3),
         db_txt_1=dsl.file(f"{entrap_db_path}/prot_db_1.txt"),
         db_txt_2=dsl.file(f"{entrap_db_path}/prot_db_2.txt"),
         db_txt_3=dsl.file(f"{entrap_db_path}/prot_db_3.txt"),
@@ -147,17 +157,25 @@ def dag(dsl):
     dsl.logger.info("%s experiments in %s", len(experiments), pipeline_instance_dir.name)    
 
     def gen_all_tasks():        
+        
+        incomplete_inputs_count = 0
+        
         for experiment in experiments:
 
             if ms_or_msdmo == "msdmo" and has_too_many_mods(experiment):
                 dsl.logger.debug(f'Skip {experiment.dataset_identifier} due to many modifications.')                
-                continue
+                continue            
 
-            dsl.logger.debug("experiment %s", experiment.experiment_name)
-
-            yield ms_filtration(
+            task =  ms_filtration(
                 dsl, ms_pipeline_instance_dir, experiment, ms_or_msdmo, task_conf_func
             )
+
+            if task is not None:                
+                yield task
+            else:
+                incomplete_inputs_count += 1
+
+        dsl.logger.info(f"INCOMPLETE_INPUTS: {incomplete_inputs_count} tasks with incomplete inputs")
 
     all_tasks = list(gen_all_tasks())
 
