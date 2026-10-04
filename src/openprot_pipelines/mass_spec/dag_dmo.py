@@ -184,7 +184,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
     ).outputs(
         unimod_table=dsl.file('unimod_table.tsv'),
         msfrg_dmo_params_file=dsl.file('msfragger_dmo.params'),
-        pepxml=dsl.file('local_spectra.pepXML'),
+        pepxml=dsl.file('local_spectra.pepXML', tags=['costly']),
         pepxml_fixed=dsl.file('local_spectra_fixed.pep.xml'),
         pepxml_fixed_ptm=dsl.file('local_spectra_fixed_ptm.pep.xml'),
         filtered_pepxml=dsl.file('local_spectra_fixed_fmd.pep.xml'),
@@ -193,7 +193,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         lean_peptideshaker_out=dsl.file('lean_peptideshaker_out.psdb.zip'),
         peptideshaker_report=dsl.file(f"{experiment_name}_Extended_PSM_Annotation_Report.txt", tags=['keep']),
         certificate_of_analysis=dsl.file(f'{experiment_name}_Certificate_of_Analysis.txt', tags=['keep']),        
-        ms2_psms_out_tsv=dsl.file('ms2out.psms.tsv', tags=['keep']),
+        ms2_psms_out_tsv=dsl.file('ms2out.psms.tsv', tags=['keep', 'filtration-input']),
         converted_peptideshaker_report=dsl.file("converted-pepshake.tsv"),
         filtered_peptideshaker_report=dsl.file("filtered-pepshake.tsv"),
         m2r_config_schema=dsl.file("config_schema.json"),
