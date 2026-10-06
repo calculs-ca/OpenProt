@@ -122,3 +122,10 @@ group by 1, 2 order by 3 desc
 ;
 
 
+-- per chunk count for specific error code
+select t.chunk, t.ptype,  count(*)
+from task_status t
+where t.error_code = 'R_PEPSHAKER_OOM'
+group by 1, 2
+order by 3 desc
+;

@@ -71,6 +71,8 @@ class Cli:
 
         self.add_subparser("too-many-check")
 
+        self.add_subparser("gen-tmms", base_dir, chunk)
+
         self.add_subparser("validate-chunks-mgfs-for-dmo")
 
         self.add_subparser("validate-title-check-dmo")        
@@ -992,6 +994,34 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
             ])
             
             print(f"{l}")
+
+
+    def gen_tmms(self):
+
+        def tmm_task_keys(chunk):
+            for experiment in chunk.experiments():
+                if has_too_many_mods(experiment):
+                    for seed in ["s0", "s1", "s2", "s3"]:
+                        yield f"msdmo-{experiment.species_sn}-{experiment.dataset_identifier}-{experiment.experiment_name}.{experiment.normalized_enzyme_list}-{seed}"
+
+        for chunk in StudiesWorkChunk.all_work_chunks():
+            if self.parsed_args.chunk is not None and not self.parsed_args.chunk.endswith(chunk.name):
+                continue
+
+            keys = list(tmm_task_keys(chunk))
+            if len(keys) == 0:
+                continue
+
+            pid = Path(self.get_base_dir(), "msdmo", chunk.name)
+            if not pid.exists():
+                raise Exception(f"pipeline instance dir {pid} does not exist")
+
+            tmms_tsv = pid.joinpath("tmms.tsv")
+            with open(tmms_tsv, "w") as f:
+                for key in keys:
+                    f.write(f"{key}\n")
+
+            self.logger.info("wrote %s keys to %s", len(keys), tmms_tsv)
 
 
     def gen_final_rsync(self):
