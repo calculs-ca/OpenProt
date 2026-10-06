@@ -146,6 +146,11 @@ class MsErrorClassifier:
             log = searched_log(source)
             return log is not None and all(p.search(log) for p in patterns)
 
+        if state == "completed":
+            # a completed task has no error to classify, and --lean hands over no logs for it:
+            # None leaves it out of the analysis
+            return None
+
         if not out_log:
             return self.default_classifier.signature(
                 key, out_log, drypipe_log, state, step, task_inputs, task_outputs, runtime_metrics
