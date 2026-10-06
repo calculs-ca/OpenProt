@@ -42,7 +42,7 @@ def ms_filtration(dsl, ms_pipeline_instance_dir, experiment, ms_or_msdmo, task_c
 
     TASKS_MISSING_INPUTS_INCLUDED =  os.environ.get("TASKS_MISSING_INPUTS_INCLUDED")
 
-    if not TASKS_MISSING_INPUTS_INCLUDED:
+    if TASKS_MISSING_INPUTS_INCLUDED != "True":
         for i_i in [psm_0, psm_1, psm_2, psm_3]:
             if not os.path.exists(i_i):
                 return None
