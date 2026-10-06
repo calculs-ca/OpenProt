@@ -1107,7 +1107,8 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
                 "-g", generator,
                 "--instance-name", instance_name,
                 "--tsv",
-                "--lean"
+                "--lean",
+                "--log-classifier", "openprot_pipelines.mass_spec.log_classifier:ms_error_classifier"
             ]
 
             r = subprocess.run(
