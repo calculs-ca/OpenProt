@@ -39,9 +39,13 @@ def ms_filtration(dsl, ms_pipeline_instance_dir, experiment, ms_or_msdmo, task_c
     psm_2 = f"{ms_pipeline_instance_dir}/output/{ms_task_key_prefix}-s2/ms2out.psms.tsv"
     psm_3 = f"{ms_pipeline_instance_dir}/output/{ms_task_key_prefix}-s3/ms2out.psms.tsv"
 
-    for i_i in [psm_0, psm_1, psm_2, psm_3]:
-        if not os.path.exists(i_i):
-            return None
+
+    TASKS_MISSING_INPUTS_INCLUDED =  os.environ.get("TASKS_MISSING_INPUTS_INCLUDED")
+
+    if not TASKS_MISSING_INPUTS_INCLUDED:
+        for i_i in [psm_0, psm_1, psm_2, psm_3]:
+            if not os.path.exists(i_i):
+                return None
 
     return dsl.task(
         key=f"ms-filter-{sn}-{experiment.dataset_identifier}-{experiment.experiment_name}",
