@@ -1,5 +1,7 @@
 import re
 
+from dry_pipe.task_classifier import TaskClassifier
+
 
 def out_log_rules():
     """
@@ -90,15 +92,15 @@ def drypipe_log_rules():
     yield "U_STEP_SCRIPT_NONZERO", r"returned non zero "
 
 
-def ms_error_classifier(default_task_classifier):
+def ms_error_classifier(_default_task_classifier):
     """
     drypipe status-db    --log-classifier openprot_pipelines.mass_spec.log_classifier:ms_error_classifier
     drypipe analyze-logs --log-classifier openprot_pipelines.mass_spec.log_classifier:ms_error_classifier
     """
-    return MsErrorClassifier(default_task_classifier)
+    return MsErrorClassifier()
 
 
-class MsErrorClassifier:
+class MsErrorClassifier(TaskClassifier):
     """
     The prefix of a signature is the remedy, so it answers "what do I change before relaunching
     this", and a chunk's work list is a LIKE on it:
@@ -120,11 +122,8 @@ class MsErrorClassifier:
     TIMED_OUT = "R_TIMEOUT"
     NOTHING_FOUND = "U_NO_ERROR_IN_TAIL"
 
-    def __init__(self, default_task_classifier):
-        self.default_classifier = default_task_classifier
-
     def compile(self):
-        self.default_classifier.compile()
+        super().compile()
 
         def compiled(rules):
             return [(code, [re.compile(p) for p in patterns]) for code, *patterns in rules]
@@ -133,16 +132,21 @@ class MsErrorClassifier:
         self.drypipe_log_rules = compiled(drypipe_log_rules())
         return self
 
-    def signature(self, key, out_log, drypipe_log, state, step, task_inputs, task_outputs, runtime_metrics):
+    def signature(self, key, state, step, context):
 
         if state == "timed-out":
             # a timed out task has only one solution: boost wall time, no need to look at the log
             return self.TIMED_OUT
 
         if state == "completed":
-            # a completed task has no error to classify, and --lean hands over no logs for it:
-            # None leaves it out of the analysis
+            # a completed task has no error to classify: None leaves it out of the analysis
             return None
+
+        # the extracts hold the last step only, and start at its banner: out.log accumulates every
+        # step of every attempt, and searching all of it reaches back in time, ex a disk-full in an
+        # earlier step outranking the error that actually ended the task
+        out_log = context.out_log_last_step_extract()
+        drypipe_log = context.drypipe_log_last_step_extract()
 
         if not out_log and not drypipe_log:
             return None
@@ -154,7 +158,6 @@ class MsErrorClassifier:
                     for code, patterns in rules:
                         if all(p.search(log) for p in patterns):
                             yield code
-                
 
             yield from first_matching_code(out_log, self.out_log_rules)
 
