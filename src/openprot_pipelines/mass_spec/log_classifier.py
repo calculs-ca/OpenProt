@@ -1,8 +1,7 @@
 import re
 
-# which log a rule searches, and whether it is gated on the task state
+# which log a rule searches
 OUT_LOG = "out_log"
-OUT_LOG_IF_TIMED_OUT = "out_log if timed-out"
 DRYPIPE_LOG = "drypipe_log"
 
 
@@ -16,12 +15,21 @@ def ms_error_classifier(default_task_classifier):
 
 class MsErrorClassifier:
     """
-    signature() returns the error_code documented in ERROR-CATEGORIZATION.md: the prefix is the
-    remedy, so a signature answers "what do I change before relaunching this".
+    The prefix of a signature is the remedy, so it answers "what do I change before relaunching
+    this", and a chunk's work list is a LIKE on it:
 
-    These rules replace classify-ms-error.sql, which they reproduce exactly. They read out.log,
-    drypipe.log and the task state; the task_inputs, task_outputs and runtime_metrics that
-    drypipe's TaskClassifier also offers are left to the fallback.
+        select t.chunk, t.ptype, count(*) from task_status t
+        where t.log_signature like 'R_MEM_STARVATION_%' and t.has_result = 0
+        group by 1, 2 order by 3 desc
+
+        R_MEM_STARVATION_   raise --mem / -Xmx        R_TIMEOUT    raise --time (no suffix, so
+        R_DISK_STARVATION_  free space or the quota                'R_TIMEOUT_%' matches nothing)
+        R_UPSTREAM_         relaunch the upstream     R_TRANSIENT_ nothing, just relaunch
+        F_                  never going to succeed    B_           fix the code or the config
+        U_                  not triaged into any of the above
+
+    Rules read out.log, drypipe.log and the task state. The task_inputs, task_outputs and
+    runtime_metrics that drypipe's TaskClassifier also offers are unused, left to the fallback.
     """
 
     # first match wins, the order is the priority — repeating a code expresses OR, several
@@ -99,27 +107,16 @@ class MsErrorClassifier:
         (OUT_LOG, "U_PYTHON_EXCEPTION_OTHER", r"Traceback \(most recent call last\)"),
         (OUT_LOG, "U_JAVA_EXCEPTION_OTHER", r"Exception", r"\.java:"),
 
-        # walltime exhausted, no error in the tail: raise --time. The state gate is what keeps these
-        # honest: "ReportCLI" is in 4133 logs of which 8 are report timeouts, and an ungated
-        # "PeptideShakerCLI" relabels 33 memory kills as walltime timeouts
-        (OUT_LOG, "R_TIMEOUT_MSFRAGGER", r"spectra/s\]"),
-        (OUT_LOG, "R_TIMEOUT_SEARCHGUI", r"(?s)Search progress: .* tasks,"),
-        (OUT_LOG, "R_TIMEOUT_PEPSHAKER", r"Spectrum-to-sequence matching process in progress"),
-        (OUT_LOG_IF_TIMED_OUT, "R_TIMEOUT_PEPSHAKER_REPORT", r"ReportCLI"),
-        (OUT_LOG_IF_TIMED_OUT, "R_TIMEOUT_PEPSHAKER", r"PeptideShakerCLI"),
-        (OUT_LOG_IF_TIMED_OUT, "R_TIMEOUT_MS2RESCORE", r"ms2rescore"),
-        (OUT_LOG_IF_TIMED_OUT, "R_TIMEOUT_OTHER"),
-
         # out.log said nothing: fall back to drypipe.log. Root cause before symptom — a killed step
         # also fails drypipe's state transition. Deliberately blind to that transition's
         # FileNotFoundError ("state.step-started.N" -> "state.step-completed.N", already renamed):
         # it trails 46% of all logs and every code above, so it is a symptom, never a cause
         (DRYPIPE_LOG, "R_MEM_STARVATION_STEP_KILLED", r"returned non zero 137:"),
         (DRYPIPE_LOG, "U_STEP_KILLED_BY_SIGNAL", r"returned non zero -[0-9]"),
-        (DRYPIPE_LOG, "R_TIMEOUT_OTHER", r"time out signal recieved"),
         (DRYPIPE_LOG, "U_STEP_SCRIPT_NONZERO", r"returned non zero "),
     ]
 
+    TIMED_OUT = "R_TIMEOUT"
     NOTHING_FOUND = "U_NO_ERROR_IN_TAIL"
 
     def __init__(self, default_task_classifier):
@@ -135,16 +132,14 @@ class MsErrorClassifier:
 
     def signature(self, key, out_log, drypipe_log, state, step, task_inputs, task_outputs, runtime_metrics):
 
-        def searched_log(source):
-            if source is DRYPIPE_LOG:
-                return drypipe_log
-            if source is OUT_LOG_IF_TIMED_OUT and state != "timed-out":
-                return None
-            return out_log
-
-        def matches(source, patterns):
-            log = searched_log(source)
-            return log is not None and all(p.search(log) for p in patterns)
+        if state == "timed-out":
+            # sbatch is given --signal=B:USR1@50 and drypipe's handler writes the state file, so the
+            # state is the only trustworthy evidence of a timeout. No rule below may speak for a
+            # timed-out task: out.log is appended across steps and attempts, so every error in it
+            # predates the timeout. Letting rules see it put 202 tasks on a stack frame from a
+            # previous attempt, and read the timeout's own "terminate descendants" kill as memory
+            # starvation.
+            return self.TIMED_OUT
 
         if state == "completed":
             # a completed task has no error to classify, and --lean hands over no logs for it:
@@ -155,6 +150,13 @@ class MsErrorClassifier:
             return self.default_classifier.signature(
                 key, out_log, drypipe_log, state, step, task_inputs, task_outputs, runtime_metrics
             )
+
+        def searched_log(source):
+            return drypipe_log if source is DRYPIPE_LOG else out_log
+
+        def matches(source, patterns):
+            log = searched_log(source)
+            return log is not None and all(p.search(log) for p in patterns)
 
         return next(
             (code for source, code, patterns in self.rules if matches(source, patterns)),

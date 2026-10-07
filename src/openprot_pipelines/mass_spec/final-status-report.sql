@@ -9,7 +9,7 @@ select
     SUM(cs.has_result = 0) AS nr,
     SUM(cs.state LIKE 'failed%') AS f,
     SUM(cs.has_result) AS r,
-    SUM(cs.error_code like 'F_%') AS fa
+    SUM(cs.log_signature like 'F_%') AS fa
     from task_status cs
     where cs.ptype = 'ms'
     group by 1
@@ -31,7 +31,7 @@ select
     SUM(cs.has_result = 0) AS nr,
     SUM(cs.state LIKE 'failed%') AS f,
     SUM(cs.has_result) AS r,
-    SUM(cs.error_code like 'F_%') AS fa
+    SUM(cs.log_signature like 'F_%') AS fa
     from task_status cs
     where cs.ptype = 'msdmo'
     group by 1
@@ -110,22 +110,29 @@ order by 3
 ;
 
 
--- categorisation des erreurs :
+-- categorisation des erreurs : the prefix of log_signature is the remedy, see log_classifier.py
 
-select t.error_code, t.ptype, count(*) 
-from task_status t 
-where 
-    t.has_result = 0 and 
-    t.state not in ('completed', 'waiting') and 
-    t.ptype not like '%-filter' 
+select t.log_signature, t.ptype, count(*)
+from task_status t
+where
+    t.has_result = 0 and
+    t.state not in ('completed', 'waiting') and
+    t.ptype not like '%-filter'
 group by 1, 2 order by 3 desc
 ;
 
 
--- per chunk count for specific error code
-select t.chunk, t.ptype,  count(*)
+-- the chunks to relaunch for one remedy, after raising what the prefix names.
+-- swap the pattern for the group picked from the query above:
+--   'R_MEM_STARVATION_%'  raise --mem / -Xmx        'R_TIMEOUT%'  raise --time
+--   'R_UPSTREAM_%'        relaunch the upstream     'R_TRANSIENT%'  nothing, just relaunch
+--   'R_DISK_STARVATION_%' free space / raise quota  'R_%'  everything relaunchable
+-- R_TIMEOUT has no tool suffix, so 'R_TIMEOUT_%' would match nothing: use 'R_TIMEOUT%'
+select t.chunk, t.ptype, count(*)
 from task_status t
-where t.error_code = 'R_PEPSHAKER_OOM'
+where t.log_signature like 'R_MEM_STARVATION_%'
+  and t.has_result = 0
+  and t.ptype not like '%-filter'
 group by 1, 2
 order by 3 desc
 ;
