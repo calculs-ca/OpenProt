@@ -28,14 +28,14 @@ def out_log_rules():
     yield "F_JAVA_ARRAY_BUST", r"OutOfMemoryError: Required array length|Requested array size exceeds VM limit"
 
     # out of memory, killed by the OS/cgroup: raise --mem
-    yield "R_MEM_STARVATION_MSFRAGGER_KILLED", r"(?s)Killed.*(msfragger_jar_path|MSFRAGGER_MEM)"
-    yield "R_MEM_STARVATION_PEPSHAKER_KILLED", r"(?s)Killed.*peptideshaker_jar_path"
-    yield "R_MEM_STARVATION_SEARCHGUI_KILLED", r"(?s)Killed.*searchgui_jar_path"
+    yield "R_MEM_STARVATION", r"(?s)Killed.*(msfragger_jar_path|MSFRAGGER_MEM)"
+    yield "R_MEM_STARVATION", r"(?s)Killed.*peptideshaker_jar_path"
+    yield "R_MEM_STARVATION", r"(?s)Killed.*searchgui_jar_path"
 
     # out of memory, reported by the tool/JVM: raise -Xmx
-    yield "R_MEM_STARVATION_MSFRAGGER_HEAP", r"allocating more memory using the `-Xmx` option"
-    yield "R_MEM_STARVATION_PEPSHAKER_HEAP", r"used up all the memory and had to be stopped|PeptideShaker ran out of memory"
-    yield "R_MEM_STARVATION_JAVA_HEAP", r"OutOfMemoryError: (Java heap space|GC overhead limit)"
+    yield "R_MEM_STARVATION", r"allocating more memory using the `-Xmx` option"
+    yield "R_MEM_STARVATION", r"used up all the memory and had to be stopped|PeptideShaker ran out of memory"
+    yield "R_MEM_STARVATION", r"OutOfMemoryError: (Java heap space|GC overhead limit)"
     yield "R_MEM_STARVATION_KILLED_OTHER", r"Killed "
 
     # tool-level logic failures
@@ -102,23 +102,7 @@ def ms_error_classifier(_default_task_classifier):
 class MsErrorClassifier(TaskClassifier):
     """
     The prefix of a signature is the remedy, so it answers "what do I change before relaunching
-    this", and a chunk's work list is a LIKE on it:
-
-        select t.chunk, t.ptype, count(*) from task_status t
-        where t.log_signature like 'R_MEM_STARVATION_%' and t.has_result = 0
-        group by 1, 2 order by 3 desc
-
-        R_MEM_STARVATION_   raise --mem / -Xmx        R_TIMEOUT    raise --time
-        R_DISK_STARVATION_  free space or the quota    R_CRASH      died without a verdict, retry
-        R_UPSTREAM_         relaunch the upstream      R_KILLED     killed from outside, retry
-        R_TRANSIENT_        nothing, just relaunch     F_           never going to succeed
-        B_                  fix the code or config     U_           not triaged into any of these
-
-    R_TIMEOUT_WITH_<code> is a timeout whose last step also matched <code>: the timeout may be a symptom,
-    so raising --time alone is not known to fix it. Select pure timeouts with = 'R_TIMEOUT'.
-
-    Rules read out.log, drypipe.log and the task state. The task_inputs, task_outputs and
-    runtime_metrics that drypipe's TaskClassifier also offers are unused, left to the fallback.
+    this"
     """
 
     TIMED_OUT = "R_TIMEOUT"
@@ -160,14 +144,34 @@ class MsErrorClassifier(TaskClassifier):
         out_log = context.out_log_last_step_extract()
         drypipe_log = context.drypipe_log_last_step_extract()
 
-        def matching_codes(log, rules):
+        def matching_codes(log, rules, check_prev_log_text):
+
+            def remove_text_after_matching_section(matches):
+                return log[:min(m.start() for m in matches)]
+
             if log:
                 for code, patterns in rules:
-                    if all(p.search(log) for p in patterns):
+                    matches = [p.search(log) for p in patterns]
+                    if all(matches):
+
+                        if check_prev_log_text and code.startswith("R_MEM_STARVATION"):
+
+                            previous_log_text = remove_text_after_matching_section(matches)
+                            prev_error = next(
+                                matching_codes(previous_log_text, self.out_log_rules, False),
+                                None
+                            )
+
+                            if prev_error is not None:
+                                if prev_error.startswith("R_MEM_STARVATION"):
+                                    yield code
+
+                                yield f"{code}_WITH_{prev_error}"
+                        
                         yield code
 
         if state == "timed-out":
-            prev_error = next(matching_codes(out_log, self.out_log_rules), None)
+            prev_error = next(matching_codes(out_log, self.out_log_rules, False), None)
             return self.TIMED_OUT if prev_error is None else f"{self.TIMED_OUT}_WITH_{prev_error}"
 
         if not out_log and not drypipe_log:
@@ -175,9 +179,9 @@ class MsErrorClassifier(TaskClassifier):
 
         def g():
 
-            yield from matching_codes(out_log, self.out_log_rules)
+            yield from matching_codes(out_log, self.out_log_rules, True)
 
-            yield from matching_codes(drypipe_log, self.drypipe_log_rules)
+            yield from matching_codes(drypipe_log, self.drypipe_log_rules, False)
 
             yield self.NOTHING_FOUND
 
