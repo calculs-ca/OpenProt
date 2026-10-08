@@ -114,7 +114,8 @@ class MsErrorClassifier(TaskClassifier):
         R_TRANSIENT_        nothing, just relaunch     F_           never going to succeed
         B_                  fix the code or config     U_           not triaged into any of these
 
-    R_TIMEOUT, R_CRASH and R_KILLED have no suffix, so 'R_TIMEOUT_%' matches nothing: use 'R_TIMEOUT%'.
+    R_TIMEOUT_WITH_<code> is a timeout whose last step also matched <code>: the timeout may be a symptom,
+    so raising --time alone is not known to fix it. Select pure timeouts with = 'R_TIMEOUT'.
 
     Rules read out.log, drypipe.log and the task state. The task_inputs, task_outputs and
     runtime_metrics that drypipe's TaskClassifier also offers are unused, left to the fallback.
@@ -136,10 +137,6 @@ class MsErrorClassifier(TaskClassifier):
         return self
 
     def signature(self, key, state, step, context):
-
-        if state == "timed-out":
-            # a timed out task has only one solution: boost wall time, no need to look at the log
-            return self.TIMED_OUT
 
         if state in ("completed", "step-completed"):
             # nothing to classify: a completed task has no error, and a crash after a step completed
@@ -163,20 +160,24 @@ class MsErrorClassifier(TaskClassifier):
         out_log = context.out_log_last_step_extract()
         drypipe_log = context.drypipe_log_last_step_extract()
 
+        def matching_codes(log, rules):
+            if log:
+                for code, patterns in rules:
+                    if all(p.search(log) for p in patterns):
+                        yield code
+
+        if state == "timed-out":
+            prev_error = next(matching_codes(out_log, self.out_log_rules), None)
+            return self.TIMED_OUT if prev_error is None else f"{self.TIMED_OUT}_WITH_{prev_error}"
+
         if not out_log and not drypipe_log:
             return None
 
         def g():
 
-            def first_matching_code(log, rules):
-                if log:
-                    for code, patterns in rules:
-                        if all(p.search(log) for p in patterns):
-                            yield code
+            yield from matching_codes(out_log, self.out_log_rules)
 
-            yield from first_matching_code(out_log, self.out_log_rules)
-
-            yield from first_matching_code(drypipe_log, self.drypipe_log_rules)
+            yield from matching_codes(drypipe_log, self.drypipe_log_rules)
 
             yield self.NOTHING_FOUND
 
