@@ -25,8 +25,7 @@ def out_log_rules():
 
     # OOM that MORE RAM WILL NOT FIX (JVM 32-bit array ceiling), must stay ahead of the memory
     # rules, which would otherwise swallow these
-    yield "F_JAVA_ARRAY_LENGTH_TOO_LARGE", r"OutOfMemoryError: Required array length"
-    yield "F_JAVA_ARRAY_SIZE_VM_LIMIT", r"Requested array size exceeds VM limit"
+    yield "F_JAVA_ARRAY_BUST", r"OutOfMemoryError: Required array length|Requested array size exceeds VM limit"
 
     # out of memory, killed by the OS/cgroup: raise --mem
     yield "R_MEM_STARVATION_MSFRAGGER_KILLED", r"(?s)Killed.*(msfragger_jar_path|MSFRAGGER_MEM)"
@@ -109,17 +108,21 @@ class MsErrorClassifier(TaskClassifier):
         where t.log_signature like 'R_MEM_STARVATION_%' and t.has_result = 0
         group by 1, 2 order by 3 desc
 
-        R_MEM_STARVATION_   raise --mem / -Xmx        R_TIMEOUT    raise --time (no suffix, so
-        R_DISK_STARVATION_  free space or the quota                'R_TIMEOUT_%' matches nothing)
-        R_UPSTREAM_         relaunch the upstream     R_TRANSIENT_ nothing, just relaunch
-        F_                  never going to succeed    B_           fix the code or the config
-        U_                  not triaged into any of the above
+        R_MEM_STARVATION_   raise --mem / -Xmx        R_TIMEOUT    raise --time
+        R_DISK_STARVATION_  free space or the quota    R_CRASH      died without a verdict, retry
+        R_UPSTREAM_         relaunch the upstream      R_KILLED     killed from outside, retry
+        R_TRANSIENT_        nothing, just relaunch     F_           never going to succeed
+        B_                  fix the code or config     U_           not triaged into any of these
+
+    R_TIMEOUT, R_CRASH and R_KILLED have no suffix, so 'R_TIMEOUT_%' matches nothing: use 'R_TIMEOUT%'.
 
     Rules read out.log, drypipe.log and the task state. The task_inputs, task_outputs and
     runtime_metrics that drypipe's TaskClassifier also offers are unused, left to the fallback.
     """
 
     TIMED_OUT = "R_TIMEOUT"
+    CRASHED = "R_CRASH"
+    KILLED = "R_KILLED"
     NOTHING_FOUND = "U_NO_ERROR_IN_TAIL"
 
     def compile(self):
@@ -138,9 +141,21 @@ class MsErrorClassifier(TaskClassifier):
             # a timed out task has only one solution: boost wall time, no need to look at the log
             return self.TIMED_OUT
 
-        if state == "completed":
-            # a completed task has no error to classify: None leaves it out of the analysis
+        if state in ("completed", "step-completed"):
+            # nothing to classify: a completed task has no error, and a crash after a step completed
+            # left its work behind for the next run to resume from. None leaves them out
             return None
+
+        if state == "killed":
+            # killed from the outside, so the logs say nothing about why: a retry is the remedy
+            return self.KILLED
+
+        if state in ("step-started", "_step-started"):
+            # TaskProcess died before it could rename the state file, so nothing it left behind
+            # describes the end: out.log stops mid-step, or at the banner of a restart that never
+            # ran. Checked against the real logs: the codes the rules find there belong to an
+            # earlier attempt. A retry is the only remedy
+            return self.CRASHED
 
         # the extracts hold the last step only, and start at its banner: out.log accumulates every
         # step of every attempt, and searching all of it reaches back in time, ex a disk-full in an
