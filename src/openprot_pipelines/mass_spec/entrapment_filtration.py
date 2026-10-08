@@ -166,9 +166,9 @@ def dag(dsl):
         
         for experiment in experiments:
 
-            if ms_or_msdmo == "msdmo" and has_too_many_mods(experiment):
-                dsl.logger.debug(f'Skip {experiment.dataset_identifier} due to many modifications.')                
-                continue            
+            #if ms_or_msdmo == "msdmo" and has_too_many_mods(experiment):
+            #    dsl.logger.debug(f'Skip {experiment.dataset_identifier} due to many modifications.')                
+            #    continue            
 
             task =  ms_filtration(
                 dsl, ms_pipeline_instance_dir, experiment, ms_or_msdmo, task_conf_func

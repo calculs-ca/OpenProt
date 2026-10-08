@@ -516,10 +516,10 @@ def dag_v3(dsl):
         skipped_count = 0
 
         for experiment in experiments:            
-            if has_too_many_mods(experiment): 
-                dsl.logger.debug(f'Skip {experiment.dataset_identifier} due to many modifications.')
-                skipped_count += 1
-                continue
+            #if has_too_many_mods(experiment): 
+            #    dsl.logger.debug(f'Skip {experiment.dataset_identifier} due to many modifications.')
+            #    skipped_count += 1
+            #    continue
 
             enzyme = experiment.normalized_enzyme_list
 
