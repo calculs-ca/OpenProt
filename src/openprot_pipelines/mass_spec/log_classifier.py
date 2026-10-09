@@ -39,8 +39,7 @@ def out_log_rules():
     yield "R_MEM_STARVATION_KILLED_OTHER", r"Killed "
 
     # tool-level logic failures
-    yield "B_PEPSHAKER_UNKNOWN_PTM", r'(?s)Modification\.getCategory\(\).*because "ptm" is null'
-    yield "B_PEPSHAKER_NO_ID_FILES", r"PeptideShakerCLI\.createProject"
+    yield "B_PEPSHAKER_UNKNOWN_PTM", r'(?s)Modification\.getCategory\(\).*because "ptm" is null'    
     yield "B_PEPSHAKER_SQLITE_TOOBIG", r"SQLITE_TOOBIG"
     yield "U_PEPSHAKER_CANCELED", r"PeptideShaker processing canceled"
     yield "U_PEPSHAKER_FAILED_OTHER", r"PeptideShaker process(ing)? failed"

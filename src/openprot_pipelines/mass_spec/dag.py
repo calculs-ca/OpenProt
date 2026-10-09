@@ -89,6 +89,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
             -ms_amanda_instrument {ms_amanda_instrument} \\
             -comet_num_ptms {comet_num_ptms} \\
             -comet_remove_meth {comet_remove_meth} \\
+            -comet_batch_size 50000 \\
             -variable_mods {variable_mods} \\
             -frag_tol {frag_tol} \\
             -frag_ppm {frag_ppm} \\
