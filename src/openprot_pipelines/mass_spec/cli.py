@@ -1405,6 +1405,9 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
 
 
             def gen_fixable_non_completed_filtration_tasks():
+                
+
+
                 for key, chunk, ptype in h.execute(
                     "select ts.key, ts.chunk, ts.ptype from task_status ts where ts.ptype like '%-filter' and ts.state <> 'completed'"
                 ).fetchall():
@@ -1417,7 +1420,12 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
                             Path(i).relative_to("/scratch/maxl/openprot-v3")
                         )
 
-                    with open(Path(base_dir, ms_od_msdmo, f"{chunk}-filter", ".drypipe", key, "task-conf.json")) as f:
+                    pid_dir = Path(base_dir, ms_od_msdmo, f"{chunk}-filter", ".drypipe")
+
+                    if not pid_dir.exists():                        
+                        continue
+
+                    with open(Path(pid_dir, key, "task-conf.json")) as f:
                         tc = json.load(f)
                         files = {i["name"]: i["file_name"] for i in tc["inputs"]}
 
