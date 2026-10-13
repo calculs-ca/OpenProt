@@ -2,6 +2,7 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import glob
 from itertools import groupby
+import json
 import logging
 import os
 import shutil
@@ -1315,6 +1316,8 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
                 alter table task_status add column study text;
                 alter table task_status add column ptype text;
                 alter table task_status add column sn text;                
+                alter table task_status add column has_s0 int;
+                alter table task_status add column seed_count int;
 
                 delete from task_status where  key like '%-array';
 
@@ -1400,7 +1403,50 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
 
             self.logger.info(f"%s  (ms and msmo) completed tasks, keys written to %s", completed_tasks, completed_tasks_file)
 
-            
+
+            def gen_fixable_non_completed_filtration_tasks():
+                for key, chunk, ptype in h.execute(
+                    "select ts.key, ts.chunk, ts.ptype from task_status ts where ts.ptype like '%-filter' and ts.state <> 'completed'"
+                ).fetchall():
+
+                    ms_od_msdmo = ptype.split("-")[0]
+
+                    def relative_to_chunk(i):                    
+                        return Path(
+                            base_dir,
+                            Path(i).relative_to("/scratch/maxl/openprot-v3")
+                        )
+
+                    with open(Path(base_dir, ms_od_msdmo, f"{chunk}-filter", ".drypipe", key, "task-conf.json")) as f:
+                        tc = json.load(f)
+                        files = {i["name"]: i["file_name"] for i in tc["inputs"]}
+
+                        s0 = relative_to_chunk(files["m2r_psms_0"])
+                        s1 = relative_to_chunk(files["m2r_psms_1"])
+                        s2 = relative_to_chunk(files["m2r_psms_2"])
+                        s3 = relative_to_chunk(files["m2r_psms_3"])
+
+                        s0_exists = 0
+                        available_seeds = 0
+
+                        if s0.exists():
+                            s0_exists += 1
+                        if s1.exists():
+                            available_seeds += 1
+                        if s2.exists():
+                            available_seeds += 1
+                        if s3.exists():
+                            available_seeds += 1
+
+                        yield s0_exists, available_seeds, key, ptype
+
+            self.logger.info("will scan incomplete seeds tasks for filtration pipelines")
+                             
+            h.executemany(
+                "update task_status set has_s0 = ?, seed_count = ? where key = ? and ptype = ?",
+                gen_fixable_non_completed_filtration_tasks()
+            )            
+            h.commit()
 
 
         self.logger.info(
@@ -1422,7 +1468,7 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
             )
 
         
-
+    
 
     def gen_results_existence_report(self):        
 
