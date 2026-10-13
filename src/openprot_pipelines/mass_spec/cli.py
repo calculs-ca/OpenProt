@@ -1425,7 +1425,9 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
                     if not pid_dir.exists():                        
                         continue
 
-                    with open(Path(pid_dir, key, "task-conf.json")) as f:
+                    tc = Path(pid_dir, key, "task-conf.json")
+
+                    with open(tc) as f:
                         tc = json.load(f)
                         files = {i["name"]: i["file_name"] for i in tc["inputs"]}
 
