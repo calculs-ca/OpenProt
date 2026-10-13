@@ -1422,9 +1422,6 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
 
                     pid_dir = Path(base_dir, ms_od_msdmo, f"{chunk}-filter", ".drypipe")
 
-                    if not pid_dir.exists():                        
-                        continue
-
                     tc = Path(pid_dir, key, "task-conf.json")
 
                     if not tc.exists():
