@@ -1,7 +1,6 @@
 
 
 -- main dashboard
-
 with cs as (
 select
     cs.chunk,
@@ -19,7 +18,8 @@ select
     cs.chunk,
     SUM(cs.state = 'completed') AS c,
     SUM(cs.state <> 'completed') AS nc,
-    SUM(cs.state LIKE 'failed%') AS f
+    SUM(cs.state LIKE 'failed%') AS f,
+    sum(cs.has_s0 = 1 and cs.seed_count = 2) as s2
     from task_status cs
     where cs.ptype = 'ms-filter'
     group by 1
@@ -41,17 +41,20 @@ select
     cs.chunk,
     SUM(cs.state = 'completed') AS c,
     SUM(cs.state <> 'completed') AS nc,
-    SUM(cs.state LIKE 'failed%') AS f
+    SUM(cs.state LIKE 'failed%') AS f,
+    sum(cs.has_s0 = 1 and cs.seed_count = 2) as s2
     from task_status cs
     where cs.ptype = 'msdmo-filter'
     group by 1
 )
 select
+
     c.chunk,
     c.expected_cs,         d1.c, d1.r, d1.f, d1.nr, d1.fa,  round(100.0* d1.r / c.expected_cs, 2),
-    c.expected_cs_filter,  d2.c, d2.f, d2.nc,               round(100.0* d2.c / c.expected_cs_filter, 2),
-    c.expected_dmo,        d3.c, d3.r, d3.f, d3.nr, d3.fa,  round(100.0* d3.r / c.expected_dmo, 2),
-    c.expected_dmo_filter, d4.c, d4.f, d4.nc,               round(100.0* d4.c / c.expected_dmo_filter, 2)
+    c.expected_cs_filter,  d2.c, d2.f, d2.nc,               round(100.0* d2.c / c.expected_cs_filter, 2), d2.s2,
+    
+    c.expected_cs,         d3.c, d3.r, d3.f, d3.nr, d3.fa,  round(100.0* d3.r / c.expected_dmo, 2),
+    c.expected_cs_filter,  d4.c, d4.f, d4.nc,               round(100.0* d4.c / c.expected_dmo_filter, 2), d4.s2
 from chunks c
 left outer join cs d1 on c.chunk = d1.chunk
 left outer join cs_f d2 on c.chunk = d2.chunk
@@ -124,10 +127,10 @@ group by 1, 2 order by 3 desc
 
 -- the chunks to relaunch for one remedy, after raising what the prefix names.
 -- swap the pattern for the group picked from the query above:
---   'R_MEM_STARVATION_%'  raise --mem / -Xmx        'R_TIMEOUT%'  raise --time
+--   'R_MEM_STARVATION_%'  raise --mem / -Xmx        'R_TIMEOUT'  raise --time (use =, not like)
 --   'R_UPSTREAM_%'        relaunch the upstream     'R_TRANSIENT%'  nothing, just relaunch
 --   'R_DISK_STARVATION_%' free space / raise quota  'R_%'  everything relaunchable
--- R_TIMEOUT has no tool suffix, so 'R_TIMEOUT_%' would match nothing: use 'R_TIMEOUT%'
+-- 'R_TIMEOUT_%' are timeouts with an error earlier in the last step, raising --time alone may not fix them
 select t.chunk, t.ptype, count(*)
 from task_status t
 where t.log_signature like 'R_MEM_STARVATION_%'
