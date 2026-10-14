@@ -8,6 +8,7 @@ import {
 
 import {useConservation, useOrbl} from "../hooks.js"
 import {SimpleDictTable} from "../widgets/SimpleTable.jsx"
+import {DecoratedSimpleDictTable} from "../widgets/SimpleTable.jsx"
 import {SpinnerSvg} from "../widgets/Spinner.jsx"
 import { downloadFile, HeaderWithModal } from "../utils.jsx"
 
@@ -82,6 +83,65 @@ export default ({species_sn, protein_seq_id}) => {
         slen: "slen"
     }
 
+const ColumnHeader = ({ label, description }) => (
+    <div className="group relative inline-block cursor-default">
+        <span>{label}</span>
+
+        {description ? (
+            <div
+                className="
+                    invisible absolute bottom-full right-0 z-50 mb-1
+                    w-60 max-w-xs rounded bg-blue-400 p-2
+                    text-left text-xs font-normal normal-case text-white
+                    opacity-0 transition
+                    group-hover:visible group-hover:opacity-100
+                    whitespace-pre-line break-words
+                "
+            >
+                {description}
+            </div>
+        ) : null}
+    </div>
+)
+
+const orthologColumnDescriptions = {
+    subject: "Id of the orthologous protein sequence in the other species.",
+    pident: "Percentage of identical matches.",
+    length: "Total alignment length.",
+    mismatch: "Number of mismatches.",
+    gapopen: "Number of gap openings.",
+    qstart: "Start of the alignment in the query.",
+    qend: "End of the alignment in the query.",
+    sstart: "Start of the alignment in the subject.",
+    send: "End of the alignment in the subject.",
+    evalue: "E-value of the alignment.",
+    bitscore: "Bit score of the alignment.",
+    qcovs: "Query coverage per subject.",
+    qlen: "Length of the query sequence.",
+    slen: "Length of the subject sequence."
+}
+
+const paralogColumnDescriptions = {
+    sseq_a: "Id of the paralogous protein sequence in the other species.",
+    pident: "Percentage of identical matches.",
+    length: "Total alignment length.",
+    mismatch: "Number of mismatches.",
+    gapopen: "Number of gap openings.",
+    qstart: "Start of the alignment in the query.",
+    qend: "End of the alignment in the query.",
+    sstart: "Start of the alignment in the subject.",
+    send: "End of the alignment in the subject.",
+    evalue: "E-value of the alignment.",
+    bitscore: "Bit score of the alignment.",
+    qcovs: "Query coverage per subject.",
+    qlen: "Length of the query sequence.",
+    slen: "Length of the subject sequence.",
+    is_isoform: "Indicates whether the paralogous sequence is an isoform of the original protein sequence."
+}
+
+
+
+
 
     const paralogColumTitles = {
         ...blastColumnTitles,
@@ -102,7 +162,20 @@ export default ({species_sn, protein_seq_id}) => {
         Warning: "Warning"
     }
 
+const orblColumnDescriptions = {
 
+  Intervals: "Genomic intervals overlapped by the ORF",
+  "ORF type": "Absolute ORF type. 'mixed' type denotes ORF that has more than one ORF type accross transcripts.",
+  "Alignment set": "Alignment set used to compute scores.",
+  links: "CodAlignView and UCSCView links to visualize the selected alignment and the ORF intervals respectively.",
+  "ORBLv": "Conservation measure. \n Possible values are between 0 and 1, with larger values indicating more conservation.",
+  ATGRelBL: "Start codon conservation in the given clade.  \n Possible values are between 0 and 1, with larger values indicating more conservation.",
+  StopRelBL: "Stop codon conservation in the given clade.  \n Possible values are between 0 and 1, with larger values indicating more conservation.",
+  FrameRelBL: "Reading frame conservation in the given clade. \n Possible values are between 0 and 1, with larger values indicating more conservation.",
+  ORBLq: "Evolutionary onstraint measure. \n Possible values are between 0 and 1, with larger values indicating more constraint.",
+  Warning: "Known bias that could indicate potential false positives. \n Possible values are 'NoTranslationEvidence', 'OverlapsOtherStrandCoding' and 'OverlapsPseudo'. See documentation for more information.",
+}
+  
     const renderOrblCell = {
         Intervals: value => <ExpandableIntervals value={value} />,
         links: (_value, row) => (
@@ -167,15 +240,21 @@ export default ({species_sn, protein_seq_id}) => {
                 "qlen",
                 "slen"
             ].map(
-              (title, idx) =>
-                columnHelper.accessor(
-                  row => row[idx + 1],
-                  {
-                    header: title,
-                    cell: info => info.getValue().content
-                  }
-                )
-          )
+                  (title, idx) =>
+                      columnHelper.accessor(
+                          row => row[idx + 1],
+                          {
+                              id: title,
+                              header: () => (
+                                  <ColumnHeader
+                                      label={title}
+                                      description={orthologColumnDescriptions[title]}
+                                  />
+                              ),
+                              cell: info => info.getValue().content
+                          }
+                      )
+              )
         ],[])
 
     const orthologTable = useReactTable({
@@ -280,11 +359,81 @@ export default ({species_sn, protein_seq_id}) => {
             <p>These tables contain the results of a phylogenetic conservation analyses of the protein sequence. 
             <a className="cursor-pointer hover:underline text-blue-600" href='/documentation'> See the documentation</a> for more details on the method.</p>
             <p>ORBL (ORF Relative Branch Length) scores of the ORF are reported in the first table. ORBLv measures cross-species evolutionary conservation of "ORFness" — an aligned start codon, stop codon, and open reading frame in orthologous species — while ORBLq measures evolutionary constraint on ORFness relative to untranslated ORFs of the same biotype and length. The UCSCView and CodAlignView links open the interval in the UCSC Genome Browser and the color-coded alignment, respectively.</p>
+          
+          </HeaderWithModal>
+        </div>
+        <div className="relative w-full font-semibold mt-3">
+          <HeaderWithModal title="ORBL scores">
             <p>Column description:</p>
             <table className="w-full text-sm text-left text-gray-700 border-collapse" >
               <tr>
                 <th className="px-3 py-2 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500 border-b border-slate-300 whitespace-nowrap">Column</th>
                 <th className="px-3 py-2 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500 border-b border-slate-300 whitespace-nowrap">Description</th>
+              </tr>
+              <tr>
+                <td className="px-3 py-2 border-b border-slate-200">Intervals</td>
+                <td className="px-3 py-2 border-b border-slate-200">Genomic intervals overlapped by the ORF</td>
+              </tr>
+              <tr>
+                <td className="px-3 py-2 border-b border-slate-200">ORF type</td>
+                <td className="px-3 py-2 border-b border-slate-200">Absolute ORF type. "mixed" type denotes ORF that has more than one ORF type accross transcripts.</td>
+              </tr>
+              <tr>
+                <td className="px-3 py-2 border-b border-slate-200">Alignment set</td>
+                <td className="px-3 py-2 border-b border-slate-200">Alignment set used to compute scores.</td>
+              </tr>
+              <tr>
+                <td className="px-3 py-2 border-b border-slate-200">links</td>
+                <td className="px-3 py-2 border-b border-slate-200">CodAlignView and UCSCView links to visualize the selected alignment and the ORF intervals respectively.</td>
+              </tr>
+              <tr>
+                <td className="px-3 py-2 border-b border-slate-200">ORBLv</td>
+                <td className="px-3 py-2 border-b border-slate-200">Conservation measure. Possible values are between 0 and 1, with larger values indicating more conservation.</td>
+              </tr>
+              <tr>
+                <td className="px-3 py-2 border-b border-slate-200">ATGRelBL</td>
+                <td className="px-3 py-2 border-b border-slate-200">Start codon conservation in the given clade. Possible values are between 0 and 1, with larger values indicating more conservation.</td>
+              </tr>
+              <tr>
+                <td className="px-3 py-2 border-b border-slate-200">StopRelBL</td>
+                <td className="px-3 py-2 border-b border-slate-200">Stop codon conservation in the given clade. Possible values are between 0 and 1, with larger values indicating more conservation.</td>
+              </tr>
+              <tr>
+                <td className="px-3 py-2 border-b border-slate-200">FrameRelBL</td>
+                <td className="px-3 py-2 border-b border-slate-200">Reading frame conservation in the given clade. Possible values are between 0 and 1, with larger values indicating more conservation.</td>
+              </tr>
+              <tr>
+                <td className="px-3 py-2 border-b border-slate-200">ORBLq</td>
+                <td className="px-3 py-2 border-b border-slate-200">Evolutionary onstraint measure. Possible values are between 0 and 1, with larger values indicating more constraint.</td>
+              </tr>
+              <tr>
+                <td className="px-3 py-2 border-b border-slate-200">Warning</td>
+                <td className="px-3 py-2 border-b border-slate-200">Known bias that could indicate potential false positives. Possible values are "NoTranslationEvidence", "OverlapsOtherStrandCoding" and "OverlapsPseudo". See documentation for more information.</td>
+              </tr>
+            </table>
+          </HeaderWithModal>
+        </div>
+        <p className="text-sm text-gray-600">ORF Relative Branch Length (ORBL) measures cross-species conservation of the ORF.{" "}
+            <a className="cursor-pointer hover:underline text-blue-600" href="https://github.com/iljungr/ORBL_tools" target="_blank" rel="noreferrer">You can find more details about ORBL here</a>
+        </p>
+        {!isReady ? (
+            <div className="flex items-center py-2">
+                <SpinnerSvg svgClasses={"w-6 h-6"}/>
+            </div>
+        ) : (
+            <DecoratedSimpleDictTable colDefs={orblColumnTitles} colDescriptions={orblColumnDescriptions} rows={orblRows} renderCell={renderOrblCell}/>
+        )}
+        <div className="border-b width-full border-slate-200 font-semibold mt-3">
+          <HeaderWithModal title="Orthologs">
+            <p>Column description:</p>
+            <table className="w-full text-sm text-left text-gray-700 border-collapse" >
+              <tr>
+                <th className="px-3 py-2 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500 border-b border-slate-300 whitespace-nowrap">Column</th>
+                <th className="px-3 py-2 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500 border-b border-slate-300 whitespace-nowrap">Description</th>
+              </tr>
+              <tr>
+                <td className="px-3 py-2 border-b border-slate-200">Subject</td>
+                <td className="px-3 py-2 border-b border-slate-200">Id of the Othologous protein sequence in the other species</td>
               </tr>
               <tr>
                 <td className="px-3 py-2 border-b border-slate-200">pident</td>
@@ -328,32 +477,66 @@ export default ({species_sn, protein_seq_id}) => {
               </tr>
             </table>
           </HeaderWithModal>
-        </div>
-        <div className="relative w-full">
-          <h2 className="font-semibold mt-3">ORBL scores</h2>
-        </div>
-        <p className="text-sm text-gray-600">ORF Relative Branch Length (ORBL) measures cross-species conservation of the ORF.{" "}
-            <a className="cursor-pointer hover:underline text-blue-600" href="https://github.com/iljungr/ORBL_tools" target="_blank" rel="noreferrer">You can find more details about ORBL here</a>
-        </p>
-        {!isReady ? (
-            <div className="flex items-center py-2">
-                <SpinnerSvg svgClasses={"w-6 h-6"}/>
-            </div>
-        ) : (
-            <SimpleDictTable colDefs={orblColumnTitles} rows={orblRows} renderCell={renderOrblCell} />
-        )}
-        <div className="relative w-full">
-          <h2 className="font-semibold mt-3">Orthologs</h2>
           <button className='right-0 top-0 absolute font-medium text-blue-600 dark:text-blue-500 hover:underline' type='button' onClick={downloadOrthologs}>download</button>
-        </div>
-
         {renderOrthologTable()}
-        <div className="relative w-full">
-          <h2 className="font-semibold mt-3">Paralogs</h2>
+        </div>
+        <div className="border-b width-full border-slate-200 font-semibold mt-3">
+          <HeaderWithModal title="Paralogs">
+            <p>Column description:</p>
+            <table className="w-full text-sm text-left text-gray-700 border-collapse" >
+              <tr>
+                <th className="px-3 py-2 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500 border-b border-slate-300 whitespace-nowrap">Column</th>
+                <th className="px-3 py-2 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500 border-b border-slate-300 whitespace-nowrap">Description</th>
+              </tr>
+              <tr>
+                <td className="px-3 py-2 border-b border-slate-200">Subject</td>
+                <td className="px-3 py-2 border-b border-slate-200">Id of the Paralogous protein sequence in the other species</td>
+              </tr>
+              <tr>
+                <td className="px-3 py-2 border-b border-slate-200">pident</td>
+                <td className="px-3 py-2 border-b border-slate-200">Percentage of identical matches</td>
+              </tr>
+              <tr>
+                <td className="px-3 py-2 border-b border-slate-200">mismatch </td>
+                <td className="px-3 py-2 border-b border-slate-200">Number of mismatches</td>
+              </tr>
+              <tr>
+                <td className="px-3 py-2 border-b border-slate-200">gapopen </td>
+                <td className="px-3 py-2 border-b border-slate-200">Number of gap openings</td>
+              </tr>
+              <tr>
+                <td className="px-3 py-2 border-b border-slate-200">qstart </td>
+                <td className="px-3 py-2 border-b border-slate-200">Start of alignment in query</td>
+              </tr>
+              <tr>
+                <td className="px-3 py-2 border-b border-slate-200">qend </td>
+                <td className="px-3 py-2 border-b border-slate-200">End of alignment in query</td>
+              </tr>
+              <tr>
+                <td className="px-3 py-2 border-b border-slate-200">sstart </td>
+                <td className="px-3 py-2 border-b border-slate-200">End of alignment in subject</td>
+              </tr>
+              <tr>
+                <td className="px-3 py-2 border-b border-slate-200">send </td>
+                <td className="px-3 py-2 border-b border-slate-200">Percentage of identical matches</td>
+              </tr>
+              <tr>
+                <td className="px-3 py-2 border-b border-slate-200">qcovs </td>
+                <td className="px-3 py-2 border-b border-slate-200">Query Coverage Per Subject</td>
+              </tr>
+              <tr>
+                <td className="px-3 py-2 border-b border-slate-200">qlen </td>
+                <td className="px-3 py-2 border-b border-slate-200">query length</td>
+              </tr>
+              <tr>
+                <td className="px-3 py-2 border-b border-slate-200">slen </td>
+                <td className="px-3 py-2 border-b border-slate-200">subject length</td>
+              </tr>
+            </table>
+          </HeaderWithModal>
           <button className='right-0 top-0 absolute font-medium text-blue-600 dark:text-blue-500 hover:underline' type='button' onClick={downloadParalogs}>download</button>
         </div>
-        <SimpleDictTable colDefs={paralogColumTitles} rows={paralogs} />
+        <DecoratedSimpleDictTable colDefs={paralogColumTitles} colDescriptions={paralogColumnDescriptions} rows={paralogs}/>
     </div>
 }
-
 
