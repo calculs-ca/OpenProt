@@ -20,6 +20,8 @@ from openprot_pipelines.mass_spec.searchgui import gen_searchgui_args_from_sampl
 from openprot_pipelines.utils import BashScript, SqliteHelper
 
 
+HOME_WORK_DIR="ip40:/project/def-xroucou/openprot-v3"
+
 class Cli:
 
 
@@ -650,12 +652,17 @@ class Cli:
 
         pid = Path(self.get_base_dir(), self.ms_or_dmo(), f"{chunk.name}-filter")
 
+        home_dir_filter_chunk = f"{HOME_WORK_DIR}/{self.ms_or_dmo()}/{chunk.name}-filter"
+
         pid.mkdir(parents=True, exist_ok=True)        
 
         with BashScript.writer(pid.joinpath(f"env.sh")) as env_file:
             env_file.write(f"export DRYPIPE_PIPELINE_INSTANCE_DIR={pid}\n")
             env_file.write(f"export DRYPIPE_PIPELINE_GENERATOR=openprot_pipelines.mass_spec.entrapment_filtration:dag\n")
             env_file.write(f"export DRYPIPE_TASK_KEY=filter-array\n")
+            env_file.write(f"export DRYPIPE_RSYNC_PULL_FROM={home_dir_filter_chunk}\n")
+            env_file.write(f"export DRYPIPE_RSYNC_PUSH_TO={home_dir_filter_chunk}\n")
+            env_file.write(f"export DRYPIPE_RSYNC_PUSH_CHOWN=$USER:def-xroucou\n")
 
             ms_pid = Path(self.get_base_dir(), self.ms_or_dmo(), f"{chunk.name}")
 
@@ -768,6 +775,10 @@ rsync -ra --stats -m \\
             for e in experiments:
                 sync_list_file.write(e.dataset_path)
                 sync_list_file.write('\n')
+
+        
+
+        home_dir_chunk = f"{HOME_WORK_DIR}/{self.ms_or_dmo()}/{chunk.name}"
                 
 
         env_script = pid.joinpath(f"env-{chunk.name}.sh")
@@ -777,6 +788,9 @@ rsync -ra --stats -m \\
             env_file.write(f"export MS_MGF_DIR={pid}/mgfs\n")
             env_file.write(f"export MS_PROT_DBS={pid}/prot-dbs\n")
             env_file.write(f"export DRYPIPE_TASK_KEY={self.ms_or_dmo()}-array\n")
+            env_file.write(f"export DRYPIPE_RSYNC_PULL_FROM={home_dir_chunk}\n")
+            env_file.write(f"export DRYPIPE_RSYNC_PUSH_TO={home_dir_chunk}\n")
+            env_file.write(f"export DRYPIPE_RSYNC_PUSH_CHOWN=$USER:def-xroucou\n")
 
             env_file.write(f". ../../env.sh\n")
             env_file.write(". ./work-chunk-options.sh\n")
