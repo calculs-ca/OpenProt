@@ -29,6 +29,14 @@ const FLAG_INFO = {
     },
 };
 
+// Single-letter code → full amino acid name, for the residue-type filter list.
+const AMINO_ACID_NAMES = {
+    A: 'Alanine', R: 'Arginine', N: 'Asparagine', D: 'Aspartic acid', C: 'Cysteine',
+    E: 'Glutamic acid', Q: 'Glutamine', G: 'Glycine', H: 'Histidine', I: 'Isoleucine',
+    L: 'Leucine', K: 'Lysine', M: 'Methionine', F: 'Phenylalanine', P: 'Proline',
+    S: 'Serine', T: 'Threonine', W: 'Tryptophan', Y: 'Tyrosine', V: 'Valine',
+};
+
 const WINDOW = 40;   // residues shown in the magnified view
 const CELL = 14;     // px per residue in the magnified view
 const TRACK_W = 560; // px width of the full-length overview track
@@ -221,6 +229,8 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
     const [selectedCategories, setSelectedCategories] = useState(() => new Set([0, 1, 2]));
     const [deselectedTypes, setDeselectedTypes] = useState(() => new Set());
     const [showUnimodModal, setShowUnimodModal] = useState(false);
+    const [selectedPos, setSelectedPos] = useState(null);   // 1-based protein position shown in the residue details modal
+    const [selectedAa, setSelectedAa] = useState(null);     // single-letter residue-type filter; null = show all
     const trackRef = useRef(null);
 
     const toggleCategory = cat => {
@@ -269,6 +279,17 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
         return m;
     }, [unimodRows]);
 
+    // Unimod accession → canonical description, used for hover tooltips on
+    // accession links (each ID in a mass class may have a different name).
+    const unimodIdToName = useMemo(() => {
+        const m = new Map();
+        for (const u of unimodRows || []) {
+            if (u.unimod_id == null) continue;
+            m.set(Number(u.unimod_id), u.full_name || null);
+        }
+        return m;
+    }, [unimodRows]);
+
     // Assign a symbol/colour to each distinct displayed mass (stable order).
     // prot_mods_dmo left-joins the unimod table on mod_mass_spec_id, so one
     // physical detection can arrive as several candidate rows (one per Unimod
@@ -276,7 +297,7 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
     // classes can share the same nominal mass. Grouping by the displayed mass
     // (4 decimals) merges all of them; count is the distinct protmod_id (true
     // detections).
-    const {types, typeByKey} = useMemo(() => {
+    const {types, typeByKey, typesByKey} = useMemo(() => {
         const byKey = new Map();
         for (const m of categoryMods) {
             const k = modKey(m);
@@ -316,7 +337,10 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
                 flags: [...e.flags].sort(),
             };
         });
-        return {types, typeByKey: byKey};
+        // Key → enriched type entry (same objects as `types`, which carry the
+        // resolved `unimod_ids` / `flags` arrays), for per-modification lookups.
+        const typesByKey = new Map(types.map(t => [t.key, t]));
+        return {types, typeByKey: byKey, typesByKey};
     }, [categoryMods, seq, unimodIdToFlags]);
 
     // Further filter by selected types.
@@ -325,23 +349,65 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
         [categoryMods, deselectedTypes]
     );
 
+    // Residue letter a modification sits on (0-based indexing, matching how the
+    // lollipop figure marks seq[mod_prot_pos] as modified).
+    const aaAtPos = p => (p != null && p >= 0 && p < L) ? seq[p] : null;
+
+    // Residue types carrying PTMs among the currently drawn mods, for the
+    // "Amino acid" filter dropdown (sorted by single-letter code).
+    const aaOptions = useMemo(() => {
+        const s = new Set();
+        for (const m of drawnMods) {
+            const aa = aaAtPos(m.mod_prot_pos);
+            if (aa) s.add(aa);
+        }
+        return Array.from(s).sort();
+    }, [drawnMods, seq, L]);
+
+    // drawnMods narrowed to the selected residue type (no-op for "show all").
+    const aaFilteredMods = useMemo(
+        () => selectedAa ? drawnMods.filter(m => aaAtPos(m.mod_prot_pos) === selectedAa) : drawnMods,
+        [drawnMods, selectedAa, seq, L]
+    );
+
     // Unimod accessions of the currently selected (visible) modifications;
     // drives which columns the detection heatmap below is built from.
     const selectedUnimodIds = useMemo(
-        () => new Set(drawnMods.map(m => m.unimod_id).filter(v => v != null)),
-        [drawnMods]
+        () => new Set(aaFilteredMods.map(m => m.unimod_id).filter(v => v != null)),
+        [aaFilteredMods]
     );
 
-    // Index PTMs by 1-based protein position.
+    // Index PTMs by protein position (0-based, as used by the figure).
     const ptmsByPos = useMemo(() => {
         const map = new Map();
-        for (const m of drawnMods) {
+        for (const m of aaFilteredMods) {
             const pos = m.mod_prot_pos;
             if (!map.has(pos)) map.set(pos, []);
             map.get(pos).push(m);
         }
         return map;
-    }, [drawnMods]);
+    }, [aaFilteredMods]);
+
+    // Details for the residue selected by clicking on a modified residue letter
+    // (all PTMs at that position + a short sequence context window).
+    const residueDetail = useMemo(() => {
+        if (selectedPos == null) return null;
+        const pos0 = selectedPos - 1;                     // 0-based
+        const mods = ptmsByPos.get(pos0) || [];
+        const aa = seq[pos0] ?? "?";
+        const W = 7;                                      // residues shown on each side
+        const lo = Math.max(0, pos0 - W);
+        const hi = Math.min(L, pos0 + W + 1);
+        return {
+            pos: selectedPos,
+            aa,
+            mods,
+            before: seq.slice(lo, pos0),
+            after: seq.slice(pos0 + 1, hi),
+            hasBefore: lo > 0,
+            hasAfter: hi < L,
+        };
+    }, [selectedPos, ptmsByPos, seq, L]);
 
     const clampStart = s => Math.max(0, Math.min(maxStart, s));
 
@@ -413,7 +479,7 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
             <div className="border-b width-full border-slate-200">
                 <HeaderWithModal title="Post-Translational Modifications">
                     <p>Visualization of post-translational modifications (PTMs) detected on this protein.</p>
-                    <p>Slide the cursor along the protein to magnify a region. Under the sequence, a lollipop marks each PTM site: its height is the number of supporting PSMs and its colour is the confidence category (gold/silver/bronze). The symbol shape identifies the modification type — see the legend for its Unimod accession.</p>
+                    <p>Slide the cursor along the protein to magnify a region. Under the sequence, a lollipop marks each PTM site: its height is the number of supporting PSMs and its colour is the confidence category (gold/silver/bronze). The symbol shape identifies the modification type — see the legend for its Unimod accession. Click a dark modified residue to see every modification reported at that position. Use the <b>Amino acid</b> dropdown to narrow the whole figure (and the detection heatmap below) to the modifications found on a single residue type.</p>
                 </HeaderWithModal>
             </div>
 
@@ -453,7 +519,7 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
                             {/* protein backbone */}
                             <line x1={0} y1={17} x2={TRACK_W} y2={17} stroke="#cbd5e1" strokeWidth={4} strokeLinecap="round" />
                             {/* PTM ticks along the whole length (coloured by category) */}
-                            {drawnMods.map((m, i) => (
+                            {aaFilteredMods.map((m, i) => (
                                 <line key={i}
                                     x1={posToTrackX(m.mod_prot_pos)} y1={9}
                                     x2={posToTrackX(m.mod_prot_pos)} y2={25}
@@ -487,15 +553,31 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
                                     </g>
                                 );
                             })}
-                            {/* residues */}
-                            {visible.split('').map((aa, i) => (
-                                <text key={`a${i}`}
-                                    x={cellX(i)} y={letterY}
-                                    textAnchor="middle" fontFamily="monospace" fontSize="14"
-                                    fill={ptmsByPos.has(windowStart + i) ? "#0f172a" : "#64748b"}
-                                    fontWeight={ptmsByPos.has(windowStart + i) ? 700 : 400}
-                                >{aa}</text>
-                            ))}
+                            {/* residues: modified ones are clickable to inspect their PTMs */}
+                            {visible.split('').map((aa, i) => {
+                                const absPos = windowStart + i;
+                                const displayPos = absPos + 1;
+                                const modified = ptmsByPos.has(absPos);
+                                const x = cellX(i);
+                                if (!modified) {
+                                    return (
+                                        <text key={`a${i}`} x={x} y={letterY}
+                                            textAnchor="middle" fontFamily="monospace" fontSize="14" fill="#64748b"
+                                        >{aa}</text>
+                                    );
+                                }
+                                return (
+                                    <g key={`a${i}`} className="ptm-residue-group" role="button"
+                                       aria-label={`Show modifications at residue ${aa} ${displayPos}`}
+                                       title={`Click to show all modifications at position ${displayPos}`}
+                                       onClick={() => setSelectedPos(displayPos)}>
+                                        <circle className="ptm-residue-hit" cx={x} cy={letterY} r={8.5} />
+                                        <text className="ptm-residue-text" x={x} y={letterY}
+                                            textAnchor="middle" fontFamily="monospace" fontSize="14" fill="#0f172a" fontWeight={700}
+                                        >{aa}</text>
+                                    </g>
+                                );
+                            })}
                             {/* PSM y-axis */}
                             <line x1={PAD_L} y1={plotTop} x2={PAD_L} y2={plotBottom} stroke="#cbd5e1" />
                             {yTicks.map((v, k) => {
@@ -537,6 +619,23 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
 
                     {/* right: legend table */}
                     <div className="min-w-0 w-[34rem] shrink-0">
+                        {/* amino-acid type filter (dropdown) */}
+                        <div className="mb-2 flex items-center gap-2 text-xs text-slate-500">
+                            <span className="font-medium">Amino acid:</span>
+                            <select
+                                value={selectedAa ?? ""}
+                                onChange={e => setSelectedAa(e.target.value || null)}
+                                title="Show only the modifications reported on a given residue type"
+                                className="rounded border border-slate-300 bg-white px-2 py-0.5 text-xs text-slate-700"
+                            >
+                                <option value="">show all</option>
+                                {aaOptions.map(aa => (
+                                    <option key={aa} value={aa}>
+                                        {aa} — {AMINO_ACID_NAMES[aa] || aa}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
                         {/* category colour key (click to filter) */}
                         <div className="mb-2 flex items-center gap-2 text-xs text-slate-500">
                             <span className="font-medium">Category:</span>
@@ -676,6 +775,85 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
                                     If only one UniMod accession exists for a given mass class, only that
                                     single ID is displayed.
                                 </p>
+                            </div>
+                        </Modal>
+                    )}
+                    {residueDetail && (
+                        <Modal title={`Modifications at residue ${residueDetail.aa} ${residueDetail.pos}`} onClose={() => setSelectedPos(null)}>
+                            <div className="space-y-4 text-sm text-slate-700">
+                                <div className="break-all rounded border border-slate-200 bg-slate-50 p-3 font-mono text-base leading-loose">
+                                    {residueDetail.hasBefore && <span className="text-slate-400">…</span>}
+                                    {residueDetail.before}
+                                    <span className="rounded bg-sky-100 px-1 font-bold text-sky-900">{residueDetail.aa}</span>
+                                    {residueDetail.after}
+                                    {residueDetail.hasAfter && <span className="text-slate-400">…</span>}
+                                </div>
+                                {residueDetail.mods.length === 0 ? (
+                                    <div className="rounded border border-dashed border-slate-300 bg-slate-50 p-4 text-slate-500">
+                                        No modifications currently reported at this residue — the selected categories/types may hide them.
+                                    </div>
+                                ) : (
+                                    <table className="w-full text-sm">
+                                        <thead>
+                                            <tr className="border-b border-slate-200 text-left text-slate-500">
+                                                <th className="py-1 pr-3 font-medium">Symbol</th>
+                                                <th className="py-1 pr-3 font-medium">Modification</th>
+                                                <th className="py-1 pr-3 font-medium text-right">Mass</th>
+                                                <th className="py-1 pr-3 font-medium">Category</th>
+                                                <th className="py-1 pr-3 font-medium text-right">PSMs</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {residueDetail.mods.map(m => {
+                                                const t = typesByKey.get(modKey(m));
+                                                const cat = catInfo(m.mod_category);
+                                                const flags = t ? t.flags : [];
+                                                return (
+                                                    <tr key={m.protmod_id} className="border-b border-slate-100 last:border-0">
+                                                        <td className="py-1 pr-3 text-center text-lg" style={{color: cat.color}}>
+                                                            {t ? t.shape : '●'}
+                                                        </td>
+                                                        <td className="py-1 pr-3">
+                                                            {t && t.unimod_ids.length > 0 ? (
+                                                                <span className="flex flex-wrap gap-x-1">
+                                                                    {t.unimod_ids.map(uid => (
+                                                                        <a key={uid}
+                                                                           href={t.unimod_id === uid && t.unimod_link ? t.unimod_link : `https://www.unimod.org/modifications_view.php?editid1=${uid}`}
+                                                                           target="_blank" rel="noopener noreferrer"
+                                                                           title={unimodIdToName.get(Number(uid)) || t.full_name || m.full_name || "View on unimod.org"}
+                                                                           className="text-blue-600 hover:underline">
+                                                                            U:{uid}
+                                                                        </a>
+                                                                    ))}
+                                                                </span>
+                                                            ) : <span>{m.full_name || "Unknown"}</span>}
+                                                            {flags.length > 0 && (
+                                                                <span className="ml-2 inline-flex flex-wrap gap-1 align-middle">
+                                                                    {flags.map(f => {
+                                                                        const info = FLAG_INFO[f] || {name: f, pill: 'border-slate-300 bg-slate-50 text-slate-600'};
+                                                                        return (
+                                                                            <span key={f} className={`rounded-full border px-1.5 py-0.5 text-[11px] leading-none ${info.pill}`}>
+                                                                                {info.name}
+                                                                            </span>
+                                                                        );
+                                                                    })}
+                                                                </span>
+                                                            )}
+                                                        </td>
+                                                        <td className="py-1 pr-3 text-right font-mono">{typeof m.mass === 'number' ? m.mass.toFixed(4) : <span className="text-slate-400">—</span>}</td>
+                                                        <td className="py-1 pr-3">
+                                                            <span className="inline-flex items-center gap-1.5">
+                                                                <span className="inline-block h-2.5 w-2.5 rounded-full" style={{background: cat.color}} />
+                                                                {cat.name}
+                                                            </span>
+                                                        </td>
+                                                        <td className="py-1 pr-3 text-right font-mono">{m.psm_count ?? <span className="text-slate-400">—</span>}</td>
+                                                    </tr>
+                                                );
+                                            })}
+                                        </tbody>
+                                    </table>
+                                )}
                             </div>
                         </Modal>
                     )}

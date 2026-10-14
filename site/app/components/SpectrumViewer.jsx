@@ -986,6 +986,25 @@ const PsmModificationSummary = ({spectrumAnnotation, protein_sequence, unimodByI
         const u = (id != null) ? unimodById.get(Number(id)) : null;
         return u && typeof u.mass === 'number' ? u.mass : null;
     };
+    // When the site's mass class holds several equally-valid Unimod candidates
+    // (same specificity, position scope, mass), return all of them so BOTH the
+    // name and the Unimod columns can list every possibility; otherwise just
+    // the single ID.
+    const candidateIdsFor = mod => {
+        if (mod.unimodId == null) return [];
+        const ids = unimodIdToCandidates.get(Number(mod.unimodId));
+        return ids && ids.length > 1 ? ids : [Number(mod.unimodId)];
+    };
+
+    // Human-readable name for every candidate ID, mirroring the multiple IDs
+    // shown in the Unimod column. Falls back to the parsed label for the
+    // primary ID, then to the curated UNIMOD map, then "Unknown".
+    const candidateNamesFor = mod => {
+        const primary = Number(mod.unimodId);
+        return candidateIdsFor(mod).map(uid =>
+            dbDescription(uid) || unimodDisplayName(uid) || (uid === primary ? mod.label : "Unknown")
+        );
+    };
     const trypticity = classifyTrypticity(spectrumAnnotation.Sequence, protein_sequence);
 
     // Build one row per modification site: prefer per-site tokens parsed from
@@ -1183,7 +1202,18 @@ const PsmModificationSummary = ({spectrumAnnotation, protein_sequence, unimodByI
                     {modifications.length > 0 ? modifications.map((mod, index) => (
                         <tr key={`${mod.type}-${mod.label}-${mod.position ?? 'x'}-${index}`} className="border-b border-slate-100 last:border-0">
                             <td className="py-1 pr-3">{mod.type}</td>
-                            <td className="py-1 pr-3">{mod.label}</td>
+                            <td className="py-1 pr-3">
+                                {candidateNamesFor(mod).length > 1 ? (
+                                    <span className="flex flex-wrap">
+                                        {candidateNamesFor(mod).map((name, i) => (
+                                            <span key={`${name}-${i}`} className="mr-1.5">
+                                                {i > 0 && <span className="mr-1.5 text-slate-300">/</span>}
+                                                {name}
+                                            </span>
+                                        ))}
+                                    </span>
+                                ) : mod.label}
+                            </td>
                             <td className="py-1 pr-3 text-right font-mono">{typeof mod.mass === 'number' ? mod.mass.toFixed(4) : <span className="text-slate-400">—</span>}</td>
                             <td className="py-1 pr-3"><UnimodCell id={mod.unimodId} candidates={unimodIdToCandidates.get(mod.unimodId)} /></td>
                             <td className="py-1 pr-3 font-mono">{mod.aa ?? <span className="text-slate-400">—</span>}</td>
