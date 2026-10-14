@@ -1403,8 +1403,11 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
             task_count = h.execute("select count(*) from task_status").fetchone()[0]
 
             completed_tasks = 0
-            completed_tasks_file = base_dir.joinpath("completed-phase1.tsv")
-            with open(completed_tasks_file, "w") as f:
+            not_fixable_tasks = 0
+            
+            completed_tasks_file_or_not_fixable = base_dir.joinpath("completed-phase1-or-not-fixable.tsv")
+
+            with open(completed_tasks_file_or_not_fixable, "w") as f:
                 for key, cnt in h.execute(
                     "select t.key, count(*) cnt from task_status t where t.ptype not like '%-filter' and t.has_result = 1 group by 1"
                 ).fetchall():
@@ -1415,7 +1418,20 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
 
                     f.write(f"{key}\n")
 
-            self.logger.info(f"%s  (ms and msmo) completed tasks, keys written to %s", completed_tasks, completed_tasks_file)
+                f.write("# fatal errors\n")
+
+                for key in h.execute(
+                    "select t.key from task_status t where t.log_signature = 'F_JAVA_ARRAY_BUST'"
+                ).fetchall():
+
+                    not_fixable_tasks += 1
+
+                    f.write(f"{key}\n")
+
+            self.logger.info(
+                f"%s  (ms and msmo) completed, %s non fixable tasks, keys written to %s", 
+                completed_tasks, not_fixable_tasks, completed_tasks_file_or_not_fixable
+            )
 
 
             def gen_fixable_non_completed_filtration_tasks():
