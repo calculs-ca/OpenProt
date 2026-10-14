@@ -11,6 +11,7 @@ from openprot_pipelines.mass_spec.dmo_src.make_ms2r_config import make_ms2r_conf
 
 logger = logging.getLogger(__name__)
 
+local_prot_dbs = "/scratch/maxl/openprot-v3/prot-dbs"
 
 
 def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_file, task_conf_func, java_max_mem_in_gb):
@@ -26,7 +27,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
     except Exception as ex:
         msg = f"bad samplesheet line in study %s, experiment %s ", experiment.dataset_identifier, experiment.experiment_name
         logger.error(msg)
-        raise ex
+        raise ex        
 
     return dsl.task(
         key=task_key,
@@ -35,9 +36,19 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
     ).inputs(
         in_dataset_identifier=dataset_identifier,
         dataset_name=experiment_name,
-        search_db=prot_fasta,
-        search_fmi=prot_fmi,
-        spectra_file=spectra_file,
+        search_db=dsl.file(
+            prot_fasta
+        ).rsync(
+            "ip40:/project/def-xroucou/openprot-v3/ms/entrap/", into=local_prot_dbs
+        ),
+        search_fmi=dsl.file(
+            prot_fmi
+        ).rsync(
+            "ip40:/project/def-xroucou/openprot-v3/ms/entrap/", into=local_prot_dbs            
+        ),
+        spectra_file=dsl.file(
+            spectra_file
+        ).rsync("ip40:/home-vhost32/xroucou_group/no_backup/public_data/", into="mgfs"),
         enzyme=searchgui_args['enzyme'],
         COMPOMICS_HOME=COMPOMICS_HOME,
         enzyme_list=experiment.enzyme_list,
@@ -302,8 +313,6 @@ def dag_v3(dsl):
     else:
         ignored_keys = set([])
 
-    ms_mgf_dir = os.environ['MS_MGF_DIR']
-    ms_prot_dir = os.environ['MS_PROT_DBS']
 
     task_env = {
         "PYTHONPATH": os.environ['PYTHONPATH'],
@@ -351,9 +360,9 @@ def dag_v3(dsl):
 
                 sn = experiment.species_sn
 
-                entrap_db = Path(ms_prot_dir, f"output/entrap-{sn}-{enzyme}/prots-{sn}-{enzyme}-{seed}.fasta")
-                entrap_db_fmi = Path(ms_prot_dir, f"output/entrap-{sn}-{enzyme}/prots-{sn}-{enzyme}-{seed}.fmi")
-                spectra_file = Path(ms_mgf_dir, experiment.dataset_path)
+                entrap_db = f"output/entrap-{sn}-{enzyme}/prots-{sn}-{enzyme}-{seed}.fasta"
+                entrap_db_fmi = f"output/entrap-{sn}-{enzyme}/prots-{sn}-{enzyme}-{seed}.fmi"
+                spectra_file = experiment.dataset_path
                 task_key = f"ms-{sn}-{experiment.dataset_identifier}-{experiment.experiment_name}.{enzyme}-{seed}"
 
 
