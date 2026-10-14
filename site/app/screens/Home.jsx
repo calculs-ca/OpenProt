@@ -78,8 +78,8 @@ const Home = ({})=> {
             image: "/img/ribocrypt.svg",
             references: [
                 {
-                    href: "https://pubmed.ncbi.nlm.nih.gov/35841888/",
-                    label: "RiboCrypt, PMID: 35841888",
+                    href: "https://ribocrypt.org/",
+                    label: "RiboCrypt website",
                 },
             ],
         },
