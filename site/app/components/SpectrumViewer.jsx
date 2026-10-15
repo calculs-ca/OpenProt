@@ -65,12 +65,16 @@ const SpectrumViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
 
     const pmsStateReducer = (state, action) => {
       const { type, payload } = action;
+      // A PSM's peptidoform is its modified sequence; fall back to the bare
+      // peptide sequence when the modified form wasn't recorded.
+      const peptidoformOf = psm => psm.peptidoform || psm.sequence;
       switch (type) {
         case 'init':{
           return {
             selected_psm: {
               study_id: "",
               sequence: "",
+              peptidoform: "",
               scan_number: "",
               psm_id: -1
             },
@@ -79,6 +83,7 @@ const SpectrumViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
             spectrum_annotation: {},
             studies: [],
             filteredPeptides: [],
+            filteredPeptidoforms: [],
             filteredSpectra: [],
           }
         }
@@ -87,24 +92,29 @@ const SpectrumViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
             // No PSMs for this protein in the selected search: reset to a clean
             // state so stale selections from the other tab don't linger.
             return {
-              selected_psm: { study_id: "", sequence: "", scan_number: "", psm_id: -1 },
+              selected_psm: { study_id: "", sequence: "", peptidoform: "", scan_number: "", psm_id: -1 },
               psms: [],
               spectrum: {},
               spectrum_annotation: {},
               studies: [],
               filteredPeptides: [],
+              filteredPeptidoforms: [],
               filteredSpectra: [],
             }
           }
           const best_psm = payload.reduce((prev, current) => (prev.psm_score > current.psm_score) ? prev : current)
           const studyPsms = payload.filter((c) => c.study_id === best_psm.study_id)
           const filteredPeptides = Array.from(new Set(studyPsms.map(item => item.sequence)))
+          const peptidePsms = studyPsms.filter((c) => c.sequence === best_psm.sequence)
+          const filteredPeptidoforms = Array.from(new Set(peptidePsms.map(peptidoformOf)))
+          const selectedPeptidoform = peptidoformOf(best_psm)
           return {
             ...state,
             psms: payload,
             studies: Array.from(new Set(payload.map((item) => item.study_id))),
             filteredPeptides: filteredPeptides,
-            filteredSpectra: Array.from(new Set(studyPsms.filter((c) => c.sequence === best_psm.sequence).map(item => item.scan_number))),
+            filteredPeptidoforms: filteredPeptidoforms,
+            filteredSpectra: Array.from(new Set(peptidePsms.filter((c) => peptidoformOf(c) === selectedPeptidoform).map(item => item.scan_number))),
             selected_psm: best_psm,
           };
         }
@@ -112,26 +122,45 @@ const SpectrumViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
           const studyPsms = state.psms.filter((c) => c.study_id === payload.value)
           const selected_psm = studyPsms.reduce((prev, current) => (prev.psm_score > current.psm_score) ? prev : current)
           const filteredPeptides = Array.from(new Set(studyPsms.map(item => item.sequence)))
-          const filteredSpectra = Array.from(new Set(studyPsms.filter((c) => c.sequence === selected_psm.sequence).map(item => item.scan_number)))
+          const peptidePsms = studyPsms.filter((c) => c.sequence === selected_psm.sequence)
+          const filteredPeptidoforms = Array.from(new Set(peptidePsms.map(peptidoformOf)))
+          const selectedPeptidoform = peptidoformOf(selected_psm)
           return {
             ...state,
             filteredPeptides: filteredPeptides,
-            filteredSpectra: filteredSpectra,
+            filteredPeptidoforms: filteredPeptidoforms,
+            filteredSpectra: Array.from(new Set(peptidePsms.filter((c) => peptidoformOf(c) === selectedPeptidoform).map(item => item.scan_number))),
             selected_psm: selected_psm,
           };
         }
         case 'select_peptide': {
           const filteredPsms = state.psms.filter((c) => c.study_id === state.selected_psm.study_id && c.sequence === payload.value)
-          const filteredSpectra = Array.from(new Set(filteredPsms.map(item => item.scan_number)))
+          const filteredPeptidoforms = Array.from(new Set(filteredPsms.map(peptidoformOf)))
+          const selected_psm = filteredPsms.reduce((prev, current) => (prev.psm_score > current.psm_score) ? prev : current)
+          const selectedPeptidoform = peptidoformOf(selected_psm)
+          return {
+            ...state,
+            filteredPeptidoforms: filteredPeptidoforms,
+            filteredSpectra: Array.from(new Set(filteredPsms.filter((c) => peptidoformOf(c) === selectedPeptidoform).map(item => item.scan_number))),
+            selected_psm: selected_psm,
+          };
+        }
+        case 'select_peptidoform': {
+          const selectedPeptidoform = payload.value
+          const filteredPsms = state.psms.filter((c) => c.study_id === state.selected_psm.study_id && c.sequence === state.selected_psm.sequence && peptidoformOf(c) === selectedPeptidoform)
+          if (filteredPsms.length < 1) {
+            return { ...state }
+          }
           const selected_psm = filteredPsms.reduce((prev, current) => (prev.psm_score > current.psm_score) ? prev : current)
           return {
             ...state,
-            filteredSpectra: filteredSpectra,
+            filteredSpectra: Array.from(new Set(filteredPsms.map(item => item.scan_number))),
             selected_psm: selected_psm,
           };
         }
         case 'select_spectrum': {
-          const matches = state.psms.filter((c) => c.study_id === state.selected_psm.study_id && c.sequence === state.selected_psm.sequence && c.scan_number === payload.value)
+          const selectedPeptidoform = peptidoformOf(state.selected_psm)
+          const matches = state.psms.filter((c) => c.study_id === state.selected_psm.study_id && c.sequence === state.selected_psm.sequence && peptidoformOf(c) === selectedPeptidoform && c.scan_number === payload.value)
           if (matches.length < 1) {
             return { ...state }
           }
@@ -527,7 +556,7 @@ const SpectrumViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
           <HeaderWithModal title="Mass Spectrometry">
             <p>Browse peptide spectrum matches (PSMs) resulting from the re-analyses of public mass spectrometry data using the OpenProt protein library.
             <a className="cursor-pointer hover:underline text-blue-600" href='/documentation'> See the documentation</a> for more details on the method.</p>
-            <p>Select a study name, a peptide and a specific spectrum to see it on the spectrum viewer. The viewer can zoom (by rolling the mouse wheel) and pan (by clicking and dragging).</p>
+            <p>Select a study name, a peptide, a peptidoform (modified peptide) and a specific spectrum to see it on the spectrum viewer. The viewer can zoom (by rolling the mouse wheel) and pan (by clicking and dragging).</p>
           </HeaderWithModal>
           <div className="mt-3 flex gap-2">
             <SearchTabButton
@@ -560,9 +589,8 @@ const SpectrumViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
 
             <button className='font-medium text-blue-600 dark:text-blue-500 hover:underline' type='button' onClick={downloadPsms}>download list of PSMs</button>
 
-            <div className="grid grid-cols-5 mb-5 w-full ml-2">
-
-              <div className="">
+            <div className="grid grid-cols-6 gap-y-4 mb-5 w-full ml-2">
+              <div className="col-span-2">
                   <Selector
               items={psmStateView.studies}
               label={"Study"}
@@ -574,29 +602,7 @@ const SpectrumViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
                   })
                 }
               /></div>
-              <div className=""><Selector
-                  label={"Peptide"}
-              items={psmStateView.filteredPeptides}
-              selectedItem={psmStateView.selected_psm.sequence}
-              onChange={e =>
-                dispatchPsmStates({
-                    type: 'select_peptide',
-                    payload: { value: e},
-                  })
-                }
-              /></div>
-              <div className=""><Selector
-                  label={"Spectrum"}
-              items={psmStateView.filteredSpectra}
-              selectedItem={psmStateView.selected_psm.scan_number}
-              onChange={e =>
-                dispatchPsmStates({
-                    type: 'select_spectrum',
-                    payload: { value: e },
-                  })
-                }
-              /></div>
-              <div className="col-span-2">
+              <div className="col-span-4">
                   {psmIsReady && (
                     <>
                       {decoratedlist('precursor charge', `${psm.spec_ann["Measured Charge"]}+`, null, "measured precursor ion charge")}
@@ -607,6 +613,39 @@ const SpectrumViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
                     </>
                   )}
               </div>
+              <div className="col-span-2"><Selector
+                  label={"Peptide"}
+              items={psmStateView.filteredPeptides}
+              selectedItem={psmStateView.selected_psm.sequence}
+              onChange={e =>
+                dispatchPsmStates({
+                    type: 'select_peptide',
+                    payload: { value: e},
+                  })
+                }
+              /></div>
+              <div className="col-span-2"><Selector
+                  label={"Peptidoform"}
+              items={psmStateView.filteredPeptidoforms}
+              selectedItem={psmStateView.selected_psm.peptidoform || psmStateView.selected_psm.sequence}
+              onChange={e =>
+                dispatchPsmStates({
+                    type: 'select_peptidoform',
+                    payload: { value: e },
+                  })
+                }
+              /></div>
+              <div className="col-span-2"><Selector
+                  label={"Spectrum"}
+              items={psmStateView.filteredSpectra}
+              selectedItem={psmStateView.selected_psm.scan_number}
+              onChange={e =>
+                dispatchPsmStates({
+                    type: 'select_spectrum',
+                    payload: { value: e },
+                  })
+                }
+              /></div>
             </div>
               {psmIsReady && <PsmModificationSummary spectrumAnnotation={psm.spec_ann} protein_sequence={protein_sequence} unimodById={unimodById} unimodIdToCandidates={unimodIdToCandidates} isUnique={psmStateView.selected_psm.is_unique} />}
               {psmIsReady ? (

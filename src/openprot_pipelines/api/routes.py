@@ -549,7 +549,7 @@ def init_routes(prefix, app):
 
             if has_map:
                 rows = db.execute(f"""
-                       SELECT DISTINCT d.psm_id, pep.sequence, psm.experiment_id, psm.study_id, psm.scan_number, d.psm_score, pp.is_unique
+                       SELECT DISTINCT d.psm_id, pep.sequence, COALESCE(psm.peptidoform, pep.sequence) AS peptidoform, psm.experiment_id, psm.study_id, psm.scan_number, d.psm_score, pp.is_unique
                        {compare_cols}
                        FROM {map_table} d
                        JOIN {psm_table} psm ON psm.psm_id = d.psm_id
@@ -563,7 +563,7 @@ def init_routes(prefix, app):
                        """, (protein_seq_id,))
             else:
                 rows = db.execute(f"""
-                       SELECT DISTINCT psm.psm_id, pep.sequence, psm.experiment_id, psm.study_id, psm.scan_number, psm.psm_score, pp.is_unique
+                       SELECT DISTINCT psm.psm_id, pep.sequence, COALESCE(psm.peptidoform, pep.sequence) AS peptidoform, psm.experiment_id, psm.study_id, psm.scan_number, psm.psm_score, pp.is_unique
                        {compare_cols}
                        FROM {psm_table} psm
                        JOIN peptides pep ON psm.peptide_id = pep.peptide_id
