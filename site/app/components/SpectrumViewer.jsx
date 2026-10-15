@@ -590,7 +590,7 @@ const SpectrumViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
             <button className='font-medium text-blue-600 dark:text-blue-500 hover:underline' type='button' onClick={downloadPsms}>download list of PSMs</button>
 
             <div className="grid grid-cols-6 gap-y-4 mb-5 w-full ml-2">
-              <div className="col-span-2">
+              <div className="col-span-6">
                   <Selector
               items={psmStateView.studies}
               label={"Study"}
@@ -602,17 +602,6 @@ const SpectrumViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
                   })
                 }
               /></div>
-              <div className="col-span-4">
-                  {psmIsReady && (
-                    <>
-                      {decoratedlist('precursor charge', `${psm.spec_ann["Measured Charge"]}+`, null, "measured precursor ion charge")}
-                      {decoratedlist('PSM score', psmStateView.selected_psm.psm_score, null, "Percolator score output from Ms2Rescore")}
-                      {decoratedlist('PEP', psm.PEP.toExponential(2), null, "posterior error probability")}
-                      <ExpandableExperimentName value={psmStateView.selected_psm.experiment_id} />
-                      <CrossSearchBadge psm={psmStateView.selected_psm} activeSearchTab={activeSearchTab} />
-                    </>
-                  )}
-              </div>
               <div className="col-span-2"><Selector
                   label={"Peptide"}
               items={psmStateView.filteredPeptides}
@@ -646,6 +635,17 @@ const SpectrumViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
                   })
                 }
               /></div>
+              <div className="col-span-6">
+                  {psmIsReady && (
+                    <>
+                      {decoratedlist('precursor charge', `${psm.spec_ann["Measured Charge"]}+`, null, "measured precursor ion charge")}
+                      {decoratedlist('PSM score', psmStateView.selected_psm.psm_score, null, "Percolator score output from Ms2Rescore")}
+                      {decoratedlist('PEP', psm.PEP.toExponential(2), null, "posterior error probability")}
+                      <ExpandableExperimentName value={psmStateView.selected_psm.experiment_id} />
+                      <CrossSearchBadge psm={psmStateView.selected_psm} activeSearchTab={activeSearchTab} />
+                    </>
+                  )}
+              </div>
             </div>
               {psmIsReady && <PsmModificationSummary spectrumAnnotation={psm.spec_ann} protein_sequence={protein_sequence} unimodById={unimodById} unimodIdToCandidates={unimodIdToCandidates} isUnique={psmStateView.selected_psm.is_unique} />}
               {psmIsReady ? (
