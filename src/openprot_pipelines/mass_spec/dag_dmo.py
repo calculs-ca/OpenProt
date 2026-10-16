@@ -5,6 +5,7 @@ from pathlib import Path
 
 from dry_pipe import TaskConf, DryPipe
 from openprot_pipelines.mass_spec.convert_ms_report import convert_report
+from openprot_pipelines.mass_spec.dag import LOCAL_PROT_DBS
 from openprot_pipelines.mass_spec.searchgui import gen_searchgui_args_from_samplesheet_row
 from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk, has_too_many_mods
 from openprot_pipelines.mass_spec.dmo_src.dmo_utils import get_max_abs_offset , filter_deeplc_unsupported_mods
@@ -105,7 +106,7 @@ class DmoParams:
         return dmo_args        
 
 
-def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_file, task_conf_func, dmo_params, enzyme):
+def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_file, task_conf_func, dmo_params, enzyme, mgf_dir):
 
     COMPOMICS_HOME = os.environ['COMPOMICS_HOME']
     compomics_dir_name = Path(COMPOMICS_HOME).name
@@ -167,10 +168,24 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         MSFRAGGER_MEM = MSFRAGGER_MEM,
         max_abs_offset=dmo_params.max_abs_offset,
         #in_dataset_identifier=dataset_identifier,
-        dataset_name=experiment_name,
-        search_db=prot_fasta,
-        search_fmi=prot_fmi,
-        spectra_file=spectra_file,
+        dataset_name=experiment_name,                        
+
+        search_db=dsl.file(
+            prot_fasta
+        ).rsync(
+            "ip40:/project/def-xroucou/openprot-v3/ms/entrap/", into=LOCAL_PROT_DBS
+        ),
+        search_fmi=dsl.file(
+            prot_fmi
+        ).rsync(
+            "ip40:/project/def-xroucou/openprot-v3/ms/entrap/", into=LOCAL_PROT_DBS
+        ),
+        spectra_file=dsl.file(
+            spectra_file
+        ).rsync(
+            "ip40:/home-vhost32/xroucou_group/no_backup/public_data/", 
+            into=mgf_dir
+        ),
         COMPOMICS_HOME=COMPOMICS_HOME,
         config_schema_default= '$__pipeline_code_dir/dmo_params/ms2rescore/config_schema.json',
         config_default= '$__pipeline_code_dir/dmo_params/ms2rescore/config_default.json',
@@ -473,9 +488,6 @@ def dag_v3(dsl):
     else:
         ignored_keys = set([])
 
-    ms_mgf_dir = os.environ['MS_MGF_DIR']
-    ms_prot_dir = os.environ['MS_PROT_DBS']
-
     task_env = {
         "PYTHONPATH": os.environ['PYTHONPATH'],
         "OP_JAVA_TOOL_OPTIONS": os.environ["OP_JAVA_TOOL_OPTIONS"],
@@ -509,6 +521,10 @@ def dag_v3(dsl):
 
     dsl.logger.info("%s experiments in %s", len(experiments), pipeline_instance_dir.name)
 
+    mgf_dir = Path(f"/scratch/maxl/openprot-v3/ms/{pipeline_instance_dir.name}/mgfs")
+
+    mgf_dir.mkdir(exist_ok=True, parents=True)
+
     dmo_params = DmoParams()
 
     def gen_all_tasks():
@@ -534,9 +550,9 @@ def dag_v3(dsl):
                 if task_key in ignored_keys:
                     continue                
 
-                entrap_db = Path(ms_prot_dir, f"output/entrap-{sn}-{enzyme}/prots-{sn}-{enzyme}-{seed}.fasta")
-                entrap_db_fmi = Path(ms_prot_dir, f"output/entrap-{sn}-{enzyme}/prots-{sn}-{enzyme}-{seed}.fmi")
-                spectra_file = Path(ms_mgf_dir, experiment.dataset_path)
+                entrap_db = f"output/entrap-{sn}-{enzyme}/prots-{sn}-{enzyme}-{seed}.fasta"
+                entrap_db_fmi = f"output/entrap-{sn}-{enzyme}/prots-{sn}-{enzyme}-{seed}.fmi"
+                spectra_file = experiment.dataset_path
 
                 yield ms_anaysis_task(
                     dsl,
@@ -547,7 +563,8 @@ def dag_v3(dsl):
                     spectra_file,
                     task_conf_func,                    
                     dmo_params,
-                    enzyme
+                    enzyme,
+                    mgf_dir
                 )
 
         dsl.logger.info(f"{skipped_count} experiments had too many mods and were skipped")

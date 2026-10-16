@@ -11,7 +11,7 @@ from openprot_pipelines.mass_spec.dmo_src.make_ms2r_config import make_ms2r_conf
 
 logger = logging.getLogger(__name__)
 
-local_prot_dbs = "/scratch/maxl/openprot-v3/prot-dbs"
+LOCAL_PROT_DBS = "/scratch/maxl/openprot-v3/prot-dbs"
 
 
 def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_file, task_conf_func, java_max_mem_in_gb):
@@ -39,12 +39,12 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         search_db=dsl.file(
             prot_fasta
         ).rsync(
-            "ip40:/project/def-xroucou/openprot-v3/ms/entrap/", into=local_prot_dbs
+            "ip40:/project/def-xroucou/openprot-v3/ms/entrap/", into=LOCAL_PROT_DBS
         ),
         search_fmi=dsl.file(
             prot_fmi
         ).rsync(
-            "ip40:/project/def-xroucou/openprot-v3/ms/entrap/", into=local_prot_dbs            
+            "ip40:/project/def-xroucou/openprot-v3/ms/entrap/", into=LOCAL_PROT_DBS            
         ),
         spectra_file=dsl.file(
             spectra_file
