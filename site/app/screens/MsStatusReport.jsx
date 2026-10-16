@@ -56,7 +56,7 @@ const cellValue = (row, key) => {
     switch (key) {
         case "study": return row.study
         case "instruments": return getInstrumentText(row).toLowerCase()
-        case "publication": return (row.publication_title || "").toLowerCase()
+        case "publication": return `${row.publication_title || ""} ${row.first_author || ""}`.toLowerCase()
         case "cs": return row.cs_pct ?? -1
         case "dmo": return row.dmo_pct ?? -1
         default: return ""
@@ -194,9 +194,19 @@ export default () => {
                                                 : <span className="text-slate-400">—</span>}
                                         </td>
                                         <td className="px-3 py-2 border-b border-slate-200 text-slate-700">
-                                            {row.publication_title
-                                                ? row.publication_title
-                                                : <span className="text-slate-400">—</span>}
+                                            {
+                                                row.publication_title
+                                                    ? <span>
+                                                        {row.publication_title}
+                                                        {
+                                                            row.first_author &&
+                                                            <span className="ml-1 text-xs text-slate-400 italic">
+                                                                ({row.first_author} et al.)
+                                                            </span>
+                                                        }
+                                                    </span>
+                                                    : <span className="text-slate-400">—</span>
+                                            }
                                         </td>
                                         <td className="px-3 py-2 border-b border-slate-200">
                                             <FinalOutputCell

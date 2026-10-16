@@ -1290,6 +1290,7 @@ def init_routes(prefix, app):
                         meta_by_study[acc] = {
                             "instruments": rec.get("instruments") or [],
                             "title": rec.get("title") or "",
+                            "first_author": rec.get("first_author") or "",
                             "source_url": rec.get("source_url") or "",
                         }
 
@@ -1328,6 +1329,7 @@ def init_routes(prefix, app):
             meta = meta_by_study.get(row["study"], {})
             row["instruments"] = meta.get("instruments", [])
             row["publication_title"] = meta.get("title", "")
+            row["first_author"] = meta.get("first_author", "")
             row["source_url"] = meta.get("source_url", "")
 
         return {"rows": rows}

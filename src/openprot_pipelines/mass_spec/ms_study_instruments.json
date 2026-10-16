@@ -7,7 +7,8 @@
   "source": "web research (PubMed Central / MassIVE / Synapse)",
   "source_url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4617211/",
   "note": "Huttlin et al 2015 Cell, BioPlex 1.0: 'technical duplicate analyses on ThermoFisher Q-Exactive mass spectrometers'.",
-  "title": "The BioPlex Network: A Systematic Exploration of the Human Interactome."
+  "title": "The BioPlex Network: A Systematic Exploration of the Human Interactome.",
+  "first_author": "Huttlin EL"
  },
  {
   "accession": "BioPlex_2",
@@ -18,7 +19,8 @@
   "source": "web research (PubMed Central / MassIVE / Synapse)",
   "source_url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5531611/",
   "note": "Huttlin et al 2017 Nature, BioPlex 2.0: AP-MS on Q Exactive; confluent/growth-state runs on Orbitrap Elite.",
-  "title": "Architecture of the human interactome defines protein communities and disease networks."
+  "title": "Architecture of the human interactome defines protein communities and disease networks.",
+  "first_author": "Huttlin EL"
  },
  {
   "accession": "CCLE_2020",
@@ -29,7 +31,8 @@
   "source": "web research (PubMed Central / MassIVE / Synapse)",
   "source_url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7339254/",
   "note": "Nusinow et al 2020 Cell (CCLE proteomics): 'Samples were run on either a Thermo-Fisher Orbitrap Fusion or Orbitrap Fusion Lumos'. Raw data NOT under MSV000079361.",
-  "title": "Quantitative Proteomics of the Cancer Cell Line Encyclopedia."
+  "title": "Quantitative Proteomics of the Cancer Cell Line Encyclopedia.",
+  "first_author": "Nusinow DP"
  },
  {
   "accession": "CPTAC3_S041",
@@ -40,7 +43,8 @@
   "source": "web research (PubMed Central / MassIVE / Synapse)",
   "source_url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7373300/",
   "note": "Internal code mapped to CPTAC-3 LUAD, Gillette et al 2020 Cell: global proteome Q Exactive HF-X; phospho/acetylome Orbitrap Fusion Lumos.",
-  "title": "Proteogenomic Characterization Reveals Therapeutic Vulnerabilities in Lung Adenocarcinoma."
+  "title": "Proteogenomic Characterization Reveals Therapeutic Vulnerabilities in Lung Adenocarcinoma.",
+  "first_author": "Gillette MA"
  },
  {
   "accession": "CPTAC3_S044",
@@ -51,7 +55,8 @@
   "source": "web research (PubMed Central / MassIVE / Synapse)",
   "source_url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7373300/",
   "note": "Internal code mapped to CPTAC-3 LUAD (Gillette et al 2020).",
-  "title": "Proteogenomic Characterization Reveals Therapeutic Vulnerabilities in Lung Adenocarcinoma."
+  "title": "Proteogenomic Characterization Reveals Therapeutic Vulnerabilities in Lung Adenocarcinoma.",
+  "first_author": "Gillette MA"
  },
  {
   "accession": "CPTAC3_S051",
@@ -62,7 +67,8 @@
   "source": "web research (PubMed Central / MassIVE / Synapse)",
   "source_url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7373300/",
   "note": "Internal code mapped to CPTAC-3 LUAD (Gillette et al 2020).",
-  "title": "Proteogenomic Characterization Reveals Therapeutic Vulnerabilities in Lung Adenocarcinoma."
+  "title": "Proteogenomic Characterization Reveals Therapeutic Vulnerabilities in Lung Adenocarcinoma.",
+  "first_author": "Gillette MA"
  },
  {
   "accession": "CPTAC3_S053",
@@ -73,7 +79,8 @@
   "source": "web research (PubMed Central / MassIVE / Synapse)",
   "source_url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7373300/",
   "note": "Internal code mapped to CPTAC-3 LUAD (Gillette et al 2020).",
-  "title": "Proteogenomic Characterization Reveals Therapeutic Vulnerabilities in Lung Adenocarcinoma."
+  "title": "Proteogenomic Characterization Reveals Therapeutic Vulnerabilities in Lung Adenocarcinoma.",
+  "first_author": "Gillette MA"
  },
  {
   "accession": "Chorus1043",
@@ -92,7 +99,8 @@
   "source": "web research (PubMed Central / MassIVE / Synapse)",
   "source_url": "https://massive.ucsd.edu/ProteoSAFe/dataset.jsp?accession=MSV000079361",
   "note": "MassIVE dataset: Fields et al 2015 Molecular Cell (ribosome profiling/ORF translation), submitted by clauser (S.A. Carr group). NOT CCLE.",
-  "title": "A Regression-Based Analysis of Ribosome-Profiling Data Reveals a Conserved Complexity to Mammalian Translation."
+  "title": "A Regression-Based Analysis of Ribosome-Profiling Data Reveals a Conserved Complexity to Mammalian Translation.",
+  "first_author": "Fields AP"
  },
  {
   "accession": "MSV000082644",
@@ -102,7 +110,8 @@
   "source": "web research (PubMed Central / MassIVE / Synapse)",
   "source_url": "https://massive.ucsd.edu/ProteoSAFe/dataset.jsp?accession=MSV000082644",
   "note": "MassIVE dataset: Archer TC et al 2018 Cancer Cell (medulloblastoma, TMT-10). NOT CCLE.",
-  "title": "Proteomics, Post-translational Modifications, and Integrative Analyses Reveal Molecular Heterogeneity within Medulloblastoma Subgroups."
+  "title": "Proteomics, Post-translational Modifications, and Integrative Analyses Reveal Molecular Heterogeneity within Medulloblastoma Subgroups.",
+  "first_author": "Archer TC"
  },
  {
   "accession": "PXD000288",
@@ -112,7 +121,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD000288"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD000288",
+  "first_author": "Deshmukh AS"
  },
  {
   "accession": "PXD000375",
@@ -122,7 +132,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD000375"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD000375",
+  "first_author": "Kao L"
  },
  {
   "accession": "PXD000419",
@@ -132,7 +143,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD000419"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD000419",
+  "first_author": "Khan Z"
  },
  {
   "accession": "PXD000501",
@@ -142,7 +154,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD000501"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD000501",
+  "first_author": "Han D"
  },
  {
   "accession": "PXD000612",
@@ -152,7 +165,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD000612"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD000612",
+  "first_author": "Sharma K"
  },
  {
   "accession": "PXD000666",
@@ -162,7 +176,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD000666"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD000666",
+  "first_author": "Hornburg D"
  },
  {
   "accession": "PXD000747",
@@ -172,7 +187,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD000747"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD000747",
+  "first_author": "Zeiler M"
  },
  {
   "accession": "PXD000788",
@@ -182,7 +198,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD000788"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD000788",
+  "first_author": "Tong J"
  },
  {
   "accession": "PXD001225",
@@ -192,7 +209,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001225"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001225",
+  "first_author": "Tharkeshwar AK"
  },
  {
   "accession": "PXD001250",
@@ -202,7 +220,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001250"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001250",
+  "first_author": "Sharma K"
  },
  {
   "accession": "PXD001293",
@@ -212,7 +231,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001293"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001293",
+  "first_author": "Guo M"
  },
  {
   "accession": "PXD001404",
@@ -222,7 +242,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001404"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001404",
+  "first_author": "Batth TS"
  },
  {
   "accession": "PXD001455",
@@ -232,7 +253,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001455"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001455",
+  "first_author": "Sap KA"
  },
  {
   "accession": "PXD001514",
@@ -242,7 +264,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001514"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001514",
+  "first_author": "Dislich B"
  },
  {
   "accession": "PXD001585",
@@ -252,7 +275,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001585"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001585",
+  "first_author": "Lee DI"
  },
  {
   "accession": "PXD001597",
@@ -262,7 +286,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001597"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001597",
+  "first_author": "Woo J"
  },
  {
   "accession": "PXD001641",
@@ -272,7 +297,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001641"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001641",
+  "first_author": "Murgia M"
  },
  {
   "accession": "PXD001729",
@@ -282,7 +308,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001729"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001729",
+  "first_author": "Cheng L"
  },
  {
   "accession": "PXD001741",
@@ -292,7 +319,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001741"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001741",
+  "first_author": "Roovers EF"
  },
  {
   "accession": "PXD001792",
@@ -302,7 +330,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001792"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001792",
+  "first_author": "Humphrey SJ"
  },
  {
   "accession": "PXD001859",
@@ -312,7 +341,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001859"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001859",
+  "first_author": "He P"
  },
  {
   "accession": "PXD001874",
@@ -322,7 +352,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001874"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001874",
+  "first_author": "Wiśniewski JR"
  },
  {
   "accession": "PXD001889",
@@ -332,7 +363,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001889"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001889",
+  "first_author": "Urdzik J"
  },
  {
   "accession": "PXD001984",
@@ -342,7 +374,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001984"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001984",
+  "first_author": "Duhamel M"
  },
  {
   "accession": "PXD001986",
@@ -352,7 +385,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001986"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001986",
+  "first_author": "Duhamel M"
  },
  {
   "accession": "PXD001994",
@@ -362,7 +396,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001994"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001994",
+  "first_author": "Lechman ER"
  },
  {
   "accession": "PXD002152",
@@ -372,7 +407,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD002152"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD002152",
+  "first_author": "Rakus D"
  },
  {
   "accession": "PXD002156",
@@ -382,7 +418,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD002156"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD002156",
+  "first_author": "Wiśniewski JR"
  },
  {
   "accession": "PXD002188",
@@ -392,7 +429,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD002188"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD002188",
+  "first_author": "Slomnicki L"
  },
  {
   "accession": "PXD002214",
@@ -402,7 +440,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD002214"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD002214",
+  "first_author": "Preil SA"
  },
  {
   "accession": "PXD002466",
@@ -412,7 +451,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD002466"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD002466",
+  "first_author": "Mitra S"
  },
  {
   "accession": "PXD002516",
@@ -422,7 +462,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD002516"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD002516",
+  "first_author": "Adav SS"
  },
  {
   "accession": "PXD002582",
@@ -432,7 +473,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD002582"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD002582",
+  "first_author": "Na YR"
  },
  {
   "accession": "PXD002612",
@@ -442,7 +484,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD002612"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD002612",
+  "first_author": "Fahrmann JF"
  },
  {
   "accession": "PXD002815",
@@ -453,7 +496,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD002815"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD002815",
+  "first_author": "Hein MY"
  },
  {
   "accession": "PXD002854",
@@ -463,7 +507,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD002854"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD002854",
+  "first_author": "Geyer PE"
  },
  {
   "accession": "PXD002925",
@@ -473,7 +518,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD002925"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD002925",
+  "first_author": "Lo Sasso G"
  },
  {
   "accession": "PXD002927",
@@ -483,7 +529,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD002927"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD002927",
+  "first_author": "Asfa AS"
  },
  {
   "accession": "PXD003115",
@@ -493,7 +540,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003115"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003115",
+  "first_author": "Park JM"
  },
  {
   "accession": "PXD003155",
@@ -503,7 +551,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003155"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003155",
+  "first_author": "Meierhofer D"
  },
  {
   "accession": "PXD003289",
@@ -513,7 +562,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003289"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003289",
+  "first_author": "Wang X"
  },
  {
   "accession": "PXD003375",
@@ -523,7 +573,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003375"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003375",
+  "first_author": "Devaux S"
  },
  {
   "accession": "PXD003431",
@@ -533,7 +584,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003431"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003431",
+  "first_author": "Schmitges FW"
  },
  {
   "accession": "PXD003442",
@@ -543,7 +595,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003442"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003442",
+  "first_author": "Langfelder P"
  },
  {
   "accession": "PXD003455",
@@ -553,7 +606,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003455"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003455",
+  "first_author": "Kwon OK"
  },
  {
   "accession": "PXD003520",
@@ -563,7 +617,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003520"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003520",
+  "first_author": "Dudekula K"
  },
  {
   "accession": "PXD003531",
@@ -573,7 +628,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003531"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003531",
+  "first_author": "Francavilla C"
  },
  {
   "accession": "PXD003555",
@@ -583,7 +639,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003555"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003555",
+  "first_author": "Deslyper G"
  },
  {
   "accession": "PXD003656",
@@ -593,7 +650,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003656"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003656",
+  "first_author": "Jo DH"
  },
  {
   "accession": "PXD003668",
@@ -603,7 +661,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003668"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003668",
+  "first_author": "Coscia F"
  },
  {
   "accession": "PXD003702",
@@ -613,7 +672,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003702"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003702",
+  "first_author": "Maleki S"
  },
  {
   "accession": "PXD003708",
@@ -623,7 +683,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003708"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003708",
+  "first_author": "Schunter AJ"
  },
  {
   "accession": "PXD003811",
@@ -633,7 +694,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003811"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003811",
+  "first_author": "Clotet S"
  },
  {
   "accession": "PXD003860",
@@ -643,7 +705,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003860"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003860",
+  "first_author": "Petrera A"
  },
  {
   "accession": "PXD003902",
@@ -653,7 +716,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003902"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003902",
+  "first_author": "Evans IM"
  },
  {
   "accession": "PXD003937",
@@ -663,7 +727,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003937"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003937",
+  "first_author": "Ren Y"
  },
  {
   "accession": "PXD003940",
@@ -673,7 +738,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003940"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003940",
+  "first_author": "Zhang S"
  },
  {
   "accession": "PXD003944",
@@ -683,7 +749,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003944"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003944",
+  "first_author": "Kolkhof P"
  },
  {
   "accession": "PXD003947",
@@ -693,7 +760,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003947"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003947",
+  "first_author": "Vandenbrouck Y"
  },
  {
   "accession": "PXD003963",
@@ -703,7 +771,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003963"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003963",
+  "first_author": "Tahir A"
  },
  {
   "accession": "PXD003965",
@@ -713,7 +782,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003965"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003965",
+  "first_author": "Tahir A"
  },
  {
   "accession": "PXD003966",
@@ -723,7 +793,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003966"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003966",
+  "first_author": "Tahir A"
  },
  {
   "accession": "PXD003967",
@@ -733,7 +804,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003967"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003967",
+  "first_author": "Tahir A"
  },
  {
   "accession": "PXD003971",
@@ -743,7 +815,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003971"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003971",
+  "first_author": "Tahir A"
  },
  {
   "accession": "PXD004072",
@@ -753,7 +826,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004072"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004072",
+  "first_author": "Zvezdova E"
  },
  {
   "accession": "PXD004087",
@@ -763,7 +837,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004087"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004087",
+  "first_author": "Altmann C"
  },
  {
   "accession": "PXD004152",
@@ -773,7 +848,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004152"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004152",
+  "first_author": "Zuo F"
  },
  {
   "accession": "PXD004181",
@@ -783,7 +859,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004181"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004181",
+  "first_author": "Walter R"
  },
  {
   "accession": "PXD004209",
@@ -793,7 +870,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004209"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004209",
+  "first_author": "Smidak R"
  },
  {
   "accession": "PXD004242",
@@ -803,7 +881,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004242"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004242",
+  "first_author": "Geyer PE"
  },
  {
   "accession": "PXD004247",
@@ -813,7 +892,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004247"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004247",
+  "first_author": "Devaux S"
  },
  {
   "accession": "PXD004352",
@@ -823,7 +903,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004352"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004352",
+  "first_author": "Rieckmann JC"
  },
  {
   "accession": "PXD004424",
@@ -833,7 +914,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004424"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004424",
+  "first_author": "Cypryk W"
  },
  {
   "accession": "PXD004437",
@@ -843,7 +925,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004437"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004437",
+  "first_author": "Le Rhun E"
  },
  {
   "accession": "PXD004452",
@@ -853,7 +936,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004452"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004452",
+  "first_author": "Bekker-Jensen DB"
  },
  {
   "accession": "PXD004541",
@@ -863,7 +947,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004541"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004541",
+  "first_author": "Warpman Berglund U"
  },
  {
   "accession": "PXD004556",
@@ -873,7 +958,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004556"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004556",
+  "first_author": "Cunsolo V"
  },
  {
   "accession": "PXD004612",
@@ -883,7 +969,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004612"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004612",
+  "first_author": "Sarver DC"
  },
  {
   "accession": "PXD004624",
@@ -893,7 +980,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004624"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004624",
+  "first_author": "Muqaku B"
  },
  {
   "accession": "PXD004625",
@@ -903,7 +991,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004625"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004625",
+  "first_author": "Muqaku B"
  },
  {
   "accession": "PXD004626",
@@ -913,7 +1002,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004626"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004626",
+  "first_author": "Muqaku B"
  },
  {
   "accession": "PXD004655",
@@ -923,7 +1013,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004655"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004655",
+  "first_author": "Kimura M"
  },
  {
   "accession": "PXD004683",
@@ -933,7 +1024,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004683"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004683",
+  "first_author": "Stewart PA"
  },
  {
   "accession": "PXD004710",
@@ -943,7 +1035,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004710"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004710",
+  "first_author": "Lee H"
  },
  {
   "accession": "PXD004724",
@@ -953,7 +1046,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004724"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004724",
+  "first_author": "Jia X"
  },
  {
   "accession": "PXD004764",
@@ -963,7 +1057,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004764"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004764",
+  "first_author": "Kreutz D"
  },
  {
   "accession": "PXD004778",
@@ -973,7 +1068,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004778"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004778",
+  "first_author": "Kreutz D"
  },
  {
   "accession": "PXD004788",
@@ -983,7 +1079,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004788"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004788",
+  "first_author": "Kreutz D"
  },
  {
   "accession": "PXD004796",
@@ -993,7 +1090,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004796"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004796",
+  "first_author": "Kreutz D"
  },
  {
   "accession": "PXD004816",
@@ -1003,7 +1101,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004816"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004816",
+  "first_author": "Adlung L"
  },
  {
   "accession": "PXD004859",
@@ -1013,7 +1112,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004859"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004859",
+  "first_author": "Herfs M"
  },
  {
   "accession": "PXD004875",
@@ -1023,7 +1123,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004875"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004875",
+  "first_author": "Ward JA"
  },
  {
   "accession": "PXD004876",
@@ -1033,7 +1134,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004876"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004876",
+  "first_author": "Lebedeva S"
  },
  {
   "accession": "PXD004889",
@@ -1043,7 +1145,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004889"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004889",
+  "first_author": "Schanzenbächer CT"
  },
  {
   "accession": "PXD004900",
@@ -1053,7 +1156,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004900"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004900",
+  "first_author": "Koehler CJ"
  },
  {
   "accession": "PXD004989",
@@ -1063,7 +1167,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004989"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004989",
+  "first_author": "Chemonges S"
  },
  {
   "accession": "PXD005021",
@@ -1073,7 +1178,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD005021"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD005021",
+  "first_author": "Dambrun M"
  },
  {
   "accession": "PXD005080",
@@ -1083,7 +1189,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD005080"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD005080",
+  "first_author": "Zarif JC"
  },
  {
   "accession": "PXD005083",
@@ -1093,7 +1200,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD005083"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD005083",
+  "first_author": "Lorey MB"
  },
  {
   "accession": "PXD005123",
@@ -1103,7 +1211,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD005123"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD005123",
+  "first_author": "Noormohammadi A"
  },
  {
   "accession": "PXD005129",
@@ -1113,7 +1222,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD005129"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD005129",
+  "first_author": "Yilmaz O"
  },
  {
   "accession": "PXD005137",
@@ -1123,7 +1233,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD005137"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD005137",
+  "first_author": "Yilmaz O"
  },
  {
   "accession": "PXD005184",
@@ -1133,7 +1244,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD005184"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD005184",
+  "first_author": "Roberts JH"
  },
  {
   "accession": "PXD005210",
@@ -1143,7 +1255,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD005210"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD005210",
+  "first_author": "Liu F"
  },
  {
   "accession": "PXD005276",
@@ -1153,7 +1266,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD005276"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD005276",
+  "first_author": "Arend KC"
  },
  {
   "accession": "PXD005312",
@@ -1163,7 +1277,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD005312"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD005312",
+  "first_author": "Yu C"
  },
  {
   "accession": "PXD005449",
@@ -1173,7 +1288,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD005449"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD005449",
+  "first_author": "Cantù C"
  },
  {
   "accession": "PXD005479",
@@ -1183,7 +1299,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD005479"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD005479",
+  "first_author": "Hurwitz SN"
  },
  {
   "accession": "PXD005492",
@@ -1193,7 +1310,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD005492"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD005492",
+  "first_author": "Tan H"
  },
  {
   "accession": "PXD005635",
@@ -1203,7 +1321,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD005635"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD005635",
+  "first_author": "Li J"
  },
  {
   "accession": "PXD005739",
@@ -1213,7 +1332,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD005739"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD005739",
+  "first_author": "Mullari M"
  },
  {
   "accession": "PXD005814",
@@ -1223,7 +1343,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD005814"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD005814",
+  "first_author": "Zhao Y"
  },
  {
   "accession": "PXD005846",
@@ -1233,7 +1354,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD005846"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD005846",
+  "first_author": "Kalxdorf M"
  },
  {
   "accession": "PXD006002",
@@ -1243,7 +1365,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD006002"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD006002",
+  "first_author": "Schoenherr C"
  },
  {
   "accession": "PXD006098",
@@ -1253,7 +1376,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD006098"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD006098",
+  "first_author": "Despic V"
  },
  {
   "accession": "PXD007974",
@@ -1264,7 +1388,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD007974"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD007974",
+  "first_author": "Bai B"
  },
  {
   "accession": "PXD007985",
@@ -1275,7 +1400,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD007985"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD007985",
+  "first_author": "Bai B"
  },
  {
   "accession": "PXD009208",
@@ -1285,7 +1411,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD009208"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD009208",
+  "first_author": "Larsen SC"
  },
  {
   "accession": "PXD009577",
@@ -1295,7 +1422,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD009577"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD009577",
+  "first_author": "Federspiel JD"
  },
  {
   "accession": "PXD009668",
@@ -1306,7 +1434,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD009668"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD009668",
+  "first_author": "Queiroz RML"
  },
  {
   "accession": "PXD010138",
@@ -1316,7 +1445,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD010138"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD010138",
+  "first_author": "Mendonça CF"
  },
  {
   "accession": "PXD010603",
@@ -1326,7 +1456,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD010603"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD010603",
+  "first_author": "McKetney J"
  },
  {
   "accession": "PXD010756",
@@ -1336,7 +1467,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD010756"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD010756",
+  "first_author": "Brummer T"
  },
  {
   "accession": "PXD011304",
@@ -1346,7 +1478,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD011304"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD011304",
+  "first_author": "Pourhaghighi R"
  },
  {
   "accession": "PXD011334",
@@ -1356,7 +1489,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD011334"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD011334",
+  "first_author": "Chen X"
  },
  {
   "accession": "PXD011851",
@@ -1366,7 +1500,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD011851"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD011851",
+  "first_author": "Gioran A"
  },
  {
   "accession": "PXD011859",
@@ -1376,7 +1511,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD011859"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD011859",
+  "first_author": "Gioran A"
  },
  {
   "accession": "PXD011890",
@@ -1386,7 +1522,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD011890"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD011890",
+  "first_author": "Li Y"
  },
  {
   "accession": "PXD011929",
@@ -1397,7 +1534,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD011929"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD011929",
+  "first_author": "Jarzab A"
  },
  {
   "accession": "PXD012395",
@@ -1407,7 +1545,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD012395"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD012395",
+  "first_author": "Lanz MC"
  },
  {
   "accession": "PXD012557",
@@ -1417,7 +1556,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD012557"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD012557",
+  "first_author": "Barucci G"
  },
  {
   "accession": "PXD013338",
@@ -1427,7 +1567,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD013338"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD013338",
+  "first_author": "Panhale A"
  },
  {
   "accession": "PXD013647",
@@ -1437,7 +1578,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD013647"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD013647",
+  "first_author": "Daulat AM"
  },
  {
   "accession": "PXD013720",
@@ -1447,7 +1589,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD013720"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD013720",
+  "first_author": "Theil K"
  },
  {
   "accession": "PXD013822",
@@ -1457,7 +1600,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD013822"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD013822",
+  "first_author": "Jones PM. Advances in managing childhood cancer. Br Med J (Clin Res Ed). 1987 295(6589):4-6"
  },
  {
   "accession": "PXD013868",
@@ -1467,7 +1611,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD013868"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD013868",
+  "first_author": "Mergner J"
  },
  {
   "accession": "PXD014031",
@@ -1477,7 +1622,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD014031"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD014031",
+  "first_author": "Chen J"
  },
  {
   "accession": "PXD014050",
@@ -1487,7 +1633,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD014050"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD014050",
+  "first_author": "Siemienowicz KJ"
  },
  {
   "accession": "PXD014374",
@@ -1497,7 +1644,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD014374"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD014374",
+  "first_author": "Mullins Y"
  },
  {
   "accession": "PXD014469",
@@ -1507,7 +1655,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD014469"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD014469",
+  "first_author": "Esmaillie R"
  },
  {
   "accession": "PXD014557",
@@ -1517,7 +1666,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD014557"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD014557",
+  "first_author": "Haytural H"
  },
  {
   "accession": "PXD014573",
@@ -1527,7 +1677,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD014573"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD014573",
+  "first_author": "Hannich JT"
  },
  {
   "accession": "PXD015644",
@@ -1537,7 +1688,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD015644"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD015644",
+  "first_author": "Fang EF"
  },
  {
   "accession": "PXD015735",
@@ -1547,7 +1699,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD015735"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD015735",
+  "first_author": "Rispoli LA"
  },
  {
   "accession": "PXD015850",
@@ -1557,7 +1710,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD015850"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD015850",
+  "first_author": "Thamadilok S"
  },
  {
   "accession": "PXD016098",
@@ -1567,7 +1721,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD016098"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD016098",
+  "first_author": "Yu K"
  },
  {
   "accession": "PXD016433",
@@ -1577,7 +1732,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD016433"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD016433",
+  "first_author": "Kim JE"
  },
  {
   "accession": "PXD016447",
@@ -1587,7 +1743,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD016447"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD016447",
+  "first_author": "Kim JE"
  },
  {
   "accession": "PXD016485",
@@ -1597,7 +1754,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD016485"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD016485",
+  "first_author": "Iburg M"
  },
  {
   "accession": "PXD017269",
@@ -1607,7 +1765,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD017269"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD017269",
+  "first_author": "Coscia F"
  },
  {
   "accession": "PXD017284",
@@ -1617,7 +1776,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD017284"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD017284",
+  "first_author": "Fang K"
  },
  {
   "accession": "PXD017396",
@@ -1627,7 +1787,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD017396"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD017396",
+  "first_author": "MacGilvray ME"
  },
  {
   "accession": "PXD017417",
@@ -1637,7 +1798,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD017417"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD017417",
+  "first_author": "Buch-Larsen SC"
  },
  {
   "accession": "PXD018933",
@@ -1647,7 +1809,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD018933"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD018933",
+  "first_author": "Froment C"
  },
  {
   "accession": "PXD019678",
@@ -1657,7 +1820,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD019678"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD019678",
+  "first_author": "Kim JE"
  },
  {
   "accession": "PXD022585",
@@ -1667,7 +1831,8 @@
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
-  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD022585"
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD022585",
+  "first_author": "Shi D"
  },
  {
   "accession": "TCGA_BRCA",
@@ -1677,7 +1842,8 @@
   "source": "web research (PubMed Central / MassIVE / Synapse)",
   "source_url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5102256/",
   "note": "Mertins et al 2016 Nature; instrument not stated in accessible text (online-only methods paywalled; raw in CPTAC Data Portal). Sibling CPTAC-2 OV study used Orbitrap Velos.",
-  "title": "Proteogenomics connects somatic mutations to signalling in breast cancer."
+  "title": "Proteogenomics connects somatic mutations to signalling in breast cancer.",
+  "first_author": "Mertins P"
  },
  {
   "accession": "TCGA_COCA",
@@ -1689,7 +1855,8 @@
   "source": "web research (PubMed Central / MassIVE / Synapse)",
   "source_url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6768830/",
   "note": "Mapped (inferred) to CPTAC colon cancer proteogenomics, Vasaikar et al 2019 Cell: instruments Orbitrap Fusion Lumos, Q Exactive, Q Exactive Plus.",
-  "title": "Proteogenomic Analysis of Human Colon Cancer Reveals New Therapeutic Opportunities."
+  "title": "Proteogenomic Analysis of Human Colon Cancer Reveals New Therapeutic Opportunities.",
+  "first_author": "Vasaikar S"
  },
  {
   "accession": "TCGA_OVCA",
@@ -1699,7 +1866,8 @@
   "source": "web research (PubMed Central / MassIVE / Synapse)",
   "source_url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4967013/",
   "note": "Zhang et al 2016 Nature (TCGA ovarian): 'LC-MS/MS on an Orbitrap Velos mass spectrometer (Thermo Scientific)'.",
-  "title": "Integrated Proteogenomic Characterization of Human High-Grade Serous Ovarian Cancer."
+  "title": "Integrated Proteogenomic Characterization of Human High-Grade Serous Ovarian Cancer.",
+  "first_author": "Zhang H"
  },
  {
   "accession": "syn10142580",
