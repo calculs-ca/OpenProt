@@ -7,10 +7,9 @@ const ColorPct = ({value}) => {
     if (typeof value !== "number") {
         return "—"
     }
-    let cls = "font-semibold text-red-600"
+    let cls = "font-semibold text-green-600"
     if (value >= 100) cls = "font-bold text-green-700"
-    else if (value >= 97) cls = "font-semibold text-green-600"
-    else if (value >= 90) cls = "font-semibold text-amber-600"
+    else if (value < 50) cls = "font-semibold text-amber-600"
 
     return <span className={cls}>{value}%</span>
 }
@@ -143,7 +142,7 @@ export default () => {
                                     className="text-left"
                                 />
                                 <SortableHeader
-                                    label="Mass spectrometer"
+                                    label="Instrument"
                                     sortKey="instruments"
                                     sort={sort}
                                     onSort={onSort}

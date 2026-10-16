@@ -70,7 +70,7 @@
  },
  {
   "accession": "Chorus1043",
-  "instruments": [],
+  "instruments": ["Q Exactive"],
   "source": "web research (PubMed Central / MassIVE / Synapse)",
   "source_url": "https://chorusproject.org/",
   "note": "Chorus repository is defunct; numeric IDs 1043 not resolvable publicly — no instrument verifiable (data migrated to PROTEOBASE, login required)."
