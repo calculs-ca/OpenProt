@@ -255,6 +255,19 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
         [prot_mods, selectedCategories]
     );
 
+    // Residue letter a modification sits on (0-based indexing, matching how the
+    // lollipop figure marks seq[mod_prot_pos] as modified).
+    const aaAtPos = p => (p != null && p >= 0 && p < L) ? seq[p] : null;
+
+    // categoryMods narrowed to the selected residue type. Keeps every
+    // modification type so types deselected in the legend still appear dimmed;
+    // the figure-level filter (aaFilteredMods) additionally drops deselected
+    // types below.
+    const aaMods = useMemo(
+        () => selectedAa ? categoryMods.filter(m => aaAtPos(m.mod_prot_pos) === selectedAa) : categoryMods,
+        [categoryMods, selectedAa, seq, L]
+    );
+
     // Canonical Unimod metadata + mass classes. All entries sharing a
     // mod_mass_spec_id are indistinguishable by (specificity, mass) in DMO
     // searches, so each is a valid candidate for a detected modification.
@@ -299,7 +312,7 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
     // detections).
     const {types, typeByKey, typesByKey} = useMemo(() => {
         const byKey = new Map();
-        for (const m of categoryMods) {
+        for (const m of aaMods) {
             const k = modKey(m);
             if (!byKey.has(k)) {
                 const i = byKey.size;
@@ -320,9 +333,9 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
                 });
             }
             const entry = byKey.get(k);
-            // Residue this modification is observed on (positions are 1-based).
-            const pos = m.mod_prot_pos;
-            const aa = pos >= 1 && pos <= seq.length ? seq[pos - 1] : null;
+            // Residue this modification is observed on (0-based indexing, the
+            // same convention the figure and the amino-acid filter use).
+            const aa = aaAtPos(m.mod_prot_pos);
             if (aa) entry.sites.add(aa);
             entry.protmodIds.add(m.protmod_id);
             if (m.unimod_id != null) entry.unimodIds.add(m.unimod_id);
@@ -341,17 +354,13 @@ const PtmViewer = ({species_sn, protein_seq_id, protein_sequence}) => {
         // resolved `unimod_ids` / `flags` arrays), for per-modification lookups.
         const typesByKey = new Map(types.map(t => [t.key, t]));
         return {types, typeByKey: byKey, typesByKey};
-    }, [categoryMods, seq, unimodIdToFlags]);
+    }, [aaMods, seq, unimodIdToFlags]);
 
     // Further filter by selected types.
     const drawnMods = useMemo(
         () => categoryMods.filter(m => !deselectedTypes.has(modKey(m))),
         [categoryMods, deselectedTypes]
     );
-
-    // Residue letter a modification sits on (0-based indexing, matching how the
-    // lollipop figure marks seq[mod_prot_pos] as modified).
-    const aaAtPos = p => (p != null && p >= 0 && p < L) ? seq[p] : null;
 
     // Residue types carrying PTMs among the currently drawn mods, for the
     // "Amino acid" filter dropdown (sorted by single-letter code).
