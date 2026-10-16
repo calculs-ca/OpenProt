@@ -3,9 +3,12 @@ import SiteHeader from "../components/SiteHeader.jsx";
 import SiteFooter from "../components/SiteFooter.jsx";
 import {fetchMsWorkSummary} from "../rest.js";
 
+const EMPTY_NUMBER = "(n/a)"
+const EMPTY_TEXT = "(none)"
+
 const ColorPct = ({value}) => {
     if (typeof value !== "number") {
-        return "—"
+        return EMPTY_NUMBER
     }
     let cls = "font-semibold text-green-600"
     if (value >= 100) cls = "font-bold text-green-700"
@@ -17,8 +20,8 @@ const ColorPct = ({value}) => {
 const FinalOutputCell = ({expected, completed, pct}) =>
     <div className="flex items-baseline justify-end gap-2">
         <span className="text-slate-500 whitespace-nowrap">
-            {completed === "—" || expected === "—"
-                ? "—"
+            {expected == null || completed == null
+                ? EMPTY_NUMBER
                 : `${completed} / ${expected}`}
         </span>
         <ColorPct value={pct}/>
@@ -37,10 +40,17 @@ const SortButton = ({active, dir, onClick}) =>
         </span>
     </button>
 
-const SortableHeader = ({label, sortKey, sort, onSort, className = ""}) =>
+const SortableHeader = ({label, sortKey, sort, onSort, onInfo, className = ""}) =>
     <th className={`px-3 py-2 border-b border-slate-300 ${className}`}>
         <span className="inline-flex items-center gap-1">
-            <span>{label}</span>
+            <button
+                onClick={() => onInfo(sortKey)}
+                title="Click for details"
+                className="inline-flex items-center gap-1 hover:text-blue-700"
+            >
+                <span>{label}</span>
+                <span className="text-[0.65rem] font-normal normal-case text-slate-400">ⓘ</span>
+            </button>
             <SortButton
                 active={sort.key === sortKey}
                 dir={sort.dir}
@@ -50,7 +60,7 @@ const SortableHeader = ({label, sortKey, sort, onSort, className = ""}) =>
     </th>
 
 const getInstrumentText = row =>
-    row.instruments && row.instruments.length ? row.instruments.join(", ") : "—"
+    row.instruments && row.instruments.length ? row.instruments.join(", ") : EMPTY_TEXT
 
 const cellValue = (row, key) => {
     switch (key) {
@@ -72,11 +82,111 @@ const compare = (a, b, key) => {
     return String(va).localeCompare(String(vb))
 }
 
+const COLUMN_INFO = {
+    study: {
+        title: "Study",
+        body:
+            <p>
+                Dataset accession for the study. The link opens the original data source
+                (PRIDE, MassIVE, Synapse or Chorus), or the associated publication when the
+                dataset has no public repository page.
+            </p>,
+    },
+    instruments: {
+        title: "Instrument",
+        body:
+            <p>
+                Mass spectrometer(s) used to acquire the data, from the study metadata or
+                its associated publication.
+            </p>,
+    },
+    publication: {
+        title: "Publication",
+        body:
+            <p>
+                Title of the associated publication, followed by its first author
+                (name followed by "et al.").
+            </p>,
+    },
+    cs: {
+        title: "Closed search",
+        body:
+            <>
+                <p>
+                    Each number reports how many of the study's experiment files were
+                    successfully re-analysed and inserted into OpenProt out of the total
+                    number of files present (completed / total), with the percentage alongside.
+                </p>
+                <p className="mt-2">
+                    The closed search is a standard peptide search performed with SearchGUI
+                    (MS-GF+, X!Tandem and Comet) and re-scored with Ms2Rescore/Percolator,
+                    against the OpenProt protein library.
+                </p>
+            </>,
+    },
+    dmo: {
+        title: "DMO",
+        body:
+            <>
+                <p>
+                    Each number reports how many of the study's experiment files were
+                    successfully re-analysed and inserted into OpenProt out of the total
+                    number of files present (completed / total), with the percentage alongside.
+                </p>
+                <p className="mt-2">
+                    The DMO (detailed mass offset) search uses MSFragger with UniMod
+                    modifications to detect unanticipated post-translational modifications.
+                </p>
+            </>,
+    },
+}
+
+const InfoModal = ({infoKey, onClose}) => {
+    useEffect(() => {
+        if (!infoKey) return
+        const onKeyDown = e => {
+            if (e.key === "Escape") onClose()
+        }
+        window.addEventListener("keydown", onKeyDown)
+        return () => window.removeEventListener("keydown", onKeyDown)
+    }, [infoKey, onClose])
+
+    if (!infoKey) return null
+
+    const info = COLUMN_INFO[infoKey]
+    if (!info) return null
+
+    return <div
+        className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
+        onClick={onClose}
+    >
+        <div
+            className="w-full max-w-lg rounded bg-white shadow-xl border border-slate-200"
+            onClick={e => e.stopPropagation()}
+        >
+            <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+                <h3 className="text-sm font-semibold text-blue-800">{info.title}</h3>
+                <button
+                    onClick={onClose}
+                    className="text-slate-400 hover:text-slate-700 text-lg leading-none"
+                    aria-label="Close"
+                >
+                    ×
+                </button>
+            </div>
+            <div className="px-4 py-3 text-sm text-gray-700 leading-relaxed">
+                {info.body}
+            </div>
+        </div>
+    </div>
+}
+
 export default () => {
 
     const [data, setData] = useState(null)
     const [error, setError] = useState(null)
     const [sort, setSort] = useState({key: "study", dir: "asc"})
+    const [infoKey, setInfoKey] = useState(null)
 
     useEffect(() => {
         fetchMsWorkSummary()
@@ -108,7 +218,8 @@ export default () => {
             <div className="mb-6">
                 <h1 className="text-2xl font-semibold text-blue-800">Data sources</h1>
                 <p className="text-sm text-gray-500 mt-1">
-                    Mass spectrometry datasets re-analysed for OpenProt — final filtered output per study.
+                    Mass spectrometry datasets re-analysed for OpenProt (final filtered
+                    output per study). Click a column header for details.
                 </p>
             </div>
 
@@ -140,6 +251,7 @@ export default () => {
                                     sortKey="study"
                                     sort={sort}
                                     onSort={onSort}
+                                    onInfo={setInfoKey}
                                     className="text-left"
                                 />
                                 <SortableHeader
@@ -147,18 +259,21 @@ export default () => {
                                     sortKey="instruments"
                                     sort={sort}
                                     onSort={onSort}
+                                    onInfo={setInfoKey}
                                 />
                                 <SortableHeader
                                     label="Publication"
                                     sortKey="publication"
                                     sort={sort}
                                     onSort={onSort}
+                                    onInfo={setInfoKey}
                                 />
                                 <SortableHeader
                                     label="Closed search"
                                     sortKey="cs"
                                     sort={sort}
                                     onSort={onSort}
+                                    onInfo={setInfoKey}
                                     className="text-right"
                                 />
                                 <SortableHeader
@@ -166,6 +281,7 @@ export default () => {
                                     sortKey="dmo"
                                     sort={sort}
                                     onSort={onSort}
+                                    onInfo={setInfoKey}
                                     className="text-right"
                                 />
                             </tr>
@@ -191,7 +307,7 @@ export default () => {
                                         <td className="px-3 py-2 border-b border-slate-200 text-slate-700">
                                             {row.instruments && row.instruments.length
                                                 ? row.instruments.join(", ")
-                                                : <span className="text-slate-400">—</span>}
+                                                : <span className="text-slate-400">{EMPTY_TEXT}</span>}
                                         </td>
                                         <td className="px-3 py-2 border-b border-slate-200 text-slate-700">
                                             {
@@ -205,7 +321,7 @@ export default () => {
                                                             </span>
                                                         }
                                                     </span>
-                                                    : <span className="text-slate-400">—</span>
+                                                    : <span className="text-slate-400">{EMPTY_TEXT}</span>
                                             }
                                         </td>
                                         <td className="px-3 py-2 border-b border-slate-200">
@@ -230,6 +346,8 @@ export default () => {
                 </div>
             }
         </div>
+
+        <InfoModal infoKey={infoKey} onClose={() => setInfoKey(null)}/>
 
         <SiteFooter/>
     </div>
