@@ -165,8 +165,8 @@ def init_routes(prefix, app):
     @static_file_router.get("/contact")
     @static_file_router.get("/publications")
     @static_file_router.get("/legal")
-    @static_file_router.get("/ms-status")
-    @static_file_router.get("/ms-status/{s:path}")
+    @static_file_router.get("/data-sources")
+    @static_file_router.get("/data-sources/{s:path}")
     def html_index(s=""):
         return FileResponse(os.path.join(
             static_root, "index.html"
@@ -1274,94 +1274,30 @@ def init_routes(prefix, app):
             return {"error": f"work summary db not found: {summary_db}"}
 
         dashboard_query = """
-        with cs as (
-        select
-            cs.chunk,
-            SUM(cs.state = 'completed') AS c,
-            SUM(cs.has_result = 0) AS nr,
-            SUM(cs.state LIKE 'failed%') AS f,
-            SUM(cs.has_result) AS r,
-            SUM(cs.log_signature like 'F_%') AS fa
-            from task_status cs
-            where cs.ptype = 'ms'
-            group by 1
-        ),
-        cs_f as (
-        select
-            cs.chunk,
-            SUM(cs.state = 'completed') AS c,
-            SUM(cs.state <> 'completed') AS nc,
-            SUM(cs.state LIKE 'failed%') AS f,
-            sum(cs.has_s0 = 1 and cs.seed_count = 2) as s2
-            from task_status cs
-            where cs.ptype = 'ms-filter'
-            group by 1
-        ),
-        dmo as (
-        select
-            cs.chunk,
-            SUM(cs.state = 'completed') AS c,
-            SUM(cs.has_result = 0) AS nr,
-            SUM(cs.state LIKE 'failed%') AS f,
-            SUM(cs.has_result) AS r,
-            SUM(cs.log_signature like 'F_%') AS fa
-            from task_status cs
-            where cs.ptype = 'msdmo'
-            group by 1
-        ),
-        dmo_f as (
-        select
-            cs.chunk,
-            SUM(cs.state = 'completed') AS c,
-            SUM(cs.state <> 'completed') AS nc,
-            SUM(cs.state LIKE 'failed%') AS f,
-            sum(cs.has_s0 = 1 and cs.seed_count = 2) as s2
-            from task_status cs
-            where cs.ptype = 'msdmo-filter'
-            group by 1
+        with st as (
+            select
+                study,
+                sum(case when ptype = 'ms-filter' then 1 else 0 end) as cs_total,
+                sum(case when ptype = 'ms-filter' and state = 'completed' then 1 else 0 end) as cs_completed,
+                sum(case when ptype = 'msdmo-filter' then 1 else 0 end) as dmo_total,
+                sum(case when ptype = 'msdmo-filter' and state = 'completed' then 1 else 0 end) as dmo_completed
+            from task_status
+            group by study
         )
         select
-            c.chunk,
-            c.expected_cs,
-            coalesce(d1.c, 0) as cs_expected_completed,
-            coalesce(d1.r, 0) as cs_results,
-            coalesce(d1.f, 0) as cs_failed,
-            coalesce(d1.nr, 0) as cs_no_result,
-            coalesce(d1.fa, 0) as cs_fail_anchor,
-            case when c.expected_cs > 0
-                 then round(100.0 * coalesce(d1.r, 0) / c.expected_cs, 2)
+            study,
+            cs_total,
+            cs_completed,
+            case when cs_total > 0
+                 then round(100.0 * cs_completed / cs_total, 2)
                  else 0 end as cs_pct,
-            c.expected_cs_filter,
-            coalesce(d2.c, 0) as cs_filter_completed,
-            coalesce(d2.f, 0) as cs_filter_failed,
-            coalesce(d2.nc, 0) as cs_filter_non_completed,
-            case when c.expected_cs_filter > 0
-                 then round(100.0 * coalesce(d2.c, 0) / c.expected_cs_filter, 2)
-                 else 0 end as cs_filter_pct,
-            coalesce(d2.s2, 0) as cs_filter_seed2,
-            c.expected_dmo,
-            coalesce(d3.c, 0) as dmo_completed,
-            coalesce(d3.r, 0) as dmo_results,
-            coalesce(d3.f, 0) as dmo_failed,
-            coalesce(d3.nr, 0) as dmo_no_result,
-            coalesce(d3.fa, 0) as dmo_fail_anchor,
-            case when c.expected_dmo > 0
-                 then round(100.0 * coalesce(d3.r, 0) / c.expected_dmo, 2)
-                 else 0 end as dmo_pct,
-            c.expected_dmo_filter,
-            coalesce(d4.c, 0) as dmo_filter_completed,
-            coalesce(d4.f, 0) as dmo_filter_failed,
-            coalesce(d4.nc, 0) as dmo_filter_non_completed,
-            case when c.expected_dmo_filter > 0
-                 then round(100.0 * coalesce(d4.c, 0) / c.expected_dmo_filter, 2)
-                 else 0 end as dmo_filter_pct,
-            coalesce(d4.s2, 0) as dmo_filter_seed2
-        from chunks c
-        left outer join cs d1 on c.chunk = d1.chunk
-        left outer join cs_f d2 on c.chunk = d2.chunk
-        left outer join dmo d3 on c.chunk = d3.chunk
-        left outer join dmo_f d4 on c.chunk = d4.chunk
-        order by 1
+            dmo_total,
+            dmo_completed,
+            case when dmo_total > 0
+                 then round(100.0 * dmo_completed / dmo_total, 2)
+                 else 0 end as dmo_pct
+        from st
+        order by study
         """
 
         with sqlite3.connect(f"file:{summary_db}?mode=ro", uri=True) as db:

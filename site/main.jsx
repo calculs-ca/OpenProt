@@ -78,7 +78,7 @@ const routes = ()=> <>
         element={<Publications />}
     />
     <Route
-        path="/ms-status"
+        path="/data-sources"
         element={<MsStatusReport />}
     />
     <Route

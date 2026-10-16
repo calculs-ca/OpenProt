@@ -33,7 +33,7 @@ async function removePathFromURLIfNeeded(request, next) {
 
     const [prefix, path] = request.url.split(`:${port}`)
 
-    if(path.match("/proteins.*") || path.match("/downloads.*")  || path.match("/documentation.*") || path.match("/contact.*") || path.match("/legal.*") || path.match("/publications.*") || path.match("/ms-status.*")) {
+    if(path.match("/proteins.*") || path.match("/downloads.*")  || path.match("/documentation.*") || path.match("/contact.*") || path.match("/legal.*") || path.match("/publications.*") || path.match("/data-sources.*")) {
         const url = new URL(`${prefix}:${port}/`)
         return await next(new Request(url.href, {...request}))
     }
