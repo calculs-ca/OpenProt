@@ -37,50 +37,47 @@
  {
   "accession": "CPTAC3_S041",
   "instruments": [
-   "Q Exactive HF-X",
+   "Q Exactive HF",
    "Orbitrap Fusion Lumos"
   ],
   "source": "web research (PubMed Central / MassIVE / Synapse)",
-  "source_url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7373300/",
-  "note": "Internal code mapped to CPTAC-3 LUAD, Gillette et al 2020 Cell: global proteome Q Exactive HF-X; phospho/acetylome Orbitrap Fusion Lumos.",
-  "title": "Proteogenomic Characterization Reveals Therapeutic Vulnerabilities in Lung Adenocarcinoma.",
-  "first_author": "Gillette MA"
+  "source_url": "https://cptac-data-portal.georgetown.edu/cptac/s/S041",
+  "note": "CPTAC-3 S041 (NCI-7 cell line panel reference material); PMID 29718670, Clark DJ et al., J Proteome Res 2018. Methods: Q Exactive HF and Orbitrap Fusion Lumos.",
+  "title": "Evaluation of NCI-7 Cell Line Panel as a Reference Material for Clinical Proteomics.",
+  "first_author": "Clark DJ"
  },
  {
   "accession": "CPTAC3_S044",
   "instruments": [
-   "Q Exactive HF-X",
    "Orbitrap Fusion Lumos"
   ],
   "source": "web research (PubMed Central / MassIVE / Synapse)",
-  "source_url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7373300/",
-  "note": "Internal code mapped to CPTAC-3 LUAD (Gillette et al 2020).",
-  "title": "Proteogenomic Characterization Reveals Therapeutic Vulnerabilities in Lung Adenocarcinoma.",
-  "first_author": "Gillette MA"
+  "source_url": "https://cptac-data-portal.georgetown.edu/cptac/s/S044",
+  "note": "CPTAC-3 S044 (clear cell renal cell carcinoma); PMID 31675502, Clark DJ et al., Cell 2019. Methods: Thermo Fusion Lumos.",
+  "title": "Integrated Proteogenomic Characterization of Clear Cell Renal Cell Carcinoma.",
+  "first_author": "Clark DJ"
  },
  {
   "accession": "CPTAC3_S051",
   "instruments": [
-   "Q Exactive HF-X",
    "Orbitrap Fusion Lumos"
   ],
   "source": "web research (PubMed Central / MassIVE / Synapse)",
-  "source_url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7373300/",
-  "note": "Internal code mapped to CPTAC-3 LUAD (Gillette et al 2020).",
-  "title": "Proteogenomic Characterization Reveals Therapeutic Vulnerabilities in Lung Adenocarcinoma.",
-  "first_author": "Gillette MA"
+  "source_url": "https://cptac-data-portal.georgetown.edu/cptac/s/S051",
+  "note": "CPTAC-3 S051 (microscaled proteogenomics, ERBB2+ breast cancer DP1 trial); PMID 31988290, Satpathy S et al., Nat Commun 2020. Methods: Orbitrap Fusion Lumos.",
+  "title": "Microscaled proteogenomic methods for precision oncology.",
+  "first_author": "Satpathy S"
  },
  {
   "accession": "CPTAC3_S053",
   "instruments": [
-   "Q Exactive HF-X",
    "Orbitrap Fusion Lumos"
   ],
   "source": "web research (PubMed Central / MassIVE / Synapse)",
-  "source_url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7373300/",
-  "note": "Internal code mapped to CPTAC-3 LUAD (Gillette et al 2020).",
-  "title": "Proteogenomic Characterization Reveals Therapeutic Vulnerabilities in Lung Adenocarcinoma.",
-  "first_author": "Gillette MA"
+  "source_url": "https://cptac-data-portal.georgetown.edu/cptac/s/S053",
+  "note": "CPTAC-3 S053 (uterine corpus endometrial carcinoma); PMID 32059776, Dou Y et al., Cell 2020. Methods: Orbitrap Fusion Lumos.",
+  "title": "Proteogenomic Characterization of Endometrial Carcinoma.",
+  "first_author": "Dou Y"
  },
  {
   "accession": "Chorus1043",
