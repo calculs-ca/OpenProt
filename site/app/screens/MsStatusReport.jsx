@@ -1,4 +1,4 @@
-import {useEffect, useState} from "react";
+import {useEffect, useMemo, useState} from "react";
 import SiteHeader from "../components/SiteHeader.jsx";
 import SiteFooter from "../components/SiteFooter.jsx";
 import {fetchMsWorkSummary} from "../rest.js";
@@ -25,10 +25,58 @@ const FinalOutputCell = ({expected, completed, pct}) =>
         <ColorPct value={pct}/>
     </div>
 
+const SortButton = ({active, dir, onClick}) =>
+    <button
+        onClick={onClick}
+        className={`inline-flex items-center gap-0.5 select-none ${
+            active ? "text-blue-700" : "text-slate-500 hover:text-blue-600"
+        }`}
+    >
+        <span className="flex flex-col leading-none">
+            <span className={`text-[0.55rem] ${active && dir === "asc" ? "opacity-100" : "opacity-25"}`}>▲</span>
+            <span className={`text-[0.55rem] -mt-0.5 ${active && dir === "desc" ? "opacity-100" : "opacity-25"}`}>▼</span>
+        </span>
+    </button>
+
+const SortableHeader = ({label, sortKey, sort, onSort, className = ""}) =>
+    <th className={`px-3 py-2 border-b border-slate-300 ${className}`}>
+        <span className="inline-flex items-center gap-1">
+            <span>{label}</span>
+            <SortButton
+                active={sort.key === sortKey}
+                dir={sort.dir}
+                onClick={() => onSort(sortKey)}
+            />
+        </span>
+    </th>
+
+const getInstrumentText = row =>
+    row.instruments && row.instruments.length ? row.instruments.join(", ") : "—"
+
+const cellValue = (row, key) => {
+    switch (key) {
+        case "study": return row.study
+        case "instruments": return getInstrumentText(row).toLowerCase()
+        case "cs": return row.cs_pct ?? -1
+        case "dmo": return row.dmo_pct ?? -1
+        default: return ""
+    }
+}
+
+const compare = (a, b, key) => {
+    const va = cellValue(a, key)
+    const vb = cellValue(b, key)
+    if (typeof va === "number" && typeof vb === "number") {
+        return va - vb
+    }
+    return String(va).localeCompare(String(vb))
+}
+
 export default () => {
 
     const [data, setData] = useState(null)
     const [error, setError] = useState(null)
+    const [sort, setSort] = useState({key: "study", dir: "asc"})
 
     useEffect(() => {
         fetchMsWorkSummary()
@@ -40,6 +88,18 @@ export default () => {
             })
             .catch(e => setError(String(e.message || e)))
     }, [])
+
+    const onSort = key => {
+        setSort(prev => prev.key === key
+            ? {key, dir: prev.dir === "asc" ? "desc" : "asc"}
+            : {key, dir: key === "study" || key === "instruments" ? "asc" : "desc"})
+    }
+
+    const sortedRows = useMemo(() => {
+        if (!data) return []
+        const dir = sort.dir === "asc" ? 1 : -1
+        return [...data].sort((a, b) => compare(a, b, sort.key) * dir)
+    }, [data, sort])
 
     return <div className="flex flex-col min-h-screen bg-slate-50">
         <SiteHeader/>
@@ -70,22 +130,51 @@ export default () => {
             }
 
             {
-                data && data.length > 0 &&
+                sortedRows.length > 0 &&
                 <div className="rounded border border-slate-200 bg-white shadow-sm overflow-x-auto">
                     <table className="w-full text-sm text-left text-gray-700 border-collapse">
                         <thead>
                             <tr className="bg-slate-100 text-xs uppercase tracking-wide text-slate-500">
-                                <th className="px-3 py-2 border-b border-slate-300 text-left whitespace-nowrap">Study</th>
-                                <th className="px-3 py-2 border-b border-slate-300 text-center">Closed search</th>
-                                <th className="px-3 py-2 border-b border-slate-300 text-center">DMO</th>
+                                <SortableHeader
+                                    label="Study"
+                                    sortKey="study"
+                                    sort={sort}
+                                    onSort={onSort}
+                                    className="text-left"
+                                />
+                                <SortableHeader
+                                    label="Mass spectrometer"
+                                    sortKey="instruments"
+                                    sort={sort}
+                                    onSort={onSort}
+                                />
+                                <SortableHeader
+                                    label="Closed search"
+                                    sortKey="cs"
+                                    sort={sort}
+                                    onSort={onSort}
+                                    className="text-right"
+                                />
+                                <SortableHeader
+                                    label="DMO"
+                                    sortKey="dmo"
+                                    sort={sort}
+                                    onSort={onSort}
+                                    className="text-right"
+                                />
                             </tr>
                         </thead>
                         <tbody>
                             {
-                                data.map((row, idx) => (
+                                sortedRows.map((row, idx) => (
                                     <tr key={idx} className="even:bg-slate-50 hover:bg-blue-50/50">
                                         <td className="px-3 py-2 border-b border-slate-200 font-mono text-xs whitespace-nowrap">
                                             {row.study}
+                                        </td>
+                                        <td className="px-3 py-2 border-b border-slate-200 text-slate-700">
+                                            {row.instruments && row.instruments.length
+                                                ? row.instruments.join(", ")
+                                                : <span className="text-slate-400">—</span>}
                                         </td>
                                         <td className="px-3 py-2 border-b border-slate-200">
                                             <FinalOutputCell

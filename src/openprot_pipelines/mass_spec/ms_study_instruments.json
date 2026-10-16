@@ -1,0 +1,1546 @@
+[
+ {
+  "accession": "BioPlex_1",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "web research (PubMed Central / MassIVE / Synapse)",
+  "source_url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4617211/",
+  "note": "Huttlin et al 2015 Cell, BioPlex 1.0: 'technical duplicate analyses on ThermoFisher Q-Exactive mass spectrometers'."
+ },
+ {
+  "accession": "BioPlex_2",
+  "instruments": [
+   "Q Exactive",
+   "Orbitrap Elite"
+  ],
+  "source": "web research (PubMed Central / MassIVE / Synapse)",
+  "source_url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5531611/",
+  "note": "Huttlin et al 2017 Nature, BioPlex 2.0: AP-MS on Q Exactive; confluent/growth-state runs on Orbitrap Elite."
+ },
+ {
+  "accession": "CCLE_2020",
+  "instruments": [
+   "Orbitrap Fusion",
+   "Orbitrap Fusion Lumos"
+  ],
+  "source": "web research (PubMed Central / MassIVE / Synapse)",
+  "source_url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7339254/",
+  "note": "Nusinow et al 2020 Cell (CCLE proteomics): 'Samples were run on either a Thermo-Fisher Orbitrap Fusion or Orbitrap Fusion Lumos'. Raw data NOT under MSV000079361."
+ },
+ {
+  "accession": "CPTAC3_S041",
+  "instruments": [
+   "Q Exactive HF-X",
+   "Orbitrap Fusion Lumos"
+  ],
+  "source": "web research (PubMed Central / MassIVE / Synapse)",
+  "source_url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7373300/",
+  "note": "Internal code mapped to CPTAC-3 LUAD, Gillette et al 2020 Cell: global proteome Q Exactive HF-X; phospho/acetylome Orbitrap Fusion Lumos."
+ },
+ {
+  "accession": "CPTAC3_S044",
+  "instruments": [
+   "Q Exactive HF-X",
+   "Orbitrap Fusion Lumos"
+  ],
+  "source": "web research (PubMed Central / MassIVE / Synapse)",
+  "source_url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7373300/",
+  "note": "Internal code mapped to CPTAC-3 LUAD (Gillette et al 2020)."
+ },
+ {
+  "accession": "CPTAC3_S051",
+  "instruments": [
+   "Q Exactive HF-X",
+   "Orbitrap Fusion Lumos"
+  ],
+  "source": "web research (PubMed Central / MassIVE / Synapse)",
+  "source_url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7373300/",
+  "note": "Internal code mapped to CPTAC-3 LUAD (Gillette et al 2020)."
+ },
+ {
+  "accession": "CPTAC3_S053",
+  "instruments": [
+   "Q Exactive HF-X",
+   "Orbitrap Fusion Lumos"
+  ],
+  "source": "web research (PubMed Central / MassIVE / Synapse)",
+  "source_url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7373300/",
+  "note": "Internal code mapped to CPTAC-3 LUAD (Gillette et al 2020)."
+ },
+ {
+  "accession": "Chorus1043",
+  "instruments": [],
+  "source": "web research (PubMed Central / MassIVE / Synapse)",
+  "source_url": "https://chorusproject.org/",
+  "note": "Chorus repository is defunct; numeric IDs 1043 not resolvable publicly — no instrument verifiable (data migrated to PROTEOBASE, login required)."
+ },
+ {
+  "accession": "MSV000079361",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "web research (PubMed Central / MassIVE / Synapse)",
+  "source_url": "https://massive.ucsd.edu/ProteoSAFe/dataset.jsp?accession=MSV000079361",
+  "note": "MassIVE dataset: Fields et al 2015 Molecular Cell (ribosome profiling/ORF translation), submitted by clauser (S.A. Carr group). NOT CCLE."
+ },
+ {
+  "accession": "MSV000082644",
+  "instruments": [
+   "Orbitrap Fusion"
+  ],
+  "source": "web research (PubMed Central / MassIVE / Synapse)",
+  "source_url": "https://massive.ucsd.edu/ProteoSAFe/dataset.jsp?accession=MSV000082644",
+  "note": "MassIVE dataset: Archer TC et al 2018 Cancer Cell (medulloblastoma, TMT-10). NOT CCLE."
+ },
+ {
+  "accession": "PXD000288",
+  "title": "Deep muscle proteome - Deep skeletal muscle proteome. Triceps muscle from C57BL6 mouse and C2C12 myotubes were measure by LC-MS.",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD000375",
+  "title": "Global analysis of Cdc14 dephosphorylation sites reveals essential regulatory role in mitosis and cytokinesis",
+  "instruments": [
+   "LTQ Orbitrap"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD000419",
+  "title": "Comparative Proteomics in Primates",
+  "instruments": [
+   "LTQ Orbitrap Velos"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD000501",
+  "title": "In-depth proteomic analysis of secretome and whole cells of mouse astrocyte",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD000612",
+  "title": "Ultra-deep human phosphoproteome reveals different regulatory nature of Tyr and Ser/Thr-based signaling",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD000666",
+  "title": "Deep proteomic evaluation of primary and cell line motoneuron disease models delineates major differences in neuronal characteristics",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD000747",
+  "title": "Copy number analysis of the murine platelet proteome spanning the complete abundance range",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD000788",
+  "title": "Human EGFR AP-MS project -  Proteomic analysis of the epidermal growth factor receptor (EGFR) interactome and post-translational modifications associated with receptor endocytosis in response to EGF and stress",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD001225",
+  "title": "Novel surface functionalized superparamagnetic nanoparticles with engineered cellular uptake as a means for intracellular omics",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD001250",
+  "title": "Cell-type and brain-region resolved mouse brain proteome",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD001293",
+  "title": "Comaprison of the phagosome proteome of bone marrow-derived macrophages and RAW264.7",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD001404",
+  "title": "Off-line high pH reversed-phase fractionation for in-depth phosphoproteomics",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD001455",
+  "title": "Global quantitative proteomics reveals novel factors in the ecdysone signaling pathway in Drosophila melanogaster.",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD001514",
+  "title": "BACE1 KO mouse CSF LC-MSMS -  Label-free Quantitative Proteomics of Mouse Cerebrospinal Fluid Detects β-Site APP Cleaving Enzyme (BACE1) Protease Substrates In Vivo",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD001585",
+  "title": "Phosphodiesterase 9A Controls Nitric-oxide Independent cGMP and Hypertrophic Heart Disease",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD001597",
+  "title": "In-depth characterization of the secretome of mouse CNS cell lines by LC-MS/MS without prefractionation",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD001641",
+  "title": "Single muscle fiber proteomics reveals unexpected mitochondrial specialization",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD001729",
+  "title": "Quantitative Phosphoproteomic Identification of Novel Vasopressin-mediated Signaling Networks in Kidney Distal Convoluted Tubule Cells",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD001741",
+  "title": "Piwi proteins and piRNAs in mammalian oocytes and early embryos",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD001792",
+  "title": "High-throughput phosphoproteomics reveals in vivo insulin signaling dynamics",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD001859",
+  "title": "Coordinated assembly of NHE3, IRBIT, NHERF1, and ezrin ameliorates fluid malabsorption in diabetes",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD001874",
+  "title": "Human Hepatocyte Proteome -  In-depth quantitative analysis and comparison of the human hepatocyte and hepatoma cell line HepG2 proteomes",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD001889",
+  "title": "Global proteome changes in liver tissue 6 weeks after FOLFOX treatment of colorectal cancer liver metastases.",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD001984",
+  "title": "Deciphering molecular consequences of the prohormone convertase 1/3 inhibition in macrophages for application in immunotherapy - Cellular Extracts",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD001986",
+  "title": "Deciphering molecular consequences of the prohormone convertase 1/3 inhibition in macrophages for application in immunotherapy - Secretomes",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD001994",
+  "title": "miR-126 Governs Human Leukemia Stem Cell Quiescence and Therapeutic Resistance",
+  "instruments": [
+   "Orbitrap Fusion ETD"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD002152",
+  "title": "Comparative analysis of mouse muscles types",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD002156",
+  "title": "Integrating Proteomics and Enzyme Kinetics Reveals Tissue-Specific Types of the Glycolytic and Gluconeogenic Pathways",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD002188",
+  "title": "Nucleolar proteome of the developing brain",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD002214",
+  "title": "Quantitative Proteome Analysis Reveals Increased Content of Basement Membrane Proteins in Arteries from Patients with Type 2 Diabetes and Lower Levels among Metformin Users",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD002466",
+  "title": "Wdr13-/0 compared to wild-type mice hippocampus and pre-frontal cortex iTRAQ proteomics",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD002516",
+  "title": "Human Brain LC-MS/MS -  Dementia-linked amyloidosis is associated with brain protein deamidation as revealed by proteomic profiling of human brain tissues",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD002582",
+  "title": "Proteomic analysis reveals distinct metabolic differences between GM-CSF and M-CSF grown macrophages derived from murine bone marrow cells",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD002612",
+  "title": "LC7 Proteomic Analysis of Matched Control and NSCLC Lung Adenocarcinoma Tissue.",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD002815",
+  "title": "A human interactome in three quantitative dimensions organized by stoichiometries and abundances",
+  "instruments": [
+   "LTQ Orbitrap",
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD002854",
+  "title": "Plasma proteome profiling to assess human health and disease",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD002925",
+  "title": "\"Effects of cigarette smoke, cessation and switching to a modified risk tobacco product on the liver in Apoe-/- mice -- a systems toxicology analysis\"",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD002927",
+  "title": "Phosphoprotein network analysis of white adipose tissues unveils deregulated pathways in response to high-fat diet",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD003115",
+  "title": "PGRC Cancer Proteome Study of Gastric Tissue",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD003155",
+  "title": "Atxn2-Knock-Out mice show branched chain amino acids and fatty acids pathway alterations",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD003289",
+  "title": "Dysregulation of Cell-Cell Interaction in Brain Arteriovenous Malformations: A Quantitative Proteomics Study",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD003375",
+  "title": "Proteomic analysis of the spatiotemporal based molecular kinetics of acute spinal cord injury identifies a time- and segment-specific window for effective tissue repair.",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD003431",
+  "title": "Multiparameter functional diversity of human C2H2 zinc finger proteins",
+  "instruments": [
+   "LTQ Orbitrap Velos"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD003442",
+  "title": "Integrated genomics and proteomics to define huntingtin CAG length-dependent molecular networks in HD mouse brains",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD003455",
+  "title": "Zebrafish embryo Kac -  Global proteomic analysis of lysine acetylation in zebrafish (Danio rerio) embryos",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD003520",
+  "title": "Rat spleen proteomics profiling",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD003531",
+  "title": "Proteomics of Primary cells derived from Ovarian Cancer",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD003555",
+  "title": "A proteomic investigation of hepatic resistance to Ascaris in a murine model.",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD003656",
+  "title": "Mouse retinal tissue study in VEGF-induced hyperpermeability.",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD003668",
+  "title": "Integrative proteomic profiling of ovarian cancer cell lines reveals precursor-cell associated proteins and functional status",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD003702",
+  "title": "Aortic Aneurysm iTRAQ HiRIEF proteomics",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD003708",
+  "title": "Phosphoproteome of a patient-matched cell line model of colon cancer metastasis",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD003811",
+  "title": "SILAC-Based Proteomics of Primary Human Kidney Cells treated with Sex Hormones.",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD003860",
+  "title": "Impact of cathepsin A on the murine cardiac proteome",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD003902",
+  "title": "VEGF orchestration of the p130Cas Interactome",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD003937",
+  "title": "Gamma ray irradiation of epithelial carcinoma cells under hypoxic conditions",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD003940",
+  "title": "Phosphatase POPX2 exhibits dual regulatory functions in cancer metastasis",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD003944",
+  "title": "A luciferase-fragment complementation assay to detect lipid droplet-associated protein-protein interactions",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD003947",
+  "title": "Quest for missing proteins in the human spermatozoa: an update",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD003963",
+  "title": "Eicosadomics, proteomics and metabolomics of inflammatory stimulated human fibroblasts reveals specific functions related to chronic inflammation - secreted proteins of untreated cells",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD003965",
+  "title": "Eicosadomics, proteomics and metabolomics of inflammatory stimulated human fibroblasts reveals specific functions related to chronic inflammation - secreted proteins of inflammatory stimulated cells",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD003966",
+  "title": "Eicosadomics, proteomics and metabolomics of inflammatory stimulated human fibroblasts reveals specific functions related to chronic inflammation - cytoplasmic proteins of dexamethasone-treated inflammatory stimulated cells",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD003967",
+  "title": "Eicosadomics, proteomics and metabolomics of inflammatory stimulated human fibroblasts reveals specific functions related to chronic inflammation - nuclear proteins of dexamethasone-treated inflammatory stimulated cells",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD003971",
+  "title": "Eicosadomics, proteomics and metabolomics of inflammatory stimulated human fibroblasts reveals specific functions related to chronic inflammation - secreted proteins of dexamethasone-treated inflammatory stimulated cells",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD004072",
+  "title": "Mass spectrometry analysis of the Themis1 interactome in murine thymocytes",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD004087",
+  "title": "Protein expression in the prefrontal cortex of aged mice with progranulin deficiency or neuronal progranulin overexpression",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD004152",
+  "title": "Quantitative proteomic analysis reveals the effects of human neural stem cells on multiple brain regions",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD004181",
+  "title": "HSP90 promotes Burkitt lymphoma cell survival by maintaining tonic B cell receptor signaling",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD004209",
+  "title": "A detailed proteomic analysis of plasma membrane from zebrafish brain",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD004242",
+  "title": "Plasma Proteome Profiling Reveals the Effects of Weight Loss on the Apolipoprotein Family and Systemic Inflammation Status",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD004247",
+  "title": "Proteomic analysis of the spatiotemporal based molecular kinetics of acute spinal cord injury identifies a time- and segment-specific window for effective tissue repair - IgG identification",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD004352",
+  "title": "Social Network Architecture of Human Immune Cells Unveiled by Quantitative Proteomics",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD004424",
+  "title": "Proteomic and bioinformatic characterization of extracellular vesicles released from human primary macrophages upon influenza A infection",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD004437",
+  "title": "Evaluation of Non-Supervised MALDI Mass Spectrometry Imaging Combined to MicroProteomics for Glioma Grade III Classification",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD004452",
+  "title": "HeLa proteome of 12,250 protein-coding genes",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD004541",
+  "title": "CETSA proteomics to investigate drug binding in BJ Ras Sv40 cells treated with MTH1 inhibitors.",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD004556",
+  "title": "Sheep’s Milk: a deep exploration of the low-abundance proteome",
+  "instruments": [
+   "Orbitrap Fusion"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD004612",
+  "title": "Proteomic comparison study between female and male tendon",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD004624",
+  "title": "Multi-omics analysis of serum samples demonstrates reprogramming of organ functions via systemic calcium mobilization and platelet activation in metastatic melanoma patients – proteins from serum samples of melanoma patients with high tumor load",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD004625",
+  "title": "Multi-omics analysis of serum samples demonstrates reprogramming of organ functions via systemic calcium mobilization and platelet activation in metastatic melanoma patients - proteins from serum samples of melanoma patients with low tumor load",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD004626",
+  "title": "Multi-omics analysis of serum samples demonstrates reprogramming of organ functions via systemic calcium mobilization and platelet activation in metastatic melanoma patients - proteins from serum samples of healthy donors",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD004655",
+  "title": "SILAC-Tp (12 importins) -  Extensive cargo identification reveals distinct biological roles of the 12 importin pathways",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD004683",
+  "title": "Comparison of Lung Cancer Proteome Profiles 2: TMT",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD004710",
+  "title": "Online non-contiguous fractionating and concatenating device coupled to two dimensional reverse phase/reverse phase liquid chromatography system for efficient and comprehensive proteomic analyses",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD004724",
+  "title": "Label-free Proteomic Analysis of Exosomes Derived from Inducible Hepatitis B Virus-Replicating HepAD38 Cell Line",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD004764",
+  "title": "Response Profiling Using Shotgun Proteomics Enables Establishing Global Metallodrug Mechanisms of Action - cytoplasmic proteins of untreated HCT 116 epithelial cells",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD004778",
+  "title": "Response Profiling Using Shotgun Proteomics Enables Establishing Global Metallodrug Mechanisms of Action - cytoplasmic proteins of KP1339-treated SW480 epithelial cells",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD004788",
+  "title": "Response Profiling Using Shotgun Proteomics Enables Establishing Global Metallodrug Mechanisms of Action - cytoplasmic proteins of KP1537-treated SW480 epithelial cells",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD004796",
+  "title": "Response Profiling Using Shotgun Proteomics Enables Establishing Global Metallodrug Mechanisms of Action - cytoplasmic proteins of KP772-treated SW480 epithelial cells",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD004816",
+  "title": "Protein abundance of AKT and ERK pathway components governs cell-type-specific regulation of proliferation",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD004859",
+  "title": "Anal Canal Cancer : subclassification",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD004875",
+  "title": "Quantitative Chemical Proteomic Profiling of Ubiquitin Specific Proteases in Intact Cancer Cells",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD004876",
+  "title": "Characterization of genetic loss-of-function of Fus in zebrafish",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD004889",
+  "title": "Nascent Proteome Remodeling following Homeostatic Scaling at Hippocampal Synapses.",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD004900",
+  "title": "Half decimal place rule -  Application of the half decimal place rule to increase the peptide identification rate",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD004989",
+  "title": "PROTOTYPE OF THE CIRCULATING ACELLULAR PROTEOME OF HEALTHY SHEEP USING SERUM",
+  "instruments": [
+   "TripleTOF 5600"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD005021",
+  "title": "Human immunoglobulin heavy gamma chain polymorphisms: molecular confirmation of proteomic assessment",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD005080",
+  "title": "Identification of novel glycoproteins expressed on human macrophage surface using glycoproteomics",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD005083",
+  "title": "Proteomic and bioinformatic characterization of proteins secreted conventionally and unconventionally from human primary macrophages upon LPS transfection",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD005123",
+  "title": "Somatic increase of CCT8 mimics proteostasis of human pluripotent stem cells and extends C. elegans lifespan",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD005129",
+  "title": "Proteomic portraits of egg quality in zebrafish (Danio rerio)",
+  "instruments": [
+   "LTQ Orbitrap"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD005137",
+  "title": "Proteomic portraits of egg quality in zebrafish (Danio rerio)",
+  "instruments": [
+   "LTQ Orbitrap"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD005184",
+  "title": "Discovery of Age-Related Protein Folding Stability Differences in the Mouse Brain Proteome",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD005210",
+  "title": "Large-Scale Analysis of Breast Cancer-Related Conformational Changes in Proteins using Limited Proteolysis",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD005276",
+  "title": "Kinome profiling upon HCMV infection using the MIB-MS approach",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD005312",
+  "title": "Deep Phosphoproteomic measurements pinpointing drug induced protective mechanisms in neuro-2a cells",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD005449",
+  "title": "Mouse ameloblasts Bcl9 interactors",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD005479",
+  "title": "Proteomic profiling of NCI-60 extracellular vesicles uncovers common protein cargo and cancer type-specific biomarkers",
+  "instruments": [
+   "LTQ Orbitrap Velos"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD005492",
+  "title": "Integrative proteomics and phosphoproteomics profiling and systems biology analysis reveal dynamic signaling networks and mTORC1-dependent mitochondrial function in T cell activation",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD005635",
+  "title": "Detecting Proteins Glycosylation by a Homogeneous Reac-tion System with Zwitterionic Gold Nanoclusters",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD005739",
+  "title": "RNA-binding protein regions in human cells",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD005814",
+  "title": "Systematic Analysis of Cell-Type Differences in the Epithelial Secretome Reveals Insights Into Pathogenesis Of RSV-Induced Lower Respiratory Tract Infections",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD005846",
+  "title": "Cell surface mapping and monitoring of cell surface dynamics",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD006002",
+  "title": "Ambra1 spatially regulates Src activity and Src/FAK-mediated cancer cell invasion via trafficking networks",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD006098",
+  "title": "Dynamic RNA-protein interactions underlie the zebrafish maternal-to-zygotic transition",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD007974",
+  "title": "Deep Multilayer Tissue Proteomics Identifies Molecular Networks in Alzheimer’s Disease Progression",
+  "instruments": [
+   "LTQ Orbitrap Elite",
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD007985",
+  "title": "Deep Multilayer Tissue Proteomics Identifies Molecular Networks in Alzheimer’s Disease Progression, human data",
+  "instruments": [
+   "LTQ Orbitrap Elite",
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD009208",
+  "title": "Systems-wide analysis of serine-ADP-ribosylation reveals widespread occurrence and site-specific overlap with phosphorylation - Part 1, ADP-ribosylation data.",
+  "instruments": [
+   "Orbitrap Fusion Lumos"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD009577",
+  "title": "Getting to the heart of the matter: Multispecies heart tissue proteome characterization",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD009668",
+  "title": "Orthogonal Organic Phase Separation protocol (2018)",
+  "instruments": [
+   "Orbitrap Fusion Lumos",
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD010138",
+  "title": "Human brain Alzheimer's -  Proteomic signatures of brain regions affected by tau pathology in early and late stages of Alzheimer's disease",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD010603",
+  "title": "Proteomic Atlas of the Human Brain in Alzheimer’s Disease",
+  "instruments": [
+   "Orbitrap Fusion Lumos"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD010756",
+  "title": "Proteomics of cerebrospinal fluid (CSF) of acitretin treated patients",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD011304",
+  "title": "Macromolecular connectivity landscape of mammalian brain",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD011334",
+  "title": "Comprehensive analysis of the proteome, phosphoproteome and N-linked sialylated glycoproteome of C2C12 myoblasts",
+  "instruments": [
+   "Q Exactive HF"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD011851",
+  "title": "Mitochondrial mutant Caenorhabditis elegans Proteome",
+  "instruments": [
+   "Orbitrap Fusion"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD011859",
+  "title": "Mitochondrial mutant Caenorhabditis elegans phosphoproteome",
+  "instruments": [
+   "Orbitrap Fusion"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD011890",
+  "title": "Protein phosphorylation landscape of mouse spermatids during spermiogenesis",
+  "instruments": [
+   "LTQ Orbitrap Velos"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD011929",
+  "title": "Meltome Atlas - thermal proteome stability across the tree of life",
+  "instruments": [
+   "Orbitrap Fusion Lumos",
+   "Exactive Plus"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD012395",
+  "title": "Yeast Phosphorylation Database",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD012557",
+  "title": " Small RNA-mediated transgenerational silencing of histone genes impairs fertility in piRNA mutants",
+  "instruments": [
+   "Orbitrap Fusion"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD013338",
+  "title": "CAPRI RNA binding proteins and domains in Drosophila and Humans",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD013647",
+  "title": "The tumor suppressor SCRIB is a negative modulator of the Wnt/-catenin signaling (part 1)",
+  "instruments": [
+   "Orbitrap Fusion Lumos"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD013720",
+  "title": "Identification of proteins and miRNAs that specifically bind an mRNA in vivo",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD013822",
+  "title": "Identification of Prolificacy-related Differentially Expressed Proteins from Sheep (Ovis aries) Hypothalamus by Comparative Proteomics",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD013868",
+  "title": "Arabidopsis proteomic tissue atlas",
+  "instruments": [
+   "Q Exactive HF"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD014031",
+  "title": "Pervasive functional micropeptides in humans encoded by non-canonical open reading frames",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD014050",
+  "title": "The effects of fetal prenatal androgen and estrogenic exposure on the health of adult animals",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD014374",
+  "title": "Proteomic assessments of  muscle tissues in cattle that are diet restricted and subsequently undergo compensatory growth",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD014469",
+  "title": "C. elegans wild type compared to vhl-1(ok161) RBPome and Proteome",
+  "instruments": [
+   "Q Exactive Plus"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD014557",
+  "title": "Microdissected brain tissue Alzheimer's",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD014573",
+  "title": "1-deoxydihydroceramide causes anoxic death by impairing chaperonin-mediated protein folding",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD015644",
+  "title": "NAD+ augmentation restores mitophagy and limits accelerated aging in Werner syndrome",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD015735",
+  "title": "Protein profile of follicular fluid from the heat-stressed cow",
+  "instruments": [
+   "Orbitrap Fusion Lumos"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD015850",
+  "title": "Human and Nonhuman Primate Lineage-Specific Footprints in the Salivary Proteome",
+  "instruments": [
+   "Orbitrap Fusion"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD016098",
+  "title": "LC-MS/MS Data of Skeletal Muscle and Plasma of Preruminant Calves fed with Leucine and Threonine Supplemented Diets",
+  "instruments": [
+   "Q Exactive Plus"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD016433",
+  "title": "Quantitative proteomic analysis of CKD urine samples",
+  "instruments": [
+   "Q Exactive Plus"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD016447",
+  "title": "In-depth proteome profiling of kidney in 5/6 Nephrectomy rat model",
+  "instruments": [
+   "Q Exactive HF-X"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD016485",
+  "title": "The non-canonical small heat shock protein from C. elegans is a molecular aggregase",
+  "instruments": [
+   "LTQ Orbitrap Elite"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD017269",
+  "title": "A streamlined mass spectrometry-based proteomics workflow for large scale FFPE tissue analysis",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD017284",
+  "title": "Mouse germ cell proteome from spermatogonia to round spermatids analysis by LC-MSMS",
+  "instruments": [
+   "Q Exactive HF"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD017396",
+  "title": "The phosphoproteome response to dithiolthreitol in Saccharomyces cerevisiae",
+  "instruments": [
+   "Orbitrap Fusion"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD017417",
+  "title": "Mapping physiological ADP-ribosylation using Activated Ion Electron Transfer Dissociation (AI-ETD)",
+  "instruments": [
+   "Orbitrap Fusion Lumos"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD018933",
+  "title": "Protein sequence comparison of human and non-human primate tooth proteomes",
+  "instruments": [
+   "Orbitrap Fusion ETD"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD019678",
+  "title": "Quantitative proteomic analysis of hypoxia induced primary kidney cells",
+  "instruments": [
+   "Q Exactive Plus"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "PXD022585",
+  "title": "An Isocaloric High-Fat Diet Improves Lifespan in Rats and Drosophila",
+  "instruments": [
+   "Q Exactive"
+  ],
+  "source": "PRIDE Archive v2 API",
+  "error": null
+ },
+ {
+  "accession": "TCGA_BRCA",
+  "instruments": ["Q Exactive"],
+  "source": "web research (PubMed Central / MassIVE / Synapse)",
+  "source_url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5102256/",
+  "note": "Mertins et al 2016 Nature; instrument not stated in accessible text (online-only methods paywalled; raw in CPTAC Data Portal). Sibling CPTAC-2 OV study used Orbitrap Velos."
+ },
+ {
+  "accession": "TCGA_COCA",
+  "instruments": [
+   "Orbitrap Fusion Lumos",
+   "Q Exactive",
+   "Q Exactive Plus"
+  ],
+  "source": "web research (PubMed Central / MassIVE / Synapse)",
+  "source_url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6768830/",
+  "note": "Mapped (inferred) to CPTAC colon cancer proteogenomics, Vasaikar et al 2019 Cell: instruments Orbitrap Fusion Lumos, Q Exactive, Q Exactive Plus."
+ },
+ {
+  "accession": "TCGA_OVCA",
+  "instruments": [
+   "LTQ Orbitrap Velos"
+  ],
+  "source": "web research (PubMed Central / MassIVE / Synapse)",
+  "source_url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4967013/",
+  "note": "Zhang et al 2016 Nature (TCGA ovarian): 'LC-MS/MS on an Orbitrap Velos mass spectrometer (Thermo Scientific)'."
+ },
+ {
+  "accession": "syn10142580",
+  "instruments": ["Orbitrap Fusion"],
+  "source": "web research (PubMed Central / MassIVE / Synapse)",
+  "source_url": "https://repo-prod.prod.sagebase.org/repo/v1/entity/syn10142580",
+  "note": "Synapse project 'ALS-FTD Spectrum Proteome' (Emory/UCSF); project entity carries no instrument annotation."
+ },
+ {
+  "accession": "syn10147608",
+  "instruments": ["Orbitrap Fusion"],
+  "source": "web research (PubMed Central / MassIVE / Synapse)",
+  "source_url": "https://repo-prod.prod.sagebase.org/repo/v1/entity/syn10147608",
+  "note": "Synapse folder 'RAWFILES' under 'EmoryProteoGenomics' ALS-FTD Spectrum Proteome; no instrument metadata (not CPTAC)."
+ }
+]

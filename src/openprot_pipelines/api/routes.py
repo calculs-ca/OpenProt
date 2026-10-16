@@ -1273,6 +1273,21 @@ def init_routes(prefix, app):
         if not os.path.exists(summary_db):
             return {"error": f"work summary db not found: {summary_db}"}
 
+        # Instruments per study, from the mass-spec instrument survey
+        # (mass_spec_instruments.json). The file ships with the repo; override
+        # with MS_STUDY_INSTRUMENTS_JSON when it lives elsewhere on a server.
+        instruments_json = os.environ.get(
+            "MS_STUDY_INSTRUMENTS_JSON",
+            str(Path(__file__).parent.parent.joinpath("mass_spec", "ms_study_instruments.json")),
+        )
+        instruments_by_study = {}
+        if os.path.exists(instruments_json):
+            with open(instruments_json) as f:
+                for rec in json.load(f):
+                    acc = rec.get("accession")
+                    if acc:
+                        instruments_by_study[acc] = rec.get("instruments") or []
+
         dashboard_query = """
         with st as (
             select
@@ -1303,6 +1318,9 @@ def init_routes(prefix, app):
         with sqlite3.connect(f"file:{summary_db}?mode=ro", uri=True) as db:
             db.row_factory = sqlite3.Row
             rows = [dict(row) for row in db.execute(dashboard_query)]
+
+        for row in rows:
+            row["instruments"] = instruments_by_study.get(row["study"], [])
 
         return {"rows": rows}
 
