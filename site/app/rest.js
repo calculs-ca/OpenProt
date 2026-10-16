@@ -5,6 +5,9 @@ const apiHost = window.openprot_api_host
 
 const apiVersion = "2.0"
 
+export const fetchMsWorkSummary = () =>
+    fetch(`${apiHost}/api/${apiVersion}/ms-work-summary`).then(res => res.json())
+
 export const all_species = [
         {sn: "HS", id:  2, taxid: 9606,
             cn: "Human",
