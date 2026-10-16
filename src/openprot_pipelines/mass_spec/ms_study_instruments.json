@@ -82,11 +82,13 @@
  {
   "accession": "Chorus1043",
   "instruments": [
-   "Q Exactive"
+   "LTQ Orbitrap Elite"
   ],
   "source": "web research (PubMed Central / MassIVE / Synapse)",
-  "source_url": "https://chorusproject.org/",
-  "note": "Chorus repository is defunct; numeric IDs 1043 not resolvable publicly — no instrument verifiable (data migrated to PROTEOBASE, login required)."
+  "source_url": "https://pubmed.ncbi.nlm.nih.gov/27499296/",
+  "note": "Chorus project 1043 (ABHD11/mitochondrial protein interaction mapping, HEK293/HepG2); PMID 27499296, Floyd BJ et al., Mol Cell 2016. Methods: Orbitrap Elite. Chorus repository is defunct, linked to the publication.",
+  "title": "Mitochondrial Protein Interaction Mapping Identifies Regulators of Respiratory Chain Function.",
+  "first_author": "Floyd BJ"
  },
  {
   "accession": "MSV000079361",
