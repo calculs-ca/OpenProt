@@ -224,12 +224,13 @@
   "accession": "PXD001293",
   "title": "Comaprison of the phagosome proteome of bone marrow-derived macrophages and RAW264.7",
   "instruments": [
-   "Q Exactive"
+   "Orbitrap Fusion"
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
   "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001293",
-  "first_author": "Guo M"
+  "first_author": "Guo M",
+  "note": "Orbitrap Fusion Tribrid (per PRIDE protocol text)."
  },
  {
   "accession": "PXD001404",
@@ -1281,12 +1282,14 @@
   "accession": "PXD005449",
   "title": "Mouse ameloblasts Bcl9 interactors",
   "instruments": [
-   "Q Exactive"
+   "Q Exactive",
+   "Orbitrap Fusion"
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
   "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD005449",
-  "first_author": "Cantù C"
+  "first_author": "Cantù C",
+  "note": "Q-Exactive or Fusion (per PRIDE protocol text)."
  },
  {
   "accession": "PXD005479",
@@ -1703,12 +1706,13 @@
   "accession": "PXD015850",
   "title": "Human and Nonhuman Primate Lineage-Specific Footprints in the Salivary Proteome",
   "instruments": [
-   "Orbitrap Fusion"
+   "Q Exactive Plus"
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
   "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD015850",
-  "first_author": "Thamadilok S"
+  "first_author": "Thamadilok S",
+  "note": "Q Exactive Plus (per PRIDE protocol text)."
  },
  {
   "accession": "PXD016098",
@@ -1725,12 +1729,13 @@
   "accession": "PXD016433",
   "title": "Quantitative proteomic analysis of CKD urine samples",
   "instruments": [
-   "Q Exactive Plus"
+   "Q Exactive HF-X"
   ],
   "source": "PRIDE Archive v2 API",
   "error": null,
   "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD016433",
-  "first_author": "Kim JE"
+  "first_author": "Kim JE",
+  "note": "Q Exactive HF-X (per PRIDE protocol text)."
  },
  {
   "accession": "PXD016447",
