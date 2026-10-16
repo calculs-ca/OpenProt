@@ -52,9 +52,9 @@ select
     c.chunk,
     c.expected_cs,         d1.c, d1.r, d1.f, d1.nr, d1.fa,  round(100.0* d1.r / c.expected_cs, 2),
     c.expected_cs_filter,  d2.c, d2.f, d2.nc,               round(100.0* d2.c / c.expected_cs_filter, 2), d2.s2,
-    
-    c.expected_cs,         d3.c, d3.r, d3.f, d3.nr, d3.fa,  round(100.0* d3.r / c.expected_dmo, 2),
-    c.expected_cs_filter,  d4.c, d4.f, d4.nc,               round(100.0* d4.c / c.expected_dmo_filter, 2), d4.s2
+
+    c.expected_cs,         d3.c, d3.r, d3.f, d3.nr, d3.fa,  round(100.0* d3.r / c.expected_cs, 2),
+    c.expected_cs_filter,  d4.c, d4.f, d4.nc,               round(100.0* d4.c / c.expected_cs_filter, 2), d4.s2
 from chunks c
 left outer join cs d1 on c.chunk = d1.chunk
 left outer join cs_f d2 on c.chunk = d2.chunk
