@@ -56,6 +56,7 @@ const cellValue = (row, key) => {
     switch (key) {
         case "study": return row.study
         case "instruments": return getInstrumentText(row).toLowerCase()
+        case "publication": return (row.publication_title || "").toLowerCase()
         case "cs": return row.cs_pct ?? -1
         case "dmo": return row.dmo_pct ?? -1
         default: return ""
@@ -91,7 +92,7 @@ export default () => {
     const onSort = key => {
         setSort(prev => prev.key === key
             ? {key, dir: prev.dir === "asc" ? "desc" : "asc"}
-            : {key, dir: key === "study" || key === "instruments" ? "asc" : "desc"})
+            : {key, dir: key === "study" || key === "instruments" || key === "publication" ? "asc" : "desc"})
     }
 
     const sortedRows = useMemo(() => {
@@ -148,6 +149,12 @@ export default () => {
                                     onSort={onSort}
                                 />
                                 <SortableHeader
+                                    label="Publication"
+                                    sortKey="publication"
+                                    sort={sort}
+                                    onSort={onSort}
+                                />
+                                <SortableHeader
                                     label="Closed search"
                                     sortKey="cs"
                                     sort={sort}
@@ -168,11 +175,27 @@ export default () => {
                                 sortedRows.map((row, idx) => (
                                     <tr key={idx} className="even:bg-slate-50 hover:bg-blue-50/50">
                                         <td className="px-3 py-2 border-b border-slate-200 font-mono text-xs whitespace-nowrap">
-                                            {row.study}
+                                            {
+                                                row.source_url
+                                                    ? <a
+                                                        href={row.source_url}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        className="text-blue-700 underline hover:font-semibold"
+                                                    >
+                                                        {row.study}
+                                                    </a>
+                                                    : row.study
+                                            }
                                         </td>
                                         <td className="px-3 py-2 border-b border-slate-200 text-slate-700">
                                             {row.instruments && row.instruments.length
                                                 ? row.instruments.join(", ")
+                                                : <span className="text-slate-400">—</span>}
+                                        </td>
+                                        <td className="px-3 py-2 border-b border-slate-200 text-slate-700">
+                                            {row.publication_title
+                                                ? row.publication_title
                                                 : <span className="text-slate-400">—</span>}
                                         </td>
                                         <td className="px-3 py-2 border-b border-slate-200">

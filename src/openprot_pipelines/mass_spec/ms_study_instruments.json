@@ -6,7 +6,8 @@
   ],
   "source": "web research (PubMed Central / MassIVE / Synapse)",
   "source_url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4617211/",
-  "note": "Huttlin et al 2015 Cell, BioPlex 1.0: 'technical duplicate analyses on ThermoFisher Q-Exactive mass spectrometers'."
+  "note": "Huttlin et al 2015 Cell, BioPlex 1.0: 'technical duplicate analyses on ThermoFisher Q-Exactive mass spectrometers'.",
+  "title": "The BioPlex Network: A Systematic Exploration of the Human Interactome."
  },
  {
   "accession": "BioPlex_2",
@@ -16,7 +17,8 @@
   ],
   "source": "web research (PubMed Central / MassIVE / Synapse)",
   "source_url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5531611/",
-  "note": "Huttlin et al 2017 Nature, BioPlex 2.0: AP-MS on Q Exactive; confluent/growth-state runs on Orbitrap Elite."
+  "note": "Huttlin et al 2017 Nature, BioPlex 2.0: AP-MS on Q Exactive; confluent/growth-state runs on Orbitrap Elite.",
+  "title": "Architecture of the human interactome defines protein communities and disease networks."
  },
  {
   "accession": "CCLE_2020",
@@ -26,7 +28,8 @@
   ],
   "source": "web research (PubMed Central / MassIVE / Synapse)",
   "source_url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7339254/",
-  "note": "Nusinow et al 2020 Cell (CCLE proteomics): 'Samples were run on either a Thermo-Fisher Orbitrap Fusion or Orbitrap Fusion Lumos'. Raw data NOT under MSV000079361."
+  "note": "Nusinow et al 2020 Cell (CCLE proteomics): 'Samples were run on either a Thermo-Fisher Orbitrap Fusion or Orbitrap Fusion Lumos'. Raw data NOT under MSV000079361.",
+  "title": "Quantitative Proteomics of the Cancer Cell Line Encyclopedia."
  },
  {
   "accession": "CPTAC3_S041",
@@ -36,7 +39,8 @@
   ],
   "source": "web research (PubMed Central / MassIVE / Synapse)",
   "source_url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7373300/",
-  "note": "Internal code mapped to CPTAC-3 LUAD, Gillette et al 2020 Cell: global proteome Q Exactive HF-X; phospho/acetylome Orbitrap Fusion Lumos."
+  "note": "Internal code mapped to CPTAC-3 LUAD, Gillette et al 2020 Cell: global proteome Q Exactive HF-X; phospho/acetylome Orbitrap Fusion Lumos.",
+  "title": "Proteogenomic Characterization Reveals Therapeutic Vulnerabilities in Lung Adenocarcinoma."
  },
  {
   "accession": "CPTAC3_S044",
@@ -46,7 +50,8 @@
   ],
   "source": "web research (PubMed Central / MassIVE / Synapse)",
   "source_url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7373300/",
-  "note": "Internal code mapped to CPTAC-3 LUAD (Gillette et al 2020)."
+  "note": "Internal code mapped to CPTAC-3 LUAD (Gillette et al 2020).",
+  "title": "Proteogenomic Characterization Reveals Therapeutic Vulnerabilities in Lung Adenocarcinoma."
  },
  {
   "accession": "CPTAC3_S051",
@@ -56,7 +61,8 @@
   ],
   "source": "web research (PubMed Central / MassIVE / Synapse)",
   "source_url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7373300/",
-  "note": "Internal code mapped to CPTAC-3 LUAD (Gillette et al 2020)."
+  "note": "Internal code mapped to CPTAC-3 LUAD (Gillette et al 2020).",
+  "title": "Proteogenomic Characterization Reveals Therapeutic Vulnerabilities in Lung Adenocarcinoma."
  },
  {
   "accession": "CPTAC3_S053",
@@ -66,11 +72,14 @@
   ],
   "source": "web research (PubMed Central / MassIVE / Synapse)",
   "source_url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7373300/",
-  "note": "Internal code mapped to CPTAC-3 LUAD (Gillette et al 2020)."
+  "note": "Internal code mapped to CPTAC-3 LUAD (Gillette et al 2020).",
+  "title": "Proteogenomic Characterization Reveals Therapeutic Vulnerabilities in Lung Adenocarcinoma."
  },
  {
   "accession": "Chorus1043",
-  "instruments": ["Q Exactive"],
+  "instruments": [
+   "Q Exactive"
+  ],
   "source": "web research (PubMed Central / MassIVE / Synapse)",
   "source_url": "https://chorusproject.org/",
   "note": "Chorus repository is defunct; numeric IDs 1043 not resolvable publicly — no instrument verifiable (data migrated to PROTEOBASE, login required)."
@@ -82,7 +91,8 @@
   ],
   "source": "web research (PubMed Central / MassIVE / Synapse)",
   "source_url": "https://massive.ucsd.edu/ProteoSAFe/dataset.jsp?accession=MSV000079361",
-  "note": "MassIVE dataset: Fields et al 2015 Molecular Cell (ribosome profiling/ORF translation), submitted by clauser (S.A. Carr group). NOT CCLE."
+  "note": "MassIVE dataset: Fields et al 2015 Molecular Cell (ribosome profiling/ORF translation), submitted by clauser (S.A. Carr group). NOT CCLE.",
+  "title": "A Regression-Based Analysis of Ribosome-Profiling Data Reveals a Conserved Complexity to Mammalian Translation."
  },
  {
   "accession": "MSV000082644",
@@ -91,7 +101,8 @@
   ],
   "source": "web research (PubMed Central / MassIVE / Synapse)",
   "source_url": "https://massive.ucsd.edu/ProteoSAFe/dataset.jsp?accession=MSV000082644",
-  "note": "MassIVE dataset: Archer TC et al 2018 Cancer Cell (medulloblastoma, TMT-10). NOT CCLE."
+  "note": "MassIVE dataset: Archer TC et al 2018 Cancer Cell (medulloblastoma, TMT-10). NOT CCLE.",
+  "title": "Proteomics, Post-translational Modifications, and Integrative Analyses Reveal Molecular Heterogeneity within Medulloblastoma Subgroups."
  },
  {
   "accession": "PXD000288",
@@ -100,7 +111,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD000288"
  },
  {
   "accession": "PXD000375",
@@ -109,7 +121,8 @@
    "LTQ Orbitrap"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD000375"
  },
  {
   "accession": "PXD000419",
@@ -118,7 +131,8 @@
    "LTQ Orbitrap Velos"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD000419"
  },
  {
   "accession": "PXD000501",
@@ -127,7 +141,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD000501"
  },
  {
   "accession": "PXD000612",
@@ -136,7 +151,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD000612"
  },
  {
   "accession": "PXD000666",
@@ -145,7 +161,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD000666"
  },
  {
   "accession": "PXD000747",
@@ -154,7 +171,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD000747"
  },
  {
   "accession": "PXD000788",
@@ -163,7 +181,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD000788"
  },
  {
   "accession": "PXD001225",
@@ -172,7 +191,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001225"
  },
  {
   "accession": "PXD001250",
@@ -181,7 +201,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001250"
  },
  {
   "accession": "PXD001293",
@@ -190,7 +211,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001293"
  },
  {
   "accession": "PXD001404",
@@ -199,7 +221,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001404"
  },
  {
   "accession": "PXD001455",
@@ -208,7 +231,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001455"
  },
  {
   "accession": "PXD001514",
@@ -217,7 +241,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001514"
  },
  {
   "accession": "PXD001585",
@@ -226,7 +251,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001585"
  },
  {
   "accession": "PXD001597",
@@ -235,7 +261,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001597"
  },
  {
   "accession": "PXD001641",
@@ -244,7 +271,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001641"
  },
  {
   "accession": "PXD001729",
@@ -253,7 +281,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001729"
  },
  {
   "accession": "PXD001741",
@@ -262,7 +291,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001741"
  },
  {
   "accession": "PXD001792",
@@ -271,7 +301,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001792"
  },
  {
   "accession": "PXD001859",
@@ -280,7 +311,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001859"
  },
  {
   "accession": "PXD001874",
@@ -289,7 +321,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001874"
  },
  {
   "accession": "PXD001889",
@@ -298,7 +331,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001889"
  },
  {
   "accession": "PXD001984",
@@ -307,7 +341,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001984"
  },
  {
   "accession": "PXD001986",
@@ -316,7 +351,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001986"
  },
  {
   "accession": "PXD001994",
@@ -325,7 +361,8 @@
    "Orbitrap Fusion ETD"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD001994"
  },
  {
   "accession": "PXD002152",
@@ -334,7 +371,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD002152"
  },
  {
   "accession": "PXD002156",
@@ -343,7 +381,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD002156"
  },
  {
   "accession": "PXD002188",
@@ -352,7 +391,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD002188"
  },
  {
   "accession": "PXD002214",
@@ -361,7 +401,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD002214"
  },
  {
   "accession": "PXD002466",
@@ -370,7 +411,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD002466"
  },
  {
   "accession": "PXD002516",
@@ -379,7 +421,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD002516"
  },
  {
   "accession": "PXD002582",
@@ -388,7 +431,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD002582"
  },
  {
   "accession": "PXD002612",
@@ -397,7 +441,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD002612"
  },
  {
   "accession": "PXD002815",
@@ -407,7 +452,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD002815"
  },
  {
   "accession": "PXD002854",
@@ -416,7 +462,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD002854"
  },
  {
   "accession": "PXD002925",
@@ -425,7 +472,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD002925"
  },
  {
   "accession": "PXD002927",
@@ -434,7 +482,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD002927"
  },
  {
   "accession": "PXD003115",
@@ -443,7 +492,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003115"
  },
  {
   "accession": "PXD003155",
@@ -452,7 +502,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003155"
  },
  {
   "accession": "PXD003289",
@@ -461,7 +512,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003289"
  },
  {
   "accession": "PXD003375",
@@ -470,7 +522,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003375"
  },
  {
   "accession": "PXD003431",
@@ -479,7 +532,8 @@
    "LTQ Orbitrap Velos"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003431"
  },
  {
   "accession": "PXD003442",
@@ -488,7 +542,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003442"
  },
  {
   "accession": "PXD003455",
@@ -497,7 +552,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003455"
  },
  {
   "accession": "PXD003520",
@@ -506,7 +562,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003520"
  },
  {
   "accession": "PXD003531",
@@ -515,7 +572,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003531"
  },
  {
   "accession": "PXD003555",
@@ -524,7 +582,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003555"
  },
  {
   "accession": "PXD003656",
@@ -533,7 +592,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003656"
  },
  {
   "accession": "PXD003668",
@@ -542,7 +602,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003668"
  },
  {
   "accession": "PXD003702",
@@ -551,7 +612,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003702"
  },
  {
   "accession": "PXD003708",
@@ -560,7 +622,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003708"
  },
  {
   "accession": "PXD003811",
@@ -569,7 +632,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003811"
  },
  {
   "accession": "PXD003860",
@@ -578,7 +642,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003860"
  },
  {
   "accession": "PXD003902",
@@ -587,7 +652,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003902"
  },
  {
   "accession": "PXD003937",
@@ -596,7 +662,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003937"
  },
  {
   "accession": "PXD003940",
@@ -605,7 +672,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003940"
  },
  {
   "accession": "PXD003944",
@@ -614,7 +682,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003944"
  },
  {
   "accession": "PXD003947",
@@ -623,7 +692,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003947"
  },
  {
   "accession": "PXD003963",
@@ -632,7 +702,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003963"
  },
  {
   "accession": "PXD003965",
@@ -641,7 +712,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003965"
  },
  {
   "accession": "PXD003966",
@@ -650,7 +722,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003966"
  },
  {
   "accession": "PXD003967",
@@ -659,7 +732,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003967"
  },
  {
   "accession": "PXD003971",
@@ -668,7 +742,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD003971"
  },
  {
   "accession": "PXD004072",
@@ -677,7 +752,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004072"
  },
  {
   "accession": "PXD004087",
@@ -686,7 +762,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004087"
  },
  {
   "accession": "PXD004152",
@@ -695,7 +772,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004152"
  },
  {
   "accession": "PXD004181",
@@ -704,7 +782,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004181"
  },
  {
   "accession": "PXD004209",
@@ -713,7 +792,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004209"
  },
  {
   "accession": "PXD004242",
@@ -722,7 +802,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004242"
  },
  {
   "accession": "PXD004247",
@@ -731,7 +812,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004247"
  },
  {
   "accession": "PXD004352",
@@ -740,7 +822,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004352"
  },
  {
   "accession": "PXD004424",
@@ -749,7 +832,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004424"
  },
  {
   "accession": "PXD004437",
@@ -758,7 +842,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004437"
  },
  {
   "accession": "PXD004452",
@@ -767,7 +852,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004452"
  },
  {
   "accession": "PXD004541",
@@ -776,7 +862,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004541"
  },
  {
   "accession": "PXD004556",
@@ -785,7 +872,8 @@
    "Orbitrap Fusion"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004556"
  },
  {
   "accession": "PXD004612",
@@ -794,7 +882,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004612"
  },
  {
   "accession": "PXD004624",
@@ -803,7 +892,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004624"
  },
  {
   "accession": "PXD004625",
@@ -812,7 +902,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004625"
  },
  {
   "accession": "PXD004626",
@@ -821,7 +912,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004626"
  },
  {
   "accession": "PXD004655",
@@ -830,7 +922,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004655"
  },
  {
   "accession": "PXD004683",
@@ -839,7 +932,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004683"
  },
  {
   "accession": "PXD004710",
@@ -848,7 +942,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004710"
  },
  {
   "accession": "PXD004724",
@@ -857,7 +952,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004724"
  },
  {
   "accession": "PXD004764",
@@ -866,7 +962,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004764"
  },
  {
   "accession": "PXD004778",
@@ -875,7 +972,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004778"
  },
  {
   "accession": "PXD004788",
@@ -884,7 +982,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004788"
  },
  {
   "accession": "PXD004796",
@@ -893,7 +992,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004796"
  },
  {
   "accession": "PXD004816",
@@ -902,7 +1002,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004816"
  },
  {
   "accession": "PXD004859",
@@ -911,7 +1012,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004859"
  },
  {
   "accession": "PXD004875",
@@ -920,7 +1022,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004875"
  },
  {
   "accession": "PXD004876",
@@ -929,7 +1032,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004876"
  },
  {
   "accession": "PXD004889",
@@ -938,7 +1042,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004889"
  },
  {
   "accession": "PXD004900",
@@ -947,7 +1052,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004900"
  },
  {
   "accession": "PXD004989",
@@ -956,7 +1062,8 @@
    "TripleTOF 5600"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD004989"
  },
  {
   "accession": "PXD005021",
@@ -965,7 +1072,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD005021"
  },
  {
   "accession": "PXD005080",
@@ -974,7 +1082,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD005080"
  },
  {
   "accession": "PXD005083",
@@ -983,7 +1092,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD005083"
  },
  {
   "accession": "PXD005123",
@@ -992,7 +1102,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD005123"
  },
  {
   "accession": "PXD005129",
@@ -1001,7 +1112,8 @@
    "LTQ Orbitrap"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD005129"
  },
  {
   "accession": "PXD005137",
@@ -1010,7 +1122,8 @@
    "LTQ Orbitrap"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD005137"
  },
  {
   "accession": "PXD005184",
@@ -1019,7 +1132,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD005184"
  },
  {
   "accession": "PXD005210",
@@ -1028,7 +1142,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD005210"
  },
  {
   "accession": "PXD005276",
@@ -1037,7 +1152,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD005276"
  },
  {
   "accession": "PXD005312",
@@ -1046,7 +1162,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD005312"
  },
  {
   "accession": "PXD005449",
@@ -1055,7 +1172,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD005449"
  },
  {
   "accession": "PXD005479",
@@ -1064,7 +1182,8 @@
    "LTQ Orbitrap Velos"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD005479"
  },
  {
   "accession": "PXD005492",
@@ -1073,7 +1192,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD005492"
  },
  {
   "accession": "PXD005635",
@@ -1082,7 +1202,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD005635"
  },
  {
   "accession": "PXD005739",
@@ -1091,7 +1212,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD005739"
  },
  {
   "accession": "PXD005814",
@@ -1100,7 +1222,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD005814"
  },
  {
   "accession": "PXD005846",
@@ -1109,7 +1232,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD005846"
  },
  {
   "accession": "PXD006002",
@@ -1118,7 +1242,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD006002"
  },
  {
   "accession": "PXD006098",
@@ -1127,7 +1252,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD006098"
  },
  {
   "accession": "PXD007974",
@@ -1137,7 +1263,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD007974"
  },
  {
   "accession": "PXD007985",
@@ -1147,7 +1274,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD007985"
  },
  {
   "accession": "PXD009208",
@@ -1156,7 +1284,8 @@
    "Orbitrap Fusion Lumos"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD009208"
  },
  {
   "accession": "PXD009577",
@@ -1165,7 +1294,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD009577"
  },
  {
   "accession": "PXD009668",
@@ -1175,7 +1305,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD009668"
  },
  {
   "accession": "PXD010138",
@@ -1184,7 +1315,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD010138"
  },
  {
   "accession": "PXD010603",
@@ -1193,7 +1325,8 @@
    "Orbitrap Fusion Lumos"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD010603"
  },
  {
   "accession": "PXD010756",
@@ -1202,7 +1335,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD010756"
  },
  {
   "accession": "PXD011304",
@@ -1211,7 +1345,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD011304"
  },
  {
   "accession": "PXD011334",
@@ -1220,7 +1355,8 @@
    "Q Exactive HF"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD011334"
  },
  {
   "accession": "PXD011851",
@@ -1229,7 +1365,8 @@
    "Orbitrap Fusion"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD011851"
  },
  {
   "accession": "PXD011859",
@@ -1238,7 +1375,8 @@
    "Orbitrap Fusion"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD011859"
  },
  {
   "accession": "PXD011890",
@@ -1247,7 +1385,8 @@
    "LTQ Orbitrap Velos"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD011890"
  },
  {
   "accession": "PXD011929",
@@ -1257,7 +1396,8 @@
    "Exactive Plus"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD011929"
  },
  {
   "accession": "PXD012395",
@@ -1266,7 +1406,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD012395"
  },
  {
   "accession": "PXD012557",
@@ -1275,7 +1416,8 @@
    "Orbitrap Fusion"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD012557"
  },
  {
   "accession": "PXD013338",
@@ -1284,7 +1426,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD013338"
  },
  {
   "accession": "PXD013647",
@@ -1293,7 +1436,8 @@
    "Orbitrap Fusion Lumos"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD013647"
  },
  {
   "accession": "PXD013720",
@@ -1302,7 +1446,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD013720"
  },
  {
   "accession": "PXD013822",
@@ -1311,7 +1456,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD013822"
  },
  {
   "accession": "PXD013868",
@@ -1320,7 +1466,8 @@
    "Q Exactive HF"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD013868"
  },
  {
   "accession": "PXD014031",
@@ -1329,7 +1476,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD014031"
  },
  {
   "accession": "PXD014050",
@@ -1338,7 +1486,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD014050"
  },
  {
   "accession": "PXD014374",
@@ -1347,7 +1496,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD014374"
  },
  {
   "accession": "PXD014469",
@@ -1356,7 +1506,8 @@
    "Q Exactive Plus"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD014469"
  },
  {
   "accession": "PXD014557",
@@ -1365,7 +1516,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD014557"
  },
  {
   "accession": "PXD014573",
@@ -1374,7 +1526,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD014573"
  },
  {
   "accession": "PXD015644",
@@ -1383,7 +1536,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD015644"
  },
  {
   "accession": "PXD015735",
@@ -1392,7 +1546,8 @@
    "Orbitrap Fusion Lumos"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD015735"
  },
  {
   "accession": "PXD015850",
@@ -1401,7 +1556,8 @@
    "Orbitrap Fusion"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD015850"
  },
  {
   "accession": "PXD016098",
@@ -1410,7 +1566,8 @@
    "Q Exactive Plus"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD016098"
  },
  {
   "accession": "PXD016433",
@@ -1419,7 +1576,8 @@
    "Q Exactive Plus"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD016433"
  },
  {
   "accession": "PXD016447",
@@ -1428,7 +1586,8 @@
    "Q Exactive HF-X"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD016447"
  },
  {
   "accession": "PXD016485",
@@ -1437,7 +1596,8 @@
    "LTQ Orbitrap Elite"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD016485"
  },
  {
   "accession": "PXD017269",
@@ -1446,7 +1606,8 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD017269"
  },
  {
   "accession": "PXD017284",
@@ -1455,7 +1616,8 @@
    "Q Exactive HF"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD017284"
  },
  {
   "accession": "PXD017396",
@@ -1464,7 +1626,8 @@
    "Orbitrap Fusion"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD017396"
  },
  {
   "accession": "PXD017417",
@@ -1473,7 +1636,8 @@
    "Orbitrap Fusion Lumos"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD017417"
  },
  {
   "accession": "PXD018933",
@@ -1482,7 +1646,8 @@
    "Orbitrap Fusion ETD"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD018933"
  },
  {
   "accession": "PXD019678",
@@ -1491,7 +1656,8 @@
    "Q Exactive Plus"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD019678"
  },
  {
   "accession": "PXD022585",
@@ -1500,14 +1666,18 @@
    "Q Exactive"
   ],
   "source": "PRIDE Archive v2 API",
-  "error": null
+  "error": null,
+  "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD022585"
  },
  {
   "accession": "TCGA_BRCA",
-  "instruments": ["Q Exactive"],
+  "instruments": [
+   "Q Exactive"
+  ],
   "source": "web research (PubMed Central / MassIVE / Synapse)",
   "source_url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5102256/",
-  "note": "Mertins et al 2016 Nature; instrument not stated in accessible text (online-only methods paywalled; raw in CPTAC Data Portal). Sibling CPTAC-2 OV study used Orbitrap Velos."
+  "note": "Mertins et al 2016 Nature; instrument not stated in accessible text (online-only methods paywalled; raw in CPTAC Data Portal). Sibling CPTAC-2 OV study used Orbitrap Velos.",
+  "title": "Proteogenomics connects somatic mutations to signalling in breast cancer."
  },
  {
   "accession": "TCGA_COCA",
@@ -1518,7 +1688,8 @@
   ],
   "source": "web research (PubMed Central / MassIVE / Synapse)",
   "source_url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6768830/",
-  "note": "Mapped (inferred) to CPTAC colon cancer proteogenomics, Vasaikar et al 2019 Cell: instruments Orbitrap Fusion Lumos, Q Exactive, Q Exactive Plus."
+  "note": "Mapped (inferred) to CPTAC colon cancer proteogenomics, Vasaikar et al 2019 Cell: instruments Orbitrap Fusion Lumos, Q Exactive, Q Exactive Plus.",
+  "title": "Proteogenomic Analysis of Human Colon Cancer Reveals New Therapeutic Opportunities."
  },
  {
   "accession": "TCGA_OVCA",
@@ -1527,20 +1698,27 @@
   ],
   "source": "web research (PubMed Central / MassIVE / Synapse)",
   "source_url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4967013/",
-  "note": "Zhang et al 2016 Nature (TCGA ovarian): 'LC-MS/MS on an Orbitrap Velos mass spectrometer (Thermo Scientific)'."
+  "note": "Zhang et al 2016 Nature (TCGA ovarian): 'LC-MS/MS on an Orbitrap Velos mass spectrometer (Thermo Scientific)'.",
+  "title": "Integrated Proteogenomic Characterization of Human High-Grade Serous Ovarian Cancer."
  },
  {
   "accession": "syn10142580",
-  "instruments": ["Orbitrap Fusion"],
+  "instruments": [
+   "Orbitrap Fusion"
+  ],
   "source": "web research (PubMed Central / MassIVE / Synapse)",
   "source_url": "https://repo-prod.prod.sagebase.org/repo/v1/entity/syn10142580",
-  "note": "Synapse project 'ALS-FTD Spectrum Proteome' (Emory/UCSF); project entity carries no instrument annotation."
+  "note": "Synapse project 'ALS-FTD Spectrum Proteome' (Emory/UCSF); project entity carries no instrument annotation.",
+  "title": "ALS-FTD Spectrum Proteome"
  },
  {
   "accession": "syn10147608",
-  "instruments": ["Orbitrap Fusion"],
+  "instruments": [
+   "Orbitrap Fusion"
+  ],
   "source": "web research (PubMed Central / MassIVE / Synapse)",
   "source_url": "https://repo-prod.prod.sagebase.org/repo/v1/entity/syn10147608",
-  "note": "Synapse folder 'RAWFILES' under 'EmoryProteoGenomics' ALS-FTD Spectrum Proteome; no instrument metadata (not CPTAC)."
+  "note": "Synapse folder 'RAWFILES' under 'EmoryProteoGenomics' ALS-FTD Spectrum Proteome; no instrument metadata (not CPTAC).",
+  "title": "ALS-FTD Spectrum Proteome"
  }
 ]

@@ -1273,20 +1273,25 @@ def init_routes(prefix, app):
         if not os.path.exists(summary_db):
             return {"error": f"work summary db not found: {summary_db}"}
 
-        # Instruments per study, from the mass-spec instrument survey
-        # (mass_spec_instruments.json). The file ships with the repo; override
-        # with MS_STUDY_INSTRUMENTS_JSON when it lives elsewhere on a server.
+        # Study metadata (instruments, publication title, source url), from the
+        # mass-spec instrument survey (ms_study_instruments.json). The file ships
+        # with the repo; override with MS_STUDY_INSTRUMENTS_JSON when it lives
+        # elsewhere on a server.
         instruments_json = os.environ.get(
             "MS_STUDY_INSTRUMENTS_JSON",
             str(Path(__file__).parent.parent.joinpath("mass_spec", "ms_study_instruments.json")),
         )
-        instruments_by_study = {}
+        meta_by_study = {}
         if os.path.exists(instruments_json):
             with open(instruments_json) as f:
                 for rec in json.load(f):
                     acc = rec.get("accession")
                     if acc:
-                        instruments_by_study[acc] = rec.get("instruments") or []
+                        meta_by_study[acc] = {
+                            "instruments": rec.get("instruments") or [],
+                            "title": rec.get("title") or "",
+                            "source_url": rec.get("source_url") or "",
+                        }
 
         dashboard_query = """
         with st as (
@@ -1320,7 +1325,10 @@ def init_routes(prefix, app):
             rows = [dict(row) for row in db.execute(dashboard_query)]
 
         for row in rows:
-            row["instruments"] = instruments_by_study.get(row["study"], [])
+            meta = meta_by_study.get(row["study"], {})
+            row["instruments"] = meta.get("instruments", [])
+            row["publication_title"] = meta.get("title", "")
+            row["source_url"] = meta.get("source_url", "")
 
         return {"rows": rows}
 
