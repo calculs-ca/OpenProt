@@ -40,17 +40,21 @@ const SortButton = ({active, dir, onClick}) =>
         </span>
     </button>
 
-const SortableHeader = ({label, sortKey, sort, onSort, onInfo, className = ""}) =>
+const SortableHeader = ({label, sortKey, sort, onSort, onInfo, infoKey, className = ""}) =>
     <th className={`px-3 py-2 border-b border-slate-300 ${className}`}>
         <span className="inline-flex items-center gap-1">
-            <button
-                onClick={() => onInfo(sortKey)}
-                title="Click for details"
-                className="inline-flex items-center gap-1 hover:text-blue-700"
-            >
-                <span>{label}</span>
-                <span className="text-[0.65rem] font-normal normal-case text-slate-400">ⓘ</span>
-            </button>
+            {
+                infoKey
+                    ? <button
+                        onClick={() => onInfo(infoKey)}
+                        title="Click for details"
+                        className="inline-flex items-center gap-1 hover:text-blue-700"
+                    >
+                        <span>{label}</span>
+                        <span className="text-[0.65rem] font-normal normal-case text-slate-400">ⓘ</span>
+                    </button>
+                    : <span>{label}</span>
+            }
             <SortButton
                 active={sort.key === sortKey}
                 dir={sort.dir}
@@ -83,31 +87,6 @@ const compare = (a, b, key) => {
 }
 
 const COLUMN_INFO = {
-    study: {
-        title: "Study",
-        body:
-            <p>
-                Dataset accession for the study. The link opens the original data source
-                (PRIDE, MassIVE, Synapse or Chorus), or the associated publication when the
-                dataset has no public repository page.
-            </p>,
-    },
-    instruments: {
-        title: "Instrument",
-        body:
-            <p>
-                Mass spectrometer(s) used to acquire the data, from the study metadata or
-                its associated publication.
-            </p>,
-    },
-    publication: {
-        title: "Publication",
-        body:
-            <p>
-                Title of the associated publication, followed by its first author
-                (name followed by "et al.").
-            </p>,
-    },
     cs: {
         title: "Closed search",
         body:
@@ -115,7 +94,7 @@ const COLUMN_INFO = {
                 <p>
                     Each number reports how many of the study's experiment files were
                     successfully re-analysed and inserted into OpenProt out of the total
-                    number of files present (completed / total), with the percentage alongside.
+                    number of files present (completed / total).
                 </p>
                 <p className="mt-2">
                     The closed search is a standard peptide search performed with SearchGUI
@@ -131,7 +110,7 @@ const COLUMN_INFO = {
                 <p>
                     Each number reports how many of the study's experiment files were
                     successfully re-analysed and inserted into OpenProt out of the total
-                    number of files present (completed / total), with the percentage alongside.
+                    number of files present (completed / total).
                 </p>
                 <p className="mt-2">
                     The DMO (detailed mass offset) search uses MSFragger with UniMod
@@ -218,8 +197,7 @@ export default () => {
             <div className="mb-6">
                 <h1 className="text-2xl font-semibold text-blue-800">Data sources</h1>
                 <p className="text-sm text-gray-500 mt-1">
-                    Mass spectrometry datasets re-analysed for OpenProt (final filtered
-                    output per study). Click a column header for details.
+                    Mass spectrometry datasets re-analysed for OpenProt.
                 </p>
             </div>
 
@@ -251,7 +229,6 @@ export default () => {
                                     sortKey="study"
                                     sort={sort}
                                     onSort={onSort}
-                                    onInfo={setInfoKey}
                                     className="text-left"
                                 />
                                 <SortableHeader
@@ -259,14 +236,12 @@ export default () => {
                                     sortKey="instruments"
                                     sort={sort}
                                     onSort={onSort}
-                                    onInfo={setInfoKey}
                                 />
                                 <SortableHeader
                                     label="Publication"
                                     sortKey="publication"
                                     sort={sort}
                                     onSort={onSort}
-                                    onInfo={setInfoKey}
                                 />
                                 <SortableHeader
                                     label="Closed search"
@@ -274,6 +249,7 @@ export default () => {
                                     sort={sort}
                                     onSort={onSort}
                                     onInfo={setInfoKey}
+                                    infoKey="cs"
                                     className="text-right"
                                 />
                                 <SortableHeader
@@ -282,6 +258,7 @@ export default () => {
                                     sort={sort}
                                     onSort={onSort}
                                     onInfo={setInfoKey}
+                                    infoKey="dmo"
                                     className="text-right"
                                 />
                             </tr>
