@@ -172,6 +172,14 @@ const Home = ({})=> {
                 <div className="landing-search-shell">
                     <SearchInput species_sn={"HS"} onSearchClick={searchClick}/>
                 </div>
+                <div className="mt-3 text-center">
+                    <a
+                        href="/data-sources"
+                        className="text-sm text-slate-500 underline underline-offset-2 hover:font-semibold"
+                    >
+                        Browse the re-analysed data sources
+                    </a>
+                </div>
             </div>
         </section>
 
