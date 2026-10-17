@@ -52,9 +52,19 @@ export default ({species_sn}) => {
         <ScreenWithSidebar
             sidebarPanel={<Sidebar/>}
         >
-            <div className="grid grid-cols-6">
-                <div className="col-start-1 col-span-5">
-                    <DownloadsTable tableData={downloads.selectedSpeciesInfo.tableData}/>
+            <div className="grid grid-cols-1">
+                <div>
+                    <h1 className="text-2xl font-semibold text-blue-800">Downloads</h1>
+                    <p className="text-sm text-gray-500 mt-1">
+                        Protein libraries in FASTA, BED and tabular formats for downstream analyses.
+                    </p>
+                </div>
+            </div>
+            <div className="grid grid-cols-1">
+                <div className="grid grid-cols-6">
+                    <div className="col-start-1 col-span-5">
+                        <DownloadsTable tableData={downloads.selectedSpeciesInfo.tableData}/>
+                    </div>
                 </div>
             </div>
         </ScreenWithSidebar>
@@ -177,17 +187,18 @@ const DownloadsTable = ({tableData}) => {
                 onClose={() => setVisibleFileInModal(null)}
             />
         }
+        <div className="rounded border border-slate-200 bg-white shadow-sm overflow-x-auto">
         <table
-        className="border-collapse border border-slate-400"
+        className="w-full text-sm text-left text-gray-700 border-collapse"
     >
         <thead>
           {downloadFilesTable.getHeaderGroups().map(headerGroup => (
-            <tr key={headerGroup.id}>
+            <tr key={headerGroup.id} className="bg-slate-100 text-xs uppercase tracking-wide text-slate-500">
               {headerGroup.headers.map(header => {
                 return (
                   <th
                       key={header.id}
-                      className="border border-slate-300"
+                      className="px-3 py-2 border-b border-slate-300 whitespace-nowrap"
                       colSpan={header.colSpan}>
                     {header.isPlaceholder ? null : (
                         flexRender(
@@ -204,7 +215,7 @@ const DownloadsTable = ({tableData}) => {
         <tbody>
           {downloadFilesTable.getRowModel().rows.map(row => {
             return (
-              <tr key={row.id} className={"hover:bg-gray-100"}>
+              <tr key={row.id} className="even:bg-slate-50 hover:bg-blue-50/50">
                     {
                         row.getVisibleCells().map((cell, idx) => {
                             const ctx = cell.getContext()
@@ -215,7 +226,7 @@ const DownloadsTable = ({tableData}) => {
                             return (
                                 <td
                                     rowSpan={idx == 0 && v.hasFirstCol ? v.firstColRowSpan : null}
-                                    className="border border-slate-300"
+                                    className="px-3 py-2 border-b border-slate-200"
                                     key={cell.id}
                                 >
                                     {flexRender(cell.column.columnDef.cell, ctx)}
@@ -228,6 +239,7 @@ const DownloadsTable = ({tableData}) => {
           })}
         </tbody>
       </table>
+      </div>
     </>
 }
 
