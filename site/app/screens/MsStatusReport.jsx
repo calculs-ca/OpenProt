@@ -40,6 +40,23 @@ const SortButton = ({active, dir, onClick}) =>
         </span>
     </button>
 
+const DataSourcesTabButton = ({isActive, onClick, children}) =>
+    <button
+        type="button"
+        className={`rounded-t border border-b-0 px-4 py-2 text-sm font-medium ${isActive ? "border-slate-300 bg-white text-slate-900" : "border-transparent bg-slate-100 text-slate-500 hover:bg-slate-200"}`}
+        onClick={onClick}
+    >
+        {children}
+    </button>
+
+const RiboCryptPlaceholder = () =>
+    <div className="rounded border border-slate-200 bg-white shadow-sm p-8 text-center">
+        <h3 className="text-lg font-semibold text-slate-700">RiboCrypt datasets</h3>
+        <p className="mt-2 text-sm text-slate-500">
+            Datasets re-analysed for the RiboCrypt component will be listed here.
+        </p>
+    </div>
+
 const SortableHeader = ({label, sortKey, sort, onSort, onInfo, infoKey, className = ""}) =>
     <th className={`px-3 py-2 border-b border-slate-300 ${className}`}>
         <span className="inline-flex items-center gap-1">
@@ -166,6 +183,7 @@ export default () => {
     const [error, setError] = useState(null)
     const [sort, setSort] = useState({key: "study", dir: "asc"})
     const [infoKey, setInfoKey] = useState(null)
+    const [activeTab, setActiveTab] = useState("ms")
 
     useEffect(() => {
         fetchMsWorkSummary()
@@ -197,28 +215,54 @@ export default () => {
             <div className="mb-6">
                 <h1 className="text-2xl font-semibold text-blue-800">Data sources</h1>
                 <p className="text-sm text-gray-500 mt-1">
-                    Mass spectrometry datasets re-analysed for OpenProt.
+                    Datasets re-analysed for OpenProt.
                 </p>
             </div>
 
+            <div className="mb-4 flex gap-2">
+                <DataSourcesTabButton
+                    isActive={activeTab === "ms"}
+                    onClick={() => setActiveTab("ms")}
+                >
+                    Mass spectrometry
+                </DataSourcesTabButton>
+                <DataSourcesTabButton
+                    isActive={activeTab === "ribocrypt"}
+                    onClick={() => setActiveTab("ribocrypt")}
+                >
+                    RiboCrypt
+                </DataSourcesTabButton>
+            </div>
+
             {
-                error &&
-                <div className="rounded bg-red-50 border border-red-200 text-red-700 px-4 py-3 text-sm">
-                    {error}
+                activeTab === "ribocrypt" &&
+                <RiboCryptPlaceholder/>
+            }
+
+            {
+                activeTab === "ms" &&
+                <div>
+                {
+                    error &&
+                    <div className="rounded bg-red-50 border border-red-200 text-red-700 px-4 py-3 text-sm">
+                        {error}
+                    </div>
+                }
+
+                {
+                    !data && !error &&
+                    <div className="text-sm text-gray-500">Loading…</div>
+                }
+
+                {
+                    data && data.length === 0 &&
+                    <div className="text-sm text-gray-500">No data sources available.</div>
+                }
                 </div>
             }
 
             {
-                !data && !error &&
-                <div className="text-sm text-gray-500">Loading…</div>
-            }
-
-            {
-                data && data.length === 0 &&
-                <div className="text-sm text-gray-500">No data sources available.</div>
-            }
-
-            {
+                activeTab === "ms" &&
                 sortedRows.length > 0 &&
                 <div className="rounded border border-slate-200 bg-white shadow-sm overflow-x-auto">
                     <table className="w-full text-sm text-left text-gray-700 border-collapse">
