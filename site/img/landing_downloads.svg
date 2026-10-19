@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" role="img" aria-label="Download files background">
+  <defs>
+    <linearGradient id="dl-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#8a3f11"/>
+      <stop offset="52%" stop-color="#c9651f"/>
+      <stop offset="100%" stop-color="#f2b63d"/>
+    </linearGradient>
+    <linearGradient id="file-face" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fff5d7"/>
+      <stop offset="100%" stop-color="#fddf9a"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="800" fill="url(#dl-bg)"/>
+
+  <g fill="rgba(255,255,255,0.14)">
+    <circle cx="1030" cy="120" r="170"/>
+    <circle cx="170" cy="700" r="220"/>
+  </g>
+
+  <g opacity="0.92">
+    <rect x="120" y="150" width="260" height="360" rx="20" fill="url(#file-face)"/>
+    <path d="M315 150v95h65" fill="none" stroke="#f6c556" stroke-width="16" stroke-linejoin="round"/>
+    <path d="M175 285h150M175 340h150M175 395h90" stroke="#d78c1f" stroke-width="16" stroke-linecap="round"/>
+    <path d="M250 448v-78m0 78-28-28m28 28 28-28" fill="none" stroke="#8f4b12" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <g opacity="0.85" transform="translate(420,220) rotate(-6)">
+    <rect x="0" y="0" width="290" height="390" rx="22" fill="url(#file-face)"/>
+    <path d="M225 0v105h65" fill="none" stroke="#f6c556" stroke-width="16" stroke-linejoin="round"/>
+    <path d="M58 145h170M58 200h170M58 255h115" stroke="#d78c1f" stroke-width="16" stroke-linecap="round"/>
+    <path d="M140 330v-80m0 80-30-30m30 30 30-30" fill="none" stroke="#8f4b12" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <g opacity="0.8" transform="translate(770,180) rotate(8)">
+    <rect x="0" y="0" width="260" height="350" rx="18" fill="url(#file-face)"/>
+    <path d="M200 0v88h60" fill="none" stroke="#f6c556" stroke-width="14" stroke-linejoin="round"/>
+    <path d="M55 128h150M55 178h150M55 228h95" stroke="#d78c1f" stroke-width="14" stroke-linecap="round"/>
+    <path d="M130 300v-70m0 70-26-26m26 26 26-26" fill="none" stroke="#8f4b12" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

@@ -33,7 +33,7 @@ async function removePathFromURLIfNeeded(request, next) {
 
     const [prefix, path] = request.url.split(`:${port}`)
 
-    if(path.match("/proteins.*") || path.match("/downloads.*")  || path.match("/documentation.*") || path.match("/contact.*") || path.match("/legal.*") || path.match("/publications.*")) {
+    if(path.match("/proteins.*") || path.match("/downloads.*")  || path.match("/documentation.*") || path.match("/contact.*") || path.match("/legal.*") || path.match("/publications.*") || path.match("/data-sources.*")) {
         const url = new URL(`${prefix}:${port}/`)
         return await next(new Request(url.href, {...request}))
     }
@@ -51,10 +51,17 @@ const apiHost = () => {
         return hostInEnv
     }
 
+    if(!isProduction) {
+        return "https://api-test.openprot.org"
+    }
+
     const currentDir = Deno.cwd()
 
     if(currentDir.startsWith("/openprot-test/")) {
         return "https://api-test.openprot.org"
+    }
+    if(currentDir.startsWith("/openprot-review/")) {
+        return "https://api-review.openprot.org"
     }
     return "https://api.openprot.org"
 }
@@ -85,6 +92,8 @@ site
         plugins: [typography]
     }
   })).use(postcss())
+  .copy("Acknowledgements.md")
+  .copy("Documentation-v3.md")
   .copy("img")
 ;
 

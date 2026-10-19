@@ -1,0 +1,128 @@
+"""
+This create entrapment databases from all specie/enzyme combinaison
+"""
+
+configfile: "config/config.json"
+
+all_combinaisons = ['HS_TnP', 'HS_T', 'HS_LCnP', 'HS_LC', 'HS_CT','HS_GC',
+         'MM_TnP','MM_T','MM_LC','MM_LCnP',
+         'AT_TnP',
+         'SC_TnP','SC_T',
+         'RN_TnP','RN_T',
+         'DR_TnP','DR_TnPCT',
+         'DM_TnP',
+         'PT_T','PT_TnP',
+         'CE_TnP','CE_T','CE_'
+         'OA_T','OA_TnP',
+         'BT_TnP','BT_T',
+         'XT_TnP']
+
+# Need to make transition from all_combinaisons to species and enzymes
+
+#species = ['AT', 'BT', 'CE', 'DM', 'DR', 'HS', 'MM', 'OA', 'PT', 'RN', 'SC', 'XT']
+species = ['HS']
+
+#enzymes = ['', 'CT', 'GC', 'LC', 'LCnP', 'T', 'TnP', 'TnPCT']
+enzymes = ['TnP']
+
+seeds = [1,2,3]
+out = "/project/def-marie87/felix6/OpenProt_entrapment/all_db_test/output"
+
+rule all:
+    input:
+        expand("{out}/{specie}/final_{specie}_{enzyme}_{seed}.fasta", out=out, specie=species, enzyme=enzymes, seed=seeds)
+
+rule kiwi_digestion:
+    input:
+        species_prots = lambda wildcards: config["fasta_paths"][wildcards.specie]
+    output:
+        digested_db = "{out}/{specie}/{specie}_{enzyme}.tsv"
+    params:
+        enzyme_id = lambda wildcards: config["enzyme_tag"][wildcards.enzyme],
+        min_l = config["digestion_params"]["min_length"],
+        max_l = config["digestion_params"]["max_length"],
+        misscut = config["digestion_params"]["misscut"]
+    log:
+        "{out}/log/{specie}_{enzyme}_digestion.log",
+    wildcard_constraints:
+        out = out
+    shell:
+        "kiwi {input.species_prots} -l {params.min_l} -L {params.max_l} -M {params.misscut} -u -e {params.enzyme_id} -o {output.digested_db} > {log}"
+
+rule canonical_seq:
+    """Create a pkl with all canonical sequences for non-tryptic check"""
+    input:
+        fasta = lambda wildcards: config["fasta_paths"][wildcards.specie]
+    output:
+        pkl="{out}/{specie}/canonicals_seq.pkl"
+    wildcard_constraints:
+        out = out
+    conda:
+        "FDR_bench",
+    script:
+        "scripts/can_list.py"
+
+rule to_fasta:
+    input:
+        digested_db = "{out}/{specie}/{specie}_{enzyme}.tsv",
+        can_seq = "{out}/{specie}/canonicals_seq.pkl"
+    output:
+        digested_fa = "{out}/{specie}/{specie}_{enzyme}_snone.fa"
+    threads:
+        12
+    log:
+        "{out}/log/{specie}_{enzyme}_2fa.log",
+    conda:
+        "FDR_bench",
+    shell:
+        "python scripts/digest_fa.py {input.digested_db} {input.can_seq} {output.digested_fa} {threads} {log}"
+    
+
+rule generate_entrapment_db:
+    " Digest database and generate entrapment sequences "
+    input:
+        fasta="{out}/{specie}/{specie}_{enzyme}_snone.fa",
+    output:
+        txt="{out}/{specie}/{specie}_{enzyme}_{seed}.txt",
+        ofasta="{out}/{specie}/{specie}_{enzyme}_{seed}.fasta",
+    params:
+        fdrbench=config["path"]["fdrbench"],
+    log:
+        "{out}/log/{specie}_{enzyme}_{seed}_ent.log",
+    #wildcard_constraints:
+    #    seed = seed
+    shell:
+        "("
+        "java -Xmx50g -jar {params.fdrbench} "
+        "-enzyme 8 "
+        "-fix_nc c "
+        "-level peptide "
+        "-db {input.fasta} "
+        "-o {output.txt} "
+        "-seed {wildcards.seed} "
+        "-check "
+        "-miss_c 2 "
+        "-minLength 8 "
+        "-maxLength 30"
+        ") > {log}"
+
+
+rule modify_headers:
+    # We want a header format >{Canonical/Non-Canonical}_{Target/Entrapment}_{Peptide_Index}
+    """
+    Clarify header from our peptide database 
+    The Canonical-NonCanonical classification have two steps
+
+    1- Check if the peptide is only from non-canonicals
+    2- Check if the pepides is a non-tryptic peptide of any canonical proteins
+    """
+    input:
+        txt = "{out}/{specie}/{specie}_{enzyme}_{seed}.txt",
+    output:
+        fasta = "{out}/{specie}/final_{specie}_{enzyme}_{seed}.fasta"
+    log:
+        "{out}/log/{specie}_{enzyme}_{seed}_head.log",
+    conda:
+        "FDR_bench",
+    shell:
+        "python scripts/entrap_head.py {input.txt} {output.fasta} {log}"

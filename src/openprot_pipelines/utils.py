@@ -1,3 +1,4 @@
+import argparse
 import base64
 import os
 import re
@@ -10,6 +11,7 @@ import zlib
 import datetime
 from contextlib import contextmanager
 from itertools import islice
+from pathlib import Path
 from mmap import mmap
 from timeit import default_timer
 
@@ -181,11 +183,14 @@ class SqliteHelper:
     ):
 
         def i():
-            yield f".separator '{separator}'"
-            #yield ".mod tabs"
+            if separator == "\t":
+                yield ".mode tabs"
+            else:
+                yield f".separator '{separator}'"
+
             for a in list_of_files:
-                yield f".import {a} {table_name}"
-            yield ".quit"
+                yield f".import '{a}' {table_name}"
+            yield ".quit\n"
 
         con_was_open = False
         if self._con is not None:
@@ -193,29 +198,35 @@ class SqliteHelper:
             self._con.close()
             con_was_open = True
         try:
-            with subprocess.Popen(
+
+            _script = "\n".join(i())
+
+            if verbose:
+                print(_script)
+
+            result = subprocess.run(
                 ["sqlite3", self._db_file],
-                stdin=subprocess.PIPE,
+                input=_script,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
-                shell=False,
-                text=True
-            ) as p:
-                _i = list(i())
-                _script = "\n".join(_i)
-                if verbose:
-                    print(_script, file=stdout)
-                    print("\n", file=stdout)
-                out_str, err_str = p.communicate(_script)
-                if out_str is not None and out_str != "":
-                    print(out_str, file=stdout)
-                if err_str is not None and err_str != "":
-                    print(err_str, file=stderr)
-                p.wait()
-                if p.returncode != 0:
-                    raise Exception(f"sqlite3 commands failed\n {_script}")
-                else:
-                    return out_str, err_str
+                text=True,
+                check=False # We handle the exception manually below
+            )            
+
+            
+            if result.stdout:
+                print(result.stdout, end="", file=stdout)
+            if result.stderr:
+                print(result.stderr, end="", file=stderr)
+
+            if result.returncode != 0:
+                raise RuntimeError(
+                    f"sqlite3 commands failed with exit code {result.returncode}\n"
+                    f"Script sent:\n{_script}\n"
+                    f"Error output:\n{result.stderr}"
+                )
+                
+            return result.stdout, result.stderr
         finally:
             if con_was_open:
                 self._open()
@@ -247,6 +258,23 @@ def sqlite_insert_into(table_name, number_of_cols, col_list=None):
 
 def sqlite_in_list(l):
     return f"({','.join(['?']*len(l))})"
+
+class BashScript:
+
+    @staticmethod
+    @contextmanager
+    def writer(script_file_path):
+        """
+        Writes an executable bash script: opens script_file_path, writes the shebang,
+        yields the file handle for the script body, then chmods it 0o764.
+        """
+        script_file_path = Path(script_file_path)
+        with open(script_file_path, "w") as f:
+            f.write("#!/bin/bash\n\n")
+            yield f
+
+        os.chmod(script_file_path, 0o764)
+
 
 class TimeLogger:
 
@@ -433,3 +461,16 @@ class LocalizedFile:
 
     def __str__(self):
         return self.__repr__()
+
+
+class ArgParseEnvDefault(argparse.Action):
+    def __init__(self, env_var_name, required=True, default=None, **kwargs):
+        if env_var_name:
+            if env_var_name in os.environ:
+                default = os.environ[env_var_name]
+        if required and default:
+            required = False
+        super(ArgParseEnvDefault, self).__init__(default=default, required=required, **kwargs)
+
+    def __call__(self, parser, namespace, values, option_string=None):
+        setattr(namespace, self.dest, values)

@@ -1,5 +1,7 @@
+from ast import literal_eval
 import json
 import os
+import sqlite3
 from itertools import groupby
 import logging
 import pickle
@@ -137,6 +139,12 @@ def init_routes(prefix, app):
 
     static_root = Path(__file__).parent.parent.parent.parent.joinpath("site").joinpath("_site")
 
+    with open("/openprot-pipelines-ssd/v3.0/ms/report_paths.json", "r") as f:
+        report_paths = json.load(f)
+
+    with open("/openprot-pipelines-ssd/v3.0/ms/report_paths_dmo.json", "r") as f:
+        report_paths_dmo = json.load(f)
+
     try:
 
         p1 = os.path.join(pipelines_base_dir, 'alphaomega.pkl')
@@ -157,6 +165,8 @@ def init_routes(prefix, app):
     @static_file_router.get("/contact")
     @static_file_router.get("/publications")
     @static_file_router.get("/legal")
+    @static_file_router.get("/data-sources")
+    @static_file_router.get("/data-sources/{s:path}")
     def html_index(s=""):
         return FileResponse(os.path.join(
             static_root, "index.html"
@@ -325,7 +335,27 @@ def init_routes(prefix, app):
     def subcell_loc(protein_seq_id: int):
         with databases.subcell_location() as db:
             row = db.execute("select * from deeploc2 d where d.protein_seq_id = ?", (protein_seq_id,)).fetchone()
-            return dict(row)
+            if row is None:
+                return None
+
+            loc = dict(row)
+
+            # DeepLoc 2.0 also predicts membrane association (soluble, peripheral,
+            # transmembrane, lipid-anchored). The scores live in a companion table,
+            # deeploc2_1. Fall back to the localization-only row for databases
+            # produced before that table existed.
+            try:
+                extra = db.execute(
+                    "select peripheral, transmembrane, lipid_anchor, soluble from deeploc2_1 where protein_seq_id = ?",
+                    (protein_seq_id,),
+                ).fetchone()
+            except sqlite3.OperationalError:
+                extra = None
+
+            if extra is not None:
+                loc.update(dict(extra))
+
+            return loc
     
 
     @router.get("/{species_sn}/proteins/{protein_seq_id}/orthologs", response_class=json_response_class)
@@ -351,6 +381,22 @@ def init_routes(prefix, app):
                     (protein_seq_id,)
                 )
             ], species_sn, is_for='paralogs')
+
+    @router.get("/{species_sn}/proteins/{protein_seq_id}/orbl", response_class=json_response_class)
+    def orbl(species_sn: str, protein_seq_id: int):
+
+        orbl_dbh = databases.orbl_db(species_sn)
+        if orbl_dbh is None:
+            return []
+
+        with orbl_dbh as db:
+            return [
+                dict(row)
+                for row in db.execute(
+                    "select * from orbl_scores o where o.protein_seq_id = ?",
+                    (protein_seq_id,)
+                )
+            ]
 
     @router.get("/proteins/{protein_seq_id}/domains", response_class=json_response_class)
     def domains(protein_seq_id: int):
@@ -385,13 +431,15 @@ def init_routes(prefix, app):
                     s.slim_seq,
                     s.slim_start,
                     s.slim_end,
+                    s.is_valid,
                     e.regular_expression,
                     e.elm_id,
                     e.FunctionalSiteName,
                     e.Description,
                     e.Probability
                     from slims s join elm_info e on s.elm_class_index=e.elm_class_index 
-                    where s.protein_seq_id= ? and s.is_valid='True';
+                    where s.protein_seq_id = ?
+                    order by s.slim_start, s.slim_end
                               ''', (protein_seq_id,))
             
             if rows is None:
@@ -415,12 +463,15 @@ def init_routes(prefix, app):
 
 
     @router.get("/{species_sn}/proteins/{protein_seq_id}/ms_coverage", response_class=json_response_class)
-    def ms_coverage(species_sn: str, protein_seq_id: int):
+    def ms_coverage(species_sn: str, protein_seq_id: int, search: str = "closed"):
+        # Closed-search coverage lives in `coverage`, DMO in `coverage_dmo`.
+        # Both tables are in the main MS results DB (ms_db).
+        coverage_table = "coverage_dmo" if search == "dmo" else "coverage"
         try:
-            with databases.ms_db_coverage(species_sn) as db:
-                row = db.execute("""
+            with databases.ms_db(species_sn) as db:
+                row = db.execute(f"""
                     SELECT * 
-                    FROM coverage c 
+                    FROM {coverage_table} c 
                     WHERE c.protein_seq_id = ?
                     """, (protein_seq_id,)).fetchone()
                 if row is None:
@@ -446,30 +497,293 @@ def init_routes(prefix, app):
 
 
     @router.get("/{species_sn}/proteins/{protein_seq_id}/prot_psms", response_class=json_response_class)
-    def prot_psms(species_sn: str, protein_seq_id: int):
+    def prot_psms(species_sn: str, protein_seq_id: int, search: str = "closed"):
 
-        with databases.ms_db(species_sn) as db: # TODO: remove limit of 1000 and optimise selection by psm_score
-            rows = db.execute("""
-                   SELECT psm.psm_id, psm.peptide_seq, psm.experiment_id, psm.study_id, psm.scan_number, psm.psm_score 
-                   FROM peptide_spectrum_matches psm 
-                   JOIN detection_per_prot dp ON dp.psm_id = psm.psm_id 
-                   WHERE dp.protein_seq_id = ? limit 1000
-                   """, (protein_seq_id,))
+        # Select the closed-search or DMO (open/mass-offset) tables.
+        if search == "dmo":
+            map_table, psm_table = "prot_psm_score_dmo", "peptide_spectrum_matches_dmo"
+        else:
+            map_table, psm_table = "prot_psm_score", "peptide_spectrum_matches"
+
+        # Cross-search flag: compare_searches_psms pairs a closed PSM with its
+        # DMO counterpart (psm_id_closed / psm_id_dmo) plus a diff code
+        # (0 same, 1 different, 2 only-one-side). Join on the psm_id column for
+        # the current search and null-check the other side to know whether the
+        # spectrum was also identified in the other search type.
+        this_psm_col = "psm_id_dmo" if search == "dmo" else "psm_id_closed"
+        other_psm_col = "psm_id_closed" if search == "dmo" else "psm_id_dmo"
+
+        with databases.ms_db(species_sn) as db:
+            # compare_searches_psms is a newer table that may be absent from
+            # older MS DBs; skip the join (returning constant NULLs) when it
+            # isn't present so the endpoint still works.
+            try:
+                has_compare = db.execute(
+                    "SELECT 1 FROM compare_searches_psms LIMIT 1"
+                ).fetchone() is not None
+            except Exception:
+                has_compare = False
+
+            if has_compare:
+                compare_cols = f"""
+                    , CASE WHEN css.{other_psm_col} IS NOT NULL THEN 1 ELSE 0 END AS found_in_other_search
+                    , css.diff AS cross_search_diff
+                """
+                compare_join = f"""
+                    LEFT JOIN compare_searches_psms css
+                      ON css.{this_psm_col} = psm.psm_id
+                """
+            else:
+                compare_cols = ", 0 AS found_in_other_search, NULL AS cross_search_diff"
+                compare_join = ""
+
+            # Fast path: denormalized protein->PSM map indexed by
+            # (protein_seq_id, psm_score DESC) gives the top PSMs as an indexed
+            # scan (no full-table scan, no big sort). Falls back to the
+            # peptide_prot join when the map hasn't been built for this DB.
+            has_map = False
+            try:
+                has_map = db.execute(
+                    f"SELECT 1 FROM {map_table} LIMIT 1"
+                ).fetchone() is not None
+            except Exception:
+                has_map = False
+
+            if has_map:
+                rows = db.execute(f"""
+                       SELECT DISTINCT d.psm_id, pep.sequence, COALESCE(psm.peptidoform, pep.sequence) AS peptidoform, psm.experiment_id, psm.study_id, psm.scan_number, d.psm_score, pp.is_unique
+                       {compare_cols}
+                       FROM {map_table} d
+                       JOIN {psm_table} psm ON psm.psm_id = d.psm_id
+                       JOIN peptides pep ON pep.peptide_id = d.peptide_id
+                       LEFT JOIN peptide_prot pp
+                         ON pp.peptide_id = d.peptide_id AND pp.protein_seq_id = d.protein_seq_id
+                       {compare_join}
+                       WHERE d.protein_seq_id = ?
+                       ORDER BY d.psm_score DESC
+                       LIMIT 1000
+                       """, (protein_seq_id,))
+            else:
+                rows = db.execute(f"""
+                       SELECT DISTINCT psm.psm_id, pep.sequence, COALESCE(psm.peptidoform, pep.sequence) AS peptidoform, psm.experiment_id, psm.study_id, psm.scan_number, psm.psm_score, pp.is_unique
+                       {compare_cols}
+                       FROM {psm_table} psm
+                       JOIN peptides pep ON psm.peptide_id = pep.peptide_id
+                       LEFT JOIN peptide_prot pp
+                         ON pp.peptide_id = psm.peptide_id AND pp.protein_seq_id = ?
+                       {compare_join}
+                       WHERE psm.peptide_id IN (
+                           SELECT peptide_id FROM peptide_prot WHERE protein_seq_id = ?
+                       )
+                       ORDER BY psm.psm_score DESC
+                       LIMIT 1000
+                       """, (protein_seq_id, protein_seq_id))
             if rows is None:
                 return []
 
             return list(rows)
     
 
-    @router.get("/{species_sn}/psms/{psm_id}", response_class=json_response_class)
-    def psm(species_sn: str, psm_id: int):
+    @router.get("/{species_sn}/proteins/{protein_seq_id}/prot_mods_dmo", response_class=json_response_class)
+    def prot_mods_dmo(species_sn: str, protein_seq_id: int):
 
         with databases.ms_db(species_sn) as db:
-            row = db.execute("""
+            rows = db.execute("""
+                   SELECT s.protmod_id, s.protein_seq_id, s.mod_mass_spec_id, s.mod_prot_pos,
+                          s.psm_count, s.study_count, s.mod_category,
+                          u.unimod_id, u.full_name, u.mass, u.mod_type, u.specificity, u.unimod_link
+                   FROM protein_modification_summary_DMO s
+                   LEFT JOIN unimod_db.unimod u ON u.mod_mass_spec_id = s.mod_mass_spec_id
+                   WHERE s.protein_seq_id = ?
+                   """, (protein_seq_id,))
+            mods = [] if rows is None else list(rows)
+
+            # Peptide-level counts (DMO): detected vs. modified, for this protein.
+            detected_peptides = db.execute("""
+                   SELECT COUNT(DISTINCT psm.peptide_id)
+                   FROM peptide_spectrum_matches_dmo psm
+                   WHERE psm.peptide_id IN (
+                       SELECT peptide_id FROM peptide_prot WHERE protein_seq_id = ?
+                   )
+                   """, (protein_seq_id,)).fetchone()[0]
+
+            modified_peptides = db.execute("""
+                   SELECT COUNT(DISTINCT psm.peptide_id)
+                   FROM psm_modifications_dmo mm
+                   JOIN peptide_spectrum_matches_dmo psm ON psm.psm_id = mm.psm_id
+                   WHERE psm.peptide_id IN (
+                       SELECT peptide_id FROM peptide_prot WHERE protein_seq_id = ?
+                   )
+                   """, (protein_seq_id,)).fetchone()[0]
+
+            return {
+                "mods": mods,
+                "detected_peptides": detected_peptides,
+                "modified_peptides": modified_peptides,
+            }
+
+
+    @router.get("/{species_sn}/proteins/{protein_seq_id}/mod_heatmap_dmo", response_class=json_response_class)
+    def mod_heatmap_dmo(species_sn: str, protein_seq_id: int):
+        # Study/experiment x modification detection heatmap for one protein.
+        #
+        # Ports the logic of src/openprot_pipelines/mass_spec/dmo_src/mod_heatmaps.ipynb
+        # to a live DB query: for every DMO PSM mapped to this protein, count the
+        # distinct PSMs that carry each modification, grouped by study (or by
+        # experiment when the protein was only seen in a single study). The
+        # front-end normalizes each row (per group) and renders the matrix as a
+        # heatmap under the PTM lollipop figure.
+
+        # Minimum number of distinct studies required to group by study; below
+        # this we break the single study down by experiment instead (mirrors the
+        # notebook's y_threshold).
+        Y_THRESHOLD = 2
+
+        with databases.ms_db(species_sn) as db:
+            # Fast path: use the denormalized protein->PSM map when present
+            # (indexed lookup). Fall back to joining peptide_prot directly when
+            # the map hasn't been built for this DB (mirrors prot_psms).
+            has_map = False
+            try:
+                has_map = db.execute(
+                    "SELECT 1 FROM prot_psm_score_dmo LIMIT 1"
+                ).fetchone() is not None
+            except Exception:
+                has_map = False
+
+            if has_map:
+                rows = db.execute("""
+                       SELECT psm.study_id, psm.experiment_id, mm.modification_id, mm.psm_id,
+                              u.full_name, u.mass, u.specificity, u.unimod_id, u.unimod_link
+                       FROM prot_psm_score_dmo d
+                       JOIN psm_modifications_dmo mm ON mm.psm_id = d.psm_id
+                       JOIN peptide_spectrum_matches_dmo psm ON psm.psm_id = d.psm_id
+                       LEFT JOIN unimod_db.unimod u ON u.modification_id = mm.modification_id
+                       WHERE d.protein_seq_id = ?
+                       """, (protein_seq_id,))
+            else:
+                rows = db.execute("""
+                       SELECT psm.study_id, psm.experiment_id, mm.modification_id, mm.psm_id,
+                              u.full_name, u.mass, u.specificity, u.unimod_id, u.unimod_link
+                       FROM peptide_spectrum_matches_dmo psm
+                       JOIN psm_modifications_dmo mm ON mm.psm_id = psm.psm_id
+                       LEFT JOIN unimod_db.unimod u ON u.modification_id = mm.modification_id
+                       WHERE psm.peptide_id IN (
+                           SELECT peptide_id FROM peptide_prot WHERE protein_seq_id = ?
+                       )
+                       """, (protein_seq_id,))
+            records = [] if rows is None else [dict(r) for r in rows]
+
+            if not records:
+                return {"group_column": "study_id", "rows": [], "columns": [], "matrix": []}
+
+            # Group by study, or by experiment if the protein was only observed
+            # in a single study (so a rich per-experiment breakdown is shown).
+            distinct_studies = {r["study_id"] for r in records}
+            group_key = "experiment_id" if len(distinct_studies) < Y_THRESHOLD else "study_id"
+
+            # Count distinct PSMs per (group, modification). A PSM carrying the
+            # same modification at several sites is counted once per modification.
+            from collections import defaultdict
+            cell_psms = defaultdict(lambda: defaultdict(set))   # group -> mod_id -> {psm_id}
+            mods_meta = {}                                       # mod_id -> descriptive columns
+            for r in records:
+                g = r[group_key]
+                mid = r["modification_id"]
+                cell_psms[g][mid].add(r["psm_id"])
+                if mid not in mods_meta:
+                    mods_meta[mid] = {
+                        "modification_id": mid,
+                        "full_name": r["full_name"],
+                        "mass": r["mass"],
+                        "specificity": r["specificity"],
+                        "unimod_id": r["unimod_id"],
+                        "unimod_link": r["unimod_link"],
+                    }
+
+            # Cell value = number of distinct PSMs. Row total = sum of cells
+            # (a PSM contributes once per distinct modification it carries),
+            # matching the notebook's per-row sum used for normalization.
+            counts = {g: {mid: len(psms) for mid, psms in by_mod.items()}
+                      for g, by_mod in cell_psms.items()}
+
+            # Order columns and rows by descending total so the densest signal
+            # sits top-left (the notebook clusters; here a total-based order is a
+            # stable, dependency-free approximation for the web view).
+            col_totals = defaultdict(int)
+            for by_mod in counts.values():
+                for mid, c in by_mod.items():
+                    col_totals[mid] += c
+            ordered_mids = sorted(col_totals, key=lambda m: col_totals[m], reverse=True)
+
+            row_totals = {g: sum(by_mod.values()) for g, by_mod in counts.items()}
+            ordered_groups = sorted(row_totals, key=lambda g: row_totals[g], reverse=True)
+
+            # Human-readable row labels. Studies -> dataset identifier (e.g. a
+            # PXD accession); experiments already store their name in the PSM row.
+            labels = {}
+            if group_key == "study_id":
+                srows = db.execute("""
+                       SELECT id, dataset_identifier FROM meta_db.studies WHERE id IN (%s)
+                       """ % ",".join("?" * len(ordered_groups)), tuple(ordered_groups))
+                labels = {sr["id"]: sr["dataset_identifier"] for sr in (srows or [])}
+
+            columns = [mods_meta[mid] for mid in ordered_mids]
+            out_rows = [{
+                "id": g,
+                "label": labels.get(g, str(g)),
+                "total": row_totals[g],
+            } for g in ordered_groups]
+            matrix = [[counts[g].get(mid, 0) for mid in ordered_mids] for g in ordered_groups]
+
+            return {
+                "group_column": group_key,
+                "rows": out_rows,
+                "columns": columns,
+                "matrix": matrix,
+            }
+
+
+    @router.get("/{species_sn}/unimod", response_class=json_response_class)
+    def unimod(species_sn: str):
+
+        # Descriptive metadata for every Unimod modification known to this
+        # species' MS database, keyed by the Unimod accession (unimod_id). The
+        # table lives in the attached unimod.db. Consumers (e.g. the spectrum
+        # viewer's modified-peptide table) use it to show the canonical
+        # modification description instead of a client-side lookup.
+        #
+        # The `flag` column is created by pandas to_sql (populate_unimod_db),
+        # which preserves the dataframe name "flags" instead of the schema's
+        # "flag", so resolve the real column at runtime and surface it as
+        # `flag` for a stable API shape.
+        with databases.ms_db(species_sn) as db:
+            flag_col = "flag"
+            try:
+                db.execute("SELECT flag FROM unimod_db.unimod LIMIT 1")
+            except Exception:
+                flag_col = "flags"
+            rows = db.execute(f"""
+                   SELECT unimod_id, full_name, mass, specificity, position_scope,
+                          mod_type, mod_mass_spec_id, {flag_col} AS flag
+                   FROM unimod_db.unimod
+                   WHERE unimod_id IS NOT NULL
+                   """)
+            return [] if rows is None else [dict(row) for row in rows]
+    
+
+    @router.get("/{species_sn}/psms/{psm_id}", response_class=json_response_class)
+    def psm(species_sn: str, psm_id: int, search: str = "closed"):
+
+        # Select the closed-search or DMO (open/mass-offset) PSM table.
+        psm_table = "peptide_spectrum_matches_dmo" if search == "dmo" else "peptide_spectrum_matches"
+
+        with databases.ms_db(species_sn) as db:
+            row = db.execute(f"""
                    SELECT  
                        psm.study_id, psm.experiment_id, psm.psm_pep, psm.spectrum_block_start, psm.spectrum_block_end, 
                        psm.spec_annotation_block_start, psm.spec_annotation_block_end, exp.dataset_path, exp.experiment_name
-                   FROM peptide_spectrum_matches psm
+                   FROM {psm_table} psm
                    JOIN meta_db.experiments exp ON psm.experiment_id = exp.experiment_name
                    WHERE psm_id = ?
                    """, (psm_id,)).fetchone()
@@ -482,12 +796,14 @@ def init_routes(prefix, app):
                 row["spectrum_block_end"]
             )
 
+            # DMO uses a separate report-paths manifest.
+            if search == "dmo":
+                report_path = report_paths_dmo[row['experiment_id']]
+            else:
+                report_path = report_paths[row['experiment_id']]
+
             spec_ann = get_file_block(
-                os.path.join(
-                    databases.ms_output_dir,
-                    f"ms_analysis-{row['study_id']}-{row['experiment_id']}.{species_sn}",
-                    f"{row['experiment_name']}_Extended_PSM_Annotation_Report.txt"
-                ),
+                report_path,
                 row["spec_annotation_block_start"],
                 row["spec_annotation_block_end"]
             )
@@ -519,20 +835,24 @@ def init_routes(prefix, app):
             """
             rows = [dict(row) for row in db.execute(q, (protein_seq_id,))]
 
-        trxp_ids = [row['transcript_id'] for row in rows]
-        with databases.gtex_db() as db:
-            q = f"""
-                select t.transcript_id
-                from transcripts t
-                where t.transcript_id in {sqlite_in_list(trxp_ids)}
-            """
-            gtex_available = [row['transcript_id'] for row in db.execute(q, tuple(trxp_ids))]
-            for row in rows:
-                row.update({
-                    'gtex_available': row['transcript_id'] in gtex_available
-                })
+        trxp_accessions = [row['accession'].split(".")[0] for row in rows]
+        gtex_available = set()
+        if trxp_accessions:
+            with databases.gtex_db() as db:
+                ph = ", ".join("?" for _ in trxp_accessions)
+                gtex_available = {
+                    r['transcript_acc']
+                    for r in db.execute(
+                        f"SELECT transcript_acc FROM gtex WHERE transcript_acc IN ({ph})",
+                        tuple(trxp_accessions)
+                    )
+                }
+        for row in rows:
+            row.update({
+                'gtex_available': row['accession'].split(".")[0] in gtex_available
+            })
 
-            return rows
+        return rows
 
 
     @router.get("/{species_sn}/proteins/{protein_seq_id}/details", response_class=json_response_class)
@@ -598,6 +918,173 @@ def init_routes(prefix, app):
             """
             rows = db.execute(q, (protein_seq_id,))
             return [dict(x) for x in rows]
+
+
+    @router.get("/{species_sn}/proteins/{protein_seq_id}/ribocrypt", response_class=json_response_class)
+    def ribocrypt(species_sn: str, protein_seq_id: int):
+
+        with databases._sqlite_helper(
+            databases.db_file_path_g_t_tt_db(species_sn), ui_db=databases.ui_db(species_sn), ribo_db=databases.ribocrypt_db(species_sn)
+        ) as db:
+        
+            q = """
+                SELECT DISTINCT 
+                    tt.transcript_translation_id as tt_id, 
+                    tt.accession as prot_acc,
+                    tt.segments as prot_segments,
+                    t.accession as trans_accession,
+                    t.transcript_id as transcript_id,
+                    t.segments as transcript_segments,
+                    tt.strand as strand,
+                    rc.quality_score,
+                    rc.PIF,
+                    rc.UNI,
+                    rc.DROPOFF,
+                    rc.Measured_TE,
+                    rc.RiboNN_TE
+                FROM transcript_translation tt
+                JOIN transcript t ON tt.transcript_id = t.transcript_id 
+                JOIN orfs_scores rc on rc.transcript_translation_id = tt.transcript_translation_id
+                WHERE tt.protein_seq_id = ?
+                ;
+            """
+            rows = db.execute(q, (protein_seq_id,))
+            return [dict(x) for x in rows]
+
+
+    @router.get("/{species_sn}/proteins/{transcript_translation_id}/ribocrypt_details", response_class=json_response_class)
+    def ribocrypt_details(species_sn: str, transcript_translation_id: int):
+
+        with databases._sqlite_helper(
+            databases.db_file_path_g_t_tt_db(species_sn), ui_db=databases.ui_db(species_sn), ribo_db=databases.ribocrypt_db(species_sn)
+        ) as db:
+        
+            q = """
+                SELECT DISTINCT 
+                    tt.transcript_translation_id as tt_id, 
+                    tt.accession as prot_acc,
+                    tt.segments as prot_segments,
+                    tt.location_chr as location_chr,
+                    t.accession as trans_accession,
+                    t.transcript_id as transcript_id,
+                    t.segments as transcript_segments,
+                    t.rna_seq as rna_seq,
+                    tt.strand as strand,
+                    rc.quality_score,
+                    rc.PIF,
+                    rc.UNI,
+                    rc.DROPOFF,
+                    rc.Measured_TE,
+                    rc.RiboNN_TE
+                FROM transcript_translation tt
+                JOIN transcript t ON tt.transcript_id = t.transcript_id 
+                JOIN orfs_scores rc on rc.transcript_translation_id = tt.transcript_translation_id
+                WHERE tt.transcript_translation_id = ?
+                ;
+            """
+
+            rows = db.execute(q, (transcript_translation_id,))
+            tt = [dict(x) for x in rows]
+            strand = "forward" if tt[0]['strand'] == 1 else "reverse"
+            bigwig = os.path.join(pipelines_base_dir, "rc", "output", f"ribocrypt_results.{species_sn}", f"ribocrypt_coverage-{strand}-{species_sn}.bigwig")
+            # Per-transcript mappability scores (0..1) as a bigwig keyed by
+            # genomic chromosome, at rc/data/mappability/bigwig/{sn}-mappability.bw.
+            mappability_bigwig = os.path.join(pipelines_base_dir, "rc", "data", "mappability", "bigwig", f"{species_sn}-mappability.bw")
+
+            def coverage(bigwig, exons, chr, strand):
+                if bigwig is None or not os.path.exists(bigwig):
+                    return None
+                from pyBigWig import open as bw_open
+                bw = bw_open(bigwig)
+                coverage = []
+                for exon in literal_eval(exons):
+                    start, end = exon
+                    if strand == 1:
+                        coverage += list(bw.values(chr, start, end+1))
+                    else:
+                        coverage += list(bw.values(chr, start, end+1))[::-1]
+                return coverage
+
+            # Predicted translons (ORF predictions) in BED12 format, keyed by
+            # genomic chromosome, at rc/data/pred_translons/{sn}-predicted_translons.bed12.
+            # Each feature is mapped from genomic to transcript coordinates using
+            # the same exon convention as coverage() (inclusive end, reverse-strand
+            # flip) so the translon boxes line up with the coverage/mappability
+            # arrays on the shared transcript x-axis.
+            translons_bed = os.path.join(pipelines_base_dir, "rc", "data", "pred_translons", f"{species_sn}-predicted_translons.bed12")
+
+            def translons(bed, exons_str, chr, strand):
+                if bed is None or not os.path.exists(bed) or exons_str is None or chr is None:
+                    return None
+                exons = literal_eval(exons_str)   # [[start, end], ...] inclusive end
+                if not exons:
+                    return None
+                # Cumulative transcript offset per exon, and a genomic->transcript
+                # position mapper mirroring how coverage() concatenates exons.
+                offsets = []
+                acc = 0
+                for start, end in exons:
+                    offsets.append(acc)
+                    acc += (end - start + 1)
+
+                def g2t(g):
+                    for (start, end), off in zip(exons, offsets):
+                        if start <= g <= end:
+                            return off + (g - start) if strand == 1 else off + (end - g)
+                    return None
+
+                ex_min = min(s for s, _ in exons)
+                ex_max = max(e for _, e in exons)
+                strand_char = "+" if strand == 1 else "-"
+
+                # BED12 parsing is delegated to pybedtools, which yields Interval
+                # objects (0-based start, exclusive end) and handles the BED field
+                # semantics/header lines. Only the genomic->transcript projection
+                # below (collapsing introns onto the shared transcript x-axis) is
+                # OpenProt-specific.
+                from pybedtools import BedTool
+
+                out = []
+                for feature in BedTool(bed):
+                    if feature.chrom != chr:
+                        continue
+                    b_start = feature.start   # BED start is 0-based inclusive
+                    b_end = feature.end       # BED end is exclusive
+                    name = feature.name if feature.name not in (None, "", ".") else None
+                    b_strand = feature.strand if feature.strand in ("+", "-") else None
+                    if b_strand in ("+", "-") and b_strand != strand_char:
+                        continue
+                    # Skip features that don't overlap the transcript's exon span.
+                    if b_end - 1 < ex_min or b_start > ex_max:
+                        continue
+                    # Map the exon-overlapping portion endpoints to transcript
+                    # coordinates (collapses introns onto the transcript axis).
+                    coords = []
+                    for start, end in exons:
+                        a = max(start, b_start)
+                        b = min(end, b_end - 1)
+                        if a <= b:
+                            for g in (a, b):
+                                t = g2t(g)
+                                if t is not None:
+                                    coords.append(t)
+                    if not coords:
+                        continue
+                    out.append({'start': min(coords), 'end': max(coords) + 1, 'name': name})
+                return out
+            tt_ = tt[0] if tt else {}
+            ribocrypt_coverage = {
+                'coverage': coverage(bigwig, tt_.get('transcript_segments'), tt_.get('location_chr'), tt_.get('strand')) if tt else None,
+                'mappability': coverage(mappability_bigwig, tt_.get('transcript_segments'), tt_.get('location_chr'), tt_.get('strand')) if tt else None,
+                'translons': translons(translons_bed, tt_.get('transcript_segments'), tt_.get('location_chr'), tt_.get('strand')) if tt else None,
+                'transcript_segments': tt_.get('transcript_segments'),
+                'prot_segments': tt_.get('prot_segments'),
+                'transcript_sequence': tt_.get('rna_seq'),
+                'location_chr': tt_.get('location_chr'),
+                'strand': tt_.get('strand'),
+                'bigwig_file': os.path.basename(bigwig) if bigwig else None,
+            }
+            return ribocrypt_coverage
 
 
     @router.get("/{species_sn}/proteins/{protein_seq_id}/related_proteins", response_class=json_response_class)
@@ -746,23 +1233,107 @@ def init_routes(prefix, app):
                 "studies_by_id": studies
             }
 
-    @router.get("/gtex/{transcript_id}", response_class=json_response_class)
-    def gtex(transcript_id: int):
+    @router.get("/gtex/{transcript_acc}", response_class=json_response_class)
+    def gtex(transcript_acc: str):
+
+        # GTEx stores accessions without the version suffix (e.g. Ensembl's
+        # "ENST00000411829.6" is recorded as "ENST00000411829"), so strip it
+        # before querying.
+        core_acc = transcript_acc.split(".")[0]
 
         with databases.gtex_db() as db:
-            q = """
-                SELECT t.transcript_acc, g.gtex_data
-                FROM gtex g
-                JOIN transcripts t ON t.transcript_acc = g.transcript_acc
-                WHERE t.transcript_id = ?
-            """
+            row = db.execute(
+                """
+                SELECT transcript_acc, gtex_data
+                FROM gtex
+                WHERE transcript_acc = ?
+                """,
+                (core_acc,)
+            ).fetchone()
 
-            accession, gtex = db.execute(q, (transcript_id,)).fetchone()
+            if row is None:
+                return {"accession": core_acc, "gtex": "[]"}
 
             return {
-                "accession": accession,
-                "gtex": gtex
+                "accession": row["transcript_acc"],
+                "gtex": row["gtex_data"]
             }
+
+    @router.get("/ms-work-summary", response_class=json_response_class)
+    def ms_work_summary():
+        # "Main dashboard" report (final-status-report.sql). The SQLite database
+        # is built by the MS pipeline (drypipe `status-db`); default location on
+        # the servers is /openprot-pipelines-ssd/v3.0/ms/ms-work-summary.db and
+        # can be overridden with MS_WORK_SUMMARY_DB for local development.
+        summary_db = os.environ.get(
+            "MS_WORK_SUMMARY_DB",
+            "/openprot-pipelines-ssd/v3.0/ms/ms-work-summary.db",
+        )
+
+        if not os.path.exists(summary_db):
+            return {"error": f"work summary db not found: {summary_db}"}
+
+        # Study metadata (instruments, publication title, source url), from the
+        # mass-spec instrument survey (ms_study_instruments.json). The file ships
+        # with the repo; override with MS_STUDY_INSTRUMENTS_JSON when it lives
+        # elsewhere on a server.
+        instruments_json = os.environ.get(
+            "MS_STUDY_INSTRUMENTS_JSON",
+            str(Path(__file__).parent.parent.joinpath("mass_spec", "ms_study_instruments.json")),
+        )
+        meta_by_study = {}
+        if os.path.exists(instruments_json):
+            with open(instruments_json) as f:
+                for rec in json.load(f):
+                    acc = rec.get("accession")
+                    if acc:
+                        meta_by_study[acc] = {
+                            "instruments": rec.get("instruments") or [],
+                            "title": rec.get("title") or "",
+                            "first_author": rec.get("first_author") or "",
+                            "source_url": rec.get("source_url") or "",
+                        }
+
+        dashboard_query = """
+        with st as (
+            select
+                study,
+                sum(case when ptype = 'ms-filter' then 1 else 0 end) as cs_total,
+                sum(case when ptype = 'ms-filter' and state = 'completed' then 1 else 0 end) as cs_completed,
+                sum(case when ptype = 'msdmo-filter' then 1 else 0 end) as dmo_total,
+                sum(case when ptype = 'msdmo-filter' and state = 'completed' then 1 else 0 end) as dmo_completed
+            from task_status
+            group by study
+        )
+        select
+            study,
+            cs_total,
+            cs_completed,
+            case when cs_total > 0
+                 then round(100.0 * cs_completed / cs_total, 2)
+                 else 0 end as cs_pct,
+            dmo_total,
+            dmo_completed,
+            case when dmo_total > 0
+                 then round(100.0 * dmo_completed / dmo_total, 2)
+                 else 0 end as dmo_pct
+        from st
+        order by study
+        """
+
+        with sqlite3.connect(f"file:{summary_db}?mode=ro", uri=True) as db:
+            db.row_factory = sqlite3.Row
+            rows = [dict(row) for row in db.execute(dashboard_query)]
+
+        for row in rows:
+            meta = meta_by_study.get(row["study"], {})
+            row["instruments"] = meta.get("instruments", [])
+            row["publication_title"] = meta.get("title", "")
+            row["first_author"] = meta.get("first_author", "")
+            row["source_url"] = meta.get("source_url", "")
+
+        return {"rows": rows}
+
     @router.get("/{species_sn}/downloads", response_class=json_response_class)
     def get_download_infos(species_sn):
 

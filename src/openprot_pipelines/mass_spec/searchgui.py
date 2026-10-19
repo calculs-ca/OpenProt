@@ -1,5 +1,5 @@
 
-def gen_searchgui_args_from_samplesheet_row(row):
+def gen_searchgui_args_from_samplesheet_row(experiment):
 
     has_phospho = [False]
             
@@ -16,7 +16,7 @@ def gen_searchgui_args_from_samplesheet_row(row):
             return m
 
     def gen_variable_mods():
-        variable_mods_list = row.get('variable_mods_list')
+        variable_mods_list = experiment.variable_mods_list
         if variable_mods_list is None or variable_mods_list == "":
             yield "Oxidation of M"
             yield "Acetylation of protein N-term"
@@ -25,7 +25,7 @@ def gen_searchgui_args_from_samplesheet_row(row):
                 yield fix_ptm_name(m)
 
     def gen_fixed_mods():
-        fixmods_list = row.get('fixmods_list')
+        fixmods_list = experiment.fixmods_list
         if fixmods_list is not None and fixmods_list != "":
             for m in fixmods_list.split(","):
                 yield fix_ptm_name(m)
@@ -40,7 +40,7 @@ def gen_searchgui_args_from_samplesheet_row(row):
             return "1"
 
     def level_settings():
-        ms_type = row['ms_type'].lower()
+        ms_type = experiment.ms_type.lower()
         if ms_type == 'low':
             return {
                 'frag_tol': 0.5,
@@ -67,6 +67,18 @@ def gen_searchgui_args_from_samplesheet_row(row):
             }
         else:
             raise Exception(f"unknown ms_type {ms_type}")
+        
+
+    def fix_enzyme_list(enzyme_list):
+
+        if not enzyme_list:
+            return "Trypsin"
+
+        if enzyme_list == "Trypsin (no P rule) (no P rule)":
+            return "Trypsin (no P rule)"
+        else:
+            return enzyme_list
+
 
     return {
         'ms_low_mem_mode': "0",
@@ -79,12 +91,12 @@ def gen_searchgui_args_from_samplesheet_row(row):
         'comet_remove_meth': "1",
         'tide_num_ptms': "1",
         'tide_use_neutral_losses': "1",
-        'enzyme': "Trypsin",  # overide
+        'enzyme': fix_enzyme_list(experiment.enzyme_list), #"Trypsin",  # overide
         'variable_mods': variable_mods,
         'fixed_mods': fixed_mods,
         'use_commet': use_comet(),
-        'msgf_protocol': str(row['msgf_protocol']),
-        'msgf_fragmentation': str(row['msgf_fragmentation']),
+        'msgf_protocol': str(experiment.msgf_protocol),
+        'msgf_fragmentation': str(experiment.msgf_fragmentation),
         ** level_settings()
     }
 

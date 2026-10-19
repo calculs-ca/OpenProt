@@ -1,43 +1,39 @@
 import os
+from pathlib import Path
 
-from openprot_pipelines import OpenProtPipelineConf
+from openprot_pipelines import OpenProtPipelineConf, OpenProtEnv
 from openprot_pipelines.ui_generation import funcs
 
 
-def gen_dag(dsl, g_t_tt_db_by_sn):
+def gen_dag(dsl):
 
-    pipeline_conf = OpenProtPipelineConf(dsl.pipeline_instance.pipeline_instance_dir)
 
-    pipelines_base_dir = os.path.dirname(dsl.pipeline_instance.pipeline_instance_dir)
-    rs = os.path.join(pipelines_base_dir, "rs")
-    ms = os.path.join(pipelines_base_dir, "ms")
-    dp = os.path.join(pipelines_base_dir, "dp")
-    pg = os.path.join(pipelines_base_dir, "pg")
+    pipelines_base_dir = Path(os.path.dirname(dsl.pipeline_instance_dir()))
+    rs = pipelines_base_dir.joinpath("rs")
+    ms = pipelines_base_dir.joinpath("ms")
+    dp = pipelines_base_dir.joinpath("dp")
+    pg = pipelines_base_dir.joinpath("pg")
 
-    #print(f"--->{g_t_tt_db_by_sn.keys()}")
-
-    for sn in pipeline_conf.all_species_sns():
+    for sn, s in OpenProtEnv.resolved_species_tree().items():
         yield dsl.task(
             key=f"ui_gen-search-db.{sn}"
-        ).consumes(
-            #g_t_tt_db=dsl.file(g_t_tt_db_by_sn[sn]),
+        ).inputs(
             g_t_tt_db=dsl.file(f"{pg}/output/pg_gen-g-t-tt-db.{sn}/genes-transcripts-transcript-translations-{sn}.db"),
-            ms_results_db=dsl.file(f"{ms}/output/ms_results-db.{sn}/ms-results-{sn}.db"),
+            ms_results_db=dsl.file(f"{ms}/output/ms_results-db.{sn}/ms_results-{sn}.db"),
             rs_results_db=dsl.file(f"{rs}/output/rs_price_results.{sn}/rs-results.sqlite"),
             all_prots_db=dsl.file(f"{pg}/output/pg_gen-protein-seq-db.all/protein-sequences.db"),
-            domains_db=dsl.file(f"{dp}/output/dp_digest.all/domains.db"),
-            mc_db=dsl.file(f"{ms}/output/multicoding-db.{sn}/multicoding-{sn}.db")
-        ).produces(
+            domains_db=dsl.file(f"{dp}/output/dp_digest.all/domains.db")
+        ).outputs(
             search_db=dsl.file(f"search-{sn}.db")
         ).calls(
             funcs.gen_search_db
         )()
 
-    for _ in dsl.wait_for_matching_tasks("ui_gen-search-db.*"):
+    for _ in dsl.query_all_or_nothing("ui_gen-search-db.*"):
 
         yield dsl.task(
             key="ui_search.all"
-        ).produces(
+        ).outputs(
             search_all_db=dsl.file(f"search-all.db")
         ).calls(
             funcs.gen_search_all_db

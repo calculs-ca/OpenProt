@@ -21,19 +21,17 @@ select
     tt.protein_seq_id,
     'pt' || ':' || coalesce(group_concat(distinct tt.accession), '')
          || ';' ||
-    'tr' || ':' || coalesce(group_concat(distinct t.accession || tm.is_multicoding), '')
+    'tr' || ':' || coalesce(group_concat(distinct t.accession || iff(t.coded_prot_count, '*', '')), '')
          || ';' ||
-    'gs' || ':' || coalesce(group_concat(distinct g.symbol || gm.is_multicoding), '')
+    'gs' || ':' || coalesce(group_concat(distinct g.symbol || iff(g.coded_prot_count, '*', '')), '')
          || ';' ||
-    'ga' || ':' || coalesce(group_concat(distinct g.accession || gm.is_multicoding), '')
+    'ga' || ':' || coalesce(group_concat(distinct g.accession || iff(g.coded_prot_count, '*', '')), '')
          || ';' ||
     'ua' || ':' || coalesce(group_concat(distinct u.accessions), '')
 from gttt.transcript_translation tt
 join gttt.transcript t on tt.transcript_id = t.transcript_id
 join gttt.gene g on g.gene_id = t.gene_id
 left outer join gttt.uniprot_accession_mapping u on u.protein_seq_id = tt.protein_seq_id and u.accessions is not null
-left join mc.transcripts_multi tm on tm.transcript_id = tt.transcript_id
-left join mc.genes_multi gm on gm.gene_id = g.gene_id
 group by 1
 ;
 

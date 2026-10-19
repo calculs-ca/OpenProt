@@ -6,14 +6,20 @@ import {
     fetchSlims,
     fetchParalogs,
     fetchOrthologs,
+    fetchOrbl,
     searchAccessions,
     searchProteins,
     fetchRiboseq,
+    fetchRibocrypt,
+    fetchRibocryptDetails,
     fetchIDRs,
     fetchTranscripts,
     fetchProteinPDB,
     fetchProtPsms,
+    fetchProtModsDmo,
+    fetchModHeatmapDmo,
     fetchPsm,
+    fetchUnimod,
     fetchGtex,
     fetchProtDetails,
     all_species_by_id, 
@@ -21,6 +27,7 @@ import {
     fetchAlphaOmega,
     fetchRelatedProteins,
     fetchSubcellLoc,
+    fetchSubcellSvg,
     fetchMsCoverage,
     fetchExtSources,
     fetchEvidenceSummary,
@@ -109,6 +116,24 @@ export const useSubcellLoc = protein_seq_id => {
     return SubcellLoc
 }
 
+export const useSubcellSvg = (taxid, goIds) => {
+    const [svg, setSvg] = useState({isReady: false, svg: null})
+
+    useEffect(() => {
+        let cancelled = false
+        if (taxid == null || !goIds) {
+            setSvg({isReady: true, svg: null})
+            return
+        }
+        fetchSubcellSvg(taxid, goIds)
+            .then(text => { if (!cancelled) setSvg({isReady: true, svg: text}) })
+            .catch(() => { if (!cancelled) setSvg({isReady: true, svg: null}) })
+        return () => { cancelled = true }
+    }, [taxid, goIds])
+
+    return svg
+}
+
 export const useExtSources = ({species_sn, protein_seq_id}) => {
     const [ExtSources, setExtSources] = useState({isReady_ExtS: false, Extsource:{}})
 
@@ -119,12 +144,13 @@ export const useExtSources = ({species_sn, protein_seq_id}) => {
     return ExtSources
 }
 
-export const useMsCoverage = ({species_sn, protein_seq_id}) => {
+export const useMsCoverage = ({species_sn, protein_seq_id, search = "closed"}) => {
     const [coverage, setCoverage] = useState({isReady: false, coverage:{n_studies:0, n_detected_unique_peps:0, theoretical_coverage:0, detected_coverage:0}})
 
     useEffect(() => {
-        fetchMsCoverage(species_sn, protein_seq_id).then(res => setCoverage({isReady: true, coverage: res}))
-    }, [])
+        setCoverage({isReady: false, coverage:{n_studies:0, n_detected_unique_peps:0, theoretical_coverage:0, detected_coverage:0}})
+        fetchMsCoverage(species_sn, protein_seq_id, search).then(res => setCoverage({isReady: true, coverage: res}))
+    }, [search])
 
     return coverage
 }
@@ -137,6 +163,48 @@ export const useEvidenceSummary = ({species_sn, protein_seq_id}) => {
     }, [])
 
     return evidenceSummary
+}
+
+export const useRibocrypt = ({species_sn, protein_seq_id}) => {
+    const [ribocrypt, setRibocrypt] = useState({isReady: false, rows: []})
+
+    useEffect(() => {
+        fetchRibocrypt(species_sn, protein_seq_id).then(res =>
+            setRibocrypt({isReady: true, rows: Array.isArray(res) ? res : []})
+        )
+    }, [species_sn, protein_seq_id])
+
+    return ribocrypt
+}
+
+export const useRibocryptDetails = ({species_sn, transcript_translation_id}) => {
+    const emptyDetails = {isReady: false, coverage: null, mappability: null, translons: null, transcriptSegments: null, protSegments: null, transcriptSequence: null, locationChr: null, strand: null, bigwigFile: null}
+    const [details, setDetails] = useState(emptyDetails)
+
+    useEffect(() => {
+        if (transcript_translation_id === null || transcript_translation_id === undefined) {
+            setDetails(emptyDetails)
+            return
+        }
+
+        setDetails(emptyDetails)
+        fetchRibocryptDetails(species_sn, transcript_translation_id).then(res =>
+            setDetails({
+                isReady: true,
+                coverage: res && Array.isArray(res.coverage) ? res.coverage : null,
+                mappability: res && Array.isArray(res.mappability) ? res.mappability : null,
+                translons: res && Array.isArray(res.translons) ? res.translons : null,
+                transcriptSegments: res ? res.transcript_segments : null,
+                protSegments: res ? res.prot_segments : null,
+                transcriptSequence: res ? res.transcript_sequence : null,
+                locationChr: res ? res.location_chr : null,
+                strand: res ? res.strand : null,
+                bigwigFile: res ? res.bigwig_file : null
+            })
+        )
+    }, [species_sn, transcript_translation_id])
+
+    return details
 }
 
 export const useIdrs = protein_seq_id => {
@@ -230,6 +298,22 @@ export const useConservation = ({species_sn, protein_seq_id, renderSpeciesCell})
 
 
     return {orthologs, paralogs}
+}
+
+export const useOrbl = ({species_sn, protein_seq_id}) => {
+
+    const [orblRows, setOrblRows] = useState([])
+
+    const [isReady, setIsReady] = useState(false)
+
+    useEffect(() => {
+        fetchOrbl(species_sn, protein_seq_id).then(res => {
+            setOrblRows(res)
+            setIsReady(true)
+        })
+    }, [])
+
+    return {orblRows, isReady}
 }
 
 /*
@@ -419,17 +503,76 @@ export const useSeachProteins = ({species_sn}) => {
         queryInProgress
     }
 }
-export const useFetchProtPsms = ({species_sn, protein_seq_id}) => {
+export const useFetchProtPsms = ({species_sn, protein_seq_id, search = "closed"}) => {
     
     const [response, setResponse] = useState({isReady: false, prot_psms: []})
     
     useEffect(() => {
-        fetchProtPsms(species_sn, protein_seq_id).then(res => {
+        setResponse({isReady: false, prot_psms: []})
+        fetchProtPsms(species_sn, protein_seq_id, search).then(res => {
             
             setResponse({isReady: true, prot_psms: res})
             
         })
-    }, [])
+    }, [search])
+
+    return {
+        ...response
+    }
+}
+
+export const useFetchProtModsDmo = ({species_sn, protein_seq_id}) => {
+
+    const [response, setResponse] = useState({isReady: false, prot_mods: [], detected_peptides: 0, modified_peptides: 0})
+
+    useEffect(() => {
+        setResponse({isReady: false, prot_mods: [], detected_peptides: 0, modified_peptides: 0})
+        fetchProtModsDmo(species_sn, protein_seq_id).then(res => {
+            setResponse({
+                isReady: true,
+                prot_mods: res.mods || [],
+                detected_peptides: res.detected_peptides || 0,
+                modified_peptides: res.modified_peptides || 0,
+            })
+        })
+    }, [protein_seq_id])
+
+    return {
+        ...response
+    }
+}
+
+export const useFetchModHeatmapDmo = ({species_sn, protein_seq_id}) => {
+
+    const [response, setResponse] = useState({isReady: false, group_column: "study_id", rows: [], columns: [], matrix: []})
+
+    useEffect(() => {
+        setResponse({isReady: false, group_column: "study_id", rows: [], columns: [], matrix: []})
+        fetchModHeatmapDmo(species_sn, protein_seq_id).then(res => {
+            setResponse({
+                isReady: true,
+                group_column: res.group_column || "study_id",
+                rows: res.rows || [],
+                columns: res.columns || [],
+                matrix: res.matrix || [],
+            })
+        })
+    }, [protein_seq_id])
+
+    return {
+        ...response
+    }
+}
+
+export const useUnimod = ({species_sn}) => {
+    const [response, setResponse] = useState({isReady: false, rows: []})
+
+    useEffect(() => {
+        setResponse({isReady: false, rows: []})
+        fetchUnimod(species_sn).then(res => {
+            setResponse({isReady: true, rows: res || []})
+        })
+    }, [species_sn])
 
     return {
         ...response
@@ -437,15 +580,23 @@ export const useFetchProtPsms = ({species_sn, protein_seq_id}) => {
 }
 
 export const useFetchPsm = () => {
-
     const [response, setResponse] = useState({isReady: false, psm: {}})
 
     return {
         ...response,
-        fetchPsm:(species_sn, psm_id) => {
-            fetchPsm(species_sn, psm_id).then(res => {
-            setResponse({isReady: true, psm: res})
-            })
+        fetchPsm:(species_sn, psm_id, search = "closed") => {
+            // Clear previous result so a stale spectrum can't linger while the
+            // new one loads (or if the fetch fails / returns "not found").
+            setResponse({isReady: false, psm: {}})
+            fetchPsm(species_sn, psm_id, search).then(res => {
+                // A valid spectrum is an object with an m/z peak array. Guard
+                // against the {spectrum: "psm not found"} sentinel, whose
+                // truthy string would otherwise pass as "ready".
+                const valid = res && !Array.isArray(res)
+                    && res.spectrum && typeof res.spectrum === 'object'
+                    && Array.isArray(res.spectrum["m/z"])
+                setResponse({isReady: valid, psm: valid ? res : {}})
+            }).catch(() => setResponse({isReady: false, psm: {}}))
         }
     }
 }
@@ -463,13 +614,13 @@ export const useFetchGtex = ({transcript, paintSvg}) => {
     const incCounter = () => setCounter(counter + 1)
 
     useEffect(() => {
-        fetchGtex(transcript.transcript_id).then(res => {
+        fetchGtex(transcript.accession).then(res => {
             setIsLoading(true)
             set_gtext_data(res)
             incCounter()
             setIsLoading(false)
         })
-    }, [transcript.transcript_id])
+    }, [transcript.accession])
 
     useEffect(() => {
         if(svgNode !== null && gtext_data !== null) {

@@ -86,12 +86,12 @@ def dag_gen(dsl):
 
                 yield interpro
 
-        for match in dsl.query_all_or_nothing("dp_interpro.all-*", state="ready"):
+        for match_result in dsl.query_all_or_nothing("dp_interpro.all-*", state="ready"):
             yield dsl.task(
                 key="dp_interpro-array",
                 task_conf=conf_interpro
             ).slurm_array_parent(
-                children_tasks=match.tasks
+                children_tasks=match_result.tasks
             )()
 
         for match in dsl.query_all_or_nothing("dp_interpro.all-*", state="completed"):

@@ -7,7 +7,11 @@ export OPENPROT_PIPELINES_HOME=/openprot-pipelines-ssd/v3.0
 export SQLALCHEMY_DATABASE_URI=postgresql://saltorf:saltorf@altprotdb02:5435/annotations
 export DRYPIPE_HOME=$SCRIPT_DIR/DryPipe
 
+export COMPOMICS_HOME="/ms2-venv"
+export MSFRAGGER_HOME=""
+export MS2_VENV="/ms2-venv"
 export UNIPROT_RELEASE_DATE=2025-10-15
+export LOCAL_UNIMOD_TABLE=""
 
 overrides_file="$PWD/env.overrides.sh"
 
@@ -25,7 +29,7 @@ opcli () {
    python3 $SCRIPT_DIR/src/openprot_pipelines/genomic_files_utlis_cli.py "$@";
 }
 
-dp () {
+drypipe () {
    python3 $DRYPIPE_HOME/dry_pipe/cli.py "$@";
 }
 
