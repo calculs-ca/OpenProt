@@ -17,7 +17,6 @@ We would like to thank the tools and resources that made it possible to build th
 - [GTEx](https://gtexportal.org/home/): provided tissue expression profiles.
 - [PRICE](https://github.com/erhard-lab/price): used to generate ribosome profiling translation evidence.
 - [InParanoid](https://inparanoidb.sbc.su.se/): supported ortholog and paralog group inference.
-- [JBrowse 2](https://jbrowse.org/jb2/): powers the genome browser in the summary tab.
 - [PRIDE](https://www.ebi.ac.uk/pride/): source of many downloaded and reanalyzed MS studies.
 - [Unimod](https://www.unimod.org/): provided curated PTM definitions used for DMO workflows.
 - [ORBL tools](https://github.com/iljungr/ORBL_tools): enabled ORF Relative Branch Length conservation analyses.

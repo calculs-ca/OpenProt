@@ -1283,7 +1283,10 @@ def init_routes(prefix, app):
         )
         meta_by_study = {}
         if os.path.exists(instruments_json):
-            with open(instruments_json) as f:
+            # Explicit UTF-8: the file can contain non-ASCII characters (e.g.
+            # "β" in study titles) and the server locale may not default to
+            # UTF-8, which would otherwise mangle them (e.g. "Î²").
+            with open(instruments_json, encoding="utf-8") as f:
                 for rec in json.load(f):
                     acc = rec.get("accession")
                     if acc:
