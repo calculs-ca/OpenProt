@@ -5,10 +5,10 @@ const decoratedLink = (uri, label) => {
     return <a href={uri} className="underline hover:font-semibold">{label}</a>
 }
 
-const TeamGroup = ({title, members}) =>
+const TeamGroup = ({title, members, columns = false}) =>
     <div className="rounded-2xl border border-slate-200/90 bg-gradient-to-b from-white to-slate-50/70 p-5 shadow-[0_18px_45px_-40px_rgba(15,23,42,0.75)]">
         <h3 className="text-center text-sm font-semibold uppercase tracking-wide text-slate-500 mb-4">{title}</h3>
-        <ul className="space-y-2 text-center">
+        <ul className={columns ? "grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-center" : "space-y-2 text-center"}>
             {members.map((m, i) => <li key={i}>{m}</li>)}
         </ul>
     </div>
@@ -38,29 +38,46 @@ export default () => <div className="flex flex-col min-h-screen bg-slate-50">
                 title="Informatics"
                 members={[
                     decoratedLink("mailto:sebastien.leblanc5@usherbrooke.ca", "Sebastien Leblanc"),
-                    decoratedLink("mailto:feriel.yala@usherbrooke.ca", "Feriel Yala"),
-                    decoratedLink("mailto:nicolas.provencher@usherbrooke.ca", "Nicolas Provencher"),
+                    decoratedLink("mailto:Francis.Bourassa@usherbrooke.ca", "Francis Bourassa"),
                     decoratedLink("mailto:jean-francois.lucier@usherbrooke.ca", "Jean-Francois Lucier"),
                     decoratedLink("mailto:maxime.levesque@gmail.com", "Maxime Lévesque"),
                 ]}
             />
         </div>
 
-        <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 gap-6">
+        <div className="mt-10 grid grid-cols-1 sm:grid-cols-3 gap-6">
             <TeamGroup
                 title="Université de Sherbrooke, Quebec, Canada"
                 members={[
-                    "Darel Hunting",
-                    decoratedLink("https://bioinfo-scottgroup.med.usherbrooke.ca/team/", "Michelle Scott"),
-                    "François-Michel Boisvert",
-                    decoratedLink("https://cobius.usherbrooke.ca/team/", "Aïda Ouangraoua"),
+                    decoratedLink("mailto:xavier.roucou@usherbrooke.ca", "Xavier Roucou"),
+                    decoratedLink("mailto:marie.brunet@usherbrooke.ca", "Marie Brunet"),
+                    decoratedLink("https://bioinfo-scottgroup.med.usherbrooke.ca/team/", "Michelle Scott")
                 ]}
             />
             <TeamGroup
-                title="University of Lille, France"
+                title="RiboCrypt, University of Oslo, Norway"
                 members={[
-                    decoratedLink("https://www.laboratoire-prism.fr/index.php/about/members/18-fournier-isabelle", "Isabelle Fournier"),
-                    decoratedLink("https://www.laboratoire-prism.fr/index.php/about/members/20-salzet-michel", "Michel Salzet"),
+                    decoratedLink("mailto:eivind.valen@ibv.uio.no", "Eivind Valen"),
+                ]}
+            />
+            <TeamGroup
+                title="ORBL, MIT, USA"
+                members={[
+                    decoratedLink("mailto:iljungr@csail.mit.edu", "Irwin Jungreis"),
+                    decoratedLink("mailto:manoli@mit.edu", "Manolis Kellis"),
+                ]}
+            />
+        </div>
+
+        <div className="mt-10">
+            <TeamGroup
+                title="Graduate Students"
+                columns
+                members={[
+                    "Félix-Antoine Trifiro",
+                    "Valeriia Vasylieva",
+                    "Nicolas Provencher",
+                    "Fériel Yala",
                 ]}
             />
         </div>
