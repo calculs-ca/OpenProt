@@ -5,6 +5,7 @@ import re
 import ast
 import pickle as pkl
 from dry_pipe import DryPipe, TaskConf
+from openprot_pipelines.mass_spec.dag import LOCAL_PROT_DBS
 from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk, has_too_many_mods
 from openprot_pipelines.utils import TimeLogger
 import math
@@ -16,14 +17,12 @@ def ms_filtration(dsl, ms_pipeline_instance_dir, experiment, ms_or_msdmo, task_c
     enzyme = experiment.normalized_enzyme_list
     sn = experiment.species_sn            
 
-    eid = os.environ.get("ENTRAP_INSTANCE_DIR")
+    entrap_instance_dir = os.environ.get("ENTRAP_INSTANCE_DIR", LOCAL_PROT_DBS)
 
-    if eid is not None:
-        entrap_db_path = Path(eid, "output", f"entrap-{sn}-{enzyme}").__str__()
-        cannonical_seq_path = Path(eid, "output", f"can-seq.{sn}").__str__()
-    else:
-        entrap_db_path = Path("/scratch/maxl/openprot-v3", "prot-dbs", "output", f"entrap-{sn}-{enzyme}").__str__()
-        cannonical_seq_path = Path("/scratch/maxl/openprot-v3", "prot-dbs", "output", f"can-seq.{sn}").__str__()
+    entrap_db_path = f"output/entrap-{sn}-{enzyme}"
+    cannonical_seq_path = f"output/can-seq.{sn}"
+
+    upstream_entrap_instance_dir = "ip40:/project/def-xroucou/openprot-v3/ms/entrap"
 
 
 
@@ -60,17 +59,19 @@ def ms_filtration(dsl, ms_pipeline_instance_dir, experiment, ms_or_msdmo, task_c
         m2r_psms_1=dsl.file(psm_1).rsync(upstream_ms_pipeline_instance_output, into=f"/scratch/maxl/openprot-v3/{ms_or_msdmo}/{chunk_name}"),
         m2r_psms_2=dsl.file(psm_2).rsync(upstream_ms_pipeline_instance_output, into=f"/scratch/maxl/openprot-v3/{ms_or_msdmo}/{chunk_name}"),
         m2r_psms_3=dsl.file(psm_3).rsync(upstream_ms_pipeline_instance_output, into=f"/scratch/maxl/openprot-v3/{ms_or_msdmo}/{chunk_name}"),
-        db_txt_1=dsl.file(f"{entrap_db_path}/prot_db_1.txt"),
-        db_txt_2=dsl.file(f"{entrap_db_path}/prot_db_2.txt"),
-        db_txt_3=dsl.file(f"{entrap_db_path}/prot_db_3.txt"),
-        fasta_1=dsl.file(f"{entrap_db_path}/prots-{sn}-{enzyme}-s1.fasta"),
-        fasta_2=dsl.file(f"{entrap_db_path}/prots-{sn}-{enzyme}-s2.fasta"),
-        fasta_3=dsl.file(f"{entrap_db_path}/prots-{sn}-{enzyme}-s3.fasta"),
-        kiwi=dsl.file(f"{entrap_db_path}/digested_db.txt"),
+        db_txt_1=dsl.file(f"{entrap_db_path}/prot_db_1.txt").rsync(upstream_entrap_instance_dir, into=entrap_instance_dir),
+        db_txt_2=dsl.file(f"{entrap_db_path}/prot_db_2.txt").rsync(upstream_entrap_instance_dir, into=entrap_instance_dir),
+        db_txt_3=dsl.file(f"{entrap_db_path}/prot_db_3.txt").rsync(upstream_entrap_instance_dir, into=entrap_instance_dir),
+        fasta_1=dsl.file(f"{entrap_db_path}/prots-{sn}-{enzyme}-s1.fasta").rsync(upstream_entrap_instance_dir, into=entrap_instance_dir),
+        fasta_2=dsl.file(f"{entrap_db_path}/prots-{sn}-{enzyme}-s2.fasta").rsync(upstream_entrap_instance_dir, into=entrap_instance_dir),
+        fasta_3=dsl.file(f"{entrap_db_path}/prots-{sn}-{enzyme}-s3.fasta").rsync(upstream_entrap_instance_dir, into=entrap_instance_dir),
+        kiwi=dsl.file(f"{entrap_db_path}/digested_db.txt").rsync(upstream_entrap_instance_dir, into=entrap_instance_dir),
         modFactory='$__pipeline_code_dir/dmo_params/mods/modificationFactory-5.0.42.json',
-        term_nt_map_ct_tsv=dsl.file(f"{entrap_db_path}/term_nt_map_ct.tsv"),
-        canonicals_seq_pkl=dsl.file(f"{cannonical_seq_path}/canonicals_seq.pkl"),
-        prots_fasta = Path(pg_dir, f"output/pg_gen-prot-fasta-for-species.{sn}", f"proteome-{sn}.fasta"),
+        term_nt_map_ct_tsv=dsl.file(f"{entrap_db_path}/term_nt_map_ct.tsv").rsync(upstream_entrap_instance_dir, into=entrap_instance_dir),
+        canonicals_seq_pkl=dsl.file(f"{cannonical_seq_path}/canonicals_seq.pkl").rsync(upstream_entrap_instance_dir, into=entrap_instance_dir),
+        prots_fasta=dsl.file(
+            f"output/pg_gen-prot-fasta-for-species.{sn}/proteome-{sn}.fasta"
+        ).rsync("ip40:/project/def-xroucou/openprot-v3/pg", into=pg_dir),
     ).outputs(
         c_tsv_1=dsl.file("c1.tsv"), 
         nc_tsv_1=dsl.file("nc1.tsv"),
