@@ -156,7 +156,7 @@ class StudiesWorkChunk:
 
     @staticmethod
     def all_ms_sample_sheets():
-        return Path(__file__).parent.joinpath("samplesheets").glob("*.tsv")
+        return Path(__file__).parent.joinpath("samplesheets").rglob("*.tsv")
 
 
     @staticmethod
