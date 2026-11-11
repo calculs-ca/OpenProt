@@ -1,5 +1,100 @@
 {
   "modificationMap": {
+    "Ubiquitination 2H4 lysine of K": {
+      "name": "Ubiquitination 2H4 lysine of K",
+      "modificationType": "modaa",
+      "shortName": "U:853",
+      "mass": 118.068034,
+      "neutralLosses": [],
+      "pattern": {
+        "length": 0,
+        "residueTargeted": {
+          "0": [
+            "K"
+          ]
+        }
+      },
+      "ambiguityKey": "118.068034",
+      "category": "Common",
+      "atomChainAdded": {
+        "atomChain": [
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H[2]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H[2]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H[2]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "H[2]",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "C",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "N",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          },
+          {
+            "atomSymbol": "O",
+            "isotope": 0
+          }
+        ],
+        "mass": 118.06803442406,
+        "stringValue": "H(2)H[2](4)C(4)N(2)O(2)"
+      },
+      "atomChainRemoved": {
+        "atomChain": [],
+        "mass": -1.0
+      },
+      "unimodCvTerm": {
+        "ontology": "UNIMOD",
+        "accession": "UNIMOD:853",
+        "name": "Label:2H(4)+GG",
+        "value": "118.068034"
+      },
+      "psimodCvTerm": {
+        "ontology": "PSI-MOD",
+        "accession": "MOD:853",
+        "name": "Label:2H(4)+GG",
+        "value": "118.068034"
+      }
+    },
     "Succinyl of K": {
       "name": "Succinyl of K",
       "modificationType": "modaa",
