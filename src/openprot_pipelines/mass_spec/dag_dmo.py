@@ -109,12 +109,7 @@ class DmoParams:
 def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_file, task_conf_func, dmo_params, enzyme, mgf_dir):
 
     COMPOMICS_HOME = os.environ['COMPOMICS_HOME']
-    compomics_dir_name = Path(COMPOMICS_HOME).name
-    #MSFRAGGER_JAR = os.environ['MSFRAGGER_JAR']        
-    ##search_gui_java_options = "$__scratch_dir/compomics-tools/SearchGUI-4.3.15/resources/conf/JavaOptions.txt"
-    #pepshake_java_options = "$__scratch_dir/compomics-tools/SearchGUI-4.3.15/resources/conf/JavaOptions.txt"
-
-    dataset_identifier = experiment.dataset_identifier
+    compomics_dir_name = Path(COMPOMICS_HOME).name    
     experiment_name = experiment.experiment_name
 
     try:
@@ -131,43 +126,21 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
 
     frag_params_file = f"$__pipeline_instance_dir/msfragger-args/frag-{experiment.dataset_identifier}-{experiment.experiment_name}-{enzyme}.params"
 
-    # Omit files that requier splits!
-    # decide on number of splits
-    #if len(dmo_args['fixmods_list'])<=1 and len(dmo_args['variable_mods_list'])<=2:
-    #    split_n = 1
-    #else:
-    #    split_n = 2    
-
     MSFRAGGER_MEM='85'
 
     ms_fragger_mem_override = os.environ.get("MSFRAGGER_MEM")
     if ms_fragger_mem_override is not None:
         MSFRAGGER_MEM = int(ms_fragger_mem_override)
 
-
     return dsl.task(
         key=task_key,
         task_conf=task_conf_func,
         is_slurm_array_child=True
     ).inputs(
-        #split_n = split_n,
         frag_params_file=frag_params_file,
         unimod_mininfo = dmo_params.unimod_mininfo_file,
-        #dmo_args_var_dmo = dmo_args['var_dmo'],
-        #fp_workflow_file = "$__pipeline_code_dir/dmo_params/msfragger/Mass-Offset-CommonPTMs_FPv23_ptm1.workflow",
-        #msfrg_params_file = "$__pipeline_code_dir/dmo_params/msfragger/closed_fragger_MFv42.params",
-        #openprot_params_map_file='$__pipeline_code_dir/dmo_params/maps/smaplesheet_openprot_param_map.yaml',
-        #database_name = prot_fasta,
-        #num_threads = dmo_args['num_threads'],
-        #output_format = dmo_args['output_format'],
-        #decoy_prefix = dmo_args['decoy_prefix'],
-        #fixmods_list = ', '.join(dmo_args['fixmods_list']),
-        #variable_mods_list = ', '.join(dmo_args['variable_mods_list']),
-        #ms_type = dmo_args['ms_type'],
-        #enzyme_msfr = dmo_args['enzyme_msfr'],
         MSFRAGGER_MEM = MSFRAGGER_MEM,
         max_abs_offset=dmo_params.max_abs_offset,
-        #in_dataset_identifier=dataset_identifier,
         dataset_name=experiment_name,                        
 
         search_db=dsl.file(
