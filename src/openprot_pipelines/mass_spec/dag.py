@@ -59,7 +59,8 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
         config_schema_default= '$__pipeline_code_dir/dmo_params/ms2rescore/config_schema.json',
         config_default= '$__pipeline_code_dir/dmo_params/ms2rescore/config_default.json',
         LOCAL_UNIMOD_TABLE=os.environ['LOCAL_UNIMOD_TABLE'],
-        IS_DMO="False"
+        IS_DMO="False",
+        PEPSHAKER_THREADS=1
     ).outputs(
         searchgui_id_param=dsl.file('id_params.par'),
         searchgui_out=dsl.file('searchgui_out.zip'),        
@@ -159,7 +160,7 @@ def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_fil
     
         java -Duser.home=$JAVA_USER_HOME -cp $peptideshaker_jar_path eu.isas.peptideshaker.cmd.PeptideShakerCLI \\
             -project_type 0 \\
-            -threads 1 \\
+            -threads $PEPSHAKER_THREADS \\
             -ptm_configuration $MOD_FACT_FOLDER \\
             -reference $dataset_name \\
             -fasta_file $local_search_db \\
