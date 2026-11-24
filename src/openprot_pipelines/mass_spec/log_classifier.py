@@ -45,6 +45,7 @@ def out_log_rules():
     yield "U_PEPSHAKER_FAILED_OTHER", r"PeptideShaker process(ing)? failed"
     yield "U_SEARCHGUI_FAILED", r"error occurred while running SearchGUI"
     yield "U_MSFRAGGER_BAD_MOD_PARAMS", r"same modification is defined for the same residue twice"
+    yield "B_MSFRAGGER_TOO_MANY_PEPTIDES", r"Too many peptides were generated"
     yield "U_FDRBENCH_WRITE_FAILED", r"TextWritingException"
 
     # corrupt / unusable inputs
