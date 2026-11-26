@@ -1417,7 +1417,10 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
 
             with open(completed_tasks_file_or_not_fixable, "w") as f:
                 for key, cnt in h.execute(
-                    "select t.key, count(*) cnt from task_status t where t.ptype not like '%-filter' and t.has_result = 1 group by 1"
+                    "select t.key, count(*) cnt from task_status t "
+                    "where (t.ptype not like '%-filter' and t.has_result = 1) "
+                    "or (t.ptype like '%-filter' and t.state = 'completed') "
+                    "group by 1"
                 ).fetchall():
                     if cnt != 1:
                         raise Exception(f"expected one row got {cnt} for {key}")
@@ -1435,17 +1438,6 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
                     not_fixable_tasks += 1
 
                     f.write(f"{key}\n")
-
-            def dump_keys(ms_or_msdmo, f):
-                with open(f, "w") as _f:
-                    for (key,) in h.execute(
-                        f"select t.key from task_status t where t.ptype = '{ms_or_msdmo}-filter' and t.state = 'completed'"
-                    ).fetchall():
-                        _f.write(f"{key}\n")
-            
-            dump_keys('ms', base_dir.joinpath("completed-phase1-ms-filter.tsv"))
-                      
-            dump_keys('msdmo', base_dir.joinpath("completed-phase1-dmo-filter.tsv"))
 
             self.logger.info(
                 f"%s  (ms and msmo) completed, %s non fixable tasks, keys written to %s", 
