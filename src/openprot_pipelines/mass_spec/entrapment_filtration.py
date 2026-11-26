@@ -51,7 +51,7 @@ def ms_filtration(dsl, ms_pipeline_instance_dir, experiment, ms_or_msdmo, task_c
     upstream_ms_pipeline_instance_output = f"ip40:/project/def-xroucou/openprot-v3/{ms_or_msdmo}/{chunk_name}"
 
     return dsl.task(
-        key=f"ms-filter-{sn}-{experiment.dataset_identifier}-{experiment.experiment_name}",
+        key=f"{ms_or_msdmo}-filter-{sn}-{experiment.dataset_identifier}-{experiment.experiment_name}",
         is_slurm_array_child=True,
         task_conf=task_conf_func()
     ).inputs(

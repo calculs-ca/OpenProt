@@ -1622,8 +1622,8 @@ def populate_compare_searches_psms(ms_results_db):
 def get_kiwi_results_path(species_sn, enzyme):
     return os.path.join("/project/def-xroucou/openprot-v3", "ms", "entrap", "output", f"entrap-{species_sn}-{enzyme}", "digested_db.txt")
 
-def get_good_psms_tsv_dir(work_chunk_name, search_mode_task, species_sn, experiment):
-    return os.path.join("/project/def-xroucou/openprot-v3", search_mode_task, f"{work_chunk_name}-filter", "output", f"ms-filter-{species_sn}-{experiment.dataset_identifier}-{experiment.experiment_name}")
+def get_good_psms_tsv_dir(work_chunk_name, ms_or_msdmo, species_sn, experiment):
+    return os.path.join("/project/def-xroucou/openprot-v3", ms_or_msdmo, f"{work_chunk_name}-filter", "output", f"{ms_or_msdmo}-filter-{species_sn}-{experiment.dataset_identifier}-{experiment.experiment_name}")
 
 def get_ms_results_db_path(species_sn):
     return os.path.join("/openprot-pipelines-ssd/v3.0", "ms", "output", f"ms_results-db.{species_sn}", f"ms_results-{species_sn}-active.db")
