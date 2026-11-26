@@ -1321,6 +1321,14 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
 
             #h.execute("drop table tasks_with_output")
 
+            h.executemany(
+                "insert into task_status (instance_name, key, state, log_signature) "
+                "values (?, ?, 'waiting', 'F_MSFRAGGER_MGF_TOO_LARGE_PREDICTED') "
+                "on conflict (instance_name, key) do update set log_signature = excluded.log_signature "
+                "where has_result = 0",
+                self.iterate_known_non_completable_task_keys()
+            )
+
             h.commit()
 
             h.execute_block("""                
@@ -1421,7 +1429,7 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
                 f.write("# fatal errors\n")
 
                 for (key,) in h.execute(
-                    "select t.key from task_status t where t.log_signature = 'F_JAVA_ARRAY_BUST'"
+                    "select t.key from task_status t where t.log_signature in ('F_JAVA_ARRAY_BUST', 'F_MSFRAGGER_MGF_TOO_LARGE_PREDICTED')"
                 ).fetchall():
 
                     not_fixable_tasks += 1
@@ -1546,6 +1554,22 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
             ]
             for f in as_completed(futures):
                 yield f.result()
+
+
+    def iterate_known_non_completable_task_keys(self):
+
+        mgf_base_dir = "/home-vhost32/xroucou_group/no_backup/public_data"
+
+        for chunk in StudiesWorkChunk.all_work_chunks():
+            for e in chunk.experiments():
+                mgf = Path(mgf_base_dir, e.dataset_path)
+                # msfragger refuses mgfs larger than 2GB
+                if mgf.exists() and mgf.stat().st_size > 2e9:
+                    for seed in ["s0", "s1", "s2", "s3"]:
+                        yield (
+                            f"{chunk.species_sn}-msdmo-{chunk.name}",
+                            f"msdmo-{e.species_sn}-{e.dataset_identifier}-{e.experiment_name}.{e.normalized_enzyme_list}-{seed}"
+                        )
 
 
     def expected_results_per_chunk(self):
