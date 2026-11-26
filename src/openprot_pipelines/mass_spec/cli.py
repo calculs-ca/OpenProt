@@ -1154,10 +1154,10 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
 
                 def g00():
                     yield ms_pid,           "openprot_pipelines.mass_spec.dag:dag_v3", {}
-                    yield ms_filter_pid,    "openprot_pipelines.mass_spec.entrapment_filtration:dag", {"MS_OR_MSDMO": "MS"}
+                    yield ms_filter_pid,    "openprot_pipelines.mass_spec.entrapment_filtration:dag", {"MS_OR_MSDMO": "ms"}
 
                     yield msdmo_pid,        "openprot_pipelines.mass_spec.dag_dmo:dag_v3", {}
-                    yield msdmo_filter_pid, "openprot_pipelines.mass_spec.entrapment_filtration:dag", {"MS_OR_MSDMO": "MSDMO"}
+                    yield msdmo_filter_pid, "openprot_pipelines.mass_spec.entrapment_filtration:dag", {"MS_OR_MSDMO": "msdmo"}
 
                 def instance_name(pid):
                     return f"{chunk.species_sn}-{pid.parent.name}-{pid.name}"                    
