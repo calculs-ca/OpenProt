@@ -164,6 +164,17 @@ const Home = ({})=> {
     return <>
         <SiteHeader/>
 
+        <a
+            href="https://doi.org/10.1093/nar/gkag1212"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="block bg-blue-700/95 text-center text-sm text-white hover:bg-blue-800"
+        >
+            <span className="inline-block px-4 py-2">
+                New: <span className="font-semibold">OpenProt 3.0</span> — a comprehensive multi-omics resource for non-canonical ORF discovery · Read the article →
+            </span>
+        </a>
+
         <section className="landing-hero">
             <div className="landing-hero-glow" aria-hidden="true"/>
             <div className="landing-hero-inner">
@@ -266,6 +277,9 @@ const Home = ({})=> {
                 </div>
                 <div className="grid gap-6 mx-2 md:mx-8 md:grid-cols-2">
                     <ul className="list-disc m-5">
+                        <li>
+                            <p>OpenProt 3.0: a comprehensive multi-omics resource for non-canonical ORF discovery. <a className="text-blue-800" href="https://doi.org/10.1093/nar/gkag1212" target="_blank">https://doi.org/10.1093/nar/gkag1212</a></p>
+                        </li>
                         <li>
                             <p>The FUS gene is dual-coding with both proteins contributing to FUS-mediated toxicity. <a className="text-blue-800" href="https://doi.org/10.15252/embr.202050640" target="_blank">https://doi.org/10.15252/embr.202050640</a></p>
                         </li>
