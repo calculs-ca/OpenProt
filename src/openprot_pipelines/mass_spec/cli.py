@@ -1,5 +1,6 @@
 import argparse
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from collections import defaultdict
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 import glob
 from itertools import groupby
 import json
@@ -7,6 +8,7 @@ import logging
 import os
 import shutil
 import sys
+import tempfile
 import textwrap
 from pathlib import Path
 import subprocess
@@ -15,6 +17,7 @@ from dry_pipe.cli import enforce_primary_group, Cli as DrypipeCli
 from openprot_pipelines.mass_spec.dag_dmo import DmoParams
 from openprot_pipelines.mass_spec.dmo_src.dmo_search_utils import get_dmo_params
 from openprot_pipelines.mass_spec.dmo_src.mgf import validate_needs_title_fixing, peek_first_title
+from openprot_pipelines.mass_spec.msfragger_peptide_count import parse_params, count_relevant_params, modified_peptide_count
 from openprot_pipelines.mass_spec.samplesheets import StudiesWorkChunk, has_too_many_mods
 from openprot_pipelines.mass_spec.searchgui import gen_searchgui_args_from_samplesheet_row
 from openprot_pipelines.utils import BashScript, SqliteHelper
@@ -148,6 +151,8 @@ class Cli:
             )
 
         self.add_subparser("gen-dmo-args-combos", dir)
+
+        self.add_subparser("msfragger-peptide-counts", base_dir)
 
         self.logger = logging.getLogger(__name__)
         self.logger.handlers.clear()
@@ -1329,6 +1334,14 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
                 self.iterate_known_non_completable_task_keys()
             )
 
+            h.executemany(
+                "insert into task_status (instance_name, key, state, log_signature) "
+                "values (?, ?, 'waiting', 'F_TOO_MANY_PEPS_PREDICTED') "
+                "on conflict (instance_name, key) do update set log_signature = excluded.log_signature "
+                "where has_result = 0",
+                self.iterate_too_many_peptides_predicted_task_keys()
+            )
+
             h.commit()
 
             h.execute_block("""                
@@ -1432,7 +1445,7 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
                 f.write("# fatal errors\n")
 
                 for (key,) in h.execute(
-                    "select t.key from task_status t where t.log_signature in ('F_JAVA_ARRAY_BUST', 'F_MSFRAGGER_MGF_TOO_LARGE_PREDICTED')"
+                    "select t.key from task_status t where t.log_signature in ('F_JAVA_ARRAY_BUST', 'F_MSFRAGGER_MGF_TOO_LARGE_PREDICTED', 'F_TOO_MANY_PEPS_PREDICTED')"
                 ).fetchall():
 
                     not_fixable_tasks += 1
@@ -1561,6 +1574,110 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
                         yield (
                             f"{chunk.species_sn}-msdmo-{chunk.name}",
                             f"msdmo-{e.species_sn}-{e.dataset_identifier}-{e.experiment_name}.{e.normalized_enzyme_list}-{seed}"
+                        )
+
+
+    def msfragger_param_groups(self):
+        """(species, enzyme, params, [(chunk, experiment)]), experiments sharing mods and enzyme share their params"""
+
+        dmo_params = DmoParams()
+
+        def mods_and_enzyme(e):
+            a = dmo_params.gen_dmo_args_from_searchgui_args(e, gen_searchgui_args_from_samplesheet_row(e))
+            return (
+                e.species_sn, e.normalized_enzyme_list,
+                repr(a["var_dmo"]), repr(a["fixmods_list"]), repr(a["variable_mods_list"]), a["enzyme_msfr"]
+            )
+
+        def chunks_and_experiments():
+            for chunk in StudiesWorkChunk.all_work_chunks():
+                for e in chunk.experiments():
+                    if not has_too_many_mods(e):
+                        yield chunk, e
+
+        experiments_per_group = defaultdict(list)
+        for chunk, e in chunks_and_experiments():
+            experiments_per_group[mods_and_enzyme(e)].append((chunk, e))
+
+        with tempfile.TemporaryDirectory() as args_dir:
+
+            # the params of one experiment stand for its group
+            self.prepare_dmo_args((g[0][1] for g in experiments_per_group.values()), Path(args_dir))
+
+            def g():
+                for (sn, enzyme, *_), chunks_and_exps in experiments_per_group.items():
+                    e = chunks_and_exps[0][1]
+                    params_file = Path(args_dir, f"frag-{e.dataset_identifier}-{e.experiment_name}-{enzyme}.params")
+                    yield sn, enzyme, parse_params(params_file), chunks_and_exps
+
+            return list(g())
+
+
+    def shard_fasta(self, sn, enzyme, seed):
+        return f"/project/def-xroucou/openprot-v3/ms/entrap/output/entrap-{sn}-{enzyme}/prots-{sn}-{enzyme}-{seed}.fasta"
+
+
+    def msfragger_peptide_counts(self, param_groups=None):
+        """
+        modified peptide count per (shard fasta, count relevant params), cached in msfragger-peptide-counts.tsv:
+        a count takes minutes, and is shared by all experiments having the same mods and enzyme
+        """
+
+        counts_file = Path(self.get_base_dir(), "msdmo", "msfragger-peptide-counts.tsv")
+
+        def load_counts():
+            if not counts_file.exists():
+                return {}
+            with open(counts_file) as f:
+                return {
+                    (fasta, relevant_params): int(count)
+                    for fasta, relevant_params, count in (line.rstrip("\n").split("\t") for line in f)
+                }
+
+        counts = load_counts()
+
+        def missing_counts():
+            for sn, enzyme, params, _ in param_groups or self.msfragger_param_groups():
+                for seed in ["s0", "s1", "s2", "s3"]:
+                    k = (self.shard_fasta(sn, enzyme, seed), count_relevant_params(params))
+                    if k not in counts:
+                        yield k, params
+
+        params_per_missing_count = dict(missing_counts())
+
+        self.logger.info("%s peptide counts cached, %s to compute", len(counts), len(params_per_missing_count))
+
+        # a count peaks at ~16G on full shards
+        with ProcessPoolExecutor(max_workers=6) as executor:
+            futures = {
+                executor.submit(modified_peptide_count, params, fasta): (fasta, relevant_params)
+                for (fasta, relevant_params), params in params_per_missing_count.items()
+            }
+            for i, f in enumerate(as_completed(futures), 1):
+                k = futures[f]
+                _, counts[k] = f.result()
+                with open(counts_file, "a") as out:
+                    out.write(f"{k[0]}\t{k[1]}\t{counts[k]}\n")
+                self.logger.info("%s/%s %s %s", i, len(futures), counts[k], k[0])
+
+        return counts
+
+
+    def iterate_too_many_peptides_predicted_task_keys(self):
+
+        param_groups = self.msfragger_param_groups()
+        counts = self.msfragger_peptide_counts(param_groups)
+
+        # msfragger indexes peptides with a java int
+        msfragger_max_peptides = 2**31 - 1
+
+        for sn, enzyme, params, chunks_and_exps in param_groups:
+            for seed in ["s0", "s1", "s2", "s3"]:
+                if counts[(self.shard_fasta(sn, enzyme, seed), count_relevant_params(params))] > msfragger_max_peptides:
+                    for chunk, e in chunks_and_exps:
+                        yield (
+                            f"{chunk.species_sn}-msdmo-{chunk.name}",
+                            f"msdmo-{e.species_sn}-{e.dataset_identifier}-{e.experiment_name}.{enzyme}-{seed}"
                         )
 
 
