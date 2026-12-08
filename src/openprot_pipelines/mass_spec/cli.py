@@ -1591,9 +1591,8 @@ export DMO_OPTIONS="--mem=90G --cpus-per-task=25 --time=4:00:00"
 
         def chunks_and_experiments():
             for chunk in StudiesWorkChunk.all_work_chunks():
-                for e in chunk.experiments():
-                    if not has_too_many_mods(e):
-                        yield chunk, e
+                for e in chunk.experiments():                    
+                    yield chunk, e
 
         experiments_per_group = defaultdict(list)
         for chunk, e in chunks_and_experiments():
