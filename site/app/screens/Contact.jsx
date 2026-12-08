@@ -20,7 +20,7 @@ export default () => <div className="flex flex-col min-h-screen bg-slate-50">
 
         <h1 className="text-3xl font-semibold mb-4 text-blue-800">The OpenProt Team</h1>
         <p className="text-base mb-2">
-            OpenProt is a collaboration of the {decoratedLink("https://www.roucoulab.com/en/index.html", "Roucou")} and {decoratedLink("https://www.researchgate.net/lab/Marie-Brunet-Lab", "Brunet")} labs
+            OpenProt is a collaboration of the {decoratedLink("https://www.researchgate.net/lab/Marie-Brunet-Lab", "Brunet")} and {decoratedLink("https://www.roucoulab.com/en/index.html", "Roucou")} labs
         </p>
         <p className="text-base mb-8">
             from University of Sherbrooke in Canada
@@ -30,8 +30,8 @@ export default () => <div className="flex flex-col min-h-screen bg-slate-50">
             <TeamGroup
                 title="Leadership"
                 members={[
-                    decoratedLink("mailto:xavier.roucou@usherbrooke.ca", "Xavier Roucou"),
                     decoratedLink("mailto:marie.brunet@usherbrooke.ca", "Marie Brunet"),
+                    decoratedLink("mailto:xavier.roucou@usherbrooke.ca", "Xavier Roucou"),
                 ]}
             />
             <TeamGroup
@@ -49,8 +49,8 @@ export default () => <div className="flex flex-col min-h-screen bg-slate-50">
             <TeamGroup
                 title="Université de Sherbrooke, Quebec, Canada"
                 members={[
-                    decoratedLink("mailto:xavier.roucou@usherbrooke.ca", "Xavier Roucou"),
                     decoratedLink("mailto:marie.brunet@usherbrooke.ca", "Marie Brunet"),
+                    decoratedLink("mailto:xavier.roucou@usherbrooke.ca", "Xavier Roucou"),
                     decoratedLink("https://bioinfo-scottgroup.med.usherbrooke.ca/team/", "Michelle Scott")
                 ]}
             />

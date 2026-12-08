@@ -15,7 +15,7 @@ export default () => <div className="flex flex-col h-screen justify-between">
             <h3 className="text-base mb-2">If you've used OpenProt, please cite our latest publication:</h3>
                 <div className="w-3/4 mx-auto">
                     <p className="text-base">
-                        <span className="font-semibold"> OpenProt 3.0: a comprehensive multi-omics resource for non-canonical ORF discovery.</span> Trifiro FA, Vasylieva V, Leblanc S, Świrski M, Provencher N, Bourassa F, Jungreis I, Tjeldnes H, Yala F, Bédard A, Perron-Lépine I, Boisvert FM, Kellis M, Levesque M, Scott MS, Valen E, Lucier JF, Roucou X, Brunet MA (2026). 
+                        <span className="font-semibold"> OpenProt 3.0: a comprehensive multi-omics resource for non-canonical ORF discovery.</span> Trifiro FA, Vasylieva V, Leblanc S, Świrski M, Provencher N, Bourassa F, Jungreis I, Tjeldnes H, Yala F, Bédard A, Perron-Lépine I, Boisvert FM, Kellis M, Levesque M, Scott MS, Valen E, Lucier JF, Brunet MA, Roucou X (2026). 
                          Nucleic Acids Res. <a className="underline hover:font-semibold" href="https://doi.org/10.1093/nar/gkag1212" target="blank">https://doi.org/10.1093/nar/gkag1212</a>
                     </p>
                 </div>
