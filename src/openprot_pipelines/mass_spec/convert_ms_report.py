@@ -22,11 +22,11 @@ def convert_report(filtered_peptideshaker_report, converted_peptideshaker_report
         cterm = None
 
         # detect N-term
-        if len(parts) > 1 and parts[0].startswith("U"):
+        if len(parts) > 1 and parts[0].startswith("U:"):
             nterm = parts.pop(0)
 
         # detect C-term
-        if len(parts) > 1 and parts[-1].startswith("U"):
+        if len(parts) > 1 and parts[-1].startswith("U:"):
             cterm = parts.pop(-1)
 
         core = "-".join(parts)
