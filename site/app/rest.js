@@ -5,6 +5,24 @@ const apiHost = window.openprot_api_host
 
 const apiVersion = "2.0"
 
+export const apiFailureEvent = "openprot-api-failure"
+
+const apiFetch = url => {
+    const signalApiFailure = () => window.dispatchEvent(new Event(apiFailureEvent))
+    return fetch(url).then(
+        res => {
+            if (res.status >= 500) {
+                signalApiFailure()
+            }
+            return res
+        },
+        err => {
+            signalApiFailure()
+            throw err
+        }
+    )
+}
+
 export const all_species = [
         {sn: "HS", id:  2,
             cn: "Human",
@@ -50,38 +68,38 @@ export const all_species_by_sn = objectify(all_species, s => s.sn)
 export const all_species_by_id = objectify(all_species, s => s.id)
 
 const speciesQuery = species_sn => path =>
-    fetch(`${apiHost}/api/${apiVersion}/${species_sn}${path}`).then(res => res.json())
+    apiFetch(`${apiHost}/api/${apiVersion}/${species_sn}${path}`).then(res => res.json())
 
 export const fetchDomains = protein_seq_id =>
-    fetch(`${apiHost}/api/${apiVersion}/proteins/${protein_seq_id}/domains`).then(res => res.json())
+    apiFetch(`${apiHost}/api/${apiVersion}/proteins/${protein_seq_id}/domains`).then(res => res.json())
 
 export const fetchSlims = protein_seq_id =>
-    fetch(`${apiHost}/api/${apiVersion}/proteins/${protein_seq_id}/slims`).then(res => res.json())
+    apiFetch(`${apiHost}/api/${apiVersion}/proteins/${protein_seq_id}/slims`).then(res => res.json())
 
 export const fetchAlphaOmega = protein_seq_id =>
-    fetch(`${apiHost}/api/${apiVersion}/proteins/${protein_seq_id}/alphaomega`).then(res => res.text())
+    apiFetch(`${apiHost}/api/${apiVersion}/proteins/${protein_seq_id}/alphaomega`).then(res => res.text())
 
 export const fetchExtSources = (species_sn, protein_seq_id) =>
-    fetch(`${apiHost}/api/${apiVersion}/${species_sn}/proteins/${protein_seq_id}/external_sources`).then(res => res.json())
+    apiFetch(`${apiHost}/api/${apiVersion}/${species_sn}/proteins/${protein_seq_id}/external_sources`).then(res => res.json())
 
 export const fetchSubcellLoc = protein_seq_id =>
-    fetch(`${apiHost}/api/${apiVersion}/proteins/${protein_seq_id}/subcell_location`).then(res => res.json())
+    apiFetch(`${apiHost}/api/${apiVersion}/proteins/${protein_seq_id}/subcell_location`).then(res => res.json())
 
 export const fetchMsCoverage = (species_sn, protein_seq_id) =>
-    fetch(`${apiHost}/api/${apiVersion}/${species_sn}/proteins/${protein_seq_id}/ms_coverage`).then(res => res.json())
+    apiFetch(`${apiHost}/api/${apiVersion}/${species_sn}/proteins/${protein_seq_id}/ms_coverage`).then(res => res.json())
     
 export const fetchEvidenceSummary = (species_sn, protein_seq_id) =>
-    fetch(`${apiHost}/api/${apiVersion}/${species_sn}/proteins/${protein_seq_id}/evidence_summary`).then(res => res.json())
+    apiFetch(`${apiHost}/api/${apiVersion}/${species_sn}/proteins/${protein_seq_id}/evidence_summary`).then(res => res.json())
 
 export const fetchIDRs = protein_seq_id =>
-    fetch(`${apiHost}/api/${apiVersion}/files/iupred_idrs/${protein_seq_id}.csv`).then(res => res.text())
+    apiFetch(`${apiHost}/api/${apiVersion}/files/iupred_idrs/${protein_seq_id}.csv`).then(res => res.text())
 
 export const getPdbUrl = protein_seq_id => {
     return `${apiHost}/api/${apiVersion}/files/predicted_structures/${protein_seq_id}.pdb`
 }
 
 export const fetchRelatedProteins = (species_sn, protein_seq_id) =>
-    fetch(`${apiHost}/api/${apiVersion}/${species_sn}/proteins/${protein_seq_id}/related_proteins`).then(res => res.json())
+    apiFetch(`${apiHost}/api/${apiVersion}/${species_sn}/proteins/${protein_seq_id}/related_proteins`).then(res => res.json())
 
 export const searchAccessions = (species_sn, query) =>
     speciesQuery(species_sn)(`/pre_search_by_accession/${query}`).then(
@@ -218,7 +236,7 @@ export const fetchTranscriptProteins = (species_sn, protein_seq_id) =>
     )
 
 export const fetchGtex = (transcript_id) => 
-    fetch(`${apiHost}/api/2.0/gtex/${transcript_id}`).then(
+    apiFetch(`${apiHost}/api/2.0/gtex/${transcript_id}`).then(
         res => {
             if (res.details === "Not Found") {
                 return {}
@@ -243,7 +261,7 @@ export const fetchGtex = (transcript_id) =>
     )
 
 export const fetchProteinPDB = (protein_seq_id) =>
-    fetch(`${apiHost}/api/2.0/files/predicted_structures/${protein_seq_id}.pdb`).then(res =>{
+    apiFetch(`${apiHost}/api/2.0/files/predicted_structures/${protein_seq_id}.pdb`).then(res =>{
         if(res.ok) {
             return {pdbExists: true, pdbAsText: res.text()}
         }
@@ -262,7 +280,7 @@ export const fetchDownloadFiles = species_sn =>
             res.forEach(f => {
                 f.readmeUrl = `${apiHost}/api/2.0/${species_sn}/downloads/${f.fileName}.readme.html`
                 f.zipUrl = `${apiHost}/api/2.0/${species_sn}/downloads/${f.fileName}.zip`
-                f.fetchReadme = () => fetch(f.readmeUrl).then(res => res.text())
+                f.fetchReadme = () => apiFetch(f.readmeUrl).then(res => res.text())
             })
 
             return res

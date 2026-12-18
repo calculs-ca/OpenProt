@@ -18,7 +18,7 @@ export default ({species_sn, protein_seq_id}) => {
 
     const relatedProtItems = (protlist) => protlist.map((protItem, idx) => 
         <li>
-            <a className={linkClass(protItem[1])} href={`https://openprot.org/proteins/${species_sn}/${protItem[0]}`} target="_blank">{protItem[1]}</a> 
+            <a className={linkClass(protItem[1])} href={`/proteins/${species_sn}/${protItem[0]}`} target="_blank">{protItem[1]}</a> 
             <span className="text-xs align-[2px]"> ({protItem[2]}|{protItem[3]})</span>
         </li>
     );

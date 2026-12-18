@@ -9,7 +9,6 @@ import RiboseqTile from "../components/RiboseqTile.jsx";
 import IdrViewer from "../components/IdrViewer.jsx";
 import ProteinTranscriptsTile from "../components/ProteinTranscriptsTile.jsx";
 import PdbViewer from "../components/PdbViewer.jsx";
-import TrackViewer from "../components/TrackViewer.jsx";
 import TranscriptViewer from "../components/TranscriptViewer.jsx";
 import RelatedProteinsTile from "../components/RelatedProteinsTile.jsx";
 import {useFetchProtDetails, useExtSources, useEvidenceSummary} from "../hooks.js";
@@ -34,7 +33,6 @@ export default ({}) => {
 
     const {species_sn, protein_seq_id} = useLoaderData()
 
-    const [trackViewerArgs, setTrackViewerArgs] = useState({isReady: false})
 
     const [visibleProtSeqInModal, setVisibleProtSeqInModal] = useState(null)
 
@@ -119,12 +117,6 @@ export default ({}) => {
                 const genes = Array.from(new Set(protDetails.map(v => v.symbol).concat(protDetails.map(v => v.gene_accession))))
                 const prot_acc = Array.from(new Set(protDetails.map(v => v.accession))).concat(Array.from(new Set(protDetails.map(v => v.uniprot_accessions))))
                 console.log(protDetails)
-                setTrackViewerArgs({
-                    chrom: firstRow.location_chr,
-                    regionStart: firstRow.location_start,
-                    regionEnd: firstRow.location_end,
-                    strand: firstRow.strand
-                })
                 setDisplayProtDetails({
                     gene:genes.join(', '),
                     accession: prot_acc.length > 2 ? prot_acc.join(', ') : prot_acc[0],
@@ -233,6 +225,7 @@ export default ({}) => {
 
         <ScreenWithSidebar
             sidebarPanel={<SidebarPanel/>}
+            requiresApi
         >
             <div>
                 <div className="text-xl font-bold">{displayProtDetails.accession}</div>

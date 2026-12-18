@@ -68,7 +68,7 @@ const site = lume({
 })
 
 site
-  .ignore("README.md")
+  .ignore("readme.md")
   .ignore("app")
   .use(esbuild({
     extensions: [".jsx"],
@@ -88,7 +88,6 @@ site
   .copy("img")
 ;
 
-site.data("static_path_prefix", isProduction ? "/static" : "")
 site.data("openprot_api_host", apiHost())
 
 export default site;

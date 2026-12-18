@@ -26,7 +26,9 @@ export default ({species_sn}) => {
     } = useDownloads({species_sn})
 
     if(! downloads.isReady) {
-        return <SpinnerSvg svgClasses={"w-8 h-8"}/>
+        return <ScreenWithSidebar requiresApi>
+            <SpinnerSvg svgClasses={"w-8 h-8"}/>
+        </ScreenWithSidebar>
     }
 
     const Sidebar = () =>
@@ -51,6 +53,7 @@ export default ({species_sn}) => {
     return (
         <ScreenWithSidebar
             sidebarPanel={<Sidebar/>}
+            requiresApi
         >
             <div className="grid grid-cols-6">
                 <div className="col-start-1 col-span-5">

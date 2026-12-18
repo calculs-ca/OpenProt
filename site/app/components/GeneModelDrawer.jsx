@@ -192,7 +192,7 @@ const GeneModelDrawer = ({transcriptList, highlightedProtein}) => {
                             .style("font-weight", isHighlighted ? "bold" : "normal")
                             .style("fill", isHighlighted ? "black" : "blue")
                             .style("cursor", isHighlighted ? "default" : "pointer")
-                            .on("click", isHighlighted ? null : () => window.open(`https://test.openprot.org/proteins/HS/${protein.protein_seq_id}`, '_blank'))
+                            .on("click", isHighlighted ? null : () => window.open(`/proteins/HS/${protein.protein_seq_id}`, '_blank'))
                             .text(d => d.prot_acc)
                     });
 

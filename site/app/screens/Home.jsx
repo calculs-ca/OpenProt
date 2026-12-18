@@ -15,7 +15,7 @@ const Home = ({})=> {
     const searchClick = (species_sn, query) => {
 
         const go = () => {
-            setGlobalState({lastQuery: query})
+            setGlobalState(s => ({...s, lastQuery: query}))
             navigate(`/proteins/${species_sn}`)
         }
 
@@ -187,9 +187,6 @@ const Home = ({})=> {
                         </li>
                         <li>
                         <span className="font-semibold"><a className="cursor-pointer hover:underline text-blue-600" href='https://inparanoidb.sbc.su.se/' > InParanoid</a></span>: For the identification of ortholog and paralog groups 
-                        </li>
-                        <li>
-                        <span className="font-semibold"><a className="cursor-pointer hover:underline text-blue-600" href='https://jbrowse.org/jb2/' > jBrowse</a></span>: For the genome browser in the summary tab.
                         </li>
                         <li>
                         <span className="font-semibold"><a className="cursor-pointer hover:underline text-blue-600" href='https://www.ebi.ac.uk/pride/' > PRIDE</a></span>: used to find and download most of our ms studies 

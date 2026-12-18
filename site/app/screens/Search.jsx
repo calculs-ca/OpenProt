@@ -103,6 +103,7 @@ const Search = ({}) => {
     return (
         <ScreenWithSidebar
             sidebarPanel={<SidebarPanel/>}
+            requiresApi
         >
             <div className="grid grid-cols-1">
                 <SearchInput

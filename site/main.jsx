@@ -1,4 +1,4 @@
-import React, {useState} from "react"
+import React, {useState, useEffect} from "react"
 import ReactDOM from "react-dom/client"
 import {
     createBrowserRouter,
@@ -9,7 +9,7 @@ import {
 
 import Home from "./app/screens/Home.jsx"
 import Search from "./app/screens/Search.jsx"
-import {fetchDomains} from "./app/rest.js";
+import {fetchDomains, apiFailureEvent} from "./app/rest.js";
 import ProteinSummary from "./app/screens/ProteinSummary.jsx";
 import Downloads from "./app/screens/Downloads.jsx";
 import Documentation from "./app/screens/Documentation.jsx";
@@ -21,7 +21,33 @@ export const OpenProtGlobalContext = React.createContext(null)
 
 const Root = () => {
 
-    const [globalState, setGlobalState] = useState({})
+    const [globalState, setGlobalState] = useState({apiHealthy: true})
+
+    const markApiHealth = healthy => setGlobalState(s => ({...s, apiHealthy: healthy}))
+
+    const checkApiHealth = () => {
+        fetch(`${window.openprot_api_host}/api/2.0/HS/downloads`, {signal: AbortSignal.timeout(5000)})
+            .then(res => markApiHealth(res.ok))
+            .catch(() => markApiHealth(false))
+    }
+
+    useEffect(() => {
+        checkApiHealth()
+    }, [])
+
+    useEffect(() => {
+        const markApiUnhealthy = () => markApiHealth(false)
+        window.addEventListener(apiFailureEvent, markApiUnhealthy)
+        return () => window.removeEventListener(apiFailureEvent, markApiUnhealthy)
+    }, [])
+
+    useEffect(() => {
+        if (globalState.apiHealthy) {
+            return
+        }
+        const poll = setInterval(checkApiHealth, 2 * 60 * 1000)
+        return () => clearInterval(poll)
+    }, [globalState.apiHealthy])
 
     return <OpenProtGlobalContext.Provider value={{globalState, setGlobalState}}>
         <RouterProvider router={createBrowserRouter(createRoutesFromElements(routes()))} />

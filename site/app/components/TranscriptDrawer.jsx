@@ -108,7 +108,7 @@ const TranscriptDrawer = ({trxp, protDetails }) => {
                     .data([trxp[i]])
                     .join(
                         enter => enter.append("a")
-                        .attr("xlink:href", value => `https://test.openprot.org/proteins/HS/${value.protein_seq_id}`)
+                        .attr("xlink:href", value => `/proteins/HS/${value.protein_seq_id}`)
                         .append("text")
                         .attr("x", xScale(segs[0][0]))
                         .attr("y", 35 + (30*i))
