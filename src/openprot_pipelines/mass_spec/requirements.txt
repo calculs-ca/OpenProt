@@ -1,3 +1,5 @@
+# Note: this env is only for running DryPipe  CLI commands
+# not for running the tasks, they need the container
 sqlalchemy==2.0.50
 pandas==2.3.3
 numpy==2.4.2

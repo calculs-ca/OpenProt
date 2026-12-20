@@ -103,7 +103,58 @@ class DmoParams:
         dmo_args['variable_mods_list'] = variable_mods_maped
         dmo_args['ms_type'] = experiment.ms_type
         dmo_args['enzyme_msfr']="no_cut"
-        return dmo_args        
+        return dmo_args
+
+
+def msfragger_walltime_hours(mgf_path, modified_peptides, cpus):
+    """
+    Step 0 (MSFragger DMO search) wall time on rorqual, with margin.
+    Fit on ~580 rorqual step-0 runs (Dec 2026); modified_peptides is the main search's "Generated N modified peptides".
+    """
+    import math
+
+    def mgf_stats():
+        spectra = uncharged = peaks = 0
+        mz_sum = 0.0
+        with open(mgf_path, errors="replace") as f:
+            for line in f:
+                if line[:1].isdigit():
+                    peaks += 1
+                elif line.startswith("BEGIN IONS"):
+                    spectra += 1
+                    has_charge = False
+                elif line.startswith("CHARGE="):
+                    has_charge = True
+                elif line.startswith("PEPMASS="):
+                    mz_sum += float(line[8:].split()[0])
+                elif line.startswith("END IONS") and not has_charge:
+                    uncharged += 1
+        return spectra, peaks / spectra, mz_sum / spectra, uncharged / spectra
+
+    spectra, peaks_per_spectrum, mean_mz, uncharged_fraction = mgf_stats()
+
+    def main_search_cpu_minutes():
+        # (max peaks per spectrum, margin, log-linear coefs: const, modified peptides, spectra, peaks per spectrum, mean m/z, uncharged fraction)
+        regimes = [
+            (150, 2.8, (-30.778, 0.766, 0.790, 0.973, 1.484, 1.218)),
+            (350, 2.0, (-32.087, 0.708, 0.894, 0.825, 1.803, 0.528)),
+            (600, 4.0, (-33.220, 1.290, 1.688, 0.268, -0.531, 1.876)),
+            (math.inf, 1.7, (-4.981, 0.521, 0.457, -0.415, 0.051, 1.212)),
+        ]
+        _, margin, c = next(r for r in regimes if peaks_per_spectrum < r[0])
+        log_minutes = (
+            c[0] + c[1] * math.log(modified_peptides) + c[2] * math.log(spectra) +
+            c[3] * math.log(peaks_per_spectrum) + c[4] * math.log(mean_mz) + c[5] * uncharged_fraction
+        )
+        return math.exp(log_minutes), margin
+
+    def first_search_and_calibration_minutes():
+        return math.exp(-5.191 + 0.136 * math.log(spectra + 1) + 0.295 * math.log(modified_peptides))
+
+    main_cpu_minutes, margin = main_search_cpu_minutes()
+    minutes = main_cpu_minutes * cpus ** -0.9 + first_search_and_calibration_minutes() + 2
+
+    return minutes * margin / 60
 
 
 def ms_anaysis_task(dsl, task_key, experiment, prot_fasta, prot_fmi, spectra_file, task_conf_func, dmo_params, enzyme, mgf_dir):

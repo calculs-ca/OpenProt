@@ -172,15 +172,9 @@ def init_routes(prefix, app):
             static_root, "index.html"
         ))
 
-    @static_file_router.get("/jbrowse")
-    def all_other_files():
-        return FileResponse(os.path.join(
-            static_root, "jbrowse", "index.html"
-        ))
-
     # https://api.openprot.org/api/2.0/files/iupred_idrs/057219.csv
 
-    @static_file_router.get("/static/{f:path}")
+    @static_file_router.get("/{f}")
     def all_other_files(f):
         return FileResponse(os.path.join(
             static_root, f

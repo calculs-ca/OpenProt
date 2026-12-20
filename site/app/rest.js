@@ -357,16 +357,11 @@ export const fetchProteinPDB = (protein_seq_id) =>
     })
 
 export const fetchDownloadFiles = species_sn =>
-    speciesQuery(species_sn)("/downloads").then(
+    fetch(`/release-files/${species_sn}/metadata.json`).then(res => res.json()).then(
         res => {
-            if (res.details === "Not Found") {
-                return []
-            }
-
             res.forEach(f => {
-                f.readmeUrl = `${apiHost}/api/2.0/${species_sn}/downloads/${f.fileName}.readme.html`
-                f.zipUrl = `${apiHost}/api/2.0/${species_sn}/downloads/${f.fileName}.zip`
-                f.fetchReadme = () => apiFetch(f.readmeUrl).then(res => res.text())
+                f.readmeUrl = `/release-files/${species_sn}/${f.fileName}.readme.html`
+                f.fetchReadme = () => fetch(f.readmeUrl).then(res => res.text())
             })
 
             return res

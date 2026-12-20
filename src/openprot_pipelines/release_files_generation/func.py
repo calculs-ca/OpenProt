@@ -340,7 +340,7 @@ class FileGroupWriter:
         for m in self.downloadable_file_metadatas:
             f = m.full_path()
             readme_file_name, readme_file_name_html = m.generate_readmes()
-            with zipfile.ZipFile(f"{f}.zip", mode='w') as z:
+            with zipfile.ZipFile(f"{f}.zip", mode='w', compression=zipfile.ZIP_DEFLATED) as z:
                 z.write(f, os.path.basename(f))
                 z.write(readme_file_name, os.path.basename(readme_file_name))
             os.remove(f)

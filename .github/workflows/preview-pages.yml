@@ -3,6 +3,7 @@ name: Publish site preview to GitHub Pages
 on:
   push:
     branches: [v3-static-front-end]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -26,6 +27,9 @@ jobs:
         run: deno task build
         env:
           openprot_api_host: https://api.openprot.org
+      - name: Add the Latest release's download metadata and readmes
+        working-directory: site
+        run: deno run --allow-net --allow-write=_site fetch_release_files.ts
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site/_site
