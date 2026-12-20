@@ -9,10 +9,9 @@ LimitNOFILE=2048
 User=openprot
 Group=openprot
 WorkingDirectory=/home/openprot
-EnvironmentFile=/openprot-prod/python-lib/openprot_pipeline/api/openprot-api-prod.service.env
+EnvironmentFile=/openprot-review/src/openprot_pipelines/api/openprot-api-prod.service.env
 
-
-ExecStart=/openprot-venv-prod/bin/uvicorn openprot_pipeline.api:app --port=8000 --host=0.0.0.0 --log-config=/openprot-prod/python-lib/openprot_pipeline/api/log-conf-prod.json
+ExecStart=/openprot-venv-prod/bin/uvicorn openprot_pipelines.api:app --port=8002 --host=0.0.0.0 --log-config=/openprot-prod/src/openprot_pipelines/api/log-conf-prod.json
 
 [Install]
 WantedBy=multi-user.target
