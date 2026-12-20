@@ -5,6 +5,7 @@ const apiHost = window.openprot_api_host
 
 const apiVersion = "2.0"
 
+
 export const apiFailureEvent = "openprot-api-failure"
 
 const apiFetch = url => {
@@ -23,41 +24,44 @@ const apiFetch = url => {
     )
 }
 
+export const fetchMsWorkSummary = () =>
+    apiFetch(`${apiHost}/api/${apiVersion}/ms-work-summary`).then(res => res.json())
+
 export const all_species = [
-        {sn: "HS", id:  2,
+        {sn: "HS", id:  2, taxid: 9606,
             cn: "Human",
             sc: "Homo Sapiens"},
-        {sn: "PT", id:  18,
+        {sn: "PT", id:  18, taxid: 9598,
             cn: "Chimp",
             sc: "Pan troglodytes"},
-        {sn: "RN", id:  13,
+        {sn: "RN", id:  13, taxid: 10116,
             cn: "Rat",
             sc: "Rattus norvegicus"},            
-        {sn: "MM", id:  11,
+        {sn: "MM", id:  11, taxid: 10090,
             cn: "Mouse",
             sc: "Mus musculus"},
-        {sn: "BT", id:  16,
+        {sn: "BT", id:  16, taxid: 9913,
             cn: "Cow",
             sc: "Bos taurus"},
-        {sn: "OA", id:  20,
+        {sn: "OA", id:  20, taxid: 9940,
             cn: "Sheep",
             sc: "Ovis aries"},            
-        {sn: "XT", id:  5,
+        {sn: "XT", id:  5, taxid: 8364,
             cn: "Xenopus",
             sc: "Xenopus tropicalis"},
-        {sn: "DR", id:  6,
+        {sn: "DR", id:  6, taxid: 7955,
             cn: "Zebrafish",
             sc: "Danio rerio"},
-        {sn: "DM", id:  14,
+        {sn: "DM", id:  14, taxid: 7227,
             cn: "Fruitfly",
             sc: "Drosophila melanogaster"},
-        {sn: "CE", id:  15,
+        {sn: "CE", id:  15, taxid: 6239,
             cn: "Roundworm",
             sc: "Caenorhabditis elegans"},
-        {sn: "AT", id:  29,
+        {sn: "AT", id:  29, taxid: 3702,
             cn: "Arabidopsis thaliana",
             sc: "Arabidopsis thaliana"},
-        {sn: "SC", id:  1,
+        {sn: "SC", id:  1, taxid: 559292,
             cn: "Yeast S288c",
             sc: "Saccharomyces cerevisiae S288c"}
     ]
@@ -85,14 +89,25 @@ export const fetchExtSources = (species_sn, protein_seq_id) =>
 export const fetchSubcellLoc = protein_seq_id =>
     apiFetch(`${apiHost}/api/${apiVersion}/proteins/${protein_seq_id}/subcell_location`).then(res => res.json())
 
-export const fetchMsCoverage = (species_sn, protein_seq_id) =>
-    apiFetch(`${apiHost}/api/${apiVersion}/${species_sn}/proteins/${protein_seq_id}/ms_coverage`).then(res => res.json())
+
+// SwissBioPics-cell image for an organism (NCBI taxid) with the given
+// subcellular locations highlighted. `goIds` is a comma-separated list of GO
+// cellular-component accessions (e.g. "0005737,0005634"); the API returns a
+// plain SVG in which each requested location appears as a class named
+// GO<accession-with-zeros-stripped> (e.g. GO5737). Returns the raw SVG text.
+const swissBiopicsHost = "https://www.swissbiopics.org"
+export const fetchSubcellSvg = (taxid, goIds) =>
+    apiFetch(`${swissBiopicsHost}/api/${taxid}/go/${goIds}`).then(res => res.text())
+
+export const fetchMsCoverage = (species_sn, protein_seq_id, search = "closed") =>
+    apiFetch(`${apiHost}/api/${apiVersion}/${species_sn}/proteins/${protein_seq_id}/ms_coverage?search=${search}`).then(res => res.json())
+
     
 export const fetchEvidenceSummary = (species_sn, protein_seq_id) =>
     apiFetch(`${apiHost}/api/${apiVersion}/${species_sn}/proteins/${protein_seq_id}/evidence_summary`).then(res => res.json())
 
 export const fetchIDRs = protein_seq_id =>
-    apiFetch(`${apiHost}/api/${apiVersion}/files/iupred_idrs/${protein_seq_id}.csv`).then(res => res.text())
+    apiFetch(`${apiHost}/api/${apiVersion}/files/iupred_idr/${protein_seq_id}.csv`).then(res => res.text())
 
 export const getPdbUrl = protein_seq_id => {
     return `${apiHost}/api/${apiVersion}/files/predicted_structures/${protein_seq_id}.pdb`
@@ -164,6 +179,17 @@ export const fetchParalogs = (species_sn, protein_seq_id) =>
         }
     )
 
+export const fetchOrbl = (species_sn, protein_seq_id) =>
+    speciesQuery(species_sn)(`/proteins/${protein_seq_id}/orbl`).then(
+        res => {
+            if (res.details === "Not Found") {
+                return []
+            }
+
+            return res
+        }
+    )
+
 
 export const fetchRiboseq = (species_sn, protein_seq_id) =>
     speciesQuery(species_sn)(`/proteins/${protein_seq_id}/riboseq`).then(
@@ -173,6 +199,29 @@ export const fetchRiboseq = (species_sn, protein_seq_id) =>
             }
 
             return res
+        }
+    )
+
+export const fetchRibocrypt = (species_sn, protein_seq_id) =>
+    speciesQuery(species_sn)(`/proteins/${protein_seq_id}/ribocrypt`).then(
+        res => {
+            if (res.details === "Not Found") {
+                return []
+            }
+
+            return res
+        }
+    )
+
+
+export const fetchRibocryptDetails = (species_sn, transcript_translation_id) =>
+    speciesQuery(species_sn)(`/proteins/${transcript_translation_id}/ribocrypt_details`).then(
+        res => {
+            if (res && res.details === "Not Found") {
+                return null
+            }
+            // ribocrypt_details returns { coverage, transcript_segments, prot_segments, transcript_sequence, location_chr, strand, bigwig_file }
+            return res && typeof res === "object" && !Array.isArray(res) ? res : null
         }
     )
 
@@ -189,8 +238,8 @@ export const fetchTranscripts = (species_sn, protein_seq_id) =>
     )
 
 
-export const fetchProtPsms = (species_sn, protein_seq_id) =>
-    speciesQuery(species_sn)(`/proteins/${protein_seq_id}/prot_psms`).then(
+export const fetchProtPsms = (species_sn, protein_seq_id, search = "closed") =>
+    speciesQuery(species_sn)(`/proteins/${protein_seq_id}/prot_psms?search=${search}`).then(
         res => {
             
             if (res.details === "Not Found") {
@@ -202,10 +251,47 @@ export const fetchProtPsms = (species_sn, protein_seq_id) =>
     )
 
 
-export const fetchPsm = (species_sn, psm_id) => 
-    speciesQuery(species_sn)(`/psms/${psm_id}`).then(
+export const fetchProtModsDmo = (species_sn, protein_seq_id) =>
+    speciesQuery(species_sn)(`/proteins/${protein_seq_id}/prot_mods_dmo`).then(
+        res => {
+
+            if (!res || res.details === "Not Found") {
+                return {mods: [], detected_peptides: 0, modified_peptides: 0}
+            }
+
+            return res
+        }
+    )
+
+
+export const fetchModHeatmapDmo = (species_sn, protein_seq_id) =>
+    speciesQuery(species_sn)(`/proteins/${protein_seq_id}/mod_heatmap_dmo`).then(
+        res => {
+
+            if (!res || res.details === "Not Found") {
+                return {group_column: "study_id", rows: [], columns: [], matrix: []}
+            }
+
+            return res
+        }
+    )
+
+
+export const fetchPsm = (species_sn, psm_id, search = "closed") => 
+    speciesQuery(species_sn)(`/psms/${psm_id}?search=${search}`).then(
         res => {
             if (res.details === "Not Found") {
+                return []
+            }
+
+            return res
+        }
+    )
+
+export const fetchUnimod = (species_sn) =>
+    speciesQuery(species_sn)(`/unimod`).then(
+        res => {
+            if (!res || res.details === "Not Found") {
                 return []
             }
 
@@ -235,8 +321,8 @@ export const fetchTranscriptProteins = (species_sn, protein_seq_id) =>
         }
     )
 
-export const fetchGtex = (transcript_id) => 
-    apiFetch(`${apiHost}/api/2.0/gtex/${transcript_id}`).then(
+export const fetchGtex = (transcript_acc) => 
+    apiFetch(`${apiHost}/api/2.0/gtex/${encodeURIComponent(transcript_acc)}`).then(
         res => {
             if (res.details === "Not Found") {
                 return {}

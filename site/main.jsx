@@ -16,6 +16,7 @@ import Documentation from "./app/screens/Documentation.jsx";
 import Contact from "./app/screens/Contact.jsx";
 import Legal from "./app/screens/Legal.jsx";
 import Publications from "./app/screens/Publications.jsx";
+import MsStatusReport from "./app/screens/MsStatusReport.jsx";
 
 export const OpenProtGlobalContext = React.createContext(null)
 
@@ -101,6 +102,10 @@ const routes = ()=> <>
     <Route
         path="/publications"
         element={<Publications />}
+    />
+    <Route
+        path="/data-sources"
+        element={<MsStatusReport />}
     />
     <Route
         path="/proteins/:species_sn/:protein_seq_id"

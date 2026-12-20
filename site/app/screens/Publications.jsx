@@ -15,8 +15,8 @@ export default () => <div className="flex flex-col h-screen justify-between">
             <h3 className="text-base mb-2">If you've used OpenProt, please cite our latest publication:</h3>
                 <div className="w-3/4 mx-auto">
                     <p className="text-base">
-                        <span className="font-semibold"> OpenProt 2.0 builds a path to the functional characterization of alternative proteins.</span> Leblanc S, Yala F, Provencher N, Lucier JF, Levesque M, Lapointe X, Jacques JF, Fournier I, Salzet M, Ouangraoua A, Scott MS, Boisvert FM, Brunet MA, Roucou X (2024). 
-                         Nucleic Acids Res. <a className="underline hover:font-semibold" href="https://doi.org/10.1093/nar/gkad1050" target="blank">https://doi.org/10.1093/nar/gkad1050</a>
+                        <span className="font-semibold"> OpenProt 3.0: a comprehensive multi-omics resource for non-canonical ORF discovery.</span> Trifiro FA, Vasylieva V, Leblanc S, Świrski M, Provencher N, Bourassa F, Jungreis I, Tjeldnes H, Yala F, Bédard A, Perron-Lépine I, Boisvert FM, Kellis M, Levesque M, Scott MS, Valen E, Lucier JF, Brunet MA, Roucou X (2026). 
+                         Nucleic Acids Res. <a className="underline hover:font-semibold" href="https://doi.org/10.1093/nar/gkag1212" target="blank">https://doi.org/10.1093/nar/gkag1212</a>
                     </p>
                 </div>
         </div>
@@ -25,6 +25,10 @@ export default () => <div className="flex flex-col h-screen justify-between">
             <h3 className="font-semibold" >Other Publications</h3>
         </div>
         <div className="w-3/4 mx-auto">
+            <div className="mb-3"><span className="font-semibold">OpenProt 2.0 builds a path to the functional characterization of alternative proteins. </span> 
+            Leblanc S, Yala F, Provencher N, Lucier JF, Levesque M, Lapointe X, Jacques JF, Fournier I, Salzet M, Ouangraoua A, Scott MS, Boisvert FM, Brunet MA, Roucou X (2024). Nucleic Acids Res. 
+            doi: <a className="underline hover:font-semibold" href="https://doi.org/10.1093/nar/gkad1050"> 10.1093/nar/gkad1050</a></div>
+
             <div className="mb-3"><span className="font-semibold">OpenCustomDB: Integration of Unannotated Open Reading Frames and Genetic Variants to Generate More Comprehensive Customized Protein Databases. </span> 
             Guilloy N, Brunet MA, Leblanc S, Jacques JF, Hardy MP, Ehx G, Lanoix J, Thibault P, Perreault C, Roucou X. J Proteome Res. 2023 May 5;22(5):1492-1500. 
             doi: <a className="underline hover:font-semibold" href="https://pubs.acs.org/doi/10.1021/acs.jproteome.3c00054"> 10.1021/acs.jproteome.3c00054</a></div>

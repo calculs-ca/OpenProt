@@ -5,7 +5,8 @@ import DomainsTile from "../components/DomainsTile.jsx";
 import SlimsTile from "../components/ShortLinearMotifsTile.jsx";
 import SpectrumViewer from "../components/SpectrumViewer.jsx";
 import ConservationTile from "../components/ConservationTile.jsx";
-import RiboseqTile from "../components/RiboseqTile.jsx";
+import RibocryptViewer from "../components/RibocryptViewer.jsx";
+import PtmViewer from "../components/PtmViewer.jsx";
 import IdrViewer from "../components/IdrViewer.jsx";
 import ProteinTranscriptsTile from "../components/ProteinTranscriptsTile.jsx";
 import PdbViewer from "../components/PdbViewer.jsx";
@@ -21,6 +22,7 @@ const panelNames = [
     "Structure Prediction",
     "Transcripts",
     "Riboseq",
+    "Post-Translational Modifications",
     "Protein Info",
     "Transcripts",
     "Conservation",
@@ -126,10 +128,9 @@ export default ({}) => {
                     sequence:firstRow.sequence
                 })}}
         if(isReady_ExtS) {
-            console.log(Extsource)
-                if (Extsource){
-                    setDisplayExtSources(ExternalSourcesTable(Extsource))
-                    }
+            if (Extsource && Object.values(Extsource).some(v => v != null)) {
+                setDisplayExtSources(ExternalSourcesTable(Extsource))
+                }
             }
     }, [isReady, isReady_ExtS])
 
@@ -144,11 +145,13 @@ export default ({}) => {
             case selectedPanelName.includes("Domains"):
                 return <DomainsTile protein_seq_id={protein_seq_id}/>
             case selectedPanelName.includes("Mass Spectrometry"):
-                return <SpectrumViewer species_sn={species_sn} protein_seq_id={protein_seq_id}/>
+                return <SpectrumViewer species_sn={species_sn} protein_seq_id={protein_seq_id} protein_sequence={displayProtDetails.sequence}/>
             case selectedPanelName.includes("Conservation"):
                 return <ConservationTile species_sn={species_sn} protein_seq_id={protein_seq_id}/>
             case selectedPanelName.includes("Riboseq"):
-                return <RiboseqTile species_sn={species_sn} protein_seq_id={protein_seq_id}/>
+                return <RibocryptViewer species_sn={species_sn} protein_seq_id={protein_seq_id}/>
+            case selectedPanelName.includes("Post-Translational Modifications"):
+                return <PtmViewer species_sn={species_sn} protein_seq_id={protein_seq_id} protein_sequence={displayProtDetails.sequence}/>
             case selectedPanelName.includes("Disordered Regions"):
                 return <>
                     <IdrViewer species_sn={species_sn} protein_seq_id={protein_seq_id}/>
@@ -157,8 +160,8 @@ export default ({}) => {
             case selectedPanelName.includes("Structure"):
                 return <PdbViewer protein_seq_id={protein_seq_id}/>
             case selectedPanelName.includes("Localization"):
-                return <SubCellLoc protein_seq_id={protein_seq_id}/>
-            case selectedPanelName.includes("Transcripts"):
+                return <SubCellLoc species_sn={species_sn} protein_seq_id={protein_seq_id}/>
+            case selectedPanelName.includes("Transcript Expression"):
                 return <ProteinTranscriptsTile species_sn={species_sn} protein_seq_id={protein_seq_id}/>
             default:
                 return <div>
@@ -180,11 +183,12 @@ export default ({}) => {
     const SidebarPanel = () =>
         <ul className="space-y-2 font-medium">
             <PanelItem label={"Summary"}/>
-            <PanelItem label={"Transcripts"}/>
+            <PanelItem label={"Transcript Expression"}/>
             <PanelItem label={`Mass Spectrometry (${evidence.ms_score})`} />
             <PanelItem label={`Domains (${evidence.domains_detected_count})`}/>
             <PanelItem label={"Conservation"}/>
-            <PanelItem label={`Riboseq (${evidence.rs_score})`}/>
+            <PanelItem label={"Riboseq"}/>
+            <PanelItem label={"Post-Translational Modifications"}/>
             <PanelItem label={"Disordered Regions"}/>
             <PanelItem label={"Structure"}/>
             <PanelItem label={"Localization"}/>
@@ -235,7 +239,7 @@ export default ({}) => {
                         {decoratedlist('Organism', specieFullName[species_sn])}
                         {decoratedlist('Genomic Coordinates', ucscLink(displayProtDetails.coord))}
                         {decoratedlist('Amino Acids', displayProtDetails.sequence_length_weight, sequenceButton(displayProtDetails))}
-                        {decoratedlist('External Sources', displayExtSources)}
+                        {displayExtSources && decoratedlist('External Sources', displayExtSources)}
                 </div>
             </div>
             

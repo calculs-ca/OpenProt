@@ -1,9 +1,12 @@
-import { useContext } from "react";
+import { useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import ReactMarkdown from "react-markdown";
 import SiteHeader from "../components/SiteHeader.jsx";
 import SiteFooter from "../components/SiteFooter.jsx";
 import SearchInput from "../components/SearchInput.jsx";
 import {OpenProtGlobalContext} from "../../main.jsx";
+
+const AcknowledgementsUrl = new URL("./Acknowledgements.md", import.meta.url)
 
 
 const Home = ({})=> {
@@ -11,6 +14,7 @@ const Home = ({})=> {
     const navigate = useNavigate()
 
     const {setGlobalState} = useContext(OpenProtGlobalContext)
+    const [acknowledgementsMarkdown, setAcknowledgementsMarkdown] = useState(null)
 
     const searchClick = (species_sn, query) => {
 
@@ -22,52 +26,234 @@ const Home = ({})=> {
         setTimeout(go, 1)
     }
 
+    const openCard = (card) => {
+        if (card.target === "_blank") {
+            window.open(card.href, "_blank", "noopener,noreferrer")
+            return
+        }
+
+        if (card.href.startsWith("/")) {
+            navigate(card.href)
+            return
+        }
+
+        window.location.href = card.href
+    }
+
+    useEffect(() => {
+        const fetchAcknowledgements = async () => {
+            try {
+                const response = await fetch(AcknowledgementsUrl)
+                if (!response.ok) {
+                    throw new Error(`Unable to load acknowledgements markdown: ${response.status}`)
+                }
+
+                const markdown = await response.text()
+                setAcknowledgementsMarkdown(markdown)
+            } catch {
+                setAcknowledgementsMarkdown("Acknowledgements content could not be loaded.")
+            }
+        }
+
+        fetchAcknowledgements()
+    }, [])
+
+    const landingCards = [
+        {
+            title: "Download",
+            subtitle: "Protein Libraries",
+            description: "Protein libraries in FASTA format, plus BED files and tabular protein characteristics for downstream analyses.",
+            href: "/downloads",
+            target: "_self",
+            clickable: true,
+            image: "/img/landing_downloads.svg",
+        },
+        {
+            title: "RiboSeq Evidence",
+            subtitle: "RiboCrypt",
+            description: "Explore frame-resolved ribosome profiling evidence and quality metrics integrated for OpenProt ORFs.",
+            href: "https://ribocrypt.org/",
+            target: "_blank",
+            clickable: false,
+            image: "/img/ribocrypt.svg",
+            references: [
+                {
+                    href: "https://ribocrypt.org/",
+                    label: "RiboCrypt website",
+                },
+            ],
+        },
+        {
+            title: "Evolutionary Signal",
+            subtitle: "ORBL",
+            description: "Inspect ORF Relative Branch Length metrics to evaluate cross-species conservation and evolutionary constraint.",
+            href: "/documentation",
+            target: "_self",
+            clickable: false,
+            image: "/img/landing_orbl.svg",
+            references: [
+                {
+                    href: "https://pubmed.ncbi.nlm.nih.gov/42092140/",
+                    label: "ORBL, PMID: 42092140",
+                },
+            ],
+        },
+        {
+            title: "Structure Insight",
+            subtitle: "3D Predictions",
+            description: "Explore structure predictions for alternative proteins using model-driven workflows and confidence summaries.",
+            href: "/documentation",
+            target: "_self",
+            image: "/img/Frontpage_structure.png",
+            references: [
+                {
+                    href: "https://pubmed.ncbi.nlm.nih.gov/38718835/",
+                    label: "AlphaFold 3, PMID: 38718835",
+                },
+                {
+                    href: "https://doi.org/10.1101/2022.07.21.500999",
+                    label: "OmegaFold, DOI: 10.1101/2022.07.21.500999",
+                },
+            ],
+        },
+        {
+            title: "Subcellular Localization",
+            subtitle: "DeepLoc 2.1",
+            description: "Browse DeepLoc 2.1 predictions to explore likely cellular compartments and membrane localization patterns.",
+            href: "/documentation",
+            target: "_self",
+            image: "/img/localization.png",
+            references: [
+                {
+                    href: "https://pubmed.ncbi.nlm.nih.gov/38587188/",
+                    label: "DeepLoc 2.1, PMID: 38587188",
+                },
+            ],
+        },
+        {
+            title: "Motif Discovery",
+            subtitle: "Short Linear Motifs",
+            description: "Explore predicted SLiMs in intrinsically disordered regions based on the ELM motif resource.",
+            href: "/documentation",
+            target: "_self",
+            image: "/img/slim.png",
+            references: [
+                {
+                    href: "https://pubmed.ncbi.nlm.nih.gov/37962385/",
+                    label: "ELM v1.4, PMID: 37962385",
+                },
+            ],
+        },
+        {
+            title: "PTM Discovery",
+            subtitle: "DMO Search (MSFragger)",
+            description: "Inspect post-translational modifications detected by delta-mass-offset searches enabled by MSFragger.",
+            href: "/documentation",
+            target: "_self",
+            image: "/img/landing_dmo.svg",
+            references: [
+                {
+                    href: "https://pubmed.ncbi.nlm.nih.gov/28394336/",
+                    label: "MSFragger, PMID: 28394336",
+                },
+            ],
+        },
+    ]
+
 
     return <>
         <SiteHeader/>
-        <div className="grid grid-cols-3 grid-rows-9 gap-3 h-80">
-            <div className={"col-start-2 row-start-2 mx-auto"}>
-                <div className="text-4xl font-semibold mb-5">Explore the extended proteome</div>
-                <SearchInput species_sn={"HS"} onSearchClick={searchClick}/>
-            </div>
-        </div>
 
-        <div className="grid grid-cols-6 gap-4 my-2 w-full">
-            <div className="col-start-2 col-span-4"> 
-                <div className="grid grid-cols-3 gap-4">
-                    <a href="/downloads" target="_blank" className="">
-                    <div className="h-80 bg-[url('/img/files_img.png')] overflow-hidden">
-                        <h2 className="text-center text-4xl text-white font-semibold [text-shadow:_0_4px_4px_rgb(0_0_0_/_40%)] mt-5 ">Download</h2>
-                        <h3 className="text-center text-xl text-white font-semibold [text-shadow:_0_4px_4px_rgb(0_0_0_/_40%)]">Protein Libraries</h3>
-                        <small className="w-full block h-2/3 bg-slate-700/50 translate-y-1/3 p-3 text-white">
-                            <span>Protein libraries in fasta format. Find also bed files as well as tabular data on protein characteristics.</span>
-                        </small>
-                    </div>
-                    </a>
-                    <a href="https://openprot.org/openvar/" target="_blank">
-                    <div className="h-80 bg-[url('/img/openvar_bg.png')] overflow-hidden bg-[#CAB365]">
-                        <h2 className="text-center text-4xl text-white font-semibold [text-shadow:_0_4px_4px_rgb(0_0_0_/_40%)] mt-5">Genetic Variants</h2>
-                        <h3 className="text-center text-xl text-white font-semibold [text-shadow:_0_4px_4px_rgb(0_0_0_/_40%)]">OpenVar</h3>
-                        <small className="w-full block h-2/3 bg-slate-700/50 translate-y-1/3 p-3 text-white">
-                            <span>OpenVar annotates the effect of genetic variants on proteins. Use your VCF formated variant data to see how reference and alternative protein sequences are affected.</span>
-                        </small>
-                    </div>
-                    </a>
-                    <a href="https://openprot.org/opencustomdb/" target="_blank">
-                    <div className="h-80 bg-[url('/img/opencdb_bg.png')] overflow-hidden">
-                        <h2 className="text-center text-4xl text-white font-semibold [text-shadow:_0_4px_4px_rgb(0_0_0_/_40%)] mt-5">Proteogenomics Tool</h2>
-                        <h3 className="text-center text-xl text-white font-semibold [text-shadow:_0_4px_4px_rgb(0_0_0_/_40%)]">OpenCustomDB</h3>
-                        <small className="w-full block h-2/3 bg-slate-700/50 translate-y-1/3 p-3 text-white">
-                            <span>OpenCustomDB produces customized protein libraries taking into account the results of RNA sequencing data. Use your VCF formated variant data to obtain customized protein libraries for mass spectrometry analysis.</span>
-                        </small>
-                    </div>
+        <a
+            href="https://doi.org/10.1093/nar/gkag1212"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="block bg-blue-700/95 text-center text-sm text-white hover:bg-blue-800"
+        >
+            <span className="inline-block px-4 py-2">
+                New: <span className="font-semibold">OpenProt 3.0</span> — a comprehensive multi-omics resource for non-canonical ORF discovery · Read the article →
+            </span>
+        </a>
+
+        <section className="landing-hero">
+            <div className="landing-hero-glow" aria-hidden="true"/>
+            <div className="landing-hero-inner">
+                <h1 className="landing-hero-title">Explore the extended proteome</h1>
+                <p className="landing-hero-subtitle">Search proteins, inspect multi-omics evidence, and navigate non-canonical proteome annotations in one place.</p>
+                <div className="landing-search-shell">
+                    <SearchInput species_sn={"HS"} onSearchClick={searchClick}/>
+                </div>
+                <div className="mt-3 text-center">
+                    <a
+                        href="/data-sources"
+                        className="text-sm text-slate-500 underline underline-offset-2 hover:font-semibold"
+                    >
+                        Browse the re-analysed data sources
                     </a>
                 </div>
             </div>
+        </section>
 
-            <div className="col-start-2 col-span-4 p-3 my-2 bg-gray-200">
+        <div className="landing-page-content">
+            <section className="landing-surface landing-surface-cards">
+                <div className="landing-card-rail">
+                    <div className="landing-card-track">
+                        {
+                            [...landingCards, ...landingCards].map((card, idx) =>
+                                (() => {
+                                    const isClickable = card.clickable === true
+
+                                    return (
+                                <div
+                                    key={`${card.title}-${idx}`}
+                                    className={`landing-card${isClickable ? "" : " landing-card-static"}`}
+                                    role={isClickable ? "link" : undefined}
+                                    tabIndex={isClickable ? 0 : undefined}
+                                    onClick={isClickable ? () => openCard(card) : undefined}
+                                    onKeyDown={isClickable ? (event) => {
+                                        if (event.key === "Enter" || event.key === " ") {
+                                            event.preventDefault()
+                                            openCard(card)
+                                        }
+                                    } : undefined}
+                                >
+                                    <img className="landing-card-image" src={card.image} alt="" aria-hidden="true"/>
+                                    <div className="landing-card-overlay">
+                                        {
+                                            card.references &&
+                                            <div className="landing-card-references">
+                                                {
+                                                    card.references.map((reference, refIdx) =>
+                                                        <a
+                                                            key={`${reference.label}-${refIdx}`}
+                                                            href={reference.href}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            className="landing-card-reference-link"
+                                                            onClick={(event) => event.stopPropagation()}
+                                                        >
+                                                            {reference.label}
+                                                        </a>
+                                                    )
+                                                }
+                                            </div>
+                                        }
+                                        <h2 className="landing-card-title">{card.title}</h2>
+                                        <h3 className="landing-card-subtitle">{card.subtitle}</h3>
+                                        <p className="landing-card-description">{card.description}</p>
+                                    </div>
+                                </div>
+                                    )
+                                })()
+                            )
+                        }
+                    </div>
+                </div>
+            </section>
+
+            <section className="landing-surface">
                 <h2 className="text-2xl m-2 font-semibold">The concept behind OpenProt</h2>
-                <div className="grid grid-cols-2">
+                <div className="grid gap-8 md:grid-cols-2">
                     <div className="m-2">
                     <h3 className="text-lg my-2 font-semibold">Current annotations</h3>
                     Current genome annotations hold limiting criteria for Open Reading Frames (ORF) including a minimal ORF length of 100 codons and a single ORF per transcript. Transcripts that do not meet these criteria are labeled non-coding (ncRNAs) and transcripts from unprocessed pseudogenes are also systematically annotated non-coding.
@@ -82,15 +268,18 @@ const Home = ({})=> {
                     <img src="/img/OpenProt_model.png" width="500"/>
                     </div>
                 </div>
-            </div>
+            </section>
 
-            <div className="col-start-2 col-span-4 my-2 p-3 bg-gray-200">
+            <section className="landing-surface">
                 <h2 className="text-2xl m-2 font-semibold">OpenProt discoveries: re-interpret already acquired data</h2>
                 <div className="m-2">
                     The annotation of sequences is central to current research in biomolecular sciences. The addition of unannotated protein sequences in the OpenProt protein library has resulted in many important discoveries in the human proteome through the re-analysis of publicly available data. Many of these have been selected for further investigation:
                 </div>
-                <div className="grid grid-cols-2 mx-8">
+                <div className="grid gap-6 mx-2 md:mx-8 md:grid-cols-2">
                     <ul className="list-disc m-5">
+                        <li>
+                            <p>OpenProt 3.0: a comprehensive multi-omics resource for non-canonical ORF discovery. <a className="text-blue-800" href="https://doi.org/10.1093/nar/gkag1212" target="_blank">https://doi.org/10.1093/nar/gkag1212</a></p>
+                        </li>
                         <li>
                             <p>The FUS gene is dual-coding with both proteins contributing to FUS-mediated toxicity. <a className="text-blue-800" href="https://doi.org/10.15252/embr.202050640" target="_blank">https://doi.org/10.15252/embr.202050640</a></p>
                         </li>
@@ -113,11 +302,11 @@ const Home = ({})=> {
                         </li>
                     </ul>
                 </div>
-            </div>
+            </section>
 
-            <div className="col-start-2 col-span-4 p-3 my-2 bg-gray-200">
+            <section className="landing-surface">
                 <h2 className="text-2xl m-2 font-semibold">The OpenProt pipeline</h2>
-                <div className="grid grid-cols-2">
+                <div className="grid gap-8 md:grid-cols-2">
                     <div className="m-auto">
                     <img src="/img/OpenProt_pipeline.png" width="350"/>
                     </div>                    
@@ -143,65 +332,26 @@ const Home = ({})=> {
                     </div>
                 </div>
                 
-            </div>
-
-            {/* acnkloedgement */}
-            <div className="col-start-2 col-span-4 my-2 p-3 bg-gray-200">
-                <h2 className="text-2xl m-2 font-semibold">Acknowledgements</h2>
-                <div className="m-2">
-                    We would like to thank the tools and servers that made it possible to create the new version of OpenProt
-                </div>
-                <div className="grid grid-cols-2 mx-8">
-                    <ul className="list-disc m-5">
-                        <li>
-                        <span className="font-semibold"><a className="cursor-pointer hover:underline text-blue-600" href='https://github.com/soedinglab/MMseqs2' > MMseqs2</a></span>: which enabled us to perform large-scale multiple sequence alignments
-                        </li>
-                        <li>
-                        <span className="font-semibold"><a className="cursor-pointer hover:underline text-blue-600" href='https://alphafold.ebi.ac.uk/' > AlphaFold</a></span>: For three-dimensional structure prediction of proteins with msa greater than 30
-                        </li>
-                        <li>
-                        <span className="font-semibold"><a className="cursor-pointer hover:underline text-blue-600" href='https://github.com/HeliXonProtein/OmegaFold' > OmegaFold</a></span>: For predicting the three-dimensional structure of proteins from their protein sequences
-                        </li>
-                        <li>
-                        <span className="font-semibold"><a className="cursor-pointer hover:underline text-blue-600" href='http://elm.eu.org/' > The Eukaryotic Linear Motif Ressource (ELM)</a></span>: Which enabled us to find short linear motifs in our protein sequences
-                        </li>
-                        <li>
-                        <span className="font-semibold"><a className="cursor-pointer hover:underline text-blue-600" href='https://services.healthtech.dtu.dk/services/DeepLoc-2.0/' > Deeploc2.0</a></span>: For predicting the subcellular localization from their protein sequences
-                        </li>
-                       
-                    </ul>
-                    <ul className="list-disc m-5">
-                    <li>
-                        <span className="font-semibold"><a className="cursor-pointer hover:underline text-blue-600" href='https://www.compomics.com/' > Compomics</a></span>: For their tools SearchGUI, PeptideShaker, and Ms2Rescore used at the core of our pipeline
-                        </li>
-                        <li>
-                        <span className="font-semibold"><a className="cursor-pointer hover:underline text-blue-600" href='https://www.ebi.ac.uk/interpro/' > Interpro</a></span>: for InterProScan wich enabled us to predict domains in the proteins 
-                        
-                        </li>
-                        <li>
-                        <span className="font-semibold"><a className="cursor-pointer hover:underline text-blue-600" href='https://gtexportal.org/home/' > GTEx</a></span>: for their expression profile in different tissues 
-                        
-                        </li>
-                        <li>
-                        <span className="font-semibold"><a className="cursor-pointer hover:underline text-blue-600" href='https://github.com/erhard-lab/price' > PRICE</a></span>: used to generate the RIBO score of our proteins
-                        </li>
-                        <li>
-                        <span className="font-semibold"><a className="cursor-pointer hover:underline text-blue-600" href='https://inparanoidb.sbc.su.se/' > InParanoid</a></span>: For the identification of ortholog and paralog groups 
-                        </li>
-                        <li>
-                        <span className="font-semibold"><a className="cursor-pointer hover:underline text-blue-600" href='https://www.ebi.ac.uk/pride/' > PRIDE</a></span>: used to find and download most of our ms studies 
-                        </li>
-                    </ul>
-                </div>
-            </div>
-            <div className="col-start-2 col-span-4 my-2 p-3 bg-gray-200">
+            </section>
+            <section className="landing-surface landing-surface-compact">
                 <h2 className="text-l m-2 font-semibold">Older versions of OpenProt</h2>
                 <div className="m-2">
                 <a className="cursor-pointer hover:underline text-blue-600" href='https://archive.openprot.org/'> Openprot 1.6</a>
                 </div>
                 
                 
-            </div>
+            </section>
+
+            <section className="landing-surface">
+                <h2 className="text-2xl m-2 font-semibold">Acknowledgements</h2>
+                <div className="m-2 prose max-w-none prose-a:text-blue-700 landing-ack-prose">
+                    {
+                        acknowledgementsMarkdown
+                            ? <ReactMarkdown>{acknowledgementsMarkdown}</ReactMarkdown>
+                            : <p>Loading acknowledgements...</p>
+                    }
+                </div>
+            </section>
 
 
         </div>

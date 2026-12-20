@@ -1,0 +1,17 @@
+[Unit]
+Description=Openprot API-REVIEW
+After=network.target
+
+
+[Service]
+TimeoutStopSec=1
+LimitNOFILE=2048
+User=openprot
+Group=openprot
+WorkingDirectory=/home/openprot
+EnvironmentFile=/openprot-review/src/openprot_pipelines/api/openprot-api-review.service.env
+
+ExecStart=/openprot-venv-test/bin/uvicorn openprot_pipelines.api:app --port=8002 --host=0.0.0.0 --log-config=/openprot-review/src/openprot_pipelines/api/log-conf-review.json
+
+[Install]
+WantedBy=multi-user.target

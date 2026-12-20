@@ -18,6 +18,7 @@ class Databases:
         self.ui_output_dir = os.path.join(pipelines_base_dir, "ui", "output")
         self.rs_output_dir = os.path.join(pipelines_base_dir, "rs", "output")
         self.ms_output_dir = os.path.join(pipelines_base_dir, "ms", "output")
+        self.rc_output_dir = os.path.join(pipelines_base_dir, "rc", "output")
         self.gtex_dir = os.path.join(pipelines_base_dir, "gtex")
 
     def _db_file_path_conservation_paralogs(self, sn):
@@ -32,9 +33,8 @@ class Databases:
         )
 
     def _sqlite_helper(self, file, **attach):
-        db = SqliteHelper(file, row_factory=sqlite3.Row)
+        db = SqliteHelper(file, row_factory=sqlite3.Row, mode="bigread")
         db.__enter__()
-        db.execute("pragma query_only = on")
         if len(attach) > 0:
             db.attach(**attach)
         return db
@@ -48,9 +48,8 @@ class Databases:
 
     def search_db(self, sn):
         def open_search_db():
-            db = SqliteHelper(":memory:", row_factory=sqlite3.Row)
+            db = SqliteHelper(":memory:", row_factory=sqlite3.Row, mode="bigread")
             db.__enter__()
-            db.execute("pragma query_only = on")
             db.attach(search=self.ui_db(sn))
             return db
 
@@ -67,6 +66,17 @@ class Databases:
             os.path.join(self.co_output_dir, f"co_find-paralogs.{sn}", f"paralogs.db"),
             am=self._db_file_path__search_all()
         )
+
+    def orbl_db(self, sn):
+        orbl_file_by_sn = {
+            "HS": "human_orbl.db",
+        }
+        orbl_path = os.path.join(
+            self.pipelines_base_dir, "orbl", orbl_file_by_sn.get(sn, f"{sn.lower()}_orbl.db")
+        )
+        if not os.path.exists(orbl_path):
+            return None
+        return self._sqlite_helper(orbl_path)
 
     def domains_db(self):
         return self._sqlite_helper(os.path.join(self.dp_output_dir, f"dp_digest.all", "domains.db"))
@@ -87,6 +97,9 @@ class Databases:
             pg_db=self.db_file_path_g_t_tt_db(sn)
         )
 
+    def ribocrypt_db(self, sn):
+            return os.path.join(self.rc_output_dir, f"ribocrypt_results.{sn}", f"ribocrypt-{sn}.sql")
+
     def g_t_tt_db(self, sn):
         return self._sqlite_helper(self.db_file_path_g_t_tt_db(sn))
 
@@ -101,20 +114,16 @@ class Databases:
 
     def ms_db(self, sn):
         return self._sqlite_helper(
-            os.path.join(self.ms_output_dir, f"ms_results-db.{sn}", f"ms-results-{sn}.db"),
-            meta_db=os.path.join(self.ms_output_dir, "ms_digest-samplesheets.all", f"ms-studies-meta-data.db")
+            os.path.join(self.ms_output_dir, f"ms_results-db.{sn}", f"ms_results-{sn}.db"),
+            meta_db=os.path.join(self.ms_output_dir, "ms_digest-samplesheets.all", f"ms-studies-meta-data.db"),
+            unimod_db=os.path.join(self.ms_output_dir, "unimod.db")
         )
     
     def ms_db_protseqs(self, sn):
         return self._sqlite_helper(
-            os.path.join(self.ms_output_dir, f"ms_results-db.{sn}", f"ms-results-{sn}.db"),
+            os.path.join(self.ms_output_dir, f"ms_results-db.{sn}", f"ms_results-{sn}.db"),
             meta_db=os.path.join(self.ms_output_dir, "ms_digest-samplesheets.all", f"ms-studies-meta-data.db"),
             seqs=self.all_prots_db()
-        )
-    
-    def ms_db_coverage(self, sn):
-        return self._sqlite_helper(
-            os.path.join(self.ms_output_dir, f"ms_coverage-db.{sn}", f"ms-coverage-{sn}.db"),
         )
     
     def gtex_db(self):

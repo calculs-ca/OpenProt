@@ -64,7 +64,7 @@ create table if not exists peptide_spectrum_matches_DMO (
     rescued_ct_term_nt integer
 ) without rowid;
 
-CREATE INDEX IF NOT EXISTS idx_psm_dmo_peptide_id ON peptide_spectrum_matches_dmo (peptide_id);
+CREATE INDEX IF NOT EXISTS idx_psm_DMO_peptide_id ON peptide_spectrum_matches_DMO (peptide_id);
 
 create table if not exists protein_modification_summary_DMO (
     protmod_id integer PRIMARY KEY,
@@ -117,7 +117,7 @@ create table if not exists compare_searches_psms (
   psm_id_closed integer references peptide_spectrum_matches(psm_id),
   psm_id_dmo integer references peptide_spectrum_matches_DMO(psm_id),
   diff integer -- 0 (false) when psm_id_closed == psm_id_dmo | 1 (true) when psm_id_closed != psm_id_dmo | 2 (na) when either is not in peptide_spectrum_matches* tables (either is NULL in psm_id*)
-) without rowid;
+);
 
 CREATE INDEX IF NOT EXISTS idx_compsearch_closed ON compare_searches_psms (psm_id_closed);
 CREATE INDEX IF NOT EXISTS idx_compsearch_dmo ON compare_searches_psms (psm_id_dmo);
@@ -131,7 +131,33 @@ create table if not exists peptide_prot (
   is_unique integer, --0 - common between caonical; 1- unique canonical; 2 - common between non-canonical; 3 - unique non-canonical | but real uniqness is also dependent on full/semi notion
   pep_start integer, -- multiple? (unless with protein terminal mod)
   unique(peptide_id, protein_seq_id, rescued_nc, pep_start)
-)
+);
 
 CREATE INDEX IF NOT EXISTS idx_peptide_prot_protein_seq_id ON peptide_prot (protein_seq_id);
+
+-- Denormalized protein -> PSM map carrying psm_score, for fast top-N-by-score
+-- lookups in the prot_psms endpoint. Without it, top-N requires joining
+-- peptide_prot -> psm and sorting the full match set per request (slow for
+-- highly-detected proteins) or a full PSM-table scan for sparsely-detected ones.
+-- (Re)built from peptide_prot + peptide_spectrum_matches after both are
+-- populated -- see build_prot_psm_score_maps() in ingest_ms_tsvs_duckdb.py.
+create table if not exists prot_psm_score (
+  protein_seq_id integer,
+  psm_id integer,
+  peptide_id integer,
+  psm_score float,
+  primary key (protein_seq_id, psm_id)
+) without rowid;
+
+CREATE INDEX IF NOT EXISTS idx_prot_psm_score ON prot_psm_score (protein_seq_id, psm_score DESC);
+
+create table if not exists prot_psm_score_dmo (
+  protein_seq_id integer,
+  psm_id integer,
+  peptide_id integer,
+  psm_score float,
+  primary key (protein_seq_id, psm_id)
+) without rowid;
+
+CREATE INDEX IF NOT EXISTS idx_prot_psm_score_dmo ON prot_psm_score_dmo (protein_seq_id, psm_score DESC);
 

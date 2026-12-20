@@ -196,10 +196,33 @@ CREATE TABLE IF NOT EXISTS psm_modifications_dmo (
     modification_id INTEGER,
     mod_bestpos_score FLOAT
 );
+
+-- Denormalized protein -> PSM score maps (see build_prot_psm_score_maps()).
+CREATE TABLE IF NOT EXISTS prot_psm_score (
+    protein_seq_id INTEGER,
+    psm_id INTEGER,
+    peptide_id INTEGER,
+    psm_score FLOAT,
+    PRIMARY KEY (protein_seq_id, psm_id)
+) WITHOUT ROWID;
+
+CREATE TABLE IF NOT EXISTS prot_psm_score_dmo (
+    protein_seq_id INTEGER,
+    psm_id INTEGER,
+    peptide_id INTEGER,
+    psm_score FLOAT,
+    PRIMARY KEY (protein_seq_id, psm_id)
+) WITHOUT ROWID;
 """
 
 # Indexes rebuilt after the bulk load (dropped first so inserts stay cheap).
 _READ_INDEXES = [
+    ("idx_psm_peptide_id",
+     "CREATE INDEX IF NOT EXISTS idx_psm_peptide_id "
+     "ON peptide_spectrum_matches (peptide_id)"),
+    ("idx_psm_dmo_peptide_id",
+     "CREATE INDEX IF NOT EXISTS idx_psm_dmo_peptide_id "
+     "ON peptide_spectrum_matches_dmo (peptide_id)"),
     ("idx_psm_mod_psmid",
      "CREATE INDEX IF NOT EXISTS idx_psm_mod_psmid "
      "ON psm_modifications (psm_id)"),
@@ -243,6 +266,51 @@ def _rebuild_read_indexes(db_path: str) -> None:
         conn.commit()
     finally:
         conn.close()
+
+
+# Score maps rebuilt in one shot from peptide_prot + the PSM tables.
+_SCORE_MAPS = [
+    ("prot_psm_score",     "peptide_spectrum_matches",     "idx_prot_psm_score"),
+    ("prot_psm_score_dmo", "peptide_spectrum_matches_dmo", "idx_prot_psm_score_dmo"),
+]
+
+
+def build_prot_psm_score_maps(db_path: str) -> dict:
+    """(Re)build the denormalized protein->PSM score maps used by the prot_psms
+    endpoint for fast top-N-by-psm_score lookups.
+
+    Must be run *after* ``peptide_prot`` and the ``peptide_spectrum_matches*``
+    tables are fully populated (peptide_prot is loaded by a separate pipeline
+    step, not by duck_ingest). Safe to re-run: each map is truncated and rebuilt.
+    """
+    conn = sqlite3.connect(db_path, timeout=600.0)
+    counts: dict = {}
+    try:
+        conn.execute("PRAGMA busy_timeout = 600000")
+        conn.executescript(_SCHEMA_SQL)  # ensure the map tables exist
+        for map_table, psm_table, idx in _SCORE_MAPS:
+            conn.execute(f"DROP INDEX IF EXISTS {idx}")
+            conn.execute(f"DELETE FROM {map_table}")
+            conn.execute(f"""
+                INSERT OR IGNORE INTO {map_table}
+                    (protein_seq_id, psm_id, peptide_id, psm_score)
+                SELECT pp.protein_seq_id, psm.psm_id, psm.peptide_id, psm.psm_score
+                FROM peptide_prot pp
+                JOIN {psm_table} psm ON psm.peptide_id = pp.peptide_id
+            """)
+            conn.execute(
+                f"CREATE INDEX IF NOT EXISTS {idx} "
+                f"ON {map_table} (protein_seq_id, psm_score DESC)"
+            )
+            counts[map_table] = conn.execute(
+                f"SELECT count(*) FROM {map_table}"
+            ).fetchone()[0]
+        conn.execute("ANALYZE")
+        conn.commit()
+        conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    finally:
+        conn.close()
+    return counts
 
 
 def _connect_duckdb(cfg: IngestConfig) -> duckdb.DuckDBPyConnection:
@@ -416,6 +484,9 @@ def main(argv=None) -> int:
                    help="directory containing the {chunk}_cs.psm.tsv etc.")
     p.add_argument("--db", default=None,
                    help="output SQLite db path (default: {tsv-dir}/ms_results-{SN}.db)")
+    p.add_argument("--build-score-maps", action="store_true",
+                   help="Skip ingest; (re)build the prot_psm_score maps only. "
+                        "Run after peptide_prot and the PSM tables are populated.")
     p.add_argument("--threads", type=int, default=None)
     p.add_argument("--memory-limit", default=None, help="e.g. 16GB")
     p.add_argument("--temp-dir", default=None,
@@ -425,6 +496,12 @@ def main(argv=None) -> int:
     args = p.parse_args(argv)
 
     db_path = args.db or _default_db_path(args.tsv_dir, args.chunk)
+
+    if args.build_score_maps:
+        counts = build_prot_psm_score_maps(db_path)
+        print(f"[score-maps] {db_path}: {counts}", flush=True)
+        return 0
+
     cfg = IngestConfig(
         chunk=args.chunk,
         tsv_dir=args.tsv_dir,

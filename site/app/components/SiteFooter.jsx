@@ -14,7 +14,7 @@ export default ({}) => {
             <div>
                 <div className="text-sm"><a href="/publications" className="underline hover:font-semibold">Publications & How to Cite</a></div>
                 <div className="text-sm"><a href="/legal" className="underline hover:font-semibold">License & Disclaimer</a></div>
-                <div className="text-sm">©Xavier Roucou & Marie Brunet, Université de Sherbrooke</div>
+                <div className="text-sm">©Marie Brunet & Xavier Roucou, Université de Sherbrooke</div>
             </div>
         </div>
     </footer>

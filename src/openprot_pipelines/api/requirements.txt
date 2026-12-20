@@ -2,3 +2,4 @@ fastapi==0.95.1
 PyYAML==6.0
 SQLAlchemy==2.0.12
 uvicorn==0.22.0
+pybedtools

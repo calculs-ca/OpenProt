@@ -20,7 +20,8 @@
     "react-router": "https://esm.sh/v127/react-router@6.11.2",
     "react": "https://esm.sh/v127/react@18.2.0",
     "react/": "https://esm.sh/v127/react@18.2.0/",
-    "scheduler": "https://esm.sh/v127/scheduler@0.23.0"
+    "scheduler": "https://esm.sh/v127/scheduler@0.23.0",
+    "react-markdown": "https://esm.sh/v127/react-markdown@9.0.1?deps=react@18.2.0"
   },
   "scopes": {}
 }
