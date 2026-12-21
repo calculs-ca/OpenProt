@@ -51,7 +51,7 @@ const Root = () => {
     }, [globalState.apiHealthy])
 
     return <OpenProtGlobalContext.Provider value={{globalState, setGlobalState}}>
-        <RouterProvider router={createBrowserRouter(createRoutesFromElements(routes()))} />
+        <RouterProvider router={router} />
     </OpenProtGlobalContext.Provider>
 }
 
@@ -119,6 +119,9 @@ const routes = ()=> <>
 </>
 
 
+
+// created once: a new router on each Root render would remount every screen, and their API calls with them
+const router = createBrowserRouter(createRoutesFromElements(routes()))
 
 ReactDOM.createRoot(document.getElementById("app")).render(
   <React.StrictMode>

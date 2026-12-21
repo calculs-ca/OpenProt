@@ -51,19 +51,15 @@ const apiHost = () => {
         return hostInEnv
     }
 
-    if(!isProduction) {
-        return "https://api-test.openprot.org"
-    }
-
     const currentDir = Deno.cwd()
 
-    if(currentDir.startsWith("/openprot-test/")) {
-        return "https://api-test.openprot.org"
+    if(currentDir.startsWith("/openprot-prod/")) {
+        return "https://api.openprot.org"
     }
     if(currentDir.startsWith("/openprot-review/")) {
         return "https://api-review.openprot.org"
     }
-    return "https://api.openprot.org"
+    return "https://api-test.openprot.org"
 }
 
 

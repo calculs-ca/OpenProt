@@ -29,7 +29,7 @@ cd /openprot-prod/
 git pull origin prod
 
 cd site 
-deno task lume
+deno task build
 exit 
 
 systemctl restart openprpot-api-prod
